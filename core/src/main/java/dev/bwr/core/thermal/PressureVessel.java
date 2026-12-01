@@ -345,6 +345,8 @@ public final class PressureVessel {
     private boolean wellSpilling;
     private double wellSpillKgPerS;
     private double steamLeakKgPerS;
+    /** Steam entering the dome from outside the vessel's own boiling, kg/s (core spray that boiled on hot fuel). Not saved. */
+    private double steamSourceKgPerS;
     private double ruptureVolumeM3;
     private java.util.List<dev.bwr.core.boundary.BoundaryOpening> boundaryOpenings = java.util.List.of();
     private double boundaryLiquidFlowKgPerS, boundarySteamFlowKgPerS;
@@ -524,7 +526,7 @@ public final class PressureVessel {
                 capacity = steamDomeVolumeM3 * vapourDensitySlope;
             }
 
-            double rate = (boiling - steamOut) / capacity;
+            double rate = (boiling + nonNegative(steamSourceKgPerS) - steamOut) / capacity;
             double requestedPressure = pressurePsig + rate * dt;
             double newPressure = clamp(requestedPressure,
                     MINIMUM_PRESSURE_PSIG, MAXIMUM_PRESSURE_PSIG);
@@ -630,7 +632,7 @@ public final class PressureVessel {
                 leakSteam += opening.steamFlow(pressurePsig, level);
             }
             double manualLiquid = Math.min(liquidLeakKgPerS, Math.max(0, liquidMassKg / dt - leakLiquid));
-            double waterIn = (feedwaterFlowKgPerS + injectionFlowKgPerS) * dt;
+            double waterIn = (feedwaterFlowKgPerS + injectionFlowKgPerS + nonNegative(steamSourceKgPerS)) * dt;
             double liquidOut = (leakLiquid + manualLiquid) * dt;
             // Do not remove more vapour than exists in this substep; newly flashed
             // steam becomes available on the next one. No negative inventories.
@@ -640,7 +642,7 @@ public final class PressureVessel {
             double steamOut = (normalSteam + leakSteam) * dt * steamScale;
             double newMass = Math.max(0, mass + waterIn - liquidOut - steamOut);
             double newEnergy = energy + (heatKW + feedwaterFlowKgPerS * feedwaterEnthalpyKJPerKg
-                    + injectionFlowKgPerS * injectionEnthalpyKJPerKg) * dt - liquidOut * hf - steamOut * hg;
+                    + injectionFlowKgPerS * injectionEnthalpyKJPerKg + nonNegative(steamSourceKgPerS) * hg) * dt - liquidOut * hf - steamOut * hg;
             var next = VesselBlowdown.solve(newMass, newEnergy, ruptureVolumeM3);
             double boiling = (heatKW - feedwaterFlowKgPerS * (hf - feedwaterEnthalpyKJPerKg)
                     - injectionFlowKgPerS * (hf - injectionEnthalpyKJPerKg)) / (hg - hf);
@@ -678,7 +680,7 @@ public final class PressureVessel {
         if (!(capacity > 0.0)) {
             return 1;
         }
-        double estimate = Math.abs((thermalKW / latentHeat - steamOutKgPerS) / capacity) * dtSeconds;
+        double estimate = Math.abs((thermalKW / latentHeat + nonNegative(steamSourceKgPerS) - steamOutKgPerS) / capacity) * dtSeconds;
         int steps = (int) Math.ceil(estimate / MAX_PRESSURE_STEP_PSI);
         return Math.max(1, Math.min(MAX_PRESSURE_SUB_STEPS, steps));
     }
@@ -1000,6 +1002,14 @@ public final class PressureVessel {
     }
 
     /** Steam leaving through a break in the steam space, kg/s. A steam-line break. */
+    public void setSteamSourceKgPerS(double steamSourceKgPerS) {
+        this.steamSourceKgPerS = nonNegative(steamSourceKgPerS);
+    }
+
+    public double getSteamSourceKgPerS() {
+        return steamSourceKgPerS;
+    }
+
     public void setSteamLeakKgPerS(double steamLeakKgPerS) {
         this.steamLeakKgPerS = nonNegative(steamLeakKgPerS);
     }

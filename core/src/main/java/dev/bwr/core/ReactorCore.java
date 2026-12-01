@@ -1021,6 +1021,18 @@ public final class ReactorCore {
         double sprayEvaporationKgPerS = fuelThermal.getSprayEvaporationKgPerS();
         vessel.setInjectionFlowKgPerS(Math.max(0.0,
                 injectionFlowKgPerS + coreSprayFlowKgPerS - sprayEvaporationKgPerS));
+        // The spray that boiled on the clad did not vanish: it is steam in the dome (the zirconium reaction's share of it is
+        // taken out again below as a steam sink).
+        vessel.setSteamSourceKgPerS(sprayEvaporationKgPerS);
+        // The spray that survived the trip past the fuel is water at the spray's own temperature, not the injection's.
+        double injectionEnthalpyBefore = vessel.getInjectionEnthalpyKJPerKg();
+        double sprayLiquidKgPerS = Math.max(0.0, coreSprayFlowKgPerS - sprayEvaporationKgPerS);
+        double liquidInKgPerS = vessel.getInjectionFlowKgPerS();
+        if (sprayLiquidKgPerS > 0.0 && liquidInKgPerS > 0.0) {
+            double sprayEnthalpy = Saturation.subcooledLiquidEnthalpyKJPerKg(fuelThermal.getSprayTemperatureC());
+            vessel.setInjectionEnthalpyKJPerKg(
+                    (injectionFlowKgPerS * injectionEnthalpyBefore + sprayLiquidKgPerS * sprayEnthalpy) / liquidInKgPerS);
+        }
         if (boundary.hasFailed() || severeAccident.isLowerHeadFailed()) {
             boundary.initialiseRuptureVolume(vessel.getOccupiedVolumeM3());
         }
@@ -1052,7 +1064,11 @@ public final class ReactorCore {
         lastShutdownCoolingMW = pendingShutdownCoolingMW;
         pendingShutdownCoolingMW = 0.0;
         vessel.setShutdownCoolingMW(lastShutdownCoolingMW + lastCleanupHeatMW);
-        vessel.step(totalPower * config.ratedThermalMW * inCoreFraction
+        // The part of the fuel that is out of the water does not boil it: its heat is stored in the fuel (FuelThermal, which
+        // heats adiabatically) and reaches the vessel only as what the passing steam carries off.
+        double coveredShare = Math.max(0.0, Math.min(1.0, vessel.getCoveredFuelFraction()));
+        vessel.step(totalPower * config.ratedThermalMW * inCoreFraction * coveredShare
+                        + fuelThermal.getSteamCoolingHeatMW()
                         + fuelThermal.getZirconiumReactionPowerMW()
                         + severeAccident.getDebrisHeatToVesselMW(),
                 voidModel.getCoreAverageVoidFraction(),
@@ -1060,6 +1076,8 @@ public final class ReactorCore {
                 bypassSteamFlowKgPerS,
                 reliefSteamFlowKgPerS,
                 dtSeconds);
+        vessel.setInjectionEnthalpyKJPerKg(injectionEnthalpyBefore);
+        vessel.setSteamSourceKgPerS(0.0);
 
         lastBreakLiquidFlowKgPerS = vessel.getBoundaryLiquidFlowKgPerS();
         lastBreakSteamFlowKgPerS = vessel.getBoundarySteamFlowKgPerS();
@@ -1085,7 +1103,7 @@ public final class ReactorCore {
         //        warn, trip or relieve, and it never touches a valve.
         boundary.setIrradiatedFuelPresent(
                 decayHeat.getFractionOfRated() > 0.0 || loading.averageBurnupMwdPerTonne() > 0.0);
-        boundary.recordCooldownRateCPerHour(vessel.getCooldownRateCPerHour(), dtSeconds);
+        boundary.recordCoolantDrop(vessel.getCooldownRateCPerHour() * dtSeconds / 3600.0, dtSeconds);
         boundary.step(vessel.getPressurePsig(), dtSeconds);
 
         elapsedSeconds += dtSeconds;
@@ -1445,6 +1463,13 @@ public final class ReactorCore {
         if (boronInjectionPpmPerMinute > 0.0) {
             boronPpm = Math.min(PhysicalConstants.SLC_DESIGN_BORON_PPM,
                     boronPpm + boronInjectionPpmPerMinute * dtSeconds / 60.0);
+        }
+        // Boron leaves with the water that leaves the vessel (a break below the water line, a drain, the cleanup loop's
+        // reject), and clean makeup replaces it: the dissolved boron is diluted by that turnover of the liquid inventory.
+        double liquidMass = vessel.getLiquidMassKg();
+        double liquidOut = lastBreakLiquidFlowKgPerS + manualLiquidLeakKgPerS + lastCleanupBlowdownKgPerS;
+        if (boronPpm > 0.0 && liquidOut > 0.0 && liquidMass > 0.0) {
+            boronPpm *= 1.0 - Math.min(1.0, liquidOut * dtSeconds / liquidMass);
         }
     }
 
