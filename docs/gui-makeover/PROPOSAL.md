@@ -1,7 +1,10 @@
 # GUI makeover: survey and proposal
 
-Status: **proposal only**. No mod code was changed. Everything here is for the owner to pick from.
-Branch `gui-makeover` (off `e027acb4`). Pictures: `mockups/` (proposed) and `current/` (today's screens).
+Status: **phase 1 is built** (palette A; items 1, 3 to 7, 9 to 11, 15, 16, 18, 19 tags, 22, 25, 27, 34 and the S items of
+section D). What it looks like now: `after/` (every screen) and `after/sheets/` (before and after, side by side); what
+changed: `CHANGELOG.md`, "GUI makeover (phase 1)". The rest of this document is the proposal as it was written, before
+any mod code changed. Phase 2 (items 12, 13, 14, 17, 20, 21, 24 and the flagship screens 28, 30, 32) is not started.
+Branch `gui-makeover` (off `e027acb4`). Pictures: `mockups/` (proposed) and `current/` (the screens before phase 1).
 
 ## 1. What exists today
 
