@@ -802,6 +802,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             // that has never run starts cold and the player heats it up.
             core.initialiseCold();
             rodNetwork = new ControlRodDriveNetwork(core, found.controlRodCount());
+            // An optional rod worth minimizer in the room may veto withdrawals; with none, the guard refuses nothing.
+            rodNetwork.setWithdrawalGuard(dev.bwr.mod.rods.RodWorthMinimizers.guardFor(this));
             if (pendingRestore != null) {
                 tryRestore(pendingRestore);
                 pendingRestore = null;

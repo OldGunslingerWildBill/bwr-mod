@@ -5,7 +5,8 @@
     "TERRY-TURBINES.md",
     "SUPPRESSION-BASIN.md",
     "CONTAINMENT-UPDATE.md",
-    "RUMBLE.md"
+    "RUMBLE.md",
+    "ROD-WORTH-MINIMIZER.md"
   ],
   "pages": [
     {
@@ -134,6 +135,19 @@
         "bwr:suppression_pool_controller",
         "bwr:ads_relief_valve",
         "bwr:suppression_pool_quencher"
+      ]
+    },
+    {
+      "title": "The rod worth minimizer",
+      "text": [
+        "An optional box for the control room. Below 10% power it refuses rod withdrawals that break the programmed sequence, so a pull cannot make a rod worth more than the plan allows. It never moves a rod, and a room without one works exactly as before.",
+        "",
+        "The sequence has four groups, A1, A2, B1, B2, a checkerboard across the core: finish pulling every rod of a group before the next starts. Right-click for its state, sneak-right-click to switch it, right-click with a panel key for the keylock bypass. Wire its rod_block and message signals to a lamp and a display."
+      ],
+      "icons": [
+        "bwr:rod_worth_minimizer",
+        "bwr:panel_key",
+        "bwr:lamp"
       ]
     }
   ]

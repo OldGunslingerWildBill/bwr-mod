@@ -56,7 +56,7 @@ public final class ReactivityBalance {
 
     /** Ordered component names, parallel to {@link Breakdown#toArray()}. */
     public static final String[] COMPONENT_NAMES = {
-            "rods", "void", "doppler", "xenon", "pressure", "fuel", "boron"};
+            "rods", "void", "doppler", "xenon", "pressure", "fuel", "boron", "samarium"};
 
     /**
      * Void fraction is clamped below this before the void integral is taken.
@@ -83,6 +83,7 @@ public final class ReactivityBalance {
     private double voidFraction;
     private double fuelTemperatureC = 20.0;
     private double xenonConcentration;
+    private double samariumConcentration;
     private double pressurePsig = PhysicalConstants.RATED_DOME_PRESSURE_PSIG;
     private double fuelExcessReactivityDkOverK;
     private double boronPpm;
@@ -97,6 +98,8 @@ public final class ReactivityBalance {
     private double dopplerZeroTemperatureC = 20.0;
 
     private double xenonWorthPerUnitConcentration = -0.028;
+    /** Sm-149 worth at its power equilibrium (concentration 1.0), dk/k. */
+    private double samariumWorthPerUnitConcentration = -0.0070;
 
     private double pressureCoefficientDkOverKPerPsi = 0.0;
     private double referencePressurePsig = PhysicalConstants.RATED_DOME_PRESSURE_PSIG;
@@ -221,6 +224,11 @@ public final class ReactivityBalance {
         return xenonWorthPerUnitConcentration * xenonConcentration;
     }
 
+    /** Sm-149 poisoning against its power-equilibrium inventory, dk/k. */
+    private double computeSamarium() {
+        return samariumWorthPerUnitConcentration * samariumConcentration;
+    }
+
     /** Direct pressure reactivity against the reference pressure, dk/k. */
     private double computePressure() {
         return pressureCoefficientDkOverKPerPsi * (pressurePsig - referencePressurePsig);
@@ -256,6 +264,11 @@ public final class ReactivityBalance {
         return computeXenon();
     }
 
+    /** Sm-149 poisoning, dk/k. Negative; builds over days and does not decay. */
+    public double getSamariumDkOverK() {
+        return computeSamarium();
+    }
+
     /** Direct pressure reactivity, dk/k. Zero unless a coefficient has been set. */
     public double getPressureDkOverK() {
         return computePressure();
@@ -271,7 +284,7 @@ public final class ReactivityBalance {
         return computeBoron();
     }
 
-    /** Net reactivity, dk/k — the sum of all seven components. */
+    /** Net reactivity, dk/k — the sum of all eight components. */
     public double getTotalDkOverK() {
         return breakdown().totalDkOverK();
     }
@@ -289,8 +302,9 @@ public final class ReactivityBalance {
         double pressure = computePressure();
         double fuel = fuelExcessReactivityDkOverK;
         double boron = computeBoron();
-        return new Breakdown(rods, voidTerm, doppler, xenon, pressure, fuel, boron,
-                rods + voidTerm + doppler + xenon + pressure + fuel + boron);
+        double samarium = computeSamarium();
+        return new Breakdown(rods, voidTerm, doppler, xenon, pressure, fuel, boron, samarium,
+                rods + voidTerm + doppler + xenon + pressure + fuel + boron + samarium);
     }
 
     /**
@@ -320,6 +334,7 @@ public final class ReactivityBalance {
      * @param pressureDkOverK direct pressure effect, positive on a pressure rise
      * @param fuelDkOverK     loaded fuel excess reactivity, positive
      * @param boronDkOverK    dissolved boron, negative
+     * @param samariumDkOverK Sm-149, negative
      * @param totalDkOverK    the sum
      */
     public record Breakdown(
@@ -330,12 +345,13 @@ public final class ReactivityBalance {
             double pressureDkOverK,
             double fuelDkOverK,
             double boronDkOverK,
+            double samariumDkOverK,
             double totalDkOverK
     ) {
         /** Components in {@link ReactivityBalance#COMPONENT_NAMES} order, excluding the total. */
         public double[] toArray() {
             return new double[]{rodsDkOverK, voidDkOverK, dopplerDkOverK, xenonDkOverK,
-                    pressureDkOverK, fuelDkOverK, boronDkOverK};
+                    pressureDkOverK, fuelDkOverK, boronDkOverK, samariumDkOverK};
         }
     }
 
@@ -393,6 +409,14 @@ public final class ReactivityBalance {
      */
     public void setXenonConcentration(double xenonConcentration) {
         this.xenonConcentration = xenonConcentration;
+    }
+
+    /**
+     * Sm-149 inventory as a multiple of its power-equilibrium inventory; 1.0
+     * is the equilibrium worth of {@code -0.0070} dk/k.
+     */
+    public void setSamariumConcentration(double samariumConcentration) {
+        this.samariumConcentration = samariumConcentration;
     }
 
     /** Reactor steam dome pressure, psig. */
@@ -585,6 +609,10 @@ public final class ReactivityBalance {
 
     public double getFuelTemperatureC() {
         return fuelTemperatureC;
+    }
+
+    public double getSamariumConcentration() {
+        return samariumConcentration;
     }
 
     public double getXenonConcentration() {

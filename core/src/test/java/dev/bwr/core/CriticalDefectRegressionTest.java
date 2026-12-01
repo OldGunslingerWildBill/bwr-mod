@@ -244,7 +244,8 @@ public final class CriticalDefectRegressionTest {
                 state.fuelExcessReactivityDkOverK(),
                 state.dopplerCoefficientPerCAtAnchor(), state.elapsedSeconds(),
                 state.scramActive(), state.intermediateRangeMonitorRanges(), state.rodPositionsNotches(),
-                state.metalTemperatureC(), state.lprmState(), state.rodLatchState());
+                state.metalTemperatureC(), state.lprmState(), state.rodLatchState(),
+                state.poisonState());
     }
 
     // ---------------------------------------------------------------
@@ -331,7 +332,8 @@ public final class CriticalDefectRegressionTest {
                 state.betaEff(), state.promptLifetime(), state.rodFluxWeights(),
                 state.fuelExcessReactivityDkOverK(),
                 state.dopplerCoefficientPerCAtAnchor(), state.elapsedSeconds(),
-                state.scramActive(), ranges, state.rodPositionsNotches(), state.metalTemperatureC(), state.lprmState(), state.rodLatchState());
+                state.scramActive(), ranges, state.rodPositionsNotches(), state.metalTemperatureC(), state.lprmState(), state.rodLatchState(),
+                state.poisonState());
     }
 
     // ---------------------------------------------------------------
@@ -583,7 +585,8 @@ public final class CriticalDefectRegressionTest {
                 state.fuelExcessReactivityDkOverK(),
                 state.dopplerCoefficientPerCAtAnchor(), state.elapsedSeconds(),
                 state.scramActive(), state.intermediateRangeMonitorRanges(), state.rodPositionsNotches(),
-                state.metalTemperatureC(), state.lprmState(), state.rodLatchState());
+                state.metalTemperatureC(), state.lprmState(), state.rodLatchState(),
+                state.poisonState());
     }
 
     // ---------------------------------------------------------------

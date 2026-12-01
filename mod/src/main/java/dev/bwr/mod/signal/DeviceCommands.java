@@ -93,8 +93,7 @@ public final class DeviceCommands {
         var rods = be.rods();
         if (core == null || rods == null || rodIndex < 0 || rodIndex >= core.getControlRodCount()) return false;
         try {
-            rods.setNotchLabelDemand(rodIndex, notchLabel);
-            return true;
+            return rods.setNotchLabelDemand(rodIndex, notchLabel);
         } catch (IllegalArgumentException e) {
             return false;
         }

@@ -90,6 +90,13 @@ public final class ReactorStateNbt {
         t.putDouble("metalC", s.metalTemperatureC());
         putDoubles(t, "lprm", s.lprmState());
         t.putIntArray("rodLatch", s.rodLatchState());
+        // Spatial xenon and the samarium chain. Written only when there is any; a tag
+        // without it is a save from before spatial poisons, and ReactorCore.fromState
+        // rebuilds the cells from the average "xe" and "i" above and gives a core that
+        // has run its equilibrium samarium (documented on ReactorState.poisonState).
+        if (s.poisonState().length > 0) {
+            putDoubles(t, "poisons", s.poisonState());
+        }
         t.putDouble("void", s.voidFraction());
         // The void model's other lagged state. Written beside the void fraction
         // because the two are a pair: recomputing this one on load put it at the
@@ -208,7 +215,8 @@ public final class ReactorStateNbt {
                 getDoubles(t,"rodPositionsNotches"),
                 // Zero means a pre-metal-node save; fromState equilibrates it
                 // to the restored coolant temperature.
-                t.getDouble("metalC"), getDoubles(t, "lprm"), t.getIntArray("rodLatch")
+                t.getDouble("metalC"), getDoubles(t, "lprm"), t.getIntArray("rodLatch"),
+                getDoubles(t, "poisons")
         );
     }
 }

@@ -127,6 +127,14 @@ public final class FluxSolution {
         return assemblyWeights[latticePosition];
     }
 
+    /**
+     * Fission rate at one cell by mesh node index, normalised so the whole core
+     * sums to 1.0. The spatial poison model reads the power shape through this.
+     */
+    public double nodeFissionShareAt(int node) {
+        return node < 0 || node >= nodeFissionRate.length ? 0.0 : nodeFissionRate[node];
+    }
+
     /** Fission rate at one cell, normalised so the whole core sums to 1.0. */
     public double nodeFissionShare(int latticePosition, int axialNode) {
         int node = mesh.nodeAt(latticePosition, axialNode);

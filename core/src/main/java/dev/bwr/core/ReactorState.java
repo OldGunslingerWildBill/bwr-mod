@@ -89,8 +89,8 @@ package dev.bwr.core;
  *                           reconstruction — the behaviour that save already had.
  * @param coreFlowFraction   core flow, fraction of rated
  * @param waterLevelIn       vessel level on the instrument-zero scale, inches
- * @param xenon              Xe-135 concentration, arbitrary consistent units
- * @param iodine             I-135 concentration, arbitrary consistent units
+ * @param xenon              Xe-135 concentration, core-average, atoms per cm^3
+ * @param iodine             I-135 concentration, core-average, atoms per cm^3
  * @param boronPpm           dissolved boron from SLC injection, ppm
  * @param burnupMwdPerTonne  core-average burnup, MWd/tonne
  * @param rodPositionsNotches       physical travel in notch units, 0..24; empty in legacy snapshots
@@ -176,6 +176,15 @@ package dev.bwr.core;
  *                           manual switch exists to make possible.
  *                           An empty array means a save that predates this
  *                           component and leaves the switches wherever they are.
+ * @param poisonState        the spatial poison model's cells and the samarium chain,
+ *                           in the layout of {@code NodalPoisons.toArray()}: per nodal
+ *                           cell iodine, xenon, promethium and samarium, plus the
+ *                           core averages of the last two. Empty means a save that
+ *                           predates spatial xenon and samarium, or a core holding none:
+ *                           the restore then seeds every cell from the average
+ *                           {@code xenon} and {@code iodine} above, and gives a core
+ *                           that has run (iodine or burnup present) its equilibrium
+ *                           samarium and promethium, and a core that has not none.
  */
 public record ReactorState(
         double neutronPower,
@@ -214,7 +223,8 @@ public record ReactorState(
         double[] rodPositionsNotches,
         double metalTemperatureC,
         double[] lprmState,
-        int[] rodLatchState
+        int[] rodLatchState,
+        double[] poisonState
 ) {
     /**
      * Defensive copy on construction. These arrays cross the physics/Minecraft
@@ -223,6 +233,7 @@ public record ReactorState(
      */
     public ReactorState {
         rodLatchState = rodLatchState == null ? new int[0] : rodLatchState.clone();
+        poisonState = poisonState == null ? new double[0] : poisonState.clone();
         lprmState = lprmState == null ? new double[0] : lprmState.clone();
         precursors = precursors == null ? new double[6] : precursors.clone();
         decayGroups = decayGroups == null ? new double[0] : decayGroups.clone();
@@ -236,6 +247,9 @@ public record ReactorState(
 
     @Override
     public int[] rodLatchState() { return rodLatchState.clone(); }
+
+    @Override
+    public double[] poisonState() { return poisonState.clone(); }
 
     @Override
     public double[] lprmState() { return lprmState.clone(); }

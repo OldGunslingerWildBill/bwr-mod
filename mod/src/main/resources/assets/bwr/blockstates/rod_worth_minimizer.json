@@ -1,0 +1,96 @@
+{
+  "variants": {
+    "facing=north,lamp=0": {
+      "model": "bwr:block/rod_worth_minimizer"
+    },
+    "facing=north,lamp=1": {
+      "model": "bwr:block/rod_worth_minimizer_on"
+    },
+    "facing=north,lamp=2": {
+      "model": "bwr:block/rod_worth_minimizer_block"
+    },
+    "facing=north,lamp=3": {
+      "model": "bwr:block/rod_worth_minimizer_bypass"
+    },
+    "facing=south,lamp=0": {
+      "model": "bwr:block/rod_worth_minimizer",
+      "y": 180
+    },
+    "facing=south,lamp=1": {
+      "model": "bwr:block/rod_worth_minimizer_on",
+      "y": 180
+    },
+    "facing=south,lamp=2": {
+      "model": "bwr:block/rod_worth_minimizer_block",
+      "y": 180
+    },
+    "facing=south,lamp=3": {
+      "model": "bwr:block/rod_worth_minimizer_bypass",
+      "y": 180
+    },
+    "facing=east,lamp=0": {
+      "model": "bwr:block/rod_worth_minimizer",
+      "y": 90
+    },
+    "facing=east,lamp=1": {
+      "model": "bwr:block/rod_worth_minimizer_on",
+      "y": 90
+    },
+    "facing=east,lamp=2": {
+      "model": "bwr:block/rod_worth_minimizer_block",
+      "y": 90
+    },
+    "facing=east,lamp=3": {
+      "model": "bwr:block/rod_worth_minimizer_bypass",
+      "y": 90
+    },
+    "facing=west,lamp=0": {
+      "model": "bwr:block/rod_worth_minimizer",
+      "y": 270
+    },
+    "facing=west,lamp=1": {
+      "model": "bwr:block/rod_worth_minimizer_on",
+      "y": 270
+    },
+    "facing=west,lamp=2": {
+      "model": "bwr:block/rod_worth_minimizer_block",
+      "y": 270
+    },
+    "facing=west,lamp=3": {
+      "model": "bwr:block/rod_worth_minimizer_bypass",
+      "y": 270
+    },
+    "facing=up,lamp=0": {
+      "model": "bwr:block/rod_worth_minimizer",
+      "x": 270
+    },
+    "facing=up,lamp=1": {
+      "model": "bwr:block/rod_worth_minimizer_on",
+      "x": 270
+    },
+    "facing=up,lamp=2": {
+      "model": "bwr:block/rod_worth_minimizer_block",
+      "x": 270
+    },
+    "facing=up,lamp=3": {
+      "model": "bwr:block/rod_worth_minimizer_bypass",
+      "x": 270
+    },
+    "facing=down,lamp=0": {
+      "model": "bwr:block/rod_worth_minimizer",
+      "x": 90
+    },
+    "facing=down,lamp=1": {
+      "model": "bwr:block/rod_worth_minimizer_on",
+      "x": 90
+    },
+    "facing=down,lamp=2": {
+      "model": "bwr:block/rod_worth_minimizer_block",
+      "x": 90
+    },
+    "facing=down,lamp=3": {
+      "model": "bwr:block/rod_worth_minimizer_bypass",
+      "x": 90
+    }
+  }
+}

@@ -295,11 +295,43 @@ public class ReactorPeripheral implements IPeripheral {
         m.put("voidTerm", c.getReactivityBalance().getVoidDkOverK());
         m.put("doppler", c.getReactivityBalance().getDopplerDkOverK());
         m.put("xenon", c.getReactivityBalance().getXenonDkOverK());
+        m.put("samarium", c.getReactivityBalance().getSamariumDkOverK());
         m.put("boron", c.getReactivityBalance().getBoronDkOverK());
         m.put("betaEff", c.getBetaEffective());
         m.put("pressure", c.getReactivityBalance().getPressureDkOverK());
         m.put("fuel", c.getReactivityBalance().getFuelDkOverK());
         m.put("dollars", c.getReactivityDollars());
+        return m;
+    }
+
+    /**
+     * Xenon-135 and samarium-149, kept per nodal cell. {@code xenonFraction} is the core average as a multiple of the
+     * full-power equilibrium (1.0 at rated power, about 2.3 at the post-trip peak); {@code xenonWorth} and
+     * {@code samariumWorth} are in delta-k/k (negative); {@code xenonCellPeaking} is the hottest cell over the average;
+     * {@code samariumFraction} is the inventory over its power-equilibrium value (1.0 at the equilibrium worth of about
+     * -0.0070, rising above 1 after a shutdown as promethium decays, never decaying); {@code promethiumFraction} is the
+     * promethium-149 over its rated-power equilibrium; {@code xenonAxial} is the axial xenon profile (mean 1.0, one entry
+     * per axial node from the bottom) and moves when the xenon oscillates.
+     */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getPoisons() throws LuaException {
+        ReactorCore c = core();
+        var p = c.getPoisons();
+        Map<String, Object> m = new HashMap<>();
+        m.put("xenonFraction", c.getXenonFractionOfRatedEquilibrium());
+        m.put("xenonWorth", c.getReactivityBalance().getXenonDkOverK());
+        m.put("xenonAtomsPerCm3", c.getXenonAtomsPerCm3());
+        m.put("iodineAtomsPerCm3", c.getIodineAtomsPerCm3());
+        m.put("xenonCellPeaking", p.xenonPeakingFactor());
+        m.put("samariumFraction", p.samariumFractionOfEquilibrium());
+        m.put("samariumWorth", c.getReactivityBalance().getSamariumDkOverK());
+        m.put("promethiumFraction", p.averagePromethium() / dev.bwr.core.poison.NodalPoisons.EQUILIBRIUM_PROMETHIUM_AT_RATED_ATOMS_PER_CM3);
+        double[] axial = p.axialXenonProfile();
+        Map<Integer, Double> profile = new HashMap<>();
+        for (int i = 0; i < axial.length; i++) {
+            profile.put(i + 1, axial[i]);
+        }
+        m.put("xenonAxial", profile);
         return m;
     }
 
@@ -651,10 +683,11 @@ public class ReactorPeripheral implements IPeripheral {
      * silently losing.
      */
     @LuaFunction(mainThread = true)
-    public final void setRodPosition(int rod, int notchLabel) throws LuaException {
+    public final boolean setRodPosition(int rod, int notchLabel) throws LuaException {
         int index = rodIndex(rod);
         try {
-            rods().setNotchLabelDemand(index, notchLabel);
+            // False when an installed rod worth minimizer refused the withdrawal: nothing changed.
+            return rods().setNotchLabelDemand(index, notchLabel);
         } catch (IllegalArgumentException e) {
             // The network rejects a label that is not one of the 25 detents.
             throw new LuaException("bad rod position " + notchLabel + ": " + e.getMessage());

@@ -103,6 +103,10 @@ Block entity `ReactorControllerBlockEntity`; CC peripheral `bwr_reactor`.
 | `oxidation` | Cladding oxidation | fraction | 0 to 1 | NUMBER |
 | `hydrogen_kg` | Hydrogen generated | kg | 0 to 5000 | NUMBER |
 | `boron_ppm` | Boron concentration | ppm | 0 to 1000 | NUMBER |
+| `xenon_worth` | Xenon reactivity | dk/k | -0.12 to 0 | NUMBER |
+| `xenon_percent` | Xenon inventory | % of rated equilibrium | 0 to 300 | NUMBER |
+| `samarium_worth` | Samarium reactivity | dk/k | -0.02 to 0 | NUMBER |
+| `samarium_percent` | Samarium inventory | % of equilibrium | 0 to 250 | NUMBER |
 | `core_damage_stage` | Core damage stage | stage | 0 to 8 | LEVEL |
 | `containment_h2_percent` | Containment hydrogen | % | 0 to 100 | NUMBER |
 | `containment_o2_percent` | Containment oxygen | % | 0 to 25 | NUMBER |
@@ -838,6 +842,23 @@ right-click the open tie to bind it; sneak-right-click a meter, then right-click
 the tie to toggle its selection. Selection uses the existing configured panel
 link range, same-dimension loaded endpoints and world-edit permissions. Normal
 panel linking is unchanged. See [grid wiring](docs/grid-wiring.md) for a setup.
+
+## Rod worth minimizer
+
+Block entity `RodWorthMinimizerBlockEntity` (ROD-WORTH-MINIMIZER.md); CC peripheral `bwr_rod_worth_minimizer`.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `enabled` | Rod worth minimizer on |  | 0 to 1 | BOOLEAN |
+| `bypassed` | Rod worth minimizer bypassed |  | 0 to 1 | BOOLEAN |
+| `enforcing` | Enforcing the rod sequence |  | 0 to 1 | BOOLEAN |
+| `rod_block` | Rod block |  | 0 to 1 | BOOLEAN |
+| `message` | Rod block reason |  |  | TEXT |
+| `power` | Neutron power seen | % rated | 0 to 125 | NUMBER |
+| `low_power_setpoint` | Low power setpoint | % rated | 1 to 30 | NUMBER |
+| `refusals` | Withdrawals refused | count | 0 to 1000 | NUMBER |
+
+Commands: `enabled` (BOOLEAN), `bypass` (BOOLEAN, the keylock), `low_power_setpoint` (NUMBER, 1 to 30 % of rated).
 
 ## Area radiation monitor
 

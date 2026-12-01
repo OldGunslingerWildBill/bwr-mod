@@ -97,7 +97,7 @@ for n in ("annunciator", "bar_gauge", "bar_graph", "dial_gauge", "edgewise_gauge
           "control_switch", "rotary_selector", "setpoint_knob", "rod_select_matrix", "controller_station", "relay_cabinet",
           "relay_cabinet_plain", "cobalt_sample_detector", "panel_linker"):
     e(n, sub={RS: C1})
-for n in ("area_radiation_monitor", "survey_meter", "fe_meter", "full_core_display", "graphic_display",
+for n in ("area_radiation_monitor", "rod_worth_minimizer", "survey_meter", "fe_meter", "full_core_display", "graphic_display",
           "sixteen_segment_display", "building_crane_console", "refuelling_bridge_console"):
     e(n, sub={CMP: C2})
 e("seven_segment_display", one={RS: C1})

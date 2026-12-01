@@ -24,6 +24,8 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> FE_METER=ITEMS.registerSimpleBlockItem(BwrBlocks.FE_METER);
     public static final DeferredItem<BlockItem> AREA_RADIATION_MONITOR = ITEMS.register("area_radiation_monitor",
             () -> new dev.bwr.mod.radiation.AreaRadiationMonitorItem(BwrBlocks.AREA_RADIATION_MONITOR.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> ROD_WORTH_MINIMIZER = ITEMS.register("rod_worth_minimizer",
+            () -> new dev.bwr.mod.rods.RodWorthMinimizerItem(BwrBlocks.ROD_WORTH_MINIMIZER.get(), new Item.Properties()));
     public static final DeferredItem<dev.bwr.mod.radiation.SurveyMeterItem> SURVEY_METER =
             ITEMS.register("survey_meter", () -> new dev.bwr.mod.radiation.SurveyMeterItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<dev.bwr.mod.guide.GuideBookItem> GUIDE_BOOK =
@@ -790,6 +792,7 @@ public final class BwrItems {
                         output.accept(SURVEY_METER.get());
                         output.accept(GUIDE_BOOK.get());
                         output.accept(AREA_RADIATION_MONITOR.get());
+                        output.accept(ROD_WORTH_MINIMIZER.get());
                         output.accept(XENON_FLOODLIGHT.get());
                         output.accept(XENON_HIGH_BAY.get());
                         output.accept(HPS_FLAT_PANEL.get());
