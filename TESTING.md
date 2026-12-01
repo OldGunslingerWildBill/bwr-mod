@@ -272,7 +272,7 @@ a word with a leading `~` excludes) and `-PbwrPanelClientStages=switch-input` (t
 
 ### `:core:acceptance` in parallel JVMs
 
-`:core:acceptance` now runs `AcceptanceTests --jobs 8`: one child JVM per registered test method (a class with mutable static
+`:core:acceptance` now runs `AcceptanceTests --jobs 4`: one child JVM per registered test method (a class with mutable static
 state runs whole in one child, in order), the parent printing the same transcript in registration order and the same
 `N tests, P passed, F failed` line. Every registered method runs exactly once; a method with no result counts as failed.
 `-PacceptanceJobs=1` gives the old single-JVM run, and `--args=<class filter>` still runs a filtered serial run. The longest single

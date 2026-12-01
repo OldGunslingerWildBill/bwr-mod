@@ -43,7 +43,7 @@ import java.util.jar.JarFile;
  * <pre>
  *   java dev.bwr.core.AcceptanceTests             # everything
  *   java dev.bwr.core.AcceptanceTests kinetics    # classes whose name contains "kinetics"
- *   java dev.bwr.core.AcceptanceTests --jobs 8    # everything, in 8 parallel child JVMs (the Gradle default)
+ *   java dev.bwr.core.AcceptanceTests --jobs 4    # everything, in 4 parallel child JVMs (the Gradle default)
  * </pre>
  *
  * <p>Every {@code public static void test*()} method on the listed classes is a
