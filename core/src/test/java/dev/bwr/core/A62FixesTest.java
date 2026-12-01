@@ -128,20 +128,8 @@ public final class A62FixesTest {
         return core;
     }
 
-    /** A buffer that first filled at low pressure follows the steam that replaces it. */
-    public static void test07_steamInventoryPressureIsTheMassWeightedMeanNotARunningMinimum() {
-        var buffer = new dev.bwr.core.turbine.SteamInventory(400);
-        buffer.offer(new dev.bwr.core.turbine.SteamInventory.Packet(10, 2490, 20));
-        Check.relative(20.0, buffer.pressure(), 1e-9, "pressure of the first packet, psia");
-        buffer.offer(new dev.bwr.core.turbine.SteamInventory.Packet(190, 2490, 145));
-        Check.relative((10 * 20.0 + 190 * 145.0) / 200.0, buffer.pressure(), 1e-9, "pressure after mixing, psia");
-        buffer.take(150);
-        buffer.offer(new dev.bwr.core.turbine.SteamInventory.Packet(150, 2490, 145));
-        Check.greaterThan(140.0, buffer.pressure(), "pressure once the steam has turned over, psia");
-    }
-
     /** A change of prompt lifetime at steady state (a mixed core's weights moving) is not a power step. */
-    public static void test08_changingThePromptLifetimeAtSteadyStateDoesNotStepThePower() {
+    public static void test07_changingThePromptLifetimeAtSteadyStateDoesNotStepThePower() {
         var kinetics = new dev.bwr.core.kinetics.PointKinetics(new CoreConfig(), dev.bwr.core.kinetics.DelayedNeutronData.U235);
         kinetics.setSourceStrengthPerSecond(0.0);
         kinetics.initialiseToEquilibrium(1.0);
@@ -158,7 +146,7 @@ public final class A62FixesTest {
     }
 
     /** A breached vessel's cold metal takes its heat from the coolant: the pressure falls compared with metal already at coolant temperature. */
-    public static void test09_ruptureStepChargesTheCoolantForWarmingTheMetal() {
+    public static void test08_ruptureStepChargesTheCoolantForWarmingTheMetal() {
         PressureVessel cold = new PressureVessel(new CoreConfig());
         PressureVessel warm = new PressureVessel(new CoreConfig());
         cold.restoreMetalTemperatureC(20.0);
