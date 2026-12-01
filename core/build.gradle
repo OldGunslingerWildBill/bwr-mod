@@ -51,6 +51,10 @@ tasks.register('acceptance', JavaExec) {
     description = 'Run the reactor physics acceptance suite. Fails the build on any failure.'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.bwr.core.AcceptanceTests'
+    // Same tests, same assertions, run in parallel child JVMs (one per test method; see AcceptanceTests).
+    // -PacceptanceJobs=1 gives the old single-JVM serial run.
+    def jobs = (project.findProperty('acceptanceJobs') ?: '8') as int
+    if (jobs > 1) args '--jobs', jobs.toString()
 }
 
 tasks.register('verifyTestRegistration', JavaExec) {
