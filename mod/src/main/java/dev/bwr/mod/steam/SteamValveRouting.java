@@ -55,12 +55,14 @@ public final class SteamValveRouting {
                 (n.state().is(BwrBlocks.MSIV.get())||n.state().getBlock() instanceof TurbineValveBlock||n.state().getBlock() instanceof AdsReliefValveBlock));
         if(graph.truncated())return 0;
         if(!controlled)return -1;
-        double best=0;
+        double best=0,ads=0;
         for(var route:dev.bwr.mod.piping.PipeTopology.routes(level,graph)) {
             var node=route.node();
+            // An open ADS valve passes what the valve passes, not what the nozzle's whole line could: it opens the nozzle only by its
+            // share of the line's capacity (each open valve on the line adds its own).
             if(node.state()!=null&&node.state().getBlock() instanceof AdsReliefValveBlock
                     &&dev.bwr.mod.world.LoadedWorld.blockEntity(level, node.pos()) instanceof SafetyReliefValveBlockEntity relief
-                    &&relief.isOpen()&&relief.isDischargeSubmerged())best=Math.max(best,route.opening());
+                    &&relief.isOpen()&&relief.isDischargeSubmerged())ads+=route.opening(); // the route walk already limits an open relief valve to its own capacity share (PipeTopology)
             if(node.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END)continue;
             var s=node.state();boolean sink;
             if(s.getBlock() instanceof ProcessAssembly a)sink=a.portAt(s,node.face())==AssemblyPort.STEAM_INLET;
@@ -72,6 +74,6 @@ public final class SteamValveRouting {
             else sink=s.is(BwrBlocks.TURBINE_STEAM_OUTLET.get())||s.is(BwrBlocks.SUPPRESSION_POOL_QUENCHER.get());
             if(sink)best=Math.max(best,route.opening());
         }
-        return best;
+        return Math.max(best,Math.min(1,ads));
     }
 }

@@ -62,7 +62,9 @@ public final class PowerTrain {
         boolean held=gridOn&&Math.abs(rpm-ShaftDynamics.RATED_RPM)<=TurbineBlades.SYNC_HOLD_RPM;
         // Below the hold window a closed breaker is a short on a stalled machine: the grid drives it up like an induction motor, a constant
         // accelerating torque (TurbineBlades.asyncDriveKJ), until the shaft reaches the window or comes apart at its destruct speed.
-        boolean stalled=gridOn&&active.stream().noneMatch(PowerModuleBlockEntity::seized)&&rpm<ShaftDynamics.RATED_RPM-TurbineBlades.SYNC_HOLD_RPM;
+        // Only a close below the window arms a destruct speed (GridTieBlockEntity.closeBreaker); a breaker closed in step that later sags under
+        // the window (more load than steam) is not driven up for free: with nothing armed there is no stalled-motor pull.
+        boolean stalled=gridOn&&generators.stream().anyMatch(g->g.destructRpm()>0)&&active.stream().noneMatch(PowerModuleBlockEntity::seized)&&rpm<ShaftDynamics.RATED_RPM-TurbineBlades.SYNC_HOLD_RPM;
         double lossNominal=ShaftDynamics.energyKJ(inertia,rpm)/ShaftDynamics.H_SECONDS*.005*.05;
         double asyncKJ=stalled?TurbineBlades.asyncDriveKJ(inertia,rpm,.05):0;
         double motorKJ=(held&&work<lossNominal?lossNominal-work:0)+asyncKJ;
@@ -74,7 +76,7 @@ public final class PowerTrain {
         for(var g:generators){
             if(g.destructRpm()<=0)continue;
             // A destruct speed is armed while the grid holds the shaft; a loading world's tie takes a tick or two to say so, a lost one 2 s.
-            if(g.gridHeld(now))g.destructGrace=0;else if(++g.destructGrace>=40){g.clearDestruct();continue;}
+            if(g.gridHeld(now)||g.destructTieUnloaded())g.destructGrace=0;else if(++g.destructGrace>=40){g.clearDestruct();continue;}
             destruct=Math.max(destruct,g.destructRpm());
         }
         double shake=TurbineBlades.asyncVibrationMmPerS(step.rpm(),destruct),shakeDecay=Math.exp(-.05/TurbineBlades.ASYNC_SHAKE_TAU_S);

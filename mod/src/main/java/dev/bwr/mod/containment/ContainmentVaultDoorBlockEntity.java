@@ -22,10 +22,12 @@ public final class ContainmentVaultDoorBlockEntity extends BlockEntity {
     private long strokeStart,strokeEnd;
     private final DoorMotion.StrokeClock clientClock=new DoorMotion.StrokeClock();
     private boolean computerControlled;
+    /** The redstone level the leaf last answered, and whether that answer has not been carried out yet (a stroke was running, or too little FE). */
+    private boolean redstoneSignal,redstonePending,retrying;
     private final IEnergyStorage energy=new IEnergyStorage() {
         @Override public int receiveEnergy(int amount,boolean simulate){
             int accepted=Math.min(Math.max(0,amount),FE_CAPACITY-energyFe);
-            if(!simulate&&accepted>0){energyFe+=accepted;setChanged();}
+            if(!simulate&&accepted>0){energyFe+=accepted;setChanged();tryRedstone();}
             return accepted;
         }
         @Override public int extractEnergy(int amount,boolean simulate){return 0;}
@@ -60,8 +62,24 @@ public final class ContainmentVaultDoorBlockEntity extends BlockEntity {
     public double unlatched(float partial){return DoorMotion.unlatched(position(partial),DoorMotion.VAULT_LATCH);}
     /** Turns of the hand-wheel so far. */
     public double wheelTurns(float partial){return DoorMotion.wheelTurns(position(partial),DoorMotion.VAULT_LATCH);}
+    /**
+     * The redstone level at the leaf's cells changed or may have. Only an edge moves the door: a door opened by the hand-wheel with no
+     * signal is not closed again by an unrelated neighbour update. An edge that could not be carried out (a stroke running, too little
+     * FE) stays pending and is tried again when the stroke ends or power arrives.
+     */
+    public void redstoneChanged(boolean signal){
+        if(signal==redstoneSignal&&!redstonePending)return;
+        redstoneSignal=signal;redstonePending=true;setChanged();
+        tryRedstone();
+    }
+    private void tryRedstone(){
+        if(!redstonePending||retrying||computerControlled||level==null||level.isClientSide())return;
+        retrying=true;
+        try{if(setOpen(redstoneSignal,true)){redstonePending=false;setChanged();}}finally{retrying=false;}
+    }
     public boolean handwheelToggle(){
         finishStroke();
+        if(state==State.CLOSED_SEALED||state==State.OPEN)redstonePending=false;
         return (state==State.CLOSED_SEALED||state==State.OPEN)&&setOpen(state==State.CLOSED_SEALED,false);
     }
     public boolean setOpen(boolean open,boolean powered){
@@ -93,6 +111,7 @@ public final class ContainmentVaultDoorBlockEntity extends BlockEntity {
             state=close?State.CLOSED_SEALED:State.OPEN;
             applyCells(close?Boolean.TRUE:null,false);
             changed();
+            tryRedstone();
             return;
         }
         long gate=strokeStart+DoorMotion.gateTicks(strokeEnd-strokeStart,DoorMotion.VAULT_LATCH,close);
@@ -150,6 +169,8 @@ public final class ContainmentVaultDoorBlockEntity extends BlockEntity {
         tag.putString("State",state.name());tag.putInt("EnergyFe",energyFe);
         tag.putLong("StrokeStart",strokeStart);tag.putLong("StrokeEnd",strokeEnd);
         tag.putBoolean("ComputerControlled",computerControlled);
+        if(redstoneSignal)tag.putBoolean("RedstoneSignal",true);
+        if(redstonePending)tag.putBoolean("RedstonePending",true);
     }
     @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider registries){
         super.loadAdditional(tag,registries);
@@ -157,6 +178,7 @@ public final class ContainmentVaultDoorBlockEntity extends BlockEntity {
         energyFe=Math.clamp(tag.getInt("EnergyFe"),0,FE_CAPACITY);
         strokeStart=tag.getLong("StrokeStart");strokeEnd=tag.getLong("StrokeEnd");
         computerControlled=tag.getBoolean("ComputerControlled");
+        redstoneSignal=tag.getBoolean("RedstoneSignal");redstonePending=tag.getBoolean("RedstonePending");
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries){return saveWithoutMetadata(registries);}
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}

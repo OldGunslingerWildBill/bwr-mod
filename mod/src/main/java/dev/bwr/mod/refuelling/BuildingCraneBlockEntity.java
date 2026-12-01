@@ -2061,6 +2061,12 @@ public class BuildingCraneBlockEntity extends BlockEntity {
                 BridgeSite s = BridgeSite.surveyCrane(server, worldPosition);
                 r = s.ok() ? s.reactor(server) : null;
             }
+            if (r == null && site != null && site.reactorPos != null
+                    && dev.bwr.mod.world.LoadedWorld.blockEntity(server, site.reactorPos) instanceof ReactorControllerBlockEntity unformed) {
+                // The reactor came unformed under the load. Its record still says the console holds it, and it has to say otherwise
+                // when it forms again, so the record is set straight on the controller that is there, formed or not.
+                r = unformed;
+            }
             if (r != null) {
                 if (carriedInternal != null) {
                     r.internalIn(carriedInternal);
