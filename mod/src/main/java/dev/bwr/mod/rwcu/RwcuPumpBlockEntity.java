@@ -46,6 +46,9 @@ public class RwcuPumpBlockEntity extends BlockEntity {
     private double rejectCarryKg;
     private boolean rejectBlocked;
     private static final double REJECT_CARRY_CAP_KG = 5.0;
+    /** Water drawn for the reject path that the sink has not taken yet, kg (tests, diagnostics). */
+    public double getRejectCarryKg() { return rejectCarryKg; }
+    public boolean isRejectBlocked() { return rejectBlocked; }
     private int tickCounter;
     private BlockPos reactorPos;
 
@@ -153,15 +156,17 @@ public class RwcuPumpBlockEntity extends BlockEntity {
         double wantedKg = reject * DT;
         if (wantedKg > 0 && !circuit.rejectEnds.isEmpty()) {
             rejectCarryKg += wantedKg;
-            if (rejectCarryKg >= 1.0) {
-                int whole = (int) Math.floor(rejectCarryKg);
-                int taken = deliverReject(level, circuit, whole, loop.rejectC());
-                rejectCarryKg -= taken;
-                // A sink that took nothing is full: stop sending at once (the water already carried stays in the line and goes
-                // when the sink is tried again; it is not thrown away, and no more is drawn from the vessel meanwhile).
-                rejectBlocked = taken == 0;
-            }
-        } else if (!rejectBlocked) rejectCarryKg = 0;
+        }
+        if (!circuit.rejectEnds.isEmpty() && !rejectBlocked && rejectCarryKg >= 1.0) {
+            int whole = (int) Math.floor(rejectCarryKg);
+            int taken = deliverReject(level, circuit, whole, loop.rejectC());
+            rejectCarryKg -= taken;
+            // A sink that took nothing is full: stop sending at once (the water already carried stays in the line and goes
+            // when the sink is tried again; it is not thrown away, and no more is drawn from the vessel meanwhile).
+            rejectBlocked = taken == 0;
+        } else if (circuit.rejectEnds.isEmpty() || (wantedKg <= 0 && !rejectBlocked && rejectCarryKg < 1.0)) {
+            rejectCarryKg = 0;
+        }
         if (rejectBlocked && tickCounter % 40 == 0) rejectBlocked = false; // try the sink again now and then
         double bedFlow = Math.max(0, flow - reject);
         var chemistry = core.getChemistry();

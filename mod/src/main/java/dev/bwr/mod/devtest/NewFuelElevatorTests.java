@@ -406,7 +406,18 @@ public final class NewFuelElevatorTests {
             int diamonds = s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(16)).size();
             System.out.println("ELEVATOR PROBE: a diamond placed back with a full inventory made " + diamonds + " item entities, creative " + p.getAbilities().instabuild + ", landing " + s.be.landing());
             var menu = new dev.bwr.mod.gui.NewFuelElevatorMenu(5, p.getInventory(), s.be.getBlockPos());
-            menu.handleCommand(p, dev.bwr.mod.gui.NewFuelElevatorMenu.CMD_TAKE, 0, 0);
+            int[] tossed = {0};
+            java.util.function.Consumer<net.neoforged.neoforge.event.entity.item.ItemTossEvent> listener = e -> {
+                if (e.getEntity().getItem().is(BwrItems.FUEL_ASSEMBLY.get())) {
+                    tossed[0] += e.getEntity().getItem().getCount();
+                }
+            };
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(listener);
+            try {
+                menu.handleCommand(p, dev.bwr.mod.gui.NewFuelElevatorMenu.CMD_TAKE, 0, 0);
+            } finally {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
+            }
             h.assertTrue(s.be.landing().isEmpty(), "the landing was taken");
             int dropped = 0;
             for (var e : s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(4))) {
@@ -429,7 +440,7 @@ public final class NewFuelElevatorTests {
             for (var e : s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(16))) {
                 everything.append(e.getItem()).append('@').append(e.blockPosition().toShortString()).append(' ');
             }
-            h.assertTrue(dropped + held == 1, "the assembly is on the ground or in the inventory, not voided: dropped " + dropped + ", held " + held
+            h.assertTrue(dropped + held + tossed[0] == 1, "the assembly is on the ground or in the inventory, not voided: dropped " + dropped + ", tossed " + tossed[0] + ", held " + held
                     + ", player at " + p.blockPosition().toShortString() + ", items near: " + everything);
             for (var e : s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(4))) {
                 e.discard();
