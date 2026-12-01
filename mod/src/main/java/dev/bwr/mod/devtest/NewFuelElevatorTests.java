@@ -395,7 +395,9 @@ public final class NewFuelElevatorTests {
             h.assertTrue(s.be.raise(null) == null, "raise");
             s.advance(s.be.currentTrip().totalTicks() + 5);
             h.assertTrue(!s.be.landing().isEmpty(), "it landed");
-            FakePlayer p = player(s.level, "creative-full", Vec3.atBottomCenterOf(s.rim.above(2)));
+            net.minecraft.server.level.ServerPlayer p = new net.minecraft.server.level.ServerPlayer(s.level.getServer(), s.level,
+                    new GameProfile(UUID.randomUUID(), "creative-full"), net.minecraft.server.level.ClientInformation.createDefault());
+            p.setPos(Vec3.atBottomCenterOf(s.rim.above(2)));
             p.getAbilities().instabuild = true;
             for (int i = 0; i < p.getInventory().items.size(); i++) {
                 p.getInventory().items.set(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));

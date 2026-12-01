@@ -336,12 +336,16 @@ public final class RwcuTests {
         double full = s.cst.storedKg();
         s.start();
         s.tick(200);
+        // what the vessel does by itself over the window, with the reject valve shut
+        double start = s.core().getLiquidMassKg();
+        s.tick(1500);
+        double drift = start - s.core().getLiquidMassKg();
         double mass = s.core().getLiquidMassKg();
         openValve(s.l, s.rejectValve);
         s.tick(1500);
         double lost = mass - s.core().getLiquidMassKg();
         h.assertTrue(s.cst.storedKg() <= full + 1e-6, "the tank took nothing more: " + s.cst.storedKg() + " of " + full);
-        h.assertTrue(Math.abs(lost) < 40, "the vessel was not drained into nothing: lost " + lost + " kg while the sink was full");
+        h.assertTrue(Math.abs(lost - drift) < 25, "the vessel was not drained into nothing: lost " + lost + " kg with the sink full, against " + drift + " kg by itself");
         h.succeed();
     }
 
