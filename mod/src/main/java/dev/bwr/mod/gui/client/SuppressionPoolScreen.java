@@ -12,8 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 /** Operator-selected filling/spray (concrete tank) or RHR duty (legacy dug pool), and the measured pool condition. */
 public class SuppressionPoolScreen extends BwrScreen<SuppressionPoolMenu> {
     private FractionSlider rhr;
-    private BwrButton fill;
-    private BwrButton spray;
+    private BwrButton inlet;
 
     public SuppressionPoolScreen(SuppressionPoolMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 400, 200);
@@ -22,10 +21,8 @@ public class SuppressionPoolScreen extends BwrScreen<SuppressionPoolMenu> {
     @Override
     protected UiElement buildUi() {
         if (rhr == null) {
-            fill = BwrButton.secondary("Switch to regular fill", "Fill the pool from the return port, with no spray.",
-                    b -> menu.sendCommand(SuppressionPoolMenu.CMD_FILL_MODE, 0));
-            spray = BwrButton.secondary("Switch to tank spray", "Send the inlet water through the spray header, which condenses steam.",
-                    b -> menu.sendCommand(SuppressionPoolMenu.CMD_FILL_MODE, 1));
+            inlet = BwrButton.secondary("Regular fill", "Choose where the inlet water goes.",
+                    b -> menu.sendCommand(SuppressionPoolMenu.CMD_FILL_MODE, menu.sprayMode ? 0 : 1)).cycles();
             rhr = new FractionSlider("RHR duty", "Drag, or use the arrow keys, to set how hard the RHR cools the pool. The real cooling follows it.",
                     menu.rhrDuty, f -> menu.sendCommand(SuppressionPoolMenu.CMD_SET_RHR_DUTY, (int) Math.round(f * 1000)));
         }
@@ -34,9 +31,9 @@ public class SuppressionPoolScreen extends BwrScreen<SuppressionPoolMenu> {
                 Layout.row("Capacity", () -> big(menu.capacityKg), "kg"),
                 Layout.meter("Pool fill", () -> menu.massKg / Math.max(1, menu.capacityKg), null,
                         () -> pct(menu.massKg / Math.max(1, menu.capacityKg)) + "%"),
-                Layout.row("Water temperature", () -> num(menu.temperatureC, 2), "C").status(() -> menu.boiling ? Status.CAUTION : Status.NONE)
+                Layout.row("Water temperature", () -> num(menu.temperatureC, 2), "\u00B0C").status(() -> menu.boiling ? Status.CAUTION : Status.NONE)
                         .tip(() -> java.util.List.of(Component.literal(menu.boiling ? "The pool water is at its boiling point." : "The temperature of the pool water."))),
-                Layout.row("Subcooling", () -> num(menu.subcoolingC, 1), "C").tip("How far the water is below its boiling point."),
+                Layout.row("Subcooling", () -> num(menu.subcoolingC, 1), "\u00B0C").tip("How far the water is below its boiling point."),
                 Layout.row("Cooling from the RHR", () -> num(menu.rhrDutyMW(), 2), "MW"),
                 Layout.row("Natural cooling", () -> num(menu.passiveCoolingMW * 1000, 1), "kW"));
         var steam = Layout.card("Steam and spray",
@@ -50,8 +47,7 @@ public class SuppressionPoolScreen extends BwrScreen<SuppressionPoolMenu> {
                 Layout.row("Water spraying", () -> num(menu.sprayFlow, 1), "kg/s"),
                 Layout.row("Steam captured", () -> num(menu.sprayCondensed, 1), "kg/s").tip("The steam the spray catches and condenses."));
         var controls = Layout.column(BwrStyle.SP2,
-                Layout.controls(BwrStyle.SP2).label(() -> "Inlet mode: " + (menu.sprayMode ? "spray" : "regular fill"), 124)
-                        .add(fill, 1).add(spray, 1).showIf(() -> menu.concrete),
+                Layout.controls(BwrStyle.SP2).label("Inlet mode", 60).add(inlet, 1).showIf(() -> menu.concrete),
                 Layout.controls(BwrStyle.SP2).add(rhr, 1).showIf(() -> !menu.concrete));
         return Layout.column(BwrStyle.SP2,
                 Layout.note("There is no pool controller here.").body().status(() -> Status.ALARM).showIf(() -> !menu.present),
@@ -80,14 +76,14 @@ public class SuppressionPoolScreen extends BwrScreen<SuppressionPoolMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
-        fill.active = menu.formed && menu.sprayMode;
-        spray.active = menu.formed && !menu.sprayMode;
+        inlet.active = menu.formed;
+        inlet.setMessage(Component.literal(menu.sprayMode ? "Tank spray" : "Regular fill"));
         rhr.active = menu.formed && !menu.concrete;
         if (!rhr.isFocused()) {
             rhr.follow(menu.rhrDuty);
         }
-        fill.setTooltipText(menu.sprayMode ? "Fill the pool from the return port, with no spray." : "The inlet is already in regular fill mode.");
-        spray.setTooltipText(menu.sprayMode ? "The inlet is already in tank spray mode."
-                : "Send the inlet water through the spray header, which condenses steam.");
+        inlet.setTooltipText(menu.sprayMode
+                ? "The inlet water goes through the spray header, which condenses steam. Click to fill the pool from the return port instead, with no spray."
+                : "The inlet water fills the pool from the return port, with no spray. Click to send it through the spray header, which condenses steam.");
     }
 }

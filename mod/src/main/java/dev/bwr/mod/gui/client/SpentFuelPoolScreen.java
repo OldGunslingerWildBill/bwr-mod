@@ -78,7 +78,7 @@ public class SpentFuelPoolScreen extends BwrScreen<SpentFuelPoolMenu> {
                         () -> i < menu.racks.size() ? "Rack " + (menu.rackFirst + i + 1) + "  " + menu.racks.get(i).assemblies() + "/4" : "",
                         () -> i < menu.racks.size()
                                 ? (menu.racks.get(i).assemblies() == 0 ? "empty"
-                                : num(menu.racks.get(i).decayW() / 1000.0, 1) + " kW  " + big(menu.racks.get(i).hottestC()) + " C")
+                                : num(menu.racks.get(i).decayW() / 1000.0, 1) + " kW  " + big(menu.racks.get(i).hottestC()) + " \u00B0C")
                                 : "",
                         () -> "")
                 .status(() -> {
@@ -109,7 +109,7 @@ public class SpentFuelPoolScreen extends BwrScreen<SpentFuelPoolMenu> {
                 Layout.row("Above the fuel", () -> menu.assemblies == 0 ? "-" : num(menu.waterAboveFuelM, 2), "m")
                         .status(this::coverStatus)
                         .tip("Metres of water over the top of the highest rack that holds fuel. Below zero the fuel is uncovered."),
-                Layout.row("Temperature", () -> num(menu.temperatureC, 1), "C").status(this::waterStatus),
+                Layout.row("Temperature", () -> num(menu.temperatureC, 1), "\u00B0C").status(this::waterStatus),
                 Layout.row("Water lost", () -> big((menu.evaporationKgPerS + menu.boilKgPerS) * 3600.0), "kg/h")
                         .status(() -> menu.boilKgPerS > 0 ? Status.ALARM : Status.NONE)
                         .tip(() -> List.of(Component.literal(String.format(Locale.ROOT, "Evaporating %.0f kg/h, boiling off %.0f kg/h. The pool never refills itself: supply makeup water.",
@@ -143,7 +143,7 @@ public class SpentFuelPoolScreen extends BwrScreen<SpentFuelPoolMenu> {
         for (int i = 0; i < SpentFuelPoolMenu.PAGE_RACKS; i++) {
             rows.add(rackRow(i));
         }
-        var racks = Layout.card(() -> pageText().isEmpty() ? "Racks" : "Racks " + pageText(), Layout.scrollArea(40, Layout.column(0, rows.toArray(new UiElement[0])))).compact();
+        var racks = Layout.card(() -> pageText().isEmpty() ? "Racks" : "Racks " + pageText(), Layout.scrollArea(40, Layout.column(0, rows.toArray(new UiElement[0]))).wholeRows(BwrStyle.ROW)).compact();
         // the pager sits beside the pump switch: a row of its own would not fit the smallest window
         var controls = Layout.controls(BwrStyle.SP1).add(cooling, 1)
                 .fixed(firstPage, 18).fixed(prevPage, 14).fixed(nextPage, 14).fixed(lastPage, 18);

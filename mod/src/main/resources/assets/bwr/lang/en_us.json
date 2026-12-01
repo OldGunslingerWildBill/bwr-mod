@@ -1486,7 +1486,7 @@
   "gui.bwr.fabrication.materials": "Materials",
   "gui.bwr.fabrication.none": "No part selected",
   "gui.bwr.fabrication.ready": "READY",
-  "gui.bwr.fabrication.short": "SHORT",
+  "gui.bwr.fabrication.short": "CANNOT CRAFT",
   "gui.bwr.fabrication.makes": "Makes %s",
   "gui.bwr.fabrication.nothing": "Nothing",
   "gui.bwr.fabrication.have_need": "You have %s of %s needed",

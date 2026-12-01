@@ -23,6 +23,11 @@ public class RwcuUnitScreen extends BwrScreen<RwcuUnitMenu> {
         return switch (s) { case 3 -> Status.ALARM; case 2 -> Status.CAUTION; case 1 -> Status.NORMAL; default -> Status.NONE; };
     }
 
+    /** The unit as the screen writes it: a temperature gets its degree sign (the server sends a plain "C"). */
+    private static String degrees(String unit) {
+        return unit.equals("C") ? "\u00B0C" : unit;
+    }
+
     @Override
     protected UiElement buildUi() {
         List<UiElement> rows = new ArrayList<>();
@@ -30,7 +35,7 @@ public class RwcuUnitScreen extends BwrScreen<RwcuUnitMenu> {
             final int index = i;
             rows.add(Layout.row(() -> index < menu.lines.size() ? menu.lines.get(index).label() : "",
                     () -> index < menu.lines.size() ? menu.lines.get(index).value() : "",
-                    () -> index < menu.lines.size() ? menu.lines.get(index).unit() : "")
+                    () -> index < menu.lines.size() ? degrees(menu.lines.get(index).unit()) : "")
                     .status(() -> index < menu.lines.size() ? status(menu.lines.get(index).status()) : Status.NONE)
                     .showIf(() -> index < menu.lines.size()));
         }

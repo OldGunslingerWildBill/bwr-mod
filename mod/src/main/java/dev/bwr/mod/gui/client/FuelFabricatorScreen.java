@@ -136,6 +136,12 @@ public class FuelFabricatorScreen extends BwrScreen<FuelFabricatorMenu> {
         return menu.getSlot(FuelFabricatorMenu.SLOT_STEEL).getItem().getCount();
     }
 
+    /** The tags under the machine's slots: blue where it takes items, amber where it gives them. */
+    @Override
+    protected int slotTag(net.minecraft.world.inventory.Slot slot) {
+        return isTraySlot(slot) ? 0 : slot.index >= 2 ? BwrStyle.SLOT_IN : BwrStyle.SLOT_OUT;
+    }
+
     @Override
     protected UiElement buildUi() {
         if (pick == null) {
@@ -215,7 +221,7 @@ public class FuelFabricatorScreen extends BwrScreen<FuelFabricatorMenu> {
 
     /** The four captions over the slot wells, each centred on its slot: where the menu put them, so they cannot drift. */
     private final class SlotCaptions extends UiElement {
-        private static final String[] NAMES = {"Uranium", "Steel", "Fuel", "Depleted"};
+        private static final String[] NAMES = {"Uranium", "Steel", "Fuel", "DU"};
         private static final String[] HELP = {
                 "Uranium ingots, raw uranium or Mekanism yellow cake, from any mod that tags them as uranium. Hoppers and pipes may fill this slot.",
                 "Steel ingots: the cladding and structure of the assembly.",

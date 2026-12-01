@@ -40,8 +40,8 @@ public class RecirculationPumpScreen extends BwrScreen<RecirculationPumpMenu> {
             slider = new FractionSlider("Speed demand", "Drag, or use the arrow keys, to set the speed you want. The pump speeds up or slows down to reach it.",
                     menu.targetSpeedFraction,
                     f -> menu.sendCommand(RecirculationPumpMenu.CMD_SET_TARGET, toPerMille(f)));
-            controlToggle = BwrButton.secondary("Controlled from this panel", "Hand the speed demand to a computer, or take it back.",
-                    b -> menu.sendCommand(RecirculationPumpMenu.CMD_SET_COMPUTER_CONTROL, menu.computerControlled ? 0 : 1));
+            controlToggle = BwrButton.secondary("Control: this panel", "Hand the speed demand to a computer, or take it back.",
+                    b -> menu.sendCommand(RecirculationPumpMenu.CMD_SET_COMPUTER_CONTROL, menu.computerControlled ? 0 : 1)).cycles();
         }
         var pump = Layout.card("Pump",
                 Layout.row("Speed demanded", () -> pct(menu.targetSpeedFraction), "%"),
@@ -99,7 +99,7 @@ public class RecirculationPumpScreen extends BwrScreen<RecirculationPumpMenu> {
         if (menu.computerControlled || !slider.isFocused()) {
             slider.follow(menu.targetSpeedFraction);
         }
-        controlToggle.setMessage(Component.literal(menu.computerControlled ? "Controlled by a computer" : "Controlled from this panel"));
+        controlToggle.setMessage(Component.literal(menu.computerControlled ? "Control: computer" : "Control: this panel"));
         controlToggle.setTooltipText(menu.computerControlled ? "A computer holds the speed demand. Click to take it back to this panel."
                 : "This panel holds the speed demand. Click to hand it to a computer.");
     }

@@ -68,7 +68,7 @@ public class CoolingScreen extends BwrScreen<CoolingMenu> {
                 Layout.row("Heat rejected", () -> num(menu.heat, 1), "MW").showIf(this::tower),
                 Layout.row("Makeup water needed", () -> num(menu.loss, 1), "kg/s").showIf(this::tower),
                 Layout.row("Connected water sources", () -> Integer.toString(menu.connectedSources)).showIf(() -> !tower() && motor()),
-                Layout.row("Water temperature", () -> num(menu.inputC, 1) + " -> " + num(menu.outputC, 1), "C").tip("The temperature of the water going in, then of the water coming out."),
+                Layout.row("Water temperature", () -> num(menu.inputC, 1) + " -> " + num(menu.outputC, 1), "\u00B0C").tip("The temperature of the water going in, then of the water coming out."),
                 Layout.note("Combined supply is limited by the pump rating.").showIf(() -> !tower() && motor()),
                 Layout.note(() -> menu.design == Design.INTAKE ? "This is a passive screen. Connect a makeup pump downstream."
                         : "This tower works by natural draft, so it needs no motor or fan.").showIf(() -> !motor()));
@@ -82,7 +82,7 @@ public class CoolingScreen extends BwrScreen<CoolingMenu> {
                 Layout.controls(BwrStyle.SP1).add(stop, 1)).showIf(this::motor);
         return Layout.column(BwrStyle.SP2,
                 Layout.statusLine(this::statusKind, this::statusText, null),
-                Layout.split(BwrStyle.SP2).add(water, 3).add(drive, 2).stackBelow(360),
+                Layout.split(BwrStyle.SP2).add(water.liveIf(() -> menu.present), 3).add(drive, 2).stackBelow(360),
                 Layout.note(() -> menu.design == Design.INTAKE ? "The intake takes in source water at its two outer sides. It can be mounted on a lakebed."
                         : motor() ? "Connect water pipes to the flanges and FE power to the electrical box."
                         : "Connect water pipes to the three basin flanges."));

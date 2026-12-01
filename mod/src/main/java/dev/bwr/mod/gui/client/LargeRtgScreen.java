@@ -64,7 +64,7 @@ public class LargeRtgScreen extends BwrScreen<LargeRtgMenu> {
             heat = BwrButton.secondary("Heat only",
                     "Stops the electricity and nothing else. The thermocouples turn only 5 % of the heat into FE, so the unit makes its full thermal power either way; "
                             + "with this on, none of it leaves as FE (use it as a heater). Nothing switches it for you.",
-                    b -> menu.sendCommand(LargeRtgMenu.CMD_HEAT_ONLY, menu.heatOnly ? 0 : 1));
+                    b -> menu.sendCommand(LargeRtgMenu.CMD_HEAT_ONLY, menu.heatOnly ? 0 : 1)).lamp(() -> menu.heatOnly ? Status.INFO : Status.OFF);
             load = BwrButton.secondary("Load my fuel",
                     "Puts every isotope ingot, block and capsule in your inventory into the unit, as much as the 1,000 kg cap allows. "
                             + "You can also right-click the block with them, or feed it with a hopper or pipe.",
@@ -89,7 +89,7 @@ public class LargeRtgScreen extends BwrScreen<LargeRtgMenu> {
                 Layout.row("Half-life", this::halfLife, "years")
                         .tip("The shortest half-life of what is loaded.")).compact();
 
-        var safety = Layout.card("Radiation and buffer",
+        var safety = Layout.card("Dose and buffer",
                 Layout.row("Dose at 1 m", () -> dev.bwr.mod.isotope.LargeRtgBlockEntity.doseText(menu.doseMsvPerH), "")
                         .status(() -> menu.doseMsvPerH > 1.0 ? Status.ALARM : menu.doseMsvPerH > 0.01 ? Status.CAUTION : Status.NONE)
                         .tip("What a person a metre from the block reads, through 40 cm of lead-equivalent housing. This is the real number: it is not hidden when the housing stops everything."),
@@ -119,7 +119,6 @@ public class LargeRtgScreen extends BwrScreen<LargeRtgMenu> {
     protected void containerTick() {
         super.containerTick();
         if (heat != null) {
-            heat.setMessage(Component.literal(menu.heatOnly ? "Heat only: ON" : "Heat only: off"));
             heat.active = menu.present;
         }
         if (load != null) {
