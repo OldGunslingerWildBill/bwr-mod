@@ -129,10 +129,25 @@ public final class PanelClientCheck {
     }
     private static final String STAGE_FILTER = System.getProperty("bwr.panelClientStages", "");
 
+    /**
+     * -PbwrPanelClientStages words: a stage runs when its name contains one of the plain words (every stage when there is
+     * none), and never when it contains a word written with a leading "~" (so the gates can run the stages in two launches:
+     * "~switch-input" and "switch-input").
+     */
     private static boolean chosen(String name) {
         if (STAGE_FILTER.isBlank()) return true;
-        for (String word : STAGE_FILTER.split(",")) if (!word.isBlank() && name.contains(word.trim())) return true;
-        return false;
+        boolean anyPlain = false, hit = false;
+        for (String word : STAGE_FILTER.split(",")) {
+            String w = word.trim();
+            if (w.isEmpty()) continue;
+            if (w.startsWith("~")) {
+                if (name.contains(w.substring(1))) return false;
+            } else {
+                anyPlain = true;
+                if (name.contains(w)) hit = true;
+            }
+        }
+        return !anyPlain || hit;
     }
 
     private static boolean started, built, requested, basisChecked;
@@ -196,7 +211,7 @@ public final class PanelClientCheck {
                 legendAuditVerdict();
                 leavingTheWorldReleasesThePanelState(mc);
                 LogUtils.getLogger().info("PANEL CLIENT CHECK PASS: {} component types, {} captures", placedTypes, captures);
-                mc.stop();
+                BatchCheck.stop(mc);
                 return;
             }
             if (!basisChecked) {
@@ -515,7 +530,7 @@ public final class PanelClientCheck {
         if (++stage == NAMES.length) {
             legendAuditVerdict();
             LogUtils.getLogger().info("PANEL CLIENT CHECK PASS: {} component types, {} captures", placedTypes, captures);
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 
