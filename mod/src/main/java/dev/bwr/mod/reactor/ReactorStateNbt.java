@@ -90,6 +90,24 @@ public final class ReactorStateNbt {
         t.putDouble("metalC", s.metalTemperatureC());
         putDoubles(t, "lprm", s.lprmState());
         t.putIntArray("rodLatch", s.rodLatchState());
+        // Spatial xenon and the samarium chain. Written only when there is any; a tag
+        // without it is a save from before spatial poisons, and ReactorCore.fromState
+        // rebuilds the cells from the average "xe" and "i" above and gives a core that
+        // has run its equilibrium samarium (documented on ReactorState.poisonState).
+        if (s.poisonState().length > 0) {
+            // The header is a few doubles; the cells are single precision already, so they travel as float bits in an int array
+            // (20 bytes a cell, about 60 KB for a 748 assembly core) instead of as a list of boxed doubles.
+            double[] all = s.poisonState();
+            int head = Math.min(all.length, dev.bwr.core.poison.NodalPoisons.headerLength());
+            putDoubles(t, "poisons", java.util.Arrays.copyOfRange(all, 0, head));
+            if (all.length > head) {
+                int[] bits = new int[all.length - head];
+                for (int i = 0; i < bits.length; i++) {
+                    bits[i] = Float.floatToRawIntBits((float) all[head + i]);
+                }
+                t.putIntArray("poisonCells", bits);
+            }
+        }
         t.putDouble("void", s.voidFraction());
         // The void model's other lagged state. Written beside the void fraction
         // because the two are a pair: recomputing this one on load put it at the
@@ -133,6 +151,19 @@ public final class ReactorStateNbt {
         // omitting these re-ranged the whole rack to detent 1 on every reload.
         t.putIntArray("irmRanges", s.intermediateRangeMonitorRanges());
         return t;
+    }
+
+    private static double[] readPoisons(CompoundTag t) {
+        double[] head = getDoubles(t, "poisons");
+        int[] bits = t.getIntArray("poisonCells");
+        if (bits.length == 0) {
+            return head;
+        }
+        double[] all = java.util.Arrays.copyOf(head, head.length + bits.length);
+        for (int i = 0; i < bits.length; i++) {
+            all[head.length + i] = Float.intBitsToFloat(bits[i]);
+        }
+        return all;
     }
 
     public static ReactorState read(CompoundTag t) {
@@ -208,7 +239,8 @@ public final class ReactorStateNbt {
                 getDoubles(t,"rodPositionsNotches"),
                 // Zero means a pre-metal-node save; fromState equilibrates it
                 // to the restored coolant temperature.
-                t.getDouble("metalC"), getDoubles(t, "lprm"), t.getIntArray("rodLatch")
+                t.getDouble("metalC"), getDoubles(t, "lprm"), t.getIntArray("rodLatch"),
+                readPoisons(t)
         );
     }
 }

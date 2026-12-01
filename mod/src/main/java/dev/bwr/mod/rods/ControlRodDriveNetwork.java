@@ -362,15 +362,47 @@ public final class ControlRodDriveNetwork {
      * @param rodIndex   rod, 0 based
      * @param notchIndex 0 fully inserted to 24 fully withdrawn
      */
-    public void setNotchDemand(int rodIndex, int notchIndex) {
+    public boolean setNotchDemand(int rodIndex, int notchIndex) {
         checkRodIndex(rodIndex);
         if (notchIndex < RodWorth.NOTCH_INDEX_FULLY_INSERTED
                 || notchIndex > RodWorth.NOTCH_INDEX_FULLY_WITHDRAWN) {
             throw new IllegalArgumentException("notch index out of range 0.."
                     + RodWorth.NOTCH_INDEX_FULLY_WITHDRAWN + ": " + notchIndex);
         }
+        if (withdrawalRefused(rodIndex, notchIndex)) {
+            return false;
+        }
         commandedNotchIndex[rodIndex] = notchIndex;
         if (core != null) core.setRodNotchDemand(rodIndex,notchIndex);
+        return true;
+    }
+
+    /**
+     * A veto on withdrawals, for an optional rod worth minimizer. It sees the rod, where every rod is demanded to be and the
+     * notch asked for, and returns true to refuse. Only a withdrawal (a target above the rod's standing demand) is ever put
+     * to it, it never moves anything, and with none installed the network behaves exactly as it always did.
+     */
+    @FunctionalInterface
+    public interface WithdrawalGuard {
+        boolean refuses(int rodIndex, int[] commandedNotches, int targetNotch);
+    }
+
+    private volatile WithdrawalGuard withdrawalGuard;
+
+    /** Installs (or removes, with null) the withdrawal guard. */
+    public void setWithdrawalGuard(WithdrawalGuard guard) {
+        this.withdrawalGuard = guard;
+    }
+
+    /** Whether a withdrawal guard is installed. */
+    public boolean hasWithdrawalGuard() {
+        return withdrawalGuard != null;
+    }
+
+    private boolean withdrawalRefused(int rodIndex, int target) {
+        WithdrawalGuard guard = withdrawalGuard;
+        return guard != null && target > commandedNotchIndex[rodIndex]
+                && guard.refuses(rodIndex, commandedNotchIndex, target);
     }
 
     /**
@@ -380,8 +412,8 @@ public final class ControlRodDriveNetwork {
      *
      * @throws IllegalArgumentException if the label is odd or out of range
      */
-    public void setNotchLabelDemand(int rodIndex, int notchLabel) {
-        setNotchDemand(rodIndex, RodWorth.notchIndexFromLabel(notchLabel));
+    public boolean setNotchLabelDemand(int rodIndex, int notchLabel) {
+        return setNotchDemand(rodIndex, RodWorth.notchIndexFromLabel(notchLabel));
     }
 
     /** Command every rod to the same notch index. The drives are still individual. */
@@ -410,6 +442,9 @@ public final class ControlRodDriveNetwork {
         int steps = Math.min(Math.max(0, notches), RodWorth.NOTCH_INDEX_FULLY_WITHDRAWN);
         int target = Math.min(commandedNotchIndex[rodIndex] + steps,
                 RodWorth.NOTCH_INDEX_FULLY_WITHDRAWN);
+        if (withdrawalRefused(rodIndex, target)) {
+            return commandedNotchIndex[rodIndex];
+        }
         commandedNotchIndex[rodIndex] = target;
         return target;
     }

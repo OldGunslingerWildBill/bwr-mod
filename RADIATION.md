@@ -300,6 +300,42 @@ while true do
 end
 ```
 
+## N-16 and O-19 in the steam: the main steam lines and the turbines
+
+Water passing the core is activated. **O-16(n,p)N-16** (threshold above 10 MeV, so it follows fission power) makes nitrogen-16,
+half-life 7.13 s, with 6.13 and 7.12 MeV gammas, the hardest radiation in a BWR plant. **O-18(n,gamma)O-19** is weaker (0.2 % of
+oxygen is O-18), half-life 26.9 s, gammas of 0.20 and 1.37 MeV. Both leave the vessel in the steam, so **the main steam lines and the
+turbines are a radiation area while the reactor runs, and are clean about a minute after a trip.** It is one more source on the existing
+path (`RadiationSources`, so it is in the `other` term of a reading, shielded by blocks like everything else); there is no second
+radiation model.
+
+**The strength** (`dev.bwr.core.radiation.NitrogenSixteen`, one per core, advanced every tick). Fission power, not decay heat, makes N-16.
+The steam is treated as plug flow: every second the core records the activity a unit of steam picks up (fission power over steam
+flow, times dome pressure) and how far the steam has been carried since (30 m/s at rated flow, scaled by steam flow; the first
+90 m of path are the vessel's separators and dryers, about 3 s). The steam at a point `x` metres down the path left the core when
+the carried distance had grown by `x`, and has decayed since:
+`strength(x) = c x (e^(-ln2 age / 7.13 s) + 0.02 e^(-ln2 age / 26.9 s))`. A trip takes the fission power down on the delayed neutron
+timescale; closed isolation valves or a tripped turbine stop the steam moving, and what is in the line then decays in place with
+the 7.13 s half-life. O-19 is the small tail that is left. Not saved (it is a few minutes of history); a loaded reactor starts as if it
+had been running at its present power.
+
+**The placement** (`dev.bwr.mod.radiation.SteamActivation`, a provider, no ticker). For every formed reactor, each nozzle's cached
+steam line (`PipeTopology`) is lumped into 4-block cubes, one point source each at its mean position and mean path length, and every
+turbine at the end of a line (a power module's steam inlet, or the Mekanism turbine outlet) is one more. The survey is reused for 40 ticks.
+
+| Source | Zero-age gamma power | Transmission | At rated power |
+| --- | --- | --- | --- |
+| a block of main steam line | 0.5 W | 1 (open pipe) | about 0.6 Sv/h at 1 m from a 21-block unshielded line (measured), tens of mSv/h at 10 m |
+| a turbine (steam in its casing) | 40 W | 0.02 (about 14 cm of steel) | 0.3 Sv/h at 1 m from the outlet (measured), tens of mSv/h at a few metres |
+
+At power the steam is a little over half its zero-age strength by the time it leaves the vessel, and weaker the further it has to go.
+**A minute after a trip, under 1 % of the reading at power** (measured: `SteamActivationTests`, 1 m from a 21-block line: 634 mSv/h at power, 6.2 mSv/h 60 s after a trip; 1 m from the turbine outlet: 299 mSv/h, then 2.9). Water, concrete, steel and lead between the pipe
+and the meter work as for any point source (a lead block on the line drops a reading 50-fold or more in `SteamActivationTests`).
+
+Tests: `NitrogenSixteenTest` in `:core:acceptance` (the decay in transit; flow and power; the strength 5, 15, 30 and 60 s after a
+scram; steam standing still halves in one half-life; decay heat makes none) and GameTest `SteamActivationTests` (the line and the
+turbine hot at power, falling with distance, a lead block, clean a minute after a trip).
+
 ## Adding a source of your own (spent fuel pool, irradiated assemblies, a hot sample)
 
 `dev.bwr.mod.radiation.RadiationSources` is the extension point. Everything is server thread, in mSv/h; the arithmetic of a

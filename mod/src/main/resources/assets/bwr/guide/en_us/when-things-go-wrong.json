@@ -103,6 +103,17 @@
         "bwr:lead_block",
         "bwr:survey_meter"
       ]
+    },
+    {
+      "title": "N-16 in the steam",
+      "text": [
+        "Water passing the core is activated: oxygen becomes nitrogen-16, which decays in seven seconds with hard gamma rays. The steam carries it, so the main steam lines and the turbines are a radiation area while the reactor runs, and clean again about a minute after a trip.",
+        "",
+        "Stand off or shield them: steel, concrete, lead and water between you and the pipe work as for any source. Wait a minute after a trip before you go in."
+      ],
+      "icons": [
+        "bwr:area_radiation_monitor"
+      ]
     }
   ]
 }

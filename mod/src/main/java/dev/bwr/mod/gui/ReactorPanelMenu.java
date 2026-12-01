@@ -144,6 +144,11 @@ public class ReactorPanelMenu extends BwrMenu {
     public static final int MAX_BOUNDARY_LINES = 8;
     /** Coolant chemistry (the reactor water cleanup system): conductivity uS/cm, crud g, its activity Bq and gamma W, wear 0..1, cleanup heat MW and blowdown kg/s. */
     public double conductivity, crudG, crudBq, crudGammaW, structuralWear, claddingWear, cleanupHeatMW, cleanupBlowdown;
+    /**
+     * Poisons: xenon and samarium worth in dk/k (negative), the highest cell xenon over the core average, and samarium as a fraction of
+     * its power-equilibrium inventory (1.0 is the equilibrium worth; above it is the post-shutdown rise).
+     */
+    public double xenonWorthDkK, xenonCellPeaking = 1.0, samariumWorthDkK, samariumFraction;
 
     // -----------------------------------------------------------------
 
@@ -281,6 +286,10 @@ public class ReactorPanelMenu extends BwrMenu {
         buf.writeDouble(chemistry.getCladdingWear());
         buf.writeDouble(core.getCleanupHeatLossMW());
         buf.writeDouble(core.getCleanupBlowdownKgPerS());
+        buf.writeDouble(core.getReactivityBalance().getXenonDkOverK());
+        buf.writeDouble(core.getPoisons().xenonPeakingFactor());
+        buf.writeDouble(core.getReactivityBalance().getSamariumDkOverK());
+        buf.writeDouble(core.getPoisons().samariumFractionOfEquilibrium());
     }
 
     @Override
@@ -378,6 +387,10 @@ public class ReactorPanelMenu extends BwrMenu {
         claddingWear = buf.readDouble();
         cleanupHeatMW = buf.readDouble();
         cleanupBlowdown = buf.readDouble();
+        xenonWorthDkK = buf.readDouble();
+        xenonCellPeaking = buf.readDouble();
+        samariumWorthDkK = buf.readDouble();
+        samariumFraction = buf.readDouble();
     }
 
     // -----------------------------------------------------------------

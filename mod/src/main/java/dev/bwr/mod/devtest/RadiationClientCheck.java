@@ -53,13 +53,16 @@ import java.nio.file.Files;
  */
 @EventBusSubscriber(modid = BwrMod.MOD_ID, value = Dist.CLIENT)
 public final class RadiationClientCheck {
-    private static final String[] NAMES = {"radiation-meter-hud", "radiation-monitor-normal", "radiation-monitor-alarm"};
+    private static final String[] NAMES = {"radiation-meter-hud", "radiation-monitor-normal", "radiation-monitor-alarm", "rod-worth-minimizer-lamps"};
     private static final BlockPos PLANT_MIN = new BlockPos(7300, 104, 7300);
     private static final BlockPos BOARD = new BlockPos(7700, 110, 7700);
     /** Stage 0: outside the vessel's west wall, looking east at it. */
     private static final Vec3 STAND_PLANT = new Vec3(PLANT_MIN.getX() - 7.0, PLANT_MIN.getY() + 2.0, PLANT_MIN.getZ() + 7.5);
     /** Stages 1 and 2: in front of the board, looking at it. */
     private static final Vec3 STAND_BOARD = new Vec3(7698.8, 109.2, 7696.2);
+    /** Stage 3: four rod worth minimizers in a row (lamp off, on, rod block, bypass), seen from a few blocks off. */
+    private static final Vec3 STAND_RWM = new Vec3(7695.0, 109.2, 7693.6);
+    private static final Vec3 TARGET_RWM = new Vec3(7695.0, 110.5, 7699.4);
     private static final Object SOURCE = new Object();
 
     private static boolean started, built, requested, standing;
@@ -133,11 +136,16 @@ public final class RadiationClientCheck {
                         build(level);
                         built = true;
                     }
-                    Vec3 stand = current == 0 ? STAND_PLANT : STAND_BOARD;
+                    if (current == 3) {
+                        // The rod block lamp is not saved, so light it now rather than at build time (the chunk has been out and back since).
+                        ((dev.bwr.mod.rods.RodWorthMinimizerBlockEntity) level.getBlockEntity(blockAt(6, 0).north()))
+                                .lightRodBlock("ROD BLOCK", 100_000L);
+                    }
+                    Vec3 stand = current == 0 ? STAND_PLANT : current == 3 ? STAND_RWM : STAND_BOARD;
                     Vec3 target = current == 0
                             ? new Vec3(PLANT_MIN.getX() + 0.5, PLANT_MIN.getY() + 3.0, PLANT_MIN.getZ() + 7.5)
-                            : new Vec3(7699.4, 109.1, 7701.0);
-                    if (current >= 1) {
+                            : current == 3 ? TARGET_RWM : new Vec3(7699.4, 109.1, 7701.0);
+                    if (current >= 1 && current <= 2) {
                         // Stage 1: a weak source (below the alert setpoint); stage 2: 1.6 mSv/h, above the 1 mSv/h alarm.
                         double mSv = current == 1 ? 0.04 : 1.6;
                         RadiationSources.emit(level, SOURCE, Vec3.atCenterOf(monitorPos()).add(0, 0, -3.0),
@@ -176,7 +184,7 @@ public final class RadiationClientCheck {
             });
         }
         if (!standing || aim == null) return;
-        Vec3 stand = stage == 0 ? STAND_PLANT : STAND_BOARD;
+        Vec3 stand = stage == 0 ? STAND_PLANT : stage == 3 ? STAND_RWM : STAND_BOARD;
         mc.player.setPos(stand.x, stand.y, stand.z);
         mc.player.setDeltaMovement(Vec3.ZERO);
         mc.player.setYRot((float) aim.x);
@@ -193,6 +201,14 @@ public final class RadiationClientCheck {
             if (!(rate > 1000.0)) throw new AssertionError("The meter reads too little beside a 5 % release: " + rate + " mSv/h");
             LogUtils.getLogger().info("RADIATION CLIENT CHECK meter HUD reads {} ({} mSv/h), your dose {}", DoseModel.formatRate(rate), rate,
                     DoseModel.formatDose(RadiationReadout.personalDose()));
+        } else if (stage == 3) {
+            for (int i = 0; i < 4; i++) {
+                var state = mc.level.getBlockState(blockAt(4 + i, 0).north());
+                if (!state.is(BwrBlocks.ROD_WORTH_MINIMIZER.get())
+                        || state.getValue(dev.bwr.mod.rods.RodWorthMinimizerBlock.LAMP) != i)
+                    throw new AssertionError("The minimizer at column " + (4 + i) + " is " + state);
+            }
+            LogUtils.getLogger().info("RADIATION CLIENT CHECK rod worth minimizers: lamps off, on, rod block, bypass");
         } else {
             var monitorState = mc.level.getBlockState(monitorPos());
             int lamp = monitorState.getValue(AreaRadiationMonitorBlock.LAMP);
@@ -238,6 +254,18 @@ public final class RadiationClientCheck {
         level.setBlock(monitorPos(), BwrBlocks.AREA_RADIATION_MONITOR.get().defaultBlockState()
                 .setValue(AreaRadiationMonitorBlock.FACING, Direction.NORTH), 3);
 
+        for (int i = 0; i < 4; i++) {
+            level.setBlock(blockAt(4 + i, 0), Blocks.POLISHED_ANDESITE.defaultBlockState(), 3);
+            level.setBlock(blockAt(4 + i, 0).north(), BwrBlocks.ROD_WORTH_MINIMIZER.get().defaultBlockState()
+                    .setValue(dev.bwr.mod.rods.RodWorthMinimizerBlock.FACING, Direction.NORTH)
+                    .setValue(dev.bwr.mod.rods.RodWorthMinimizerBlock.LAMP, i), 3);
+            var rwm = (dev.bwr.mod.rods.RodWorthMinimizerBlockEntity) level.getBlockEntity(blockAt(4 + i, 0).north());
+            switch (i) {
+                case 0 -> rwm.setEnabled(false);
+                case 3 -> rwm.setBypassed(true);
+                default -> { }
+            }
+        }
         gaugeOwner = blockAt(0, 0);
         annunciatorOwner = blockAt(1, 0);
         PanelComponent gauge = PanelOps.placeDirect(level, gaugeOwner, 2, 2, ComponentTypes.DIAL_GAUGE, Footprint.of(12, 12));

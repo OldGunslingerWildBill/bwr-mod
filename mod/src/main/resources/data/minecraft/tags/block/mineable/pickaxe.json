@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "bwr:xenon_floodlight",
+    "bwr:rod_worth_minimizer",
     "bwr:xenon_high_bay",
     "bwr:hps_flat_panel",
     "bwr:containment_controller",

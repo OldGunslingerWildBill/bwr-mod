@@ -266,6 +266,10 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
                 Layout.row("Average burnup", () -> big(menu.averageBurnup), "MWd/t"),
                 Layout.row("Effective beta", () -> num(menu.betaEffective, 5)),
                 Layout.row("Xenon", () -> pct(menu.xenonFraction), "%"),
+                Layout.row("Xenon worth", () -> num(menu.xenonWorthDkK * 100.0, 2), "% dk/k"),
+                Layout.row("Xenon, hottest cell", () -> num(menu.xenonCellPeaking, 2), "x the average"),
+                Layout.row("Samarium worth", () -> num(menu.samariumWorthDkK * 100.0, 2), "% dk/k"),
+                Layout.row("Samarium inventory", () -> pct(menu.samariumFraction), "% of equilibrium"),
                 Layout.row("APRM average power", () -> num(menu.aprmPercent, 1), "%"),
                 Layout.row("Oxidation", () -> pct(menu.oxidationFraction), "%")
                         .status(() -> menu.oxidationFraction > 0 ? Status.CAUTION : Status.NONE),

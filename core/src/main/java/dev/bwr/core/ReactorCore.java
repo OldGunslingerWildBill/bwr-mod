@@ -15,6 +15,8 @@ import dev.bwr.core.kinetics.ReactivityBalance;
 import dev.bwr.core.kinetics.RodWorth;
 import dev.bwr.core.nodal.FluxSolution;
 import dev.bwr.core.nodal.NodalFluxSolver;
+import dev.bwr.core.poison.NodalPoisons;
+import dev.bwr.core.radiation.NitrogenSixteen;
 import dev.bwr.core.poison.Xenon;
 import dev.bwr.core.thermal.DecayHeat;
 import dev.bwr.core.thermal.FuelThermal;
@@ -256,6 +258,8 @@ public final class ReactorCore {
     private final FuelThermal fuelThermal;
     private final DecayHeat decayHeat;
     private final Xenon xenon;
+    private final NodalPoisons poisons;
+    private final NitrogenSixteen nitrogen16 = new NitrogenSixteen();
     private final BoundaryStress boundary;
     private final dev.bwr.core.accident.SevereAccident severeAccident = new dev.bwr.core.accident.SevereAccident();
     private final dev.bwr.core.accident.ContainmentAtmosphere containment = new dev.bwr.core.accident.ContainmentAtmosphere();
@@ -447,6 +451,7 @@ public final class ReactorCore {
         this.fuelThermal = new FuelThermal(config);
         this.decayHeat = new DecayHeat();
         this.xenon = new Xenon();
+        this.poisons = new NodalPoisons(xenon);
         this.boundary = new BoundaryStress();
         double sizeScale = config.ratedThermalMW > 0.0
                 ? config.ratedThermalMW / PhysicalConstants.RATED_THERMAL_MW : 1.0;
@@ -497,6 +502,7 @@ public final class ReactorCore {
         // below is a fission-rate-weighted average and these are the weights.
         this.nodalFlux = new NodalFluxSolver(config, loading);
         loading.setPowerWeightSource(nodalFlux);
+        nodalFlux.setPoisonField(poisons);
         installLprmLayout(dev.bwr.core.instrument.LprmLayout.defaultLayout(loading,nodalFlux.rodLatticeMap()));
 
         refreshFuelAggregates();
@@ -628,7 +634,7 @@ public final class ReactorCore {
         double saturationC = Saturation.temperatureCelsiusFromPsig(pressurePsig);
 
         decayHeat.clearInventory();
-        xenon.clear();
+        poisons.clear();
         boronPpm = 0.0;
         fuelThermal.initialiseToSteadyState(0.0, pressurePsig);
         fuelThermal.restoreTemperatures(saturationC, saturationC);
@@ -739,7 +745,8 @@ public final class ReactorCore {
         double pressurePsig = vessel.getPressurePsig();
 
         decayHeat.setToSaturatedInventory(fission);
-        xenon.setToEquilibrium(fission);
+        poisons.setToEquilibrium(fission);
+        nitrogen16.clear();
         boronPpm = 0.0;
 
         recirculationFlowFractionDemand = 1.0;
@@ -873,7 +880,8 @@ public final class ReactorCore {
         reactivity.setRodWorthDkOverK(rodWorthDkOverK);
         reactivity.setVoidFraction(voidModel.getCoreAverageVoidFraction());
         reactivity.setFuelTemperatureC(fuelThermal.getFuelTemperatureC());
-        reactivity.setXenonConcentration(xenon.fractionOfRatedEquilibrium());
+        reactivity.setXenonConcentration(poisons.xenonFractionForBalance());
+        reactivity.setSamariumConcentration(poisons.samariumFractionOfEquilibrium());
         reactivity.setPressurePsig(vessel.getPressurePsig());
         reactivity.setBoronPpm(boronPpm);
         return reactivity.update();
@@ -1093,7 +1101,9 @@ public final class ReactorCore {
         //        neither has any business seeing how much energy each fission
         //        happened to release. Burnup does — MWd/tonne is an energy — so
         //        the aggregate refresh gets the scaled total.
-        xenon.tick(fissionPower, dtSeconds);
+        poisons.tick(fissionPower, dtSeconds, nodalFlux.lastSolution());
+        nitrogen16.record(fissionPower, getCommandedSteamFlowKgPerS() / NitrogenSixteen.RATED_STEAM_FLOW_KG_PER_S,
+                vessel.getPressurePsig() + 14.7, dtSeconds);
         stepAggregateRefresh(totalPower, dtSeconds);
         stepInstruments(fissionPower, dtSeconds);
 
@@ -3105,6 +3115,15 @@ public final class ReactorCore {
         return decayHeat;
     }
 
+    /** Activation of the water passing the core, for the radiation model of the steam lines and turbine. */
+    public NitrogenSixteen getNitrogen16() {
+        return nitrogen16;
+    }
+
+    public NodalPoisons getPoisons() {
+        return poisons;
+    }
+
     public Xenon getXenon() {
         return xenon;
     }
@@ -3161,7 +3180,9 @@ public final class ReactorCore {
      * {@link #step} re-closes the balance from scratch regardless.
      */
     public ReactorState toState() {
-        xenon.flush();
+        // No poison flush here, unlike the old lumped xenon: the spatial poisons feed the
+        // flux solve, so a snapshot that integrated them would differ from the core it
+        // was taken from. Their unintegrated buffer is part of the record instead.
         closeReactivityBalance();
         return new ReactorState(
                 kinetics.getNeutronPowerFraction(),
@@ -3214,7 +3235,8 @@ public final class ReactorCore {
                 // filter, not plant state — but where the operator left the
                 // switches is hardware, and nothing will put it back.
                 getIntermediateRangeMonitorRanges(), rodPositionNotches,
-                vessel.getMetalTemperatureC(), lprmState().encode(), rodLatchState());
+                vessel.getMetalTemperatureC(), lprmState().encode(), rodLatchState(),
+                poisons.toArray(secondsSinceAggregateRefresh));
     }
 
     /**
@@ -3404,7 +3426,12 @@ public final class ReactorCore {
         // reconstruction, no worse than it was.
         fuelThermal.restorePeakFuelTemperatureC(state.peakFuelTempC());
 
-        xenon.setInventoriesAtomsPerCm3(state.iodine(), state.xenon());
+        // Spatial xenon and samarium. The average iodine and xenon always restore the
+        // lumped readout; the cells and the samarium chain come from the poison state,
+        // or, for a save without it, are rebuilt from the averages (see ReactorState).
+        poisons.restoreLegacy(state.iodine(), state.xenon(), state.burnupMwdPerTonne() > 0.0);
+        poisons.restoreArray(state.poisonState());
+        nitrogen16.clear();
         boronPpm = state.boronPpm();
 
         coreFlowFraction = state.coreFlowFraction();
@@ -3447,7 +3474,10 @@ public final class ReactorCore {
 
         elapsedSeconds = state.elapsedSeconds();
         tickCount = 0L;
-        secondsSinceAggregateRefresh = 0.0;
+        // Resume the nodal refresh on the phase the saved core was on (carried in the poison state), so the spatial poisons, which
+        // follow the flux shape, see the same shape at the same instants as the core they came from. Without it a restored core
+        // integrated its xenon on a shape a tick out of step, and a slow state that remembers that never reconverges.
+        secondsSinceAggregateRefresh = poisons.restoredRefreshPhase();
         discardPendingNodalRefresh();
 
         // The spatial flux map is derived, not persisted, so it is re-solved here

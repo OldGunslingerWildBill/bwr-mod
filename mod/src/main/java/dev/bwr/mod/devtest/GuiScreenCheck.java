@@ -302,6 +302,10 @@ public final class GuiScreenCheck {
         m.coolantTemperatureC = 286;
         m.voidFraction = 0.412;
         m.xenonFraction = 0.12;
+        m.xenonWorthDkK = -0.0034;
+        m.xenonCellPeaking = 1.31;
+        m.samariumWorthDkK = -0.0068;
+        m.samariumFraction = 0.97;
         m.averageBurnup = 21500;
         m.aggregateKInf = 1.1032;
         m.oxidationFraction = alarms ? 0.03 : 0;

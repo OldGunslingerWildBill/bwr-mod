@@ -331,6 +331,26 @@ public final class NodalFluxSolver implements CoreLoading.PowerWeightSource {
      */
     private long generation;
 
+    /**
+     * Extra absorption a spatial poison model wants in each cell, as a fraction of
+     * {@link #DEFAULT_ABSORPTION_PER_CM}, in mesh node order, or null for none.
+     * Read on the owning thread while the problem is assembled, never while it
+     * iterates. It is a shape effect only: implementations hand back a
+     * zero-mean deviation from the poison distribution the calibration already
+     * assumes, so a core at its poison equilibrium solves exactly as it did
+     * without one.
+     */
+    public interface NodeAbsorptionField {
+        double[] absorptionFractionByNode(NodalMesh mesh);
+    }
+
+    private NodeAbsorptionField poisonField;
+
+    /** Install (or remove, with null) the spatial poison feedback on the flux shape. */
+    public void setPoisonField(NodeAbsorptionField field) {
+        this.poisonField = field;
+    }
+
     /** A solver for a core, at {@link NodalMesh#DEFAULT_AXIAL_NODES} axial nodes. */
     public NodalFluxSolver(CoreConfig config, CoreLoading loading) {
         this(config, loading, NodalMesh.DEFAULT_AXIAL_NODES);
@@ -1121,6 +1141,7 @@ public final class NodalFluxSolver implements CoreLoading.PowerWeightSource {
         double volume = mesh.nodeVolumeCm3();
         double baseDiffusion = migrationAreaCm2 * absorptionPerCm;
         int axialCount = mesh.axialNodes();
+        double[] poison = poisonField == null ? null : poisonField.absorptionFractionByNode(mesh);
 
         for (int node = 0; node < mesh.nodeCount(); node++) {
             int position = mesh.positionOfNode(node);
@@ -1134,7 +1155,8 @@ public final class NodalFluxSolver implements CoreLoading.PowerWeightSource {
             double absorption = absorptionPerCm
                     + (loading.insertAt(position) == null ? 0.0 : absorptionPerCm * loading.insertAt(position).kind().absorptionRatio)
                     + rodAbsorptionAt(position, axial, axialCount)
-                    + (supplementalAbsorptionPerCm == null ? 0.0 : supplementalAbsorptionPerCm[position]);
+                    + (supplementalAbsorptionPerCm == null ? 0.0 : supplementalAbsorptionPerCm[position])
+                    + (poison == null ? 0.0 : absorptionPerCm * poison[node]);
 
             nuSigmaFVolume[node] = moderated * absorptionPerCm * volume;
             absorptionVolume[node] = absorption * volume;

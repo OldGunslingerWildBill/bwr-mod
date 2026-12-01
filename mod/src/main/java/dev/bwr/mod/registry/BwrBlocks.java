@@ -128,6 +128,17 @@ public final class BwrBlocks {
                     .requiresCorrectToolForDrops().strength(5.0f, 6.0f).sound(SoundType.METAL)));
     public static final DeferredBlock<dev.bwr.mod.grid.GridTieBlock> GRID_TIE=BLOCKS.register("grid_tie",()->net.neoforged.fml.ModList.get().isLoaded("electroenergetics")?dev.bwr.mod.compat.cee.CeeCompat.newGridTie(vesselSteel()):new dev.bwr.mod.grid.GridTieBlock(vesselSteel()));
 
+    /** Optional rod worth minimizer for the control room: refuses out-of-sequence withdrawals below the low power setpoint; never moves a rod. */
+    public static final DeferredBlock<dev.bwr.mod.rods.RodWorthMinimizerBlock> ROD_WORTH_MINIMIZER =
+            BLOCKS.register("rod_worth_minimizer", () -> new dev.bwr.mod.rods.RodWorthMinimizerBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(2.5F, 6.0F)
+                            .sound(SoundType.METAL).noOcclusion().requiresCorrectToolForDrops()
+                            .lightLevel(state -> switch (state.getValue(dev.bwr.mod.rods.RodWorthMinimizerBlock.LAMP)) {
+                                case 2 -> 8;
+                                case 1, 3 -> 3;
+                                default -> 0;
+                            })));
+
     /** Wall-mounted area radiation monitor (a reading, a lamp, two booleans); it never acts on the plant. */
     public static final DeferredBlock<dev.bwr.mod.radiation.AreaRadiationMonitorBlock> AREA_RADIATION_MONITOR =
             BLOCKS.register("area_radiation_monitor", () -> new dev.bwr.mod.radiation.AreaRadiationMonitorBlock(

@@ -8,7 +8,8 @@
     "RECIRCULATION.md",
     "MODULAR-TURBINES.md",
     "TURBINE-AUX.md",
-    "docs/grid-wiring.md"
+    "docs/grid-wiring.md",
+    "XENON-AND-SAMARIUM.md"
   ],
   "pages": [
     {
@@ -153,6 +154,17 @@
         "Emergency cooling pumps, relief valves, SLC boron injection and a suppression pool exist, but they do nothing until you wire them to switches or write the logic. Before you run at power, build and test at least a scram you can reach, relief valves piped to a suppression pool, and an emergency pump that can reach the core.",
         "",
         "The Scram button on the reactor screen inserts every rod at once and checks nothing first. Chapter 5 lists the systems and chapter 3 shows how to put a scram on a panel."
+      ]
+    },
+    {
+      "title": "Xenon and samarium",
+      "text": [
+        "Xenon-135 builds for about nine hours after a shutdown, to over twice its full-power amount, then decays: a restart in that window may not reach critical, and it burns off again at power. It sits where the flux was, so the INFO tab shows how uneven it is.",
+        "",
+        "Samarium-149 is worth about 0.7% at power, grows a little more after a shutdown and never decays: a core that has run for weeks needs more rods out than a fresh one."
+      ],
+      "icons": [
+        "bwr:reactor_controller"
       ]
     }
   ]
