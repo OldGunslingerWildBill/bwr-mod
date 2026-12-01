@@ -603,4 +603,28 @@ public final class RefuellingBridgeTests {
         System.out.println("REFUELLING BRIDGE CC: bwr_refuelling_bridge getStatus, getRacks, queueCoreToPool, setGate and setOverride agree with the block entity");
         h.succeed();
     }
+
+    /** The pool unforms while the bridge is carrying toward it: the leg ends in a halt with a message, not a thrown exception. */
+    @GameTest(template = "empty", templateNamespace = "bwrbridge", timeoutTicks = 200)
+    public static void aPoolThatGoesAwayMidMoveHaltsTheBridgeInsteadOfThrowing(GameTestHelper h) throws Exception {
+        RefuellingBridgeFixture f = RefuellingBridgeFixture.build(h.getLevel(), at(11), 4);
+        try {
+            ready(h, f);
+            f.fillPool(7.0);
+            f.reactor.loadAssembly(f.corePosition(0), RefuellingBridgeFixture.fresh(30000.0));
+            h.assertTrue(f.bridge.queue(coreToCell(f, 0, 0, 1)) == null, "queued");
+            f.runUntil(Phase.TRANSIT, 20_000);
+            f.level.removeBlockEntity(f.pool.be.getBlockPos());
+            int n = 0;
+            while (f.bridge.busy() && f.bridge.phase() != Phase.HALTED && n < 40_000) {
+                f.bridge.scheduledTick(f.level);
+                n++;
+            }
+            h.assertTrue(f.bridge.phase() == Phase.HALTED, "the bridge halted instead of finishing: " + f.bridge.phase());
+            h.assertTrue(f.assemblies() == 1, "the assembly is still on the grapple: " + f.assemblies());
+        } finally {
+            f.dispose();
+        }
+        h.succeed();
+    }
 }

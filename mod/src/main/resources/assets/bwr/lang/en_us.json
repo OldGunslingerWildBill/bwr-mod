@@ -1414,6 +1414,7 @@
   "status.bwr.refuelling_bridge.gate_opened": "Gate open: fuel can pass between the cavity and the pool.",
   "status.bwr.refuelling_bridge.gate_closed": "Gate closed: the pool is isolated from the cavity.",
   "status.bwr.refuelling_bridge.not_surveyed": "The bridge has not surveyed its rails yet.",
+  "status.bwr.refuelling_bridge.plant_gone": "Stopped: the pool or the reactor this move needs is not formed. Rebuild it, then resume.",
   "status.bwr.refuelling_bridge.same_place": "That move starts and ends in the same place.",
   "status.bwr.refuelling_bridge.no_reactor": "No formed reactor lies between the bridge's rails.",
   "status.bwr.refuelling_bridge.refuelling_blocked": "Refuelling is not possible: %s.",
