@@ -62,7 +62,7 @@ public final class SteamValveRouting {
             // share of the line's capacity (each open valve on the line adds its own).
             if(node.state()!=null&&node.state().getBlock() instanceof AdsReliefValveBlock
                     &&dev.bwr.mod.world.LoadedWorld.blockEntity(level, node.pos()) instanceof SafetyReliefValveBlockEntity relief
-                    &&relief.isOpen()&&relief.isDischargeSubmerged())ads+=route.opening()*SafetyReliefValveBlockEntity.CAPACITY_KG_PER_S/RpvSteamOutletBlockEntity.CAPACITY_KG_PER_S;
+                    &&relief.isOpen()&&relief.isDischargeSubmerged())ads+=route.opening(); // the route walk already limits an open relief valve to its own capacity share (PipeTopology)
             if(node.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END)continue;
             var s=node.state();boolean sink;
             if(s.getBlock() instanceof ProcessAssembly a)sink=a.portAt(s,node.face())==AssemblyPort.STEAM_INLET;

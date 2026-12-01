@@ -402,6 +402,9 @@ public final class NewFuelElevatorTests {
             for (int i = 0; i < p.getInventory().items.size(); i++) {
                 p.getInventory().items.set(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
             }
+            p.getInventory().placeItemBackInInventory(new ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            int diamonds = s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(16)).size();
+            System.out.println("ELEVATOR PROBE: a diamond placed back with a full inventory made " + diamonds + " item entities, creative " + p.getAbilities().instabuild + ", landing " + s.be.landing());
             var menu = new dev.bwr.mod.gui.NewFuelElevatorMenu(5, p.getInventory(), s.be.getBlockPos());
             menu.handleCommand(p, dev.bwr.mod.gui.NewFuelElevatorMenu.CMD_TAKE, 0, 0);
             h.assertTrue(s.be.landing().isEmpty(), "the landing was taken");

@@ -45,6 +45,7 @@ public class RwcuPumpBlockEntity extends BlockEntity {
     private volatile boolean valid;
     private double rejectCarryKg;
     private boolean rejectBlocked;
+    private static final double REJECT_CARRY_CAP_KG = 5.0;
     private int tickCounter;
     private BlockPos reactorPos;
 
@@ -101,7 +102,8 @@ public class RwcuPumpBlockEntity extends BlockEntity {
         }
         double main = core == null ? 0 : Math.min(suction, circuit.mainBeyondSuction);
         double od = circuit.valid ? circuit.beddedOpening : 0;
-        double or = circuit.valid && !rejectBlocked ? circuit.rejectOpening : 0;
+        // No more is drawn while a sink that would not take it still has water of the last draw waiting in the line.
+        double or = circuit.valid && !rejectBlocked && rejectCarryKg < REJECT_CARRY_CAP_KG ? circuit.rejectOpening : 0;
         double throttle = Math.min(1.0, od + or);
         // The pump's own work: the loop is a system curve, differential growing with flow squared.
         var design = RwcuPumpDesign.INSTANCE;
