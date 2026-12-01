@@ -258,7 +258,10 @@ public final class PipeTopology {
                     if(be instanceof MainSteamIsolationValveBlockEntity v)opening=Math.min(opening,v.getPosition());
                     if(be instanceof dev.bwr.mod.containment.ContainmentPenetrationBlockEntity v)
                         opening=Math.min(opening,v.position());
-                    if(be instanceof SafetyReliefValveBlockEntity v&&!v.isOpen())opening=0;
+                    if(be instanceof SafetyReliefValveBlockEntity v){
+                        // an open relief valve passes what the valve passes, not what the nozzle's whole line could
+                        opening=v.isOpen()?Math.min(opening,SafetyReliefValveBlockEntity.CAPACITY_KG_PER_S/dev.bwr.mod.reactor.RpvSteamOutletBlockEntity.CAPACITY_KG_PER_S):0;
+                    }
                     if(be instanceof TurbineValveBlockEntity v){opening=Math.min(opening,v.position());var copy=new ArrayList<>(valves);copy.add(v);valves=List.copyOf(copy);}
                     if(be instanceof dev.bwr.mod.water.MotorOperatedWaterValveBlockEntity v){opening=Math.min(opening,v.position());var copy=new ArrayList<>(waterValves);copy.add(v);waterValves=List.copyOf(copy);}
                 }

@@ -135,7 +135,7 @@ public final class CoreMapSnapshot {
         buf.writeDouble(core.getThermalPowerMW());
         buf.writeVarInt(names.size());
         for (String name : names.keySet()) {
-            buf.writeUtf(name, 64);
+            buf.writeUtf(wireName(name), 64);
         }
 
         for (int position : positions) {
@@ -211,6 +211,11 @@ public final class CoreMapSnapshot {
             }
         }
         return out;
+    }
+
+    /** A fuel type's name as it goes on the wire: writeUtf throws past 64 characters, and a datapack name can be longer. The tail keeps the path. */
+    static String wireName(String name) {
+        return name.length() > 64 ? name.substring(name.length() - 64) : name;
     }
 
     private static short clampShort(double value) {

@@ -140,7 +140,7 @@ final class PlantSignals {
             .bool("counter_saturated", "Energy counter saturated", be -> be.delivered().saturated())
             .number("flow", "Steam flow", "kg/s", 0, 2500, be -> be.flowKgPerS)
             .number("shaft_mw", "Shaft power", "MW", 0, 1500, be -> be.shaftMW)
-            .number("electric_mw", "Electrical output", "MW", 0, 1500, be -> be.electricMW)
+            .number("electric_mw", "Electrical output", "MW", -1500, 1500, PowerModuleBlockEntity::signedElectricMW)
             .number("train_mw", "Train power", "MW", 0, 1500, be -> be.trainMW)
             .number("inlet_pressure", "Inlet pressure", "psia", 0, 1200, be -> be.inletPsia)
             .number("outlet_pressure", "Outlet pressure", "psia", 0, 1200, be -> be.outletPsia)

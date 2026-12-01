@@ -45,6 +45,10 @@ public class RwcuPumpBlockEntity extends BlockEntity {
     private volatile boolean valid;
     private double rejectCarryKg;
     private boolean rejectBlocked;
+    private static final double REJECT_CARRY_CAP_KG = 5.0;
+    /** Water drawn for the reject path that the sink has not taken yet, kg (tests, diagnostics). */
+    public double getRejectCarryKg() { return rejectCarryKg; }
+    public boolean isRejectBlocked() { return rejectBlocked; }
     private int tickCounter;
     private BlockPos reactorPos;
 
@@ -101,7 +105,8 @@ public class RwcuPumpBlockEntity extends BlockEntity {
         }
         double main = core == null ? 0 : Math.min(suction, circuit.mainBeyondSuction);
         double od = circuit.valid ? circuit.beddedOpening : 0;
-        double or = circuit.valid && !rejectBlocked ? circuit.rejectOpening : 0;
+        // No more is drawn while a sink that would not take it still has water of the last draw waiting in the line.
+        double or = circuit.valid && !rejectBlocked && rejectCarryKg < REJECT_CARRY_CAP_KG ? circuit.rejectOpening : 0;
         double throttle = Math.min(1.0, od + or);
         // The pump's own work: the loop is a system curve, differential growing with flow squared.
         var design = RwcuPumpDesign.INSTANCE;
@@ -151,14 +156,17 @@ public class RwcuPumpBlockEntity extends BlockEntity {
         double wantedKg = reject * DT;
         if (wantedKg > 0 && !circuit.rejectEnds.isEmpty()) {
             rejectCarryKg += wantedKg;
-            if (rejectCarryKg >= 1.0) {
-                int whole = (int) Math.floor(rejectCarryKg);
-                int taken = deliverReject(level, circuit, whole, loop.rejectC());
-                rejectCarryKg -= taken;
-                rejectBlocked = taken < whole && rejectCarryKg > 50;
-                if (rejectBlocked) rejectCarryKg = 0;
-            }
-        } else rejectCarryKg = 0;
+        }
+        if (!circuit.rejectEnds.isEmpty() && !rejectBlocked && rejectCarryKg >= 1.0) {
+            int whole = (int) Math.floor(rejectCarryKg);
+            int taken = deliverReject(level, circuit, whole, loop.rejectC());
+            rejectCarryKg -= taken;
+            // A sink that took nothing is full: stop sending at once (the water already carried stays in the line and goes
+            // when the sink is tried again; it is not thrown away, and no more is drawn from the vessel meanwhile).
+            rejectBlocked = taken == 0;
+        } else if (circuit.rejectEnds.isEmpty() || (wantedKg <= 0 && !rejectBlocked && rejectCarryKg < 1.0)) {
+            rejectCarryKg = 0;
+        }
         if (rejectBlocked && tickCounter % 40 == 0) rejectBlocked = false; // try the sink again now and then
         double bedFlow = Math.max(0, flow - reject);
         var chemistry = core.getChemistry();

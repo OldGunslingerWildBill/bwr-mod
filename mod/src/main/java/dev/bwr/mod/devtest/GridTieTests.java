@@ -2,6 +2,7 @@ package dev.bwr.mod.devtest;
 
 import dev.bwr.core.grid.GridDemand;
 import dev.bwr.mod.eccs.AssemblyPort;
+import dev.bwr.mod.grid.GridTieBlock;
 import dev.bwr.mod.grid.GridTieBlockEntity;
 import dev.bwr.mod.power.*;
 import dev.bwr.mod.registry.BwrBlocks;
@@ -125,6 +126,32 @@ public final class GridTieTests {
             } finally {
                 for(var p:BlockPos.betweenClosed(min,max))l.setBlock(p,Blocks.AIR.defaultBlockState(),3);
                 ((net.minecraft.world.level.storage.ServerLevelData)l.getLevelData()).setGameTime(time);
+            }
+        });
+    }
+    /** An explosion that reaches a child cell first still drops the tie (the loot table only drops for the controller cell). */
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void aGridTieBlownUpAtAChildCellStillDropsItself(GameTestHelper h) {
+        var l=h.getLevel();var root=new BlockPos(92200,245,92200);
+        EntityLookupProbe.runWhenLive(h,new AABB(root).inflate(8),()->{
+            try {
+                var block=BwrBlocks.GRID_TIE.get();
+                var state=block.placementState().setValue(GridTieBlock.FACING,Direction.NORTH);
+                for(int i=0;i<GridTieBlock.CELLS;i++)l.setBlock(GridTieBlock.cellPos(root,Direction.NORTH,i),Blocks.AIR.defaultBlockState(),2);
+                l.setBlock(root,state,3);block.setPlacedBy(l,root,state,null,new net.minecraft.world.item.ItemStack(block));
+                int child=GridTieBlock.CONTROLLER==0?1:0;
+                var childPos=GridTieBlock.cellPos(root,Direction.NORTH,child);var childState=l.getBlockState(childPos);
+                h.assertTrue(childState.is(block)&&childState.getValue(GridTieBlock.CELL)==child,"the tie was built: "+childState);
+                var params=new net.minecraft.world.level.storage.loot.LootParams.Builder(l)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,net.minecraft.world.phys.Vec3.atCenterOf(childPos))
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL,net.minecraft.world.item.ItemStack.EMPTY)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS,1.0f);
+                var drops=childState.getDrops(params);
+                int tieItems=0;for(var d:drops)if(d.is(block.asItem()))tieItems+=d.getCount();
+                h.assertTrue(tieItems==1,"a child cell blown up dropped "+tieItems+" ties, expected 1");
+                h.succeed();
+            } finally {
+                for(int i=0;i<GridTieBlock.CELLS;i++)l.setBlock(GridTieBlock.cellPos(root,Direction.NORTH,i),Blocks.AIR.defaultBlockState(),2);
             }
         });
     }

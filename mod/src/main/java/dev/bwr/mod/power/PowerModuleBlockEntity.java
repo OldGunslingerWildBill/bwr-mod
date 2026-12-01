@@ -93,6 +93,12 @@ public class PowerModuleBlockEntity extends BlockEntity {
     boolean identityReady(){return identityReady;}
     void establishIdentity(){identityReady=true;}
     public dev.bwr.core.grid.EnergyLedger delivered(){return delivered;}
+    /**
+     * The generator's electrical output as a signed figure, MW: what it produces, and negative while it motors (the grid drives the
+     * shaft: {@code -reverseMW}). {@link #electricMW} stays the production, never negative; this is what the panel signal and the
+     * computer face report.
+     */
+    public double signedElectricMW(){return block().generator()&&motoring?-reverseMW:electricMW;}
     public double generatedMW1s(){return dev.bwr.core.grid.EnergyUnits.mw(generated.averageFE(20));}
     public double generatedFELastTick(){return lastGeneratedFE;}
     public double bufferDeltaFELastTick(){return lastBufferDelta;}
@@ -216,9 +222,26 @@ public class PowerModuleBlockEntity extends BlockEntity {
     void recordClose(double angle,double pu){hasCloseShock=true;closeAngle=angle;closeTorquePu=pu;setChanged();}
     /** The breaker of a grid tie bound to this generator is closed this tick (the tie says so each tick it is closed). */
     public void markGridHeld(long now){gridHeldTick=now;}
+    /** As {@link #markGridHeld(long)}, naming the tie, so that one tie opening does not release a generator another closed tie still holds. */
+    public void markGridHeld(long now,BlockPos tie){gridHeldTick=now;holders.put(tie.immutable(),now);}
+    /** Grid ties that have held this generator: position to the last tick each said so. Saved (as positions) only while a destruct speed is armed. */
+    private final Map<BlockPos,Long> holders=new HashMap<>();
+    /** Whether the destruct speed is armed and a tie that held the shaft sits in a chunk that is not loaded now: it can say nothing, so its silence is not a lost grid. */
+    boolean destructTieUnloaded(){
+        if(destructRpm<=0||level==null)return false;
+        for(var p:holders.keySet())if(!level.isLoaded(p))return true;
+        return false;
+    }
     boolean gridHeld(long now){return gridHeldTick!=Long.MIN_VALUE&&gridHeldTick>=now-1&&gridHeldTick<=now;}
     /** The breaker opened: the grid lets go of the shaft at once, and the destruct speed it was driving toward is gone. */
     public void releaseGrid(){gridHeldTick=Long.MIN_VALUE;clearDestruct();}
+    /** A tie's breaker opened. The grid lets go of the shaft and the destruct speed goes, unless another closed tie bound to this generator still holds it. */
+    public void releaseGrid(BlockPos tie){
+        holders.remove(tie);
+        long now=level==null?Long.MIN_VALUE:level.getGameTime();
+        for(long t:holders.values())if(t!=Long.MIN_VALUE&&t>=now-1)return;
+        holders.clear();releaseGrid();
+    }
     public double destructRpm(){return destructRpm;}
     /** Arms the speed this train comes apart at while motored up (a breaker closed on a stalled shaft, GridTieBlockEntity). */
     public void armDestruct(double rpm){if(Double.isFinite(rpm)&&rpm>0){destructRpm=rpm;destructGrace=0;setChanged();}}
@@ -481,7 +504,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         if(hoodC>ambient+.01)t.putDouble("HoodC",hoodC);
         if(hasCloseShock){t.putDouble("CloseAngle",closeAngle);t.putDouble("ClosePu",closeTorquePu);}
         saveWreck(t);
-        if(destructRpm>0)t.putDouble("DestructRpm",destructRpm);
+        if(destructRpm>0){t.putDouble("DestructRpm",destructRpm);if(!holders.isEmpty())t.putLongArray("DestructTies",holders.keySet().stream().mapToLong(BlockPos::asLong).toArray());}
         if(seized)t.putBoolean("Seized",true);
         if(burning()){t.putString("Fire",fire.name());t.putDouble("FireFuel",fireFuel);}
     }
@@ -558,6 +581,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         hasCloseShock=t.contains("CloseAngle");closeAngle=hasCloseShock?wrapped(t.getDouble("CloseAngle")):0;closeTorquePu=hasCloseShock?finite(t.getDouble("ClosePu"),100):0;
         loadWreck(t);
         destructRpm=t.contains("DestructRpm")?finite(t.getDouble("DestructRpm"),ShaftDynamics.RATED_RPM):0;destructGrace=0;motorShake=0;seized=t.getBoolean("Seized");
+        holders.clear();if(destructRpm>0)for(long l:t.getLongArray("DestructTies"))holders.put(BlockPos.of(l),Long.MIN_VALUE);
         fire=TurbineFire.Kind.NONE;fireFuel=0;
         if(t.contains("Fire")){
             try{fire=TurbineFire.Kind.valueOf(t.getString("Fire"));}catch(IllegalArgumentException e){fire=TurbineFire.Kind.NONE;}

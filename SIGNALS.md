@@ -647,7 +647,7 @@ Block entity `PowerModuleBlockEntity`; CC peripheral `bwr_hp_turbine / bwr_lp_tu
 | `failed` | Generator failed | | 0 to 1 | BOOLEAN |
 | `flow` | Steam flow | kg/s | 0 to 2500 | NUMBER |
 | `shaft_mw` | Shaft power | MW | 0 to 1500 | NUMBER |
-| `electric_mw` | Electrical output | MW | 0 to 1500 | NUMBER |
+| `electric_mw` | Electrical output; negative (minus the reverse power) while the generator motors on the grid | MW | -1500 to 1500 | NUMBER |
 | `train_mw` | Train power | MW | 0 to 1500 | NUMBER |
 | `inlet_pressure` | Inlet pressure | psia | 0 to 1200 | NUMBER |
 | `outlet_pressure` | Outlet pressure | psia | 0 to 1200 | NUMBER |

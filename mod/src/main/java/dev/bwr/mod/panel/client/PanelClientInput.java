@@ -192,6 +192,14 @@ public final class PanelClientInput {
     private static Object cachedLevel;
     private static boolean cachedFits;
 
+    /** Lets go of the level and block entity the statics above still point at (the client left the world). */
+    static void forgetWorld() {
+        TARGET.block = null;
+        TARGET.valid = false;
+        cachedLevel = null;
+        cachedBlock = null;
+    }
+
     @SubscribeEvent
     public static void highlight(RenderHighlightEvent.Block event) {
         Minecraft minecraft = Minecraft.getInstance();

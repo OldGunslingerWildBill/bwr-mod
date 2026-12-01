@@ -242,4 +242,51 @@ public final class IndustrialLampTests {
         check(h, Math.abs(west.minX - 0.25) < 1e-6 && Math.abs(west.maxX - 1.0) < 1e-6, "west shape " + west);
         h.succeed();
     }
+
+    // ---- alpha.62 review fixes
+
+    @GameTest(template = "empty", templateNamespace = "bwrlamps", batch = "industriallamps", timeoutTicks = 100)
+    public static void aLampThatLosesItsSupportDropsExactlyOneItem(GameTestHelper h) {
+        for (Lamp lamp : LAMPS) {
+            int index = LAMPS.indexOf(lamp);
+            BlockPos at = new BlockPos(1 + 3 * index, 2, 2);
+            support(h, at, lamp.highBay(), Direction.NORTH);
+            h.setBlock(at, lamp.block().get());
+            check(h, h.getBlockState(at).is(lamp.block().get()), lamp.name() + " did not place");
+        }
+        for (Lamp lamp : LAMPS) {
+            int index = LAMPS.indexOf(lamp);
+            BlockPos at = new BlockPos(1 + 3 * index, 2, 2);
+            h.setBlock(lamp.highBay() ? at.above() : at.relative(Direction.NORTH.getOpposite()), Blocks.AIR);
+        }
+        h.runAfterDelay(3, () -> {
+            for (Lamp lamp : LAMPS) {
+                int index = LAMPS.indexOf(lamp);
+                BlockPos at = h.absolutePos(new BlockPos(1 + 3 * index, 2, 2));
+                int items = 0;
+                for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(at).inflate(1.0))) {
+                    if (e.getItem().is(lamp.block().get().asItem())) {
+                        items += e.getItem().getCount();
+                    }
+                }
+                check(h, h.getLevel().getBlockState(at).isAir(), lamp.name() + " did not break when its support went");
+                check(h, items == 1, lamp.name() + " dropped " + items + " items, expected exactly 1");
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwrlamps", batch = "industriallamps", timeoutTicks = 400)
+    public static void aLampPlacedMidCoolDownStillRestrikesWhenItIsDone(GameTestHelper h) {
+        BlockPos lamp = new BlockPos(2, 2, 2);
+        support(h, lamp, true, Direction.NORTH);
+        // a piston move or a structure paste places the state with no scheduled tick behind it
+        h.setBlock(lamp, BwrBlocks.HPS_HIGH_BAY.get().defaultBlockState().setValue(IndustrialLampBlock.COOLING, 2));
+        check(h, h.getBlockState(lamp).getValue(IndustrialLampBlock.COOLING) == 2, "the cooling state was placed");
+        h.runAfterDelay(260, () -> {
+            check(h, h.getBlockState(lamp).getValue(IndustrialLampBlock.COOLING) == 0,
+                    "the cooling count never ran out: " + h.getBlockState(lamp).getValue(IndustrialLampBlock.COOLING));
+            h.succeed();
+        });
+    }
 }

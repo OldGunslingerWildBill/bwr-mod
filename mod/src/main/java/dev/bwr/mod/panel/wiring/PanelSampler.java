@@ -63,10 +63,22 @@ public final class PanelSampler {
         if (LIVE.isEmpty() || event.getServer().getTickCount() % PanelConfig.sampleTicks() != 0) {
             return;
         }
+        sampleTracked(be -> be.getLevel().isLoaded(be.getBlockPos()));
+    }
+
+    /**
+     * Samples every tracked panel whose chunk {@code loaded} says is accessible. A panel whose block entity was removed is dropped; one
+     * in a chunk that is only demoted below full (still in memory, no {@code onLoad} when it comes back) is skipped and stays tracked,
+     * so it is sampled again as soon as the chunk is accessible. Server thread.
+     */
+    public static void sampleTracked(java.util.function.Predicate<PanelBlockEntity> loaded) {
         List<PanelBlockEntity> snapshot = new ArrayList<>(LIVE);
         for (PanelBlockEntity be : snapshot) {
-            if (be.isRemoved() || be.getLevel() == null || !be.getLevel().isLoaded(be.getBlockPos())) {
+            if (be.isRemoved() || be.getLevel() == null) {
                 LIVE.remove(be);
+                continue;
+            }
+            if (!loaded.test(be)) {
                 continue;
             }
             be.sampleLive();

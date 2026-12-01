@@ -172,6 +172,31 @@ public final class RumbleTests {
     }
 
     @GameTest(template = "empty", templateNamespace = "bwrrumble", batch = "rumble", timeoutTicks = 20)
+    public static void aPlayerWhoRespawnedDuringARumbleIsToldItStopped(GameTestHelper h) {
+        var l = h.getLevel();
+        var before = fakePlayer(l);
+        List<Sent> sent = new ArrayList<>();
+        withRecorder(sent, new long[1], () -> {
+            before.setPos(SHIFT + 5, 100, 0);
+            long now = l.getGameTime();
+            Rumble.sustainAt(l, 1, new Vec3(SHIFT, 100, 0), Rumble.Kind.POOL, 5e9, now);
+            RumbleServer.step(now, lv -> lv == l ? List.of(before) : List.<ServerPlayer>of());
+            h.assertTrue(sent.size() == 1 && !sent.get(0).payload().isNone(), "the player feels it: " + sent.size());
+            // they die and respawn: the same player id, a new object, the old one removed
+            before.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            var after = new ServerPlayer(l.getServer(), l, before.getGameProfile(), net.minecraft.server.level.ClientInformation.createDefault());
+            after.setPos(SHIFT + 5, 100, 0);
+            RumbleServer.step(now + 5, lv -> lv == l ? List.of(after) : List.<ServerPlayer>of());
+            sent.clear();
+            // the source stops (no level has one any more): the new object is told
+            RumbleServer.step(now + 100_000, lv -> List.<ServerPlayer>of());
+            h.assertTrue(sent.size() == 1 && sent.get(0).player() == after && sent.get(0).payload().isNone(),
+                    "the respawned player was not told the rumble stopped: " + sent.size());
+        });
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwrrumble", batch = "rumble", timeoutTicks = 20)
     public static void otherDimensionsGetNothing(GameTestHelper h) {
         var l = h.getLevel();
         ServerLevel nether = l.getServer().getLevel(Level.NETHER);

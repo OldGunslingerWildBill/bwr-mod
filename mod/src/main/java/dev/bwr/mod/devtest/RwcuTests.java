@@ -329,6 +329,32 @@ public final class RwcuTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty", templateNamespace = "bwrrwcu", timeoutTicks = 4000)
+    public static void aFullRejectTankDoesNotDrainTheVesselIntoNothing(GameTestHelper h) throws Exception {
+        var s = skid(h, 144_000, false, true);
+        s.cst.fillKg(s.cst.capacityKg());
+        double full = s.cst.storedKg();
+        s.start();
+        s.tick(200);
+        // what the vessel does by itself over the window, with the reject valve shut
+        double start = s.core().getLiquidMassKg();
+        s.tick(1500);
+        double drift = start - s.core().getLiquidMassKg();
+        double mass = s.core().getLiquidMassKg();
+        openValve(s.l, s.rejectValve);
+        StringBuilder trace = new StringBuilder();
+        for (int i = 0; i < 15; i++) {
+            s.tick(100);
+            trace.append(String.format("[%d: lost %.1f reject %.2f blowdown %.2f carry %.2f blocked %s] ", i, mass - s.core().getLiquidMassKg(),
+                    s.pump.getRejectKgPerS(), s.core().getCleanupBlowdownKgPerS(), s.pump.getRejectCarryKg(), s.pump.isRejectBlocked()));
+        }
+        System.out.println("RWCU FULL SINK TRACE " + trace);
+        double lost = mass - s.core().getLiquidMassKg();
+        h.assertTrue(s.cst.storedKg() <= full + 1e-6, "the tank took nothing more: " + s.cst.storedKg() + " of " + full);
+        h.assertTrue(Math.abs(lost - drift) < 25, "the vessel was not drained into nothing: lost " + lost + " kg with the sink full, against " + drift + " kg by itself");
+        h.succeed();
+    }
+
     @GameTest(template = "empty", templateNamespace = "bwrrwcu", timeoutTicks = 6000)
     public static void theBottomDrainDrainsTheVesselDownToItsPort(GameTestHelper h) throws Exception {
         var s = skid(h, 132_800, true, true);

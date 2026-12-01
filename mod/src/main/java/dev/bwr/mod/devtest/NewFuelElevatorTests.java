@@ -386,6 +386,73 @@ public final class NewFuelElevatorTests {
     }
 
     @GameTest(template = "empty", templateNamespace = "bwrpool", batch = "bwrelevator", timeoutTicks = 300)
+    public static void takingTheLandedAssemblyWithAFullInventoryInCreativeDropsItInsteadOfVoidingIt(GameTestHelper h) {
+        Site s = new Site(h, 12, 2, 7.0);
+        try {
+            long now = s.level.getGameTime();
+            s.pool.be.insertAt(s.pool.racks.get(0), 0, fresh());
+            s.pool.be.simulateSeconds(1, now);
+            h.assertTrue(s.be.raise(null) == null, "raise");
+            s.advance(s.be.currentTrip().totalTicks() + 5);
+            h.assertTrue(!s.be.landing().isEmpty(), "it landed");
+            net.minecraft.server.level.ServerPlayer p = new net.minecraft.server.level.ServerPlayer(s.level.getServer(), s.level,
+                    new GameProfile(UUID.randomUUID(), "creative-full"), net.minecraft.server.level.ClientInformation.createDefault());
+            p.setPos(Vec3.atBottomCenterOf(s.rim.above(2)));
+            p.getAbilities().instabuild = true;
+            for (int i = 0; i < p.getInventory().items.size(); i++) {
+                p.getInventory().items.set(i, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+            }
+            p.getInventory().placeItemBackInInventory(new ItemStack(net.minecraft.world.item.Items.DIAMOND));
+            int diamonds = s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(16)).size();
+            System.out.println("ELEVATOR PROBE: a diamond placed back with a full inventory made " + diamonds + " item entities, creative " + p.getAbilities().instabuild + ", landing " + s.be.landing());
+            var menu = new dev.bwr.mod.gui.NewFuelElevatorMenu(5, p.getInventory(), s.be.getBlockPos());
+            int[] tossed = {0};
+            java.util.function.Consumer<net.neoforged.neoforge.event.entity.item.ItemTossEvent> listener = e -> {
+                if (e.getEntity().getItem().is(BwrItems.FUEL_ASSEMBLY.get())) {
+                    tossed[0] += e.getEntity().getItem().getCount();
+                }
+            };
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(listener);
+            try {
+                menu.handleCommand(p, dev.bwr.mod.gui.NewFuelElevatorMenu.CMD_TAKE, 0, 0);
+            } finally {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
+            }
+            h.assertTrue(s.be.landing().isEmpty(), "the landing was taken");
+            int dropped = 0;
+            for (var e : s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(4))) {
+                if (e.getItem().is(BwrItems.FUEL_ASSEMBLY.get())) {
+                    dropped += e.getItem().getCount();
+                }
+            }
+            int held = 0;
+            for (var stack : p.getInventory().items) {
+                if (stack.is(BwrItems.FUEL_ASSEMBLY.get())) {
+                    held += stack.getCount();
+                }
+            }
+            for (var stack : p.getInventory().offhand) {
+                if (stack.is(BwrItems.FUEL_ASSEMBLY.get())) {
+                    held += stack.getCount();
+                }
+            }
+            var everything = new StringBuilder();
+            for (var e : s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(16))) {
+                everything.append(e.getItem()).append('@').append(e.blockPosition().toShortString()).append(' ');
+            }
+            h.assertTrue(dropped + held + tossed[0] == 1, "the assembly is on the ground or in the inventory, not voided: dropped " + dropped + ", tossed " + tossed[0] + ", held " + held
+                    + ", player at " + p.blockPosition().toShortString() + ", items near: " + everything);
+            for (var e : s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(4))) {
+                e.discard();
+            }
+            p.getInventory().clearContent();
+        } finally {
+            s.dispose();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwrpool", batch = "bwrelevator", timeoutTicks = 300)
     public static void aHotAssemblyOutOfTheWaterIsARadiationSourceAndUnderItIsNot(GameTestHelper h) {
         Site s = new Site(h, 8, 2, 7.0);
         try {

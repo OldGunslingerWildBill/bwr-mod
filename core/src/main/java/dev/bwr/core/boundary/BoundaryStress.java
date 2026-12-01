@@ -186,6 +186,34 @@ public final class BoundaryStress {
         stress[BoundaryComponent.REACTOR_VESSEL_HEAD.ordinal()] += added;
     }
 
+    private static final int COOLDOWN_BUCKETS = 360;
+    private static final double COOLDOWN_BUCKET_SECONDS = 10.0;
+    private final double[] coolantDropBuckets = new double[COOLDOWN_BUCKETS];
+    private int coolantDropIndex;
+    private double coolantDropFill;
+    private double coolantDropTotal;
+
+    /**
+     * The limit is a change of coolant temperature over one hour, not the rate of one tick extrapolated to an hour. This takes the
+     * coolant's saturation temperature drop over one step (negative when it warmed), keeps the last hour of them, and records the
+     * drop over that hour as the cooldown rate, in degrees C per hour.
+     */
+    public void recordCoolantDrop(double dropC, double dtSeconds) {
+        if (!(dtSeconds > 0.0) || !Double.isFinite(dtSeconds)) return;
+        double drop = Double.isFinite(dropC) ? dropC : 0.0;
+        coolantDropBuckets[coolantDropIndex] += drop;
+        coolantDropTotal += drop;
+        coolantDropFill += dtSeconds;
+        for (int guard = 0; coolantDropFill >= COOLDOWN_BUCKET_SECONDS && guard < COOLDOWN_BUCKETS; guard++) {
+            coolantDropFill -= COOLDOWN_BUCKET_SECONDS;
+            coolantDropIndex = (coolantDropIndex + 1) % COOLDOWN_BUCKETS;
+            coolantDropTotal -= coolantDropBuckets[coolantDropIndex];
+            coolantDropBuckets[coolantDropIndex] = 0.0;
+        }
+        if (coolantDropFill >= COOLDOWN_BUCKET_SECONDS) coolantDropFill = 0.0;
+        recordCooldownRateCPerHour(Math.max(0.0, coolantDropTotal), dtSeconds);
+    }
+
     public double getCooldownThermalStress() { return cooldownThermalStress; }
     public double getSecondsAboveCooldownLimit() { return secondsAboveCooldownLimit; }
     public double getLastCooldownRateCPerHour() { return lastCooldownRateCPerHour; }
@@ -456,6 +484,13 @@ public final class BoundaryStress {
         irradiatedFuelOverpressureSeconds = 0.0;
         peakPressurePsig = 0.0;
         lastFailureRatePerSecond = 0.0;
+        cooldownThermalStress = 0.0;
+        secondsAboveCooldownLimit = 0.0;
+        lastCooldownRateCPerHour = 0.0;
+        java.util.Arrays.fill(coolantDropBuckets, 0.0);
+        coolantDropIndex = 0;
+        coolantDropFill = 0.0;
+        coolantDropTotal = 0.0;
         random = new Random(randomSeed);
     }
 

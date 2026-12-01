@@ -88,6 +88,7 @@ public final class AcceptanceTests {
             SurfaceCondenserTest.class,
             WaterSegmentTest.class,
             BoronSolutionTest.class,
+            A62FixesTest.class,
             CoolingWaterUnitTest.class,
             RhrHeatExchangerTest.class,
             ReactorWaterCleanupTest.class,

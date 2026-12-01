@@ -179,7 +179,7 @@ public class GridTieBlock extends BaseEntityBlock {
     @Override protected void tick(BlockState s,ServerLevel level,BlockPos pos,RandomSource random){
         var root=origin(pos,s);var rootState=LoadedWorld.state(level,root);
         if(rootState!=null&&!owned(rootState,s,CONTROLLER)){level.removeBlock(pos,false);return;}
-        if(s.getValue(CELL)==CONTROLLER&&AssemblyAccess.allLoaded(level,pos,s)&&!complete(level,root,s)){level.destroyBlock(root,true);return;}
+        if(s.getValue(CELL)==CONTROLLER&&AssemblyAccess.allAvailable(level,pos,s)&&!complete(level,root,s)){level.destroyBlock(root,true);return;}
         level.scheduleTick(pos,this,40);
     }
     @Override public BlockState playerWillDestroy(Level level,BlockPos pos,BlockState s,Player player){
@@ -203,5 +203,24 @@ public class GridTieBlock extends BaseEntityBlock {
             }
         }finally{REMOVING.set(false);}
     }
-    @Override protected java.util.List<ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder params){return GridItems.retain(super.getDrops(state,params),params);}
+    @Override protected java.util.List<ItemStack> getDrops(BlockState state,net.minecraft.world.level.storage.loot.LootParams.Builder params){
+        // The loot table drops only for the controller cell. An explosion that reaches a child cell first removes the controller with
+        // the rest of the tie (onRemove, no drop of its own), so that cell's drops are the controller's.
+        var radius=params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS);
+        var origin=params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN);
+        if(radius!=null&&origin!=null&&state.getValue(ASSEMBLED)&&state.getValue(CELL)!=CONTROLLER){
+            var level=params.getLevel();var root=origin(BlockPos.containing(origin),state);var rootState=LoadedWorld.state(level,root);
+            if(rootState!=null&&rootState.is(this)&&owned(rootState,state,CONTROLLER)){
+                var rootEntity=LoadedWorld.blockEntity(level,root);
+                var rootParams=new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN,net.minecraft.world.phys.Vec3.atCenterOf(root))
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL,ItemStack.EMPTY)
+                        .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS,radius)
+                        .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY,rootEntity)
+                        .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY,params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY));
+                return GridItems.retain(rootState.getDrops(rootParams),rootParams);
+            }
+        }
+        return GridItems.retain(super.getDrops(state,params),params);
+    }
 }

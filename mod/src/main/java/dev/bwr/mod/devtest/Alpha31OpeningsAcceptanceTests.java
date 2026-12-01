@@ -129,4 +129,49 @@ public final class Alpha31OpeningsAcceptanceTests {
                 "vault state, energy or animation time failed NBT round-trip");
         hold(level,root,5,false);helper.succeed();
     }
+    private static ContainmentVaultDoorBlockEntity vaultAt(net.minecraft.server.level.ServerLevel level,BlockPos root){
+        var block=BwrBlocks.CONTAINMENT_VAULT_DOOR.get();
+        var state=block.defaultBlockState().setValue(ContainmentVaultDoorBlock.FACING,Direction.NORTH);
+        for(int i=0;i<9;i++)level.setBlock(block.cell(root,Direction.NORTH,i),Blocks.AIR.defaultBlockState(),2);
+        level.setBlock(root,state,3);block.setPlacedBy(level,root,state,null,net.minecraft.world.item.ItemStack.EMPTY);
+        return (ContainmentVaultDoorBlockEntity)level.getBlockEntity(root);
+    }
+    private static void neighbourUpdate(net.minecraft.server.level.ServerLevel level,BlockPos root){
+        level.getBlockState(root).handleNeighborChanged(level,root,Blocks.STONE,root.above(10),false);
+    }
+    @GameTest(template="empty",timeoutTicks=80)
+    public static void vaultDoorOpenedByHandwheelIsNotClosedByAnUnrelatedNeighbourUpdate(GameTestHelper helper){
+        var level=helper.getLevel();var root=new BlockPos(45812,220,45812);
+        hold(level,root,5,true);
+        var door=vaultAt(level,root);
+        door.energy().receiveEnergy(10_000,false);
+        var tag=door.saveWithoutMetadata(level.registryAccess());
+        tag.putString("State","OPEN");
+        door.loadWithComponents(tag,level.registryAccess());
+        helper.assertTrue(door.state()==ContainmentVaultDoorBlockEntity.State.OPEN,"the door is open (as the hand-wheel left it)");
+        neighbourUpdate(level,root);
+        helper.assertTrue(door.state()==ContainmentVaultDoorBlockEntity.State.OPEN&&door.energy().getEnergyStored()==10_000,
+                "an update with no change in the redstone level closed the door: "+door.state());
+        hold(level,root,5,false);helper.succeed();
+    }
+    @GameTest(template="empty",timeoutTicks=80)
+    public static void vaultDoorRedstoneWithTooLittlePowerIsCarriedOutWhenPowerArrives(GameTestHelper helper){
+        var level=helper.getLevel();var root=new BlockPos(45912,220,45912);
+        hold(level,root,5,true);
+        var door=vaultAt(level,root);
+        var block=BwrBlocks.CONTAINMENT_VAULT_DOOR.get();
+        var cells=new java.util.HashSet<BlockPos>();
+        for(int i=0;i<9;i++)cells.add(block.cell(root,Direction.NORTH,i));
+        BlockPos lever=null;
+        for(var c:cells)for(var d:Direction.values()){var n=c.relative(d);if(!cells.contains(n))lever=n;}
+        level.setBlock(lever,Blocks.REDSTONE_BLOCK.defaultBlockState(),3);
+        helper.assertTrue(door.state()==ContainmentVaultDoorBlockEntity.State.CLOSED_SEALED,"no power: the door stays shut");
+        neighbourUpdate(level,root);
+        helper.assertTrue(door.state()==ContainmentVaultDoorBlockEntity.State.CLOSED_SEALED,"with no FE the stroke cannot start: "+door.state());
+        door.energy().receiveEnergy(10_000,false);
+        helper.assertTrue(door.state()==ContainmentVaultDoorBlockEntity.State.OPENING||door.state()==ContainmentVaultDoorBlockEntity.State.OPEN,
+                "the pending open went ahead when power arrived: "+door.state());
+        level.setBlock(lever,Blocks.AIR.defaultBlockState(),3);
+        hold(level,root,5,false);helper.succeed();
+    }
 }

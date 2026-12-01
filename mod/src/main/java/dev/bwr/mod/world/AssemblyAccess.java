@@ -93,6 +93,13 @@ public final class AssemblyAccess {
     public static boolean allLoaded(Level level,BlockPos pos,BlockState state) {
         return allAllowed(cells(level,pos,state),level::isLoaded);
     }
+    /**
+     * Whether every cell's chunk can be read now ({@link LoadedWorld#available}): the test for code that then reads those cells
+     * through {@code LoadedWorld}. {@link #allLoaded} follows tickets, and a neighbour chunk that has one can still be on its way.
+     */
+    public static boolean allAvailable(Level level,BlockPos pos,BlockState state) {
+        return allAllowed(cells(level,pos,state),p->LoadedWorld.available(level,p));
+    }
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
         if(event.getLevel() instanceof Level level &&

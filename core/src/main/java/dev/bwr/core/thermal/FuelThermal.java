@@ -290,6 +290,7 @@ public final class FuelThermal {
     private double hydrogenGenerationRateKgPerS;
     private double steamConsumptionKgPerS;
     private double sprayHeatRemovalMW;
+    private double steamCoolingHeatMW;
     private double sprayEvaporationKgPerS;
     private double coolantTemperatureC = 20.0;
     private double cladToCoolantConductanceMWPerC;
@@ -473,6 +474,8 @@ public final class FuelThermal {
         this.hydrogenGenerationRateKgPerS = rate * HYDROGEN_PER_ZIRCONIUM_KG_PER_KG;
         this.steamConsumptionKgPerS = rate * STEAM_PER_ZIRCONIUM_KG_PER_KG;
         this.sprayHeatRemovalMW = sprayMW;
+        this.steamCoolingHeatMW = (1.0 - coveredFraction) * steamConductanceMWPerC
+                * Math.max(0.0, cladTemperatureC - coolantTemperatureC);
         this.sprayEvaporationKgPerS = (sprayEnthalpyKJPerKg > 0.0)
                 ? sprayMW * 1000.0 / sprayEnthalpyKJPerKg : 0.0;
     }
@@ -641,6 +644,14 @@ public final class FuelThermal {
     public double getTotalOxideThicknessMicrons() {
         double metalThicknessM = reactedArealMassKgPerM2 / ZIRCONIUM_DENSITY_KG_PER_M3;
         return metalThicknessM * PILLING_BEDWORTH_RATIO * 1.0e6;
+    }
+
+    /**
+     * Heat the uncovered part of the fuel gave to the steam passing it in the last step, MW. That is the share of the fuel's heat that
+     * reaches the vessel while it is uncovered; the rest is stored in the fuel (it heats up adiabatically).
+     */
+    public double getSteamCoolingHeatMW() {
+        return steamCoolingHeatMW;
     }
 
     /** Heat core spray is removing, MW. */

@@ -34,5 +34,7 @@ public final class PanelClientCleanup {
     public static void releaseAll() {
         PanelMeshCache.releaseAll();
         PanelNetworkIndex.clear();
+        PanelClientInput.forgetWorld();
+        PanelClientOperate.forgetWorld();
     }
 }

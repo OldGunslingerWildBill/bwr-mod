@@ -142,6 +142,8 @@ public final class ReliefValveMergeTests {
             double gained = pool.pool().getMassKg() - before;
             h.assertTrue(relief.getLastFlowKgPerS() > 0 && gained > 0, "open relief valve did not relieve to the pool: flow=" + relief.getLastFlowKgPerS() + " gained=" + gained);
             h.assertTrue(Math.abs(gained - relief.getLastFlowKgPerS() / 20) < 1e-6 * Math.max(1, gained), "pool gained " + gained + " kg but the valve passed " + relief.getLastFlowKgPerS() / 20);
+            h.assertTrue(n.getLastFlowKgPerS() < 1.25 * relief.getLastFlowKgPerS(),
+                    "the nozzle left the vessel at " + n.getLastFlowKgPerS() + " kg/s but the open valve passes only " + relief.getLastFlowKgPerS());
         } finally {
             data.setGameTime(now);
         }

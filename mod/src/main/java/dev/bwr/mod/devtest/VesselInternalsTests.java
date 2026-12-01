@@ -253,6 +253,28 @@ public final class VesselInternalsTests {
         h.succeed();
     }
 
+    /** The reactor comes unformed under a hanging dryer and the console is then broken: the reactor's record is still set straight. */
+    @GameTest(template = "empty", templateNamespace = "bwrinternals", timeoutTicks = 200)
+    public static void breakingTheConsoleWhileTheReactorIsUnformedStillClearsItsRecordOfTheDryer(GameTestHelper h) throws Exception {
+        CraneFixture f = build(h, 10);
+        try {
+            h.assertTrue(f.crane.queueInternal(VesselInternal.DRYER, true) == null, "queued");
+            f.runCraneUntil(Phase.TRANSIT, 40_000);
+            var reactor = f.reactor();
+            h.assertTrue(f.crane.carriedInternal() == VesselInternal.DRYER && !reactor.internalInstalled(VesselInternal.DRYER), "the hook holds the dryer");
+            var field = dev.bwr.mod.reactor.ReactorControllerBlockEntity.class.getDeclaredField("structure");
+            field.setAccessible(true);
+            field.set(reactor, null);
+            h.assertTrue(!reactor.isFormed(), "fixture: the reactor is unformed");
+            f.crane.dropCarried(f.level);
+            h.assertTrue(reactor.internalInstalled(VesselInternal.DRYER) && f.crane.carriedInternal() == null,
+                    "the reactor no longer thinks the broken console holds its dryer");
+        } finally {
+            f.dispose();
+        }
+        h.succeed();
+    }
+
     /** The bridge moves fuel only: it refuses both lifts with a message pointing to the crane, and nothing moves. */
     @GameTest(template = "empty", templateNamespace = "bwrinternals", timeoutTicks = 200)
     public static void theRefuellingBridgeRefusesTheLiftsAndPointsToTheCrane(GameTestHelper h) throws Exception {

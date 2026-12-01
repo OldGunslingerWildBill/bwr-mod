@@ -126,10 +126,10 @@ public final class EccsNetwork {
             // Never force a chunk to load in order to inject into it. A reactor
             // in an unloaded chunk is frozen anyway (SPEC section 11), so there
             // is nothing to apply the totals to.
-            if (!level.isLoaded(key.pos())) {
+            if (!dev.bwr.mod.world.LoadedWorld.available(level, key.pos())) {
                 continue;
             }
-            if (level.getBlockEntity(key.pos()) instanceof ReactorControllerBlockEntity reactor) {
+            if (dev.bwr.mod.world.LoadedWorld.blockEntity(level, key.pos()) instanceof ReactorControllerBlockEntity reactor) {
                 bus.applyTo(reactor.core(), level.getGameTime());
             } else {
                 it.remove();

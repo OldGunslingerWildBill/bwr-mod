@@ -137,8 +137,9 @@ public class NewFuelElevatorMenu extends BwrMenu {
             }
             case CMD_TAKE -> {
                 ItemStack landed = be.takeLanding();
-                if (!landed.isEmpty() && !sender.getInventory().add(landed)) {
-                    Containers.dropItemStack(sender.level(), sender.getX(), sender.getY(), sender.getZ(), landed);
+                if (!landed.isEmpty()) {
+                    // Inventory.add voids the stack in Creative when nothing fits; this finds real space and drops the rest in every mode
+                    sender.getInventory().placeItemBackInInventory(landed);
                 }
             }
             default -> {

@@ -95,13 +95,13 @@ public final class GridTieBlockEntity extends GridDevice {
         double u=Double.isNaN(testDestructDraw)?level.getRandom().nextDouble():testDestructDraw;
         double destruct=dev.bwr.core.turbine.TurbineBlades.destructRpm(g.rpm,u);
         if(destruct>0)g.armDestruct(destruct);
-        closed=true;setChanged();syncIndicator();g.markGridHeld(level.getGameTime());return true;
+        closed=true;setChanged();syncIndicator();g.markGridHeld(level.getGameTime(),worldPosition);return true;
     }
     /** Test hook: when finite, the 0..1 draw that picks the destruct speed of a close on a stalled shaft, in place of the level's random. */
     public static volatile double testDestructDraw=Double.NaN;
     public void tripBreaker(){
         if(live())tickDevice();
-        if(closed){closed=false;phase=0;setChanged();syncIndicator();var g=generator();if(g!=null)g.releaseGrid();}
+        if(closed){closed=false;phase=0;setChanged();syncIndicator();var g=generator();if(g!=null)g.releaseGrid(worldPosition);}
     }
     /**
      * For add-on GameTests only (like {@link #testDestructDraw}): sets the breaker closed or open WITHOUT a bound generator. It updates
@@ -124,7 +124,7 @@ public final class GridTieBlockEntity extends GridDevice {
             for(long n=1;n<Math.min(now>tick?now-tick:1,21);n++){requested[requestCursor]=0;requestCursor=(requestCursor+1)%20;}
             curvePhase=(curvePhase+1)%settings.periodTicks();
             var g=generator();if(!closed&&g!=null)phase=Synchronizer.advance(phase,g.rpm,.05);
-            if(closed&&g!=null)g.markGridHeld(now);
+            if(closed&&g!=null)g.markGridHeld(now,worldPosition);
         }
         settings=settings();curvePhase=Math.floorMod(curvePhase,settings.periodTicks());
         demand=settings.mw(curvePhase,GridConfig.maximumMW());ledger.beginTick(now);

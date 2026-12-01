@@ -562,6 +562,15 @@ public final class PointKinetics {
             throw new IllegalArgumentException(
                     "promptLifetime must be finite and positive, got " + promptLifetimeSeconds);
         }
+        // The stored precursors are C_i = beta_i n / (lambda_i Lambda): in units of 1/Lambda. A new Lambda with the same stored values
+        // would be a different inventory and a prompt power step of Lambda_new / Lambda_old at steady state, so they are carried across
+        // as the same inventory.
+        double ratio = this.promptLifetimeSeconds / promptLifetimeSeconds;
+        if (ratio != 1.0) {
+            for (int i = 0; i < precursorConcentrations.length; i++) {
+                precursorConcentrations[i] *= ratio;
+            }
+        }
         this.promptLifetimeSeconds = promptLifetimeSeconds;
     }
 

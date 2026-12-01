@@ -47,6 +47,24 @@ public final class FuelVarietyRegressionTests {
         }
         h.succeed();
     }
+    /** A datapack fuel type with a name over 64 characters must not throw out of the server tick when the core map is written. */
+    @GameTest(template="empty",timeoutTicks=300)
+    public static void aFuelTypeNameOver64CharactersStillGoesOnTheCoreMapWire(GameTestHelper h) throws Exception {
+        var l=h.getLevel();var be=CompactCoreRegressionTests.build(l,new BlockPos(4900,190,4900),5,5,false);
+        var base=dev.bwr.mod.fuel.FuelTypes.byNameOrPreset("leu");
+        String longName="somepack:fuel/"+"very_long_datapack_fuel_type_name_".repeat(3);
+        h.assertTrue(longName.length()>64,"fixture: the name is long");
+        var type=new dev.bwr.core.fuel.FuelType(longName,base.kInfBase(),base.beta(),base.promptLifetimeSeconds(),base.depletionKInfPerMwdPerTonne(),
+                base.dopplerCoeffPerC(),base.gadContentWeightFraction(),base.heatPerFissionMeV(),base.nominalEnrichmentWeightFraction(),base.conversionGainKInf());
+        be.core().getCoreLoading().load(be.corePositions()[0],new dev.bwr.core.fuel.FuelAssembly(type));
+        var buf=new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            CoreMapSnapshot.write(buf,be.core(),be.corePositions());
+            var map=CoreMapSnapshot.read(buf);
+            h.assertTrue(map.isOccupied(0)&&buf.readableBytes()==0,"the map carries the assembly and the protocol matches");
+        } finally {buf.release();}
+        h.succeed();
+    }
     @GameTest(template="empty",timeoutTicks=300)
     public static void mixedCoreSaveShuffleUnload(GameTestHelper h) throws Exception {
         var l=h.getLevel();var be=CompactCoreRegressionTests.build(l,new BlockPos(4800,190,4800),5,5,false);
