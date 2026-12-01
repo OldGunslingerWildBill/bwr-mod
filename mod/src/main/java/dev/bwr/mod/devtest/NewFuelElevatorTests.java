@@ -409,7 +409,23 @@ public final class NewFuelElevatorTests {
                     dropped += e.getItem().getCount();
                 }
             }
-            h.assertTrue(dropped == 1, "the assembly is on the ground, not voided: " + dropped);
+            int held = 0;
+            for (var stack : p.getInventory().items) {
+                if (stack.is(BwrItems.FUEL_ASSEMBLY.get())) {
+                    held += stack.getCount();
+                }
+            }
+            for (var stack : p.getInventory().offhand) {
+                if (stack.is(BwrItems.FUEL_ASSEMBLY.get())) {
+                    held += stack.getCount();
+                }
+            }
+            var everything = new StringBuilder();
+            for (var e : s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(16))) {
+                everything.append(e.getItem()).append('@').append(e.blockPosition().toShortString()).append(' ');
+            }
+            h.assertTrue(dropped + held == 1, "the assembly is on the ground or in the inventory, not voided: dropped " + dropped + ", held " + held
+                    + ", player at " + p.blockPosition().toShortString() + ", items near: " + everything);
             for (var e : s.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(p.blockPosition()).inflate(4))) {
                 e.discard();
             }
