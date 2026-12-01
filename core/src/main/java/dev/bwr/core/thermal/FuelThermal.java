@@ -108,9 +108,9 @@ public final class FuelThermal {
     /**
      * Baker-Just parabolic rate coefficient, in (kg/m2)^2 per second, converted
      * from the correlation's native mg/cm2 form:
-     * {@code W^2 = 33.3e6 * t * exp(-45500/(R*T))}.
+     * {@code W^2 = 6.13e6 * t * exp(-45500/(R*T))}.
      */
-    public static final double BAKER_JUST_COEFFICIENT = 3330.0;
+    public static final double BAKER_JUST_COEFFICIENT = 613.0;
 
     /**
      * Baker-Just activation temperature, kelvin: 45500 cal/mol divided by the gas
