@@ -61,7 +61,7 @@ public final class AlphaClientCheck {
             var dir=mc.gameDirectory.toPath().resolve("alpha-check");java.nio.file.Files.createDirectories(dir);
             CheckShots.save(mc,dir.resolve(NAMES[stage]+".png"));
             LogUtils.getLogger().info("ALPHA CLIENT PASS {}",NAMES[stage]);
-            if(++stage==NAMES.length){LogUtils.getLogger().info("ALPHA CLIENT COMPLETE");mc.stop();}else requested=false;
+            if(++stage==NAMES.length){LogUtils.getLogger().info("ALPHA CLIENT COMPLETE");BatchCheck.stop(mc);}else requested=false;
         }
     }
 }

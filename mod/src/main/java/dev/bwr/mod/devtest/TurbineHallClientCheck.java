@@ -301,7 +301,7 @@ public final class TurbineHallClientCheck {
         if (++stage == NAMES.length) {
             LogUtils.getLogger().info("TURBINE HALL CLIENT CHECK PASS: the hood lifted, the open casing, the stocked blade stand, a section on the hook, a missile's hole, the two screens, "
                     + "a burst LP, a rotor half on the floor after a shaft excursion, the turbine fires, the wrecked LP's screen and the train rebuilt");
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 

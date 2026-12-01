@@ -90,7 +90,7 @@ public final class NetworkingClientCheck {
         } catch (Throwable failure) {
             // A failed check ends the run (and the game) with the reason, instead of leaving a window open.
             LogUtils.getLogger().error("NETWORKING CLIENT CHECK FAILED at stage {}", stage < NAMES.length ? NAMES[stage] : "end", failure);
-            Minecraft.getInstance().stop();
+            BatchCheck.stop(Minecraft.getInstance());
         }
     }
 
@@ -117,7 +117,7 @@ public final class NetworkingClientCheck {
             if (stage == NAMES.length) {
                 LogUtils.getLogger().info("NETWORKING CLIENT CHECK PASS: {} captures, {} lines, {} outlines", captures,
                         NetworkLines.debugLines(), NetworkLines.debugGlows());
-                mc.stop();
+                BatchCheck.stop(mc);
                 return;
             }
             requested = true;

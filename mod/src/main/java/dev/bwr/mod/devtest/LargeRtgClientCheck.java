@@ -170,7 +170,7 @@ public final class LargeRtgClientCheck {
         mc.options.hideGui = false;
         if (++stage == NAMES.length) {
             LogUtils.getLogger().info("LARGE RTG CLIENT CHECK PASS: the Large RTG beside a small one, its front, and its screens reading the running blocks");
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 }

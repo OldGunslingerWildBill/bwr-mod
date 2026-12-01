@@ -191,10 +191,10 @@ public final class RvuClientCheck {
         var dir=mc.gameDirectory.toPath().resolve("rvu-check");java.nio.file.Files.createDirectories(dir);
         CheckShots.save(mc,dir.resolve(NAMES[stage]+".png"));
         com.mojang.logging.LogUtils.getLogger().info("RVU CHECK {} level={} meshUploads={}",NAMES[stage],be.clientWaterLevelIn(0),uploads);requested=false;
-        if(++stage==NAMES.length){com.mojang.logging.LogUtils.getLogger().info("RVU CLIENT CHECK PASS");mc.stop();}
+        if(++stage==NAMES.length){com.mojang.logging.LogUtils.getLogger().info("RVU CLIENT CHECK PASS");BatchCheck.stop(mc);}
         else if(Boolean.getBoolean("bwr.rvuAccident")) {
             if(stage==1)stage=6;
-            else {com.mojang.logging.LogUtils.getLogger().info("RVU ACCIDENT CLIENT CHECK PASS");mc.stop();}
+            else {com.mojang.logging.LogUtils.getLogger().info("RVU ACCIDENT CLIENT CHECK PASS");BatchCheck.stop(mc);}
         }
         else if(stage==1&&Boolean.getBoolean("bwr.rvuQuick"))stage=7;
     }

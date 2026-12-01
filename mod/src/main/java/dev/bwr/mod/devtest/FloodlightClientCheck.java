@@ -281,7 +281,7 @@ public final class FloodlightClientCheck {
             CheckShots.save(mc, dir.resolve("floodlight-aim-screen-open.png"));
             LogUtils.getLogger().info("FLOODLIGHT CLIENT AIM ROUNDTRIP PASS");
             LogUtils.getLogger().info("FLOODLIGHT CLIENT COMPLETE");
-            mc.stop();
+            BatchCheck.stop(mc);
             roundtrip = 4;
         }
     }

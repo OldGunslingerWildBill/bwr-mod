@@ -229,7 +229,7 @@ public final class SpentFuelPoolClientCheck {
         }
         if (++stage == NAMES.length) {
             LogUtils.getLogger().info("SPENT FUEL POOL CLIENT CHECK PASS: a formed pool with racks, water and glow, its ports, its panel and the uncovered fuel");
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 }

@@ -61,7 +61,7 @@ public final class ShieldingClientCheck {
             step();
         } catch (Throwable t) {
             LogUtils.getLogger().error("SHIELDING CLIENT CHECK FAILED at stage {}", stage < NAMES.length ? NAMES[stage] : "end", t);
-            Minecraft.getInstance().stop();
+            BatchCheck.stop(Minecraft.getInstance());
         }
     }
 
@@ -89,7 +89,7 @@ public final class ShieldingClientCheck {
             if (stage == NAMES.length) {
                 LogUtils.getLogger().info("SHIELDING CLIENT CHECK PASS: {} captures, the meter reads {} inside the lead cask and {} outside it",
                         stage, DoseModel.formatRate(readings[1]), DoseModel.formatRate(readings[0]));
-                mc.stop();
+                BatchCheck.stop(mc);
                 return;
             }
             requested = true;

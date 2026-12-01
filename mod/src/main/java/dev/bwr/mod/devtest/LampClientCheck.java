@@ -171,7 +171,7 @@ public final class LampClientCheck {
             stage++;
             if (stage == SHOT_AT.length) {
                 LogUtils.getLogger().info("LAMP CLIENT CHECK PASS: {} pictures", SHOT_AT.length);
-                mc.stop();
+                BatchCheck.stop(mc);
             }
         }
     }

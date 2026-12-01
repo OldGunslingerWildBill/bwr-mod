@@ -162,7 +162,7 @@ public final class RtgClientCheck {
         mc.options.hideGui = false;
         if (++stage == NAMES.length) {
             LogUtils.getLogger().info("RTG CLIENT CHECK PASS: the RTG and the isotope separator in the world, and their screens reading the running machines");
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 }

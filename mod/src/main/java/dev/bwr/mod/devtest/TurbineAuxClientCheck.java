@@ -205,7 +205,7 @@ public final class TurbineAuxClientCheck {
         mc.options.hideGui = false;
         if (++stage == NAMES.length) {
             LogUtils.getLogger().info("AUX CLIENT CHECK PASS: the oil tank, the shaft pump and the cooling skid in the world, and their screens reading the running machines");
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 }

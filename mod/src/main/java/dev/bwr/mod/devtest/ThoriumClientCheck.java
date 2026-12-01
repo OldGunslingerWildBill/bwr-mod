@@ -138,7 +138,7 @@ public final class ThoriumClientCheck {
             LOG.info("THORIUM CLIENT PASS {}", NAMES[stage]);
             if (++stage == NAMES.length) {
                 LOG.info("THORIUM CLIENT COMPLETE");
-                mc.stop();
+                BatchCheck.stop(mc);
             } else {
                 requested = false;
             }

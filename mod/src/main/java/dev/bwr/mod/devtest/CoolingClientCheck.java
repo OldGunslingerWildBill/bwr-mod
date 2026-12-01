@@ -94,7 +94,7 @@ public final class CoolingClientCheck {
         if(stage==1&&Boolean.getBoolean("bwr.gpuBenchmarkOnly"))stage=10;
         if(stage==NAMES.length||stage==10&&!Boolean.getBoolean("bwr.gpuVisualsCheck")){
             VisualEffectsMode.testOverride(null,null);
-            LogUtils.getLogger().info("COOLING CLIENT CHECK PASS: five models, ports, fan motion and control screen");mc.stop();}
+            LogUtils.getLogger().info("COOLING CLIENT CHECK PASS: five models, ports, fan motion and control screen");BatchCheck.stop(mc);}
     }
     @SubscribeEvent public static void frame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event){
         if(!Boolean.getBoolean("bwr.coolingPanelCheck")||!Boolean.getBoolean("bwr.gpuVisualsCheck")||!requested||stage<10||shown<650)return;

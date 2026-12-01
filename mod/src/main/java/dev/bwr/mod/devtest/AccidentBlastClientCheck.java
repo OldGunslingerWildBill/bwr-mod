@@ -139,7 +139,7 @@ public final class AccidentBlastClientCheck {
         requested = false;
         if (++stage == NAMES.length) {
             LogUtils.getLogger().info("ACCIDENT BLAST CLIENT CHECK PASS: {} captures", NAMES.length);
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 

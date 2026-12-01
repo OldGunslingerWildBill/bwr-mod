@@ -190,7 +190,7 @@ public final class ShellExchangerClientCheck {
         requested = false;
         if (++stage == NAMES.length) {
             com.mojang.logging.LogUtils.getLogger().info("SHELL EXCHANGER CLIENT CHECK PASS: shell-and-tube models baked, river loop running, chute returning water, both panels live");
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 }

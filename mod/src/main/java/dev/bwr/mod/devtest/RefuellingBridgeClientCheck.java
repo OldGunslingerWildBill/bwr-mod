@@ -110,7 +110,7 @@ public final class RefuellingBridgeClientCheck {
             step();
         } catch (Throwable t) {
             LogUtils.getLogger().error("REFUELLING BRIDGE CLIENT CHECK FAILED at stage {}", stage < NAMES.length ? NAMES[stage] : "end", t);
-            Minecraft.getInstance().stop();
+            BatchCheck.stop(Minecraft.getInstance());
         }
     }
 
@@ -144,7 +144,7 @@ public final class RefuellingBridgeClientCheck {
         if (!requested) {
             if (stage == NAMES.length) {
                 LogUtils.getLogger().info("REFUELLING BRIDGE CLIENT CHECK PASS: {} pictures", stage);
-                mc.stop();
+                BatchCheck.stop(mc);
                 return;
             }
             requested = true;

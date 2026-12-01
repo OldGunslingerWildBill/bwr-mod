@@ -49,6 +49,6 @@ public final class CondensateTankClientCheck {
         if(shown<90)return;mc.options.hideGui=stage!=2;mc.getToasts().clear();if(shown<95)return;
         try{var dir=mc.gameDirectory.toPath().resolve("tank-check");java.nio.file.Files.createDirectories(dir);CheckShots.save(mc,dir.resolve(NAMES[stage]+".png"));}catch(java.io.IOException e){throw new IllegalStateException(e);}
         LogUtils.getLogger().info("CONDENSATE TANK CLIENT CHECK: captured {}",NAMES[stage]);requested=false;
-        if(++stage==NAMES.length){LogUtils.getLogger().info("CONDENSATE TANK CLIENT CHECK PASS: three automatically formed sizes, joined flanges, read-only status screen and visible dismantled casings");mc.stop();}
+        if(++stage==NAMES.length){LogUtils.getLogger().info("CONDENSATE TANK CLIENT CHECK PASS: three automatically formed sizes, joined flanges, read-only status screen and visible dismantled casings");BatchCheck.stop(mc);}
     }
 }

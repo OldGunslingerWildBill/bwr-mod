@@ -184,7 +184,7 @@ public final class HxMultiblockClientCheck {
         requested = false;
         if (++stage == NAMES.length) {
             com.mojang.logging.LogUtils.getLogger().info("HX MULTIBLOCK CLIENT CHECK PASS: full-size exchanger baked in all facings, river loop running through it, panel live from a top cell");
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 }

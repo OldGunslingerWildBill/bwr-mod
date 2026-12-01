@@ -94,7 +94,7 @@ public final class CavityClientCheck {
             step();
         } catch (Throwable t) {
             LogUtils.getLogger().error("CAVITY CLIENT CHECK FAILED at stage {}", stage < NAMES.length ? NAMES[stage] : "end", t);
-            Minecraft.getInstance().stop();
+            BatchCheck.stop(Minecraft.getInstance());
         }
     }
 
@@ -128,7 +128,7 @@ public final class CavityClientCheck {
         if (!requested) {
             if (stage == NAMES.length) {
                 LogUtils.getLogger().info("CAVITY CLIENT CHECK PASS: {} pictures", stage);
-                mc.stop();
+                BatchCheck.stop(mc);
                 return;
             }
             requested = true;
