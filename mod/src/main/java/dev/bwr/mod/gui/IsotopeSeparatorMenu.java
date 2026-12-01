@@ -146,7 +146,7 @@ public class IsotopeSeparatorMenu extends BwrMenu {
         if (stack.isEmpty()) {
             slot.set(ItemStack.EMPTY);
         } else {
-            touchSlot(slot);
+            slot.setChanged();
         }
         return original;
     }

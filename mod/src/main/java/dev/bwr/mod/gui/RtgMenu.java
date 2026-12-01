@@ -150,7 +150,7 @@ public class RtgMenu extends BwrMenu {
         if (stack.isEmpty()) {
             slot.set(ItemStack.EMPTY);
         } else {
-            touchSlot(slot);
+            slot.setChanged();
         }
         return original;
     }

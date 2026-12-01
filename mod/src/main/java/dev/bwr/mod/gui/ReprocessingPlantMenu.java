@@ -227,7 +227,7 @@ public class ReprocessingPlantMenu extends BwrMenu {
         if (stack.isEmpty()) {
             slot.set(ItemStack.EMPTY);
         } else {
-            touchSlot(slot);
+            slot.setChanged();
         }
         return original;
     }

@@ -69,37 +69,6 @@ public abstract class BwrMenu extends AbstractContainerMenu {
         return pos;
     }
 
-    /**
-     * {@link AbstractContainerMenu#moveItemStackTo} merges into a stack that lives inside an item handler by growing it in place and then calls
-     * {@code Slot.setChanged()}, which on a handler slot never reaches {@code ItemStackHandler.onContentsChanged}: the block entity is not
-     * marked dirty and a machine that waits for a change never wakes. After the move, every slot whose count changed is written back through
-     * the handler so it is told.
-     */
-    @Override
-    protected boolean moveItemStackTo(ItemStack stack, int start, int end, boolean reverse) {
-        int from = Math.max(0, start), to = Math.min(slots.size(), end);
-        int[] before = new int[Math.max(0, to - from)];
-        for (int i = from; i < to; i++) {
-            before[i - from] = slots.get(i).getItem().getCount();
-        }
-        boolean moved = super.moveItemStackTo(stack, start, end, reverse);
-        if (moved) {
-            for (int i = from; i < to; i++) {
-                Slot slot = slots.get(i);
-                if (slot.getItem().getCount() != before[i - from]) {
-                    touchSlot(slot);
-                }
-            }
-        }
-        return moved;
-    }
-
-    /** Writes a slot's stack back through its container or handler, so the owner is told it changed (see {@link #moveItemStackTo}). */
-    protected static void touchSlot(Slot slot) {
-        ItemStack stack = slot.getItem();
-        slot.set(stack.isEmpty() ? ItemStack.EMPTY : stack);
-    }
-
     /** The level this menu's block lives in — the client level on the client. */
     protected Level level() {
         return player.level();

@@ -151,7 +151,7 @@ public class OilFilterMenu extends BwrMenu {
                     : moveItemStackTo(stack, MACHINE_SLOTS + 27, MACHINE_SLOTS + PLAYER_SLOTS, false);
         }
         if (!moved) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else touchSlot(slot);
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
         return original;
     }
 }

@@ -59,8 +59,7 @@ public final class RumbleServer {
     }
 
     private static final class Sent {
-        /** The player object the last pass saw: a respawn makes a new one, and a removed one cannot be sent to. */
-        ServerPlayer player;
+        final ServerPlayer player;
         RumblePayload last;
         long tick;
         Sent(ServerPlayer player) { this.player = player; }
@@ -175,7 +174,6 @@ public final class RumbleServer {
             SENT.put(player.getUUID(), s);
             s.last = RumblePayload.NONE;
         }
-        s.player = player;
         if (seen != null) seen.add(player.getUUID());
         boolean beat = !now.isNone() && tick - s.tick >= HEARTBEAT_TICKS;
         if (meaningful(s.last, now) || beat) {
@@ -218,12 +216,6 @@ public final class RumbleServer {
         if (LEVELS.isEmpty() && SENT.isEmpty()) return;
         long now = event.getServer().overworld().getGameTime();
         if (now % PERIOD_TICKS == 0) step(now, ServerLevel::players);
-    }
-
-    @SubscribeEvent
-    public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
-        Sent s = SENT.get(event.getEntity().getUUID());
-        if (s != null && event.getEntity() instanceof ServerPlayer player) s.player = player;
     }
 
     @SubscribeEvent

@@ -50,24 +50,6 @@ public final class CcPortNetwork implements CcPortBridge.Network {
         event.registerBlockEntity(WiredElementCapability.get(), BwrBlockEntities.PANEL.get(),
                 (panel, side) -> elementFor(panel));
         CcPortBridge.install(INSTANCE);
-        // The map's values hold their panels, so it never lets go of them by itself: a world session ends by dropping them all.
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
-            List<PanelElement> elements;
-            synchronized (ELEMENTS) {
-                elements = new ArrayList<>(ELEMENTS.values());
-                ELEMENTS.clear();
-            }
-            for (PanelElement element : elements) {
-                element.detach();
-            }
-        });
-    }
-
-    /** How many panels the network still holds (tests). */
-    public static int heldPanels() {
-        synchronized (ELEMENTS) {
-            return ELEMENTS.size();
-        }
     }
 
     private static PanelElement elementFor(PanelBlockEntity panel) {
@@ -145,19 +127,9 @@ public final class CcPortNetwork implements CcPortBridge.Network {
             return byPort.getOrDefault(port, List.of());
         }
 
-        /** A machine in the cached answer whose block entity was removed (its chunk reloaded, or it was rebuilt) is not the machine now there. */
-        private boolean anyMachineRemoved() {
-            for (BlockEntity machine : machines) {
-                if (machine.isRemoved()) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         private void refresh() {
             int ports = MachinePorts.generation();
-            if (cachedVersion == version && cachedPorts == ports && !anyMachineRemoved()) {
+            if (cachedVersion == version && cachedPorts == ports) {
                 return;
             }
             boolean complete = true;

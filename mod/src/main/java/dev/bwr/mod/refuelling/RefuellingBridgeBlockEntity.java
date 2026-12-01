@@ -195,11 +195,6 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
     private Geom geom;
 
     // transient
-    private static Component plantGone() {
-        return BwrText.tr("status.bwr.refuelling_bridge.plant_gone",
-                "Stopped: the pool or the reactor this move needs is not formed. Rebuild it, then resume.");
-    }
-
     private BridgeSite site;
     private BridgeSite.Chute chute = BridgeSite.Chute.NONE;
     private double carriedWatts;
@@ -866,32 +861,21 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
         begin(server, Phase.TRAVEL, target, BridgeMotion.legTicks(pos, target, site.runwayAlongX(), false));
     }
 
-    /** The stop at a location, or null when the pool or the reactor it needs is not formed (or loaded) now. */
-    @Nullable
     private BridgeMotion.Stop stopOf(Loc loc) {
         switch (loc.kind()) {
             case CORE -> {
                 ReactorControllerBlockEntity r = reactor();
-                double[] c = r == null ? null : BridgeSite.coreColumn(r, loc.lattice());
-                if (c == null) {
-                    return null;
-                }
+                double[] c = BridgeSite.coreColumn(r, loc.lattice());
                 return new BridgeMotion.Stop(c[0], c[1], BridgeSite.coreTopY(r), BridgeSite.cavitySurfaceY(r));
             }
             case RACK -> {
                 SpentFuelPoolBlockEntity p = pool();
-                if (p == null) {
-                    return null;
-                }
                 double[] c = BridgeSite.cellColumn(loc.rack(), loc.cell());
                 return new BridgeMotion.Stop(c[0], c[1], BridgeSite.rackSeatY(loc.rack()), BridgeSite.poolSurfaceY(p));
             }
             case INTERNAL -> {
                 // the lifting eyes of the assembly in its seat
                 ReactorControllerBlockEntity r = reactor();
-                if (r == null || r.vesselEnvelope() == null) {
-                    return null;
-                }
                 VesselProfile vp = profileOf(r);
                 Point c = columnOf(loc);
                 double lift = loc.internal() == VesselInternal.DRYER ? vp.dryerLift() : vp.separatorLift();
@@ -900,9 +884,6 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
             case PAD -> {
                 // the lifting eyes of the assembly standing on the pad
                 ReactorControllerBlockEntity r = reactor();
-                if (carriedProfile() == null && (r == null || r.vesselEnvelope() == null)) {
-                    return null;
-                }
                 VesselProfile vp = carriedProfile() != null ? carriedProfile() : profileOf(r);
                 return new BridgeMotion.Stop(loc.rack().getX() + 0.5, loc.rack().getZ() + 0.5,
                         loc.rack().getY() + EquipmentPadBlockEntity.TOP + EquipmentPads.liftAboveBottom(loc.internal(), vp), Double.NaN);
@@ -940,10 +921,6 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
         }
         BridgeMotion.Stop from = stopOf(move.from());
         BridgeMotion.Stop to = stopOf(move.to());
-        if (from == null || to == null) {
-            fault(server, Phase.LATCH, plantGone());
-            return;
-        }
         boolean crosses = site.bodyAt(level, from.x(), from.z(), chute) != site.bodyAt(level, to.x(), to.z(), chute);
         BridgeMotion.Chute throughChute = crosses ? site.motionChute(chute) : null;
         BridgeMotion.Route r = BridgeMotion.route(from, to, throughChute, override, site.homeY());
@@ -1001,12 +978,7 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
         routeIndex = i;
         if (i >= route.size()) {
             Point dest = route.get(route.size() - 1);
-            BridgeMotion.Stop end = stopOf(move.to());
-            if (end == null) {
-                fault(server, Phase.TRANSIT, plantGone());
-                return;
-            }
-            Point seat = new Point(dest.x(), end.seatTopY(), dest.z());
+            Point seat = new Point(dest.x(), stopOf(move.to()).seatTopY(), dest.z());
             begin(server, Phase.LOWER_LOADED, seat, BridgeMotion.legTicks(dest, seat, site.runwayAlongX(), true));
             return;
         }
@@ -1043,13 +1015,7 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
                 }
             }
             case TRAVEL -> {
-                BridgeMotion.Stop src = stopOf(move.from());
-                if (src == null) {
-                    // nothing is latched yet: give the move up, the next queued one is tried
-                    fault(server, Phase.IDLE, plantGone());
-                    return;
-                }
-                Point down = new Point(end.x(), src.seatTopY(), end.z());
+                Point down = new Point(end.x(), stopOf(move.from()).seatTopY(), end.z());
                 begin(server, Phase.LOWER_EMPTY, down, BridgeMotion.legTicks(end, down, site.runwayAlongX(), false));
             }
             case LOWER_EMPTY -> afterLowered(server);
@@ -1100,7 +1066,7 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
         } else if (from.kind() == Kind.RACK) {
             SpentFuelPoolBlockEntity p = pool();
             if (p != null) {
-                taken = p.extractCell(from.rack(), from.cell()); // exactly the cell queued, never another one
+                taken = p.extractFrom(from.rack(), from.cell());
             }
         }
         if (taken.isEmpty()) {

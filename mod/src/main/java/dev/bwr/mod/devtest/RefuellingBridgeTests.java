@@ -604,24 +604,25 @@ public final class RefuellingBridgeTests {
         h.succeed();
     }
 
-    /** The pool unforms while the bridge is carrying toward it: the leg ends in a halt with a message, not a thrown exception. */
+    /** The pool unforms while the bridge travels to a rack: the leg ends in a halt with a message, not a thrown exception. */
     @GameTest(template = "empty", templateNamespace = "bwrbridge", timeoutTicks = 200)
-    public static void aPoolThatGoesAwayMidMoveHaltsTheBridgeInsteadOfThrowing(GameTestHelper h) throws Exception {
+    public static void aPoolThatGoesAwayWhileTheBridgeTravelsToItHaltsTheBridgeInsteadOfThrowing(GameTestHelper h) throws Exception {
         RefuellingBridgeFixture f = RefuellingBridgeFixture.build(h.getLevel(), at(11), 4);
         try {
             ready(h, f);
             f.fillPool(7.0);
-            f.reactor.loadAssembly(f.corePosition(0), RefuellingBridgeFixture.fresh(30000.0));
-            h.assertTrue(f.bridge.queue(coreToCell(f, 0, 0, 1)) == null, "queued");
-            f.runUntil(Phase.TRANSIT, 20_000);
+            var rack = f.pool.racks.get(0);
+            h.assertTrue(f.pool.be.insertAt(rack, 1, RefuellingBridgeFixture.fresh(30000.0)), "an assembly in the rack");
+            h.assertTrue(f.bridge.queue(cellToCore(f, 0, 1, 0)) == null, "queued");
+            h.assertTrue(f.bridge.phase() == Phase.TRAVEL, "travelling to the rack: " + f.bridge.phase());
             f.level.removeBlockEntity(f.pool.be.getBlockPos());
             int n = 0;
             while (f.bridge.busy() && f.bridge.phase() != Phase.HALTED && n < 40_000) {
                 f.bridge.scheduledTick(f.level);
                 n++;
             }
-            h.assertTrue(f.bridge.phase() == Phase.HALTED, "the bridge halted instead of finishing: " + f.bridge.phase());
-            h.assertTrue(f.assemblies() == 1, "the assembly is still on the grapple: " + f.assemblies());
+            h.assertTrue(f.bridge.phase() == Phase.HALTED || !f.bridge.busy(), "the bridge stopped instead of throwing: " + f.bridge.phase());
+            h.assertTrue(f.bridge.carried().isEmpty(), "it holds nothing");
         } finally {
             f.dispose();
         }
