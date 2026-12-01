@@ -471,7 +471,7 @@ public final class PressureVessel {
         double metalHeatMW = exchangeMetalHeatMW(dtSeconds);
 
         if (ruptureVolumeM3 > 0) {
-            double result = stepRupture(coreThermalMW + metalHeatMW, turbineSteamFlowKgPerS,
+            double result = stepRupture(Math.max(0.0, finite(coreThermalMW)) + metalHeatMW, turbineSteamFlowKgPerS,
                     bypassSteamFlowKgPerS, reliefSteamFlowKgPerS, dtSeconds);
             cooldownRateCPerHour = (startCoolantC - getSaturationTemperatureC()) * 3600.0 / dtSeconds;
             return result;
@@ -610,7 +610,9 @@ public final class PressureVessel {
         int steps = Math.max(1, Math.min(MAX_PRESSURE_SUB_STEPS, (int)Math.ceil(seconds / .01)));
         double dt = seconds / steps, start = pressurePsig;
         double liquidDischarge = 0, steamDischarge = 0, allSteam = 0, phaseChange = 0, flash = 0;
-        double heatKW = (nonNegative(thermalMW) - shutdownCoolingMW) * 1000;
+        // core heat (never negative) plus what the metal gives or takes: a metal that is warming takes heat out of the coolant, and clamping the
+        // sum at zero would warm it for nothing
+        double heatKW = (finite(thermalMW) - shutdownCoolingMW) * 1000;
         double normalSteam = nonNegative(turbine) + nonNegative(bypass) + nonNegative(relief) + steamLeakKgPerS;
         commandedSteamRemovalKgPerS = normalSteam;
         for (int step = 0; step < steps; step++) {

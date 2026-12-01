@@ -380,6 +380,18 @@ public final class AuditControlTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty")
+    public static void anUnfedSteamOutletPassesNothingFromAVesselAtItsPressureFloor(GameTestHelper helper) {
+        double floor = dev.bwr.core.thermal.PressureVessel.MINIMUM_PRESSURE_PSIG;
+        helper.assertTrue(TurbineSteamOutletBlockEntity.vesselSteamAvailableFraction(floor) == 0.0, "nothing at the floor");
+        helper.assertTrue(TurbineSteamOutletBlockEntity.vesselSteamAvailableFraction(floor - 5) == 0.0, "nothing below it");
+        helper.assertTrue(TurbineSteamOutletBlockEntity.vesselSteamAvailableFraction(floor + 0.5) == 0.5, "a ramp above it");
+        helper.assertTrue(TurbineSteamOutletBlockEntity.vesselSteamAvailableFraction(floor + 1) == 1.0
+                && TurbineSteamOutletBlockEntity.vesselSteamAvailableFraction(1000) == 1.0, "all of it from a psi above the floor");
+        helper.assertTrue(TurbineSteamOutletBlockEntity.vesselSteamAvailableFraction(Double.NaN) == 0.0, "a bad pressure passes nothing");
+        helper.succeed();
+    }
+
     // ---- finding 13, logout cleanup as the event bus runs it
 
     @SuppressWarnings("unchecked")

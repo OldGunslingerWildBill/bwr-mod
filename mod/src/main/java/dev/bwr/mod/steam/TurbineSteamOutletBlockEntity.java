@@ -433,6 +433,9 @@ public class TurbineSteamOutletBlockEntity extends BlockEntity {
             // of that sequence is scripted anywhere; it is the consequence of
             // this one multiplication.
             wantKgPerS *= mainSteamLineOpenFraction;
+            // The vessel gives up no steam at its pressure floor (it refuses the removal, PressureVessel), so an outlet on a cold
+            // vessel has nothing to pass; without this it delivered steam the vessel never lost.
+            wantKgPerS *= vesselSteamAvailableFraction(core.getPressurePsig());
             nozzleSupplyKgPerS = 0.0;
         }
 
@@ -456,6 +459,17 @@ public class TurbineSteamOutletBlockEntity extends BlockEntity {
                 pooledFlowKgPerS(controller, level.getGameTime(), getBlockPos(), contribution));
 
         setChanged();
+    }
+
+    /**
+     * How much of the commanded steam a vessel at {@code domePressurePsig} can give an outlet that is its own penetration: none at the
+     * pressure floor, all from one psi above it, in a straight ramp between.
+     */
+    public static double vesselSteamAvailableFraction(double domePressurePsig) {
+        if (!Double.isFinite(domePressurePsig)) {
+            return 0.0;
+        }
+        return Math.max(0.0, Math.min(1.0, domePressurePsig - dev.bwr.core.thermal.PressureVessel.MINIMUM_PRESSURE_PSIG));
     }
 
     /**

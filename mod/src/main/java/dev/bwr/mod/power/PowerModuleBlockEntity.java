@@ -93,6 +93,12 @@ public class PowerModuleBlockEntity extends BlockEntity {
     boolean identityReady(){return identityReady;}
     void establishIdentity(){identityReady=true;}
     public dev.bwr.core.grid.EnergyLedger delivered(){return delivered;}
+    /**
+     * The generator's electrical output as a signed figure, MW: what it produces, and negative while it motors (the grid drives the
+     * shaft: {@code -reverseMW}). {@link #electricMW} stays the production, never negative; this is what the panel signal and the
+     * computer face report.
+     */
+    public double signedElectricMW(){return block().generator()&&motoring?-reverseMW:electricMW;}
     public double generatedMW1s(){return dev.bwr.core.grid.EnergyUnits.mw(generated.averageFE(20));}
     public double generatedFELastTick(){return lastGeneratedFE;}
     public double bufferDeltaFELastTick(){return lastBufferDelta;}

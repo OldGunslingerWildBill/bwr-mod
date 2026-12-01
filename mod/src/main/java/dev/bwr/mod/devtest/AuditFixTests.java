@@ -482,4 +482,32 @@ public final class AuditFixTests {
         }
         AuditCcChecks.run(helper);
     }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void ccPortAnswerFollowsAMachineWhoseBlockEntityWasRebuilt(GameTestHelper helper) {
+        if (!BwrMod.isComputerCraftPresent()) {
+            helper.succeed();
+            return;
+        }
+        AuditCcChecks.runReplaced(helper);
+    }
+
+    /** Two hovered devices in turn do not make every query a fresh scan of every panel. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void theNetworkIndexKeepsTheAnswersOfSeveralHoveredDevices(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var a = new net.minecraft.core.BlockPos(5, 5, 5);
+        var b = new net.minecraft.core.BlockPos(9, 5, 5);
+        PanelNetworkIndex.invalidate();
+        int start = PanelNetworkIndex.scans();
+        for (int i = 0; i < 10; i++) {
+            PanelNetworkIndex.refsFor(level, a);
+            PanelNetworkIndex.refsFor(level, b);
+        }
+        helper.assertTrue(PanelNetworkIndex.scans() - start == 2, "twenty queries about two devices scanned " + (PanelNetworkIndex.scans() - start) + " times, expected 2");
+        PanelNetworkIndex.invalidate();
+        PanelNetworkIndex.refsFor(level, a);
+        helper.assertTrue(PanelNetworkIndex.scans() - start == 3, "a changed panel set is scanned again");
+        helper.succeed();
+    }
 }

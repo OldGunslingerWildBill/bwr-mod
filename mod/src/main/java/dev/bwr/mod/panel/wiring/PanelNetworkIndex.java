@@ -35,9 +35,21 @@ public final class PanelNetworkIndex {
     private static volatile int generation;
 
     private static int cachedGeneration = -1;
-    private static BlockPos cachedFor;
     private static Object cachedLevel;
-    private static List<Ref> cachedRefs = List.of();
+    /** The answers of the current generation by hovered position: more than one device can be hovered in a frame, and each answer is a scan of every panel. */
+    private static final java.util.Map<BlockPos, List<Ref>> CACHED = new java.util.LinkedHashMap<>(8, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<BlockPos, List<Ref>> eldest) {
+            return size() > 16;
+        }
+    };
+    /** How many scans {@link #refsFor} has done (tests). */
+    private static int scans;
+
+    /** Reverse-index scans done so far (tests). */
+    public static int scans() {
+        return scans;
+    }
 
     /** The panel set or a panel's state changed: drop what was computed. */
     public static void invalidate() {
@@ -69,9 +81,8 @@ public final class PanelNetworkIndex {
         synchronized (CLIENT_PANELS) {
             CLIENT_PANELS.clear();
         }
-        cachedFor = null;
         cachedLevel = null;
-        cachedRefs = List.of();
+        CACHED.clear();
         invalidate();
     }
 
@@ -93,12 +104,16 @@ public final class PanelNetworkIndex {
      * the generation or the question changed.
      */
     public static List<Ref> refsFor(Level level, BlockPos hovered) {
-        if (cachedGeneration == generation && hovered.equals(cachedFor) && cachedLevel == level) {
-            return cachedRefs;
+        if (cachedGeneration != generation || cachedLevel != level) {
+            CACHED.clear();
+            cachedGeneration = generation;
+            cachedLevel = level;
         }
-        cachedGeneration = generation;
-        cachedFor = hovered.immutable();
-        cachedLevel = level;
+        List<Ref> known = CACHED.get(hovered);
+        if (known != null) {
+            return known;
+        }
+        scans++;
         List<Ref> found = new ArrayList<>();
         List<PanelBlockEntity> panels;
         synchronized (CLIENT_PANELS) {
@@ -128,7 +143,8 @@ public final class PanelNetworkIndex {
                 }
             }
         }
-        cachedRefs = List.copyOf(found);
-        return cachedRefs;
+        List<Ref> result = List.copyOf(found);
+        CACHED.put(hovered.immutable(), result);
+        return result;
     }
 }

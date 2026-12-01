@@ -803,6 +803,28 @@ public final class TurbineMaintenanceTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theGeneratorsElectricMWSignalIsNegativeWhileItMotorsAndNeverBelowTheSignalRange(GameTestHelper h) {
+        run(h, at(26), f -> {
+            var signals = dev.bwr.mod.signal.SignalProviders.of(f.gen);
+            h.assertTrue(signals != null, "the generator has a signal provider");
+            var spec = signals.signals().stream().filter(s -> s.key().equals("electric_mw")).findFirst().orElseThrow();
+            h.assertTrue(spec.min() < 0 && spec.max() > 0, "the declared range includes reverse power: " + spec.min() + " .. " + spec.max());
+            closeStopped(f, 0.9);
+            f.tick(100);
+            h.assertTrue(f.gen.motoring && f.gen.reverseMW > 0 && f.gen.electricMW == 0, "motoring: " + f.gen.reverseMW + " MW reverse, " + f.gen.electricMW + " produced");
+            double read = signals.read("electric_mw").orElse(Double.NaN);
+            h.assertTrue(Math.abs(read + f.gen.reverseMW) < 1e-9 && read < 0 && read >= spec.min(), "the signal reads minus the reverse power: " + read + " vs " + f.gen.reverseMW);
+            // a trip leaves a non-negative reading again
+            f.tie.tripBreaker();
+            f.tick(5);
+            double after = signals.read("electric_mw").orElse(Double.NaN);
+            h.assertTrue(after >= 0, "no longer negative once the breaker is open: " + after);
+            // the redstone sink of a panel never emits a negative strength
+            h.assertTrue(new dev.bwr.mod.panel.wiring.RedstoneSink(15.0 / 1500.0).strength(read) == 0, "a negative reading emits no redstone");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
     public static void aTrainMotoredUpToItsDestructSpeedShakesItselfApart(GameTestHelper h) {
         run(h, at(19), f -> {
             var listener = new Listener();

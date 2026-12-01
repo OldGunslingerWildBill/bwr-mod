@@ -60,6 +60,13 @@ public final class PanelClientOperate {
     private static int heldId;
     private static boolean useWasDown;
 
+    /** Lets go of the block entity the aim still points at (the client left the world). */
+    static void forgetWorld() {
+        AIM.owner = null;
+        AIM.component = null;
+        heldOwner = null;
+    }
+
     private static boolean aim(Minecraft minecraft) {
         if (minecraft.level == null || minecraft.player == null || minecraft.screen != null
                 || !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK

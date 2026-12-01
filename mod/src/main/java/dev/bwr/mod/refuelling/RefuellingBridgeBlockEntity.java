@@ -1100,7 +1100,7 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
         } else if (from.kind() == Kind.RACK) {
             SpentFuelPoolBlockEntity p = pool();
             if (p != null) {
-                taken = p.extractFrom(from.rack(), from.cell());
+                taken = p.extractCell(from.rack(), from.cell()); // exactly the cell queued, never another one
             }
         }
         if (taken.isEmpty()) {

@@ -25,7 +25,9 @@ public final class SteamInventory {
                 ||p.mass<=0||p.enthalpy<=0||p.enthalpy>5000||p.pressurePsia<=0||p.pressurePsia>3208)return 0;
         double accepted=Math.min(space(),p.mass);
         if(accepted<=0)return 0;
-        pressure=mass==0?p.pressurePsia:Math.min(pressure,p.pressurePsia);
+        // The held pressure is the mass-weighted mean of what went in: a running minimum never recovered while the buffer stayed
+        // non-empty, so steam admitted at startup pressure held the whole buffer at it for good.
+        pressure=mass==0?p.pressurePsia:(pressure*mass+p.pressurePsia*accepted)/(mass+accepted);
         mass+=accepted;energy+=accepted*p.enthalpy;
         if(Double.isFinite(p.moisture)&&p.moisture>0)liquid+=accepted*Math.min(1,p.moisture);
         return accepted;

@@ -80,4 +80,54 @@ final class AuditCcChecks {
         }
         helper.succeed();
     }
+
+    /** The machine's block entity is rebuilt (its chunk reloaded) while the network is told nothing: the answer follows the machine now there. */
+    static void runReplaced(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos panelPos = new BlockPos(234_200, 110, 234_200);
+        BlockPos meterPos = panelPos.east(5);
+        int cx = panelPos.getX() >> 4;
+        int cz = panelPos.getZ() >> 4;
+        FixtureChunks.force(level, cx, cz, true);
+        level.getChunk(cx, cz);
+        try {
+            level.setBlock(panelPos, BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState()
+                    .setValue(PanelBlock.FACING, Direction.NORTH), 3);
+            level.setBlock(meterPos, BwrBlocks.FE_METER.get().defaultBlockState(), 3);
+            PanelBlockEntity panel = (PanelBlockEntity) level.getBlockEntity(panelPos);
+            WiredElement element = level.getCapability(WiredElementCapability.get(), panelPos, Direction.NORTH);
+            IPeripheral peripheral = level.getCapability(PeripheralCapability.get(), meterPos, Direction.NORTH);
+            helper.assertTrue(panel != null && element != null && peripheral instanceof LivePeripheral live && live.isMachine(), "fixture: wired panel and machine meter");
+            level.getBlockEntity(meterPos).setData(BwrAttachments.MACHINE_PORT.get(), 7);
+            Map<String, IPeripheral> added = Map.of("meter", peripheral);
+            element.networkChanged(new WiredNetworkChange() {
+                @Override
+                public Map<String, IPeripheral> peripheralsRemoved() {
+                    return Map.of();
+                }
+
+                @Override
+                public Map<String, IPeripheral> peripheralsAdded() {
+                    return added;
+                }
+            });
+            var first = CcPortBridge.machinesOnPort(panel, 7);
+            helper.assertTrue(first.size() == 1 && first.get(0) == level.getBlockEntity(meterPos), "the meter answers on port 7: " + first);
+            // the block entity is rebuilt in place: same block, a new object, the same saved port
+            var old = level.getBlockEntity(meterPos);
+            var tag = old.saveWithFullMetadata(level.registryAccess());
+            level.removeBlockEntity(meterPos);
+            var fresh = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(meterPos, level.getBlockState(meterPos), tag, level.registryAccess());
+            helper.assertTrue(fresh != null && fresh != old && old.isRemoved(), "fixture: a new block entity replaces the removed one");
+            level.setBlockEntity(fresh);
+            var again = CcPortBridge.machinesOnPort(panel, 7);
+            helper.assertTrue(again.size() == 1 && again.get(0) == fresh && !again.get(0).isRemoved(),
+                    "the answer follows the machine that is there now, not the removed one: " + again);
+        } finally {
+            level.setBlock(meterPos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(panelPos, Blocks.AIR.defaultBlockState(), 3);
+            FixtureChunks.force(level, cx, cz, false);
+        }
+        helper.succeed();
+    }
 }

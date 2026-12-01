@@ -636,6 +636,15 @@ public class SpentFuelPoolBlockEntity extends BlockEntity {
         return false;
     }
 
+    /** Takes the assembly in exactly this cell, or nothing when the cell is empty (unlike {@link #extractFrom}, which falls back to another). */
+    public ItemStack extractCell(BlockPos pos, int cell) {
+        Rack rack = formed ? racks.get(base(pos)) : null;
+        if (rack == null || cell < 0 || cell >= rack.stacks.length || rack.stacks[cell].isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        return take(rack, cell);
+    }
+
     /** Takes an assembly out of the rack: the one in {@code preferredCell} if there is one, else the one cooled longest. */
     public ItemStack extractFrom(BlockPos pos, int preferredCell) {
         Rack rack = formed ? racks.get(base(pos)) : null;

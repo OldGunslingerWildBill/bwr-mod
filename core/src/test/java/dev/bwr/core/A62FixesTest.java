@@ -127,4 +127,51 @@ public final class A62FixesTest {
         }
         return core;
     }
+
+    /** A buffer that first filled at low pressure follows the steam that replaces it. */
+    public static void test07_steamInventoryPressureIsTheMassWeightedMeanNotARunningMinimum() {
+        var buffer = new dev.bwr.core.turbine.SteamInventory(400);
+        buffer.offer(new dev.bwr.core.turbine.SteamInventory.Packet(10, 2490, 20));
+        Check.relative(20.0, buffer.pressure(), 1e-9, "pressure of the first packet, psia");
+        buffer.offer(new dev.bwr.core.turbine.SteamInventory.Packet(190, 2490, 145));
+        Check.relative((10 * 20.0 + 190 * 145.0) / 200.0, buffer.pressure(), 1e-9, "pressure after mixing, psia");
+        buffer.take(150);
+        buffer.offer(new dev.bwr.core.turbine.SteamInventory.Packet(150, 2490, 145));
+        Check.greaterThan(140.0, buffer.pressure(), "pressure once the steam has turned over, psia");
+    }
+
+    /** A change of prompt lifetime at steady state (a mixed core's weights moving) is not a power step. */
+    public static void test08_changingThePromptLifetimeAtSteadyStateDoesNotStepThePower() {
+        var kinetics = new dev.bwr.core.kinetics.PointKinetics(new CoreConfig(), dev.bwr.core.kinetics.DelayedNeutronData.U235);
+        kinetics.setSourceStrengthPerSecond(0.0);
+        kinetics.initialiseToEquilibrium(1.0);
+        double n = 1.0;
+        for (int i = 0; i < 100; i++) {
+            n = kinetics.step(0.0, 0.05);
+        }
+        Check.relative(1.0, n, 1e-3, "power at equilibrium before the change");
+        kinetics.setPromptLifetimeSeconds(kinetics.getPromptLifetimeSeconds() * 2.0);
+        for (int i = 0; i < 100; i++) {
+            n = kinetics.step(0.0, 0.05);
+        }
+        Check.relative(1.0, n, 1e-3, "power after doubling the prompt lifetime at equilibrium");
+    }
+
+    /** A breached vessel's cold metal takes its heat from the coolant: the pressure falls compared with metal already at coolant temperature. */
+    public static void test09_ruptureStepChargesTheCoolantForWarmingTheMetal() {
+        PressureVessel cold = new PressureVessel(new CoreConfig());
+        PressureVessel warm = new PressureVessel(new CoreConfig());
+        cold.restoreMetalTemperatureC(20.0);
+        warm.restoreMetalTemperatureC(warm.getSaturationTemperatureC());
+        double volume = cold.getOccupiedVolumeM3();
+        cold.setBoundaryOpenings(java.util.List.of(), volume);
+        warm.setBoundaryOpenings(java.util.List.of(), volume);
+        for (int i = 0; i < 100; i++) {
+            cold.step(0.0, 0.0, 0.0, 0.0, 0.0, 0.05);
+            warm.step(0.0, 0.0, 0.0, 0.0, 0.0, 0.05);
+        }
+        Check.greaterThan(20.0, cold.getMetalTemperatureC(), "the cold metal warmed, degC");
+        Check.greaterThan(0.2, warm.getPressurePsig() - cold.getPressurePsig(),
+                "pressure kept with metal at coolant temperature, less pressure with cold metal taking its heat, psi");
+    }
 }

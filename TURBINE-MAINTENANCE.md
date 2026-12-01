@@ -259,7 +259,7 @@ section. Or cut it up where it lies: broken with a pickaxe (iron or better) it d
 - **Signals** (panels, through the Networking Wrench) on every power module: `fire`, `fire_fuel`, `wrecked` and `wreck` (0 sound, 1 holed,
   2 burst, 3 shaft out). Readings; nothing acts on them.
 - **Turbine peripherals** (`bwr_hp_turbine`, `bwr_lp_turbine`, `bwr_generator`) `getStatus()` adds `shaftDamage`, `reversePowerMW`,
-  `motoring`, `lastCloseAngleDegrees` and `lastCloseTorquePu` (after a close), and on an LP `coverOff`, `hoodTempC`, `bladeDamageA`,
+  `motoring` (and `electricMW` / the `electric_mw` signal of a generator reads minus the reverse power while it motors, so a panel meter or a computer sees the sign; a redstone output from it stays at 0), `lastCloseAngleDegrees` and `lastCloseTorquePu` (after a close), and on an LP `coverOff`, `hoodTempC`, `bladeDamageA`,
   `bladeDamageB` and `bladeSections` (a list of `{flow, installed, damage, bladeThrown}`). `damage` and `failed` keep their meaning (on an LP
   the worse of the shaft and the blades). Every section adds `wreck` (`none`, `holed`, `burst`, `shaft_out`), `wrecked` and `fire`, and
   while it burns `fireKind` (`oil` or `hydrogen`) and `fireFuel` (L or kg). A Turbine Shaft Wreck is `bwr_turbine_shaft_wreck`

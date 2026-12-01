@@ -627,4 +627,32 @@ public final class RefuellingBridgeTests {
         }
         h.succeed();
     }
+
+    /** The cell the bridge was sent to is emptied by hand while it lowers the grapple: it closes on nothing instead of taking another assembly. */
+    @GameTest(template = "empty", templateNamespace = "bwrbridge", timeoutTicks = 200)
+    public static void aCellEmptiedBeforeTheLatchIsNotReplacedByAnotherAssembly(GameTestHelper h) throws Exception {
+        RefuellingBridgeFixture f = RefuellingBridgeFixture.build(h.getLevel(), at(12), 4);
+        try {
+            ready(h, f);
+            f.fillPool(7.0);
+            var rack = f.pool.racks.get(0);
+            h.assertTrue(f.pool.be.insertAt(rack, 0, RefuellingBridgeFixture.fresh(1000.0)), "an assembly in cell 1");
+            h.assertTrue(f.pool.be.insertAt(rack, 2, RefuellingBridgeFixture.fresh(2000.0)), "an assembly in cell 3");
+            h.assertTrue(f.bridge.queue(cellToCore(f, 0, 2, 0)) == null, "queued from cell 3");
+            f.runUntil(Phase.LATCH, 20_000);
+            f.pool.be.extractFrom(rack, 2);
+            h.assertTrue(f.pool.be.stackAt(rack, 2).isEmpty() && !f.pool.be.stackAt(rack, 0).isEmpty(), "fixture: cell 3 emptied by hand, cell 1 still full");
+            int n = 0;
+            while (f.bridge.busy() && f.bridge.phase() != Phase.HALTED && n < 40_000) {
+                f.bridge.scheduledTick(f.level);
+                n++;
+            }
+            h.assertTrue(f.bridge.phase() == Phase.HALTED, "the bridge stopped: " + f.bridge.phase());
+            h.assertTrue(f.bridge.carried().isEmpty() && !f.pool.be.stackAt(rack, 0).isEmpty(),
+                    "it did not take the assembly in another cell instead");
+        } finally {
+            f.dispose();
+        }
+        h.succeed();
+    }
 }
