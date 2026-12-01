@@ -329,6 +329,22 @@ public final class RwcuTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty", templateNamespace = "bwrrwcu", timeoutTicks = 4000)
+    public static void aFullRejectTankDoesNotDrainTheVesselIntoNothing(GameTestHelper h) throws Exception {
+        var s = skid(h, 144_000, false, true);
+        s.cst.fillKg(s.cst.capacityKg());
+        double full = s.cst.storedKg();
+        s.start();
+        s.tick(200);
+        double mass = s.core().getLiquidMassKg();
+        openValve(s.l, s.rejectValve);
+        s.tick(1500);
+        double lost = mass - s.core().getLiquidMassKg();
+        h.assertTrue(s.cst.storedKg() <= full + 1e-6, "the tank took nothing more: " + s.cst.storedKg() + " of " + full);
+        h.assertTrue(Math.abs(lost) < 40, "the vessel was not drained into nothing: lost " + lost + " kg while the sink was full");
+        h.succeed();
+    }
+
     @GameTest(template = "empty", templateNamespace = "bwrrwcu", timeoutTicks = 6000)
     public static void theBottomDrainDrainsTheVesselDownToItsPort(GameTestHelper h) throws Exception {
         var s = skid(h, 132_800, true, true);

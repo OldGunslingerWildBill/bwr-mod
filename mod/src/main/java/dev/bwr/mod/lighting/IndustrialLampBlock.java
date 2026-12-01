@@ -61,9 +61,7 @@ public abstract class IndustrialLampBlock extends Block {
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level,
             BlockPos pos, BlockPos neighbourPos) {
         if (!state.canSurvive(level, pos)) {
-            if (level instanceof Level real && !real.isClientSide) {
-                Block.dropResources(state, real, pos);
-            }
+            // vanilla's Block.updateOrDestroy breaks the block and drops it when the shape update answers AIR; dropping here too gave two
             return Blocks.AIR.defaultBlockState();
         }
         return super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
@@ -77,8 +75,20 @@ public abstract class IndustrialLampBlock extends Block {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
         super.onPlace(state, level, pos, oldState, moved);
-        if (!level.isClientSide && !oldState.is(this)) {
-            evaluate(level, pos, state);
+        if (!level.isClientSide) {
+            if (!oldState.is(this)) {
+                evaluate(level, pos, state);
+            }
+            // The warm-up and the restrike countdown live in the block state but advance on a scheduled tick; a piston or a structure
+            // paste places the state without the tick, so arm it again (a duplicate of a pending tick is ignored).
+            BlockState now = level.getBlockState(pos);
+            if (now.is(this)) {
+                if (now.getValue(LIT) && now.getValue(WARMUP) < LampType.WARM_STEPS) {
+                    level.scheduleTick(pos, this, type.stepTicks());
+                } else if (!now.getValue(LIT) && now.getValue(COOLING) > 0) {
+                    level.scheduleTick(pos, this, LampType.RESTRIKE_UNIT_TICKS);
+                }
+            }
         }
     }
 

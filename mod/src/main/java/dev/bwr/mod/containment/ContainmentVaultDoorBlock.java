@@ -115,7 +115,7 @@ public final class ContainmentVaultDoorBlock extends BaseEntityBlock {
         if(owner==null||owner.isComputerControlled())return;
         BlockPos root=root(pos,state);boolean signal=false;
         for(int i=0;i<size*size&&!signal;i++)signal=level.hasNeighborSignal(cell(root,state.getValue(FACING),i));
-        owner.setOpen(signal,true);
+        owner.redstoneChanged(signal);
     }
     @Override protected void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random){
         if(state.getValue(CELL)==0&&level.getBlockEntity(pos) instanceof ContainmentVaultDoorBlockEntity owner)owner.finishStroke();

@@ -641,4 +641,41 @@ public final class FuelFabricatorItemRouteTests {
         real();
         FuelFabricatorMekanismChecks.run(h);
     }
+
+    /** A shift-click that merges into a machine slot goes through the item handler: the block entity is marked dirty and the machine wakes. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aShiftClickedMergeMarksTheFabricatorDirty(GameTestHelper h) {
+        standIns();
+        try {
+            ServerLevel l = h.getLevel();
+            BlockPos p = new BlockPos(600, 210, 750);
+            var be = place(l, p);
+            be.steelIn().setStackInSlot(0, new ItemStack(STEEL, 2));
+            for (int i = 0; i < 3; i++) {
+                tick(l, p, be);
+            }
+            var player = FakePlayerFactory.getMinecraft(l);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(STEEL, 10));
+            var menu = new FuelFabricatorMenu(11, player.getInventory(), p);
+            int index = -1;
+            for (int i = 0; i < menu.slots.size(); i++) {
+                if (menu.slots.get(i).container == player.getInventory() && menu.slots.get(i).getContainerSlot() == 0) {
+                    index = i;
+                }
+            }
+            h.assertTrue(index >= 0, "the hotbar slot is in the menu");
+            var chunk = l.getChunkAt(p);
+            chunk.setUnsaved(false);
+            menu.quickMoveStack(player, index);
+            h.assertTrue(be.steelIn().getStackInSlot(0).getCount() == 12, "the steel merged: " + be.steelIn().getStackInSlot(0).getCount());
+            h.assertTrue(chunk.isUnsaved(), "the merge marked the block entity for saving");
+            // and partly out again: a machine slot emptied into a full inventory side keeps what it could not hand over
+            player.getInventory().clearContent();
+            clear(l, p, be);
+        } finally {
+            real();
+        }
+        h.succeed();
+    }
 }

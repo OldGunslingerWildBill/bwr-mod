@@ -650,6 +650,26 @@ public final class PanelWiringTests {
 
     // ---- redstone
 
+    /** A panel in a chunk that is demoted below full (still in memory, no onLoad on return) stays sampled for good. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPanelInADemotedChunkIsStillSampledWhenTheChunkReturns(GameTestHelper helper) {
+        Stage.run(helper, 3, s -> {
+            s.wall(1, 1);
+            BlockPos pos = s.at(0, 0);
+            PanelBlockEntity block = s.be(pos);
+            PanelComponent io = s.io(pos, 2, 2);
+            s.linker(null);
+            BlockPos back = pos.relative(BACK);
+            check(helper, s.bind(block, io, false, 0, BindKind.REDSTONE, null, null, 1) == Result.OK && PanelSampler.isTracked(block), "sampled while it has redstone input");
+            PanelSampler.sampleTracked(be -> false);
+            check(helper, PanelSampler.isTracked(block), "a sweep that finds the chunk inaccessible does not forget the panel");
+            s.level.setBlock(back, Blocks.REDSTONE_BLOCK.defaultBlockState(), 2);
+            PanelSampler.sampleTracked(be -> true);
+            check(helper, PanelSampler.isTracked(block) && io.input(0) == 15.0, "and it is sampled once the chunk is back: " + io.input(0));
+            s.level.setBlock(back, Blocks.AIR.defaultBlockState(), 2);
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void redstoneInAndOut(GameTestHelper helper) {
         Stage.run(helper, 3, s -> {

@@ -155,10 +155,11 @@ public class RwcuPumpBlockEntity extends BlockEntity {
                 int whole = (int) Math.floor(rejectCarryKg);
                 int taken = deliverReject(level, circuit, whole, loop.rejectC());
                 rejectCarryKg -= taken;
-                rejectBlocked = taken < whole && rejectCarryKg > 50;
-                if (rejectBlocked) rejectCarryKg = 0;
+                // A sink that took nothing is full: stop sending at once (the water already carried stays in the line and goes
+                // when the sink is tried again; it is not thrown away, and no more is drawn from the vessel meanwhile).
+                rejectBlocked = taken == 0;
             }
-        } else rejectCarryKg = 0;
+        } else if (!rejectBlocked) rejectCarryKg = 0;
         if (rejectBlocked && tickCounter % 40 == 0) rejectBlocked = false; // try the sink again now and then
         double bedFlow = Math.max(0, flow - reject);
         var chemistry = core.getChemistry();
