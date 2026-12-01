@@ -9,7 +9,8 @@ import net.minecraft.network.chat.Component;
 import java.util.function.Predicate;
 
 /**
- * A text field in the style: an inset well, a focus ring, and an invalid state that shows an alarm border and icon
+ * A text field in the style: a readout window (black glass let into the plate) with a caret, a focus ring, and an
+ * invalid state that shows an alarm frame and lamp
  * (the Apply button next to it is disabled by the screen at the same time, so the cue is not colour alone).
  *
  * <p>It is a vanilla {@link EditBox}, so editing, selection, clipboard and narration are vanilla's; the screen base
@@ -69,8 +70,17 @@ public final class BwrEditBox extends EditBox implements Placeable {
         int y = getY();
         int h = getHeight();
         boolean live = active && editable;
-        g.fill(x, y, x + w, y + h, live ? BwrStyle.INSET : BwrStyle.SURFACE);
-        Ui.frame(g, x, y, w, h, invalid ? BwrStyle.Status.ALARM.colour : isHovered() && live ? BwrStyle.ACCENT : BwrStyle.BORDER_STRONG);
+        if (live) {
+            Ui.well(g, x, y, w, h);
+        } else {
+            Ui.fill(g, x, y, w, h, BwrStyle.SURFACE);
+            Ui.frame(g, x, y, w, h, BwrStyle.BORDER);
+        }
+        if (invalid) {
+            Ui.frame(g, x, y, w, h, BwrStyle.Status.ALARM.colour);
+        } else if (isHovered() && live) {
+            Ui.frame(g, x, y, w, h, BwrStyle.ACCENT);
+        }
         var pose = g.pose();
         pose.pushPose();
         // Vanilla draws unframed text at the top edge of the box; centre it.

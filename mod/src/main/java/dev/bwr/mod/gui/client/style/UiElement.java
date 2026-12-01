@@ -103,6 +103,15 @@ public abstract class UiElement {
         return available;
     }
 
+    /** Asks the element for its narrow form (a title rail short of room: a chip shrinks to its lamp, tabs to their labels). */
+    public void compact(boolean on) {
+    }
+
+    /** The status this element is showing, for a sub-panel that sums its rows up in one lamp; NONE for most. */
+    public BwrStyle.Status summary() {
+        return BwrStyle.Status.NONE;
+    }
+
     /** True when the layout may give this element the height left over in its column. */
     public boolean flexible() {
         return false;

@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The design tokens of every machine screen, in one place: a dark industrial control-room palette, a 4 px spacing
- * scale, a type hierarchy and the status vocabulary.
+ * The design tokens of every machine screen, in one place: the "gunmetal" benchboard palette (dark green-grey painted
+ * steel, the colour family of the control consoles' apron and kick plates, with the cream scales, black bezels and red
+ * pointers of the in-world panel instruments), a 4 px spacing scale, a type hierarchy and the status vocabulary.
  *
  * <p>This class is deliberately pure (integers and strings, no Minecraft type) so a test can load it on a dedicated
  * server and check the numbers: {@link #textPairs()} lists every text-on-background combination the screens draw and
@@ -59,41 +60,80 @@ public final class BwrStyle {
     // Surfaces (ARGB)
     // ---------------------------------------------------------------
     /** The panel itself. */
-    public static final int PANEL = 0xFF12161C;
+    public static final int PANEL = 0xFF262C29;
     /** A card: the first step up from the panel. */
-    public static final int SURFACE = 0xFF1A2028;
+    public static final int SURFACE = 0xFF2D3430;
     /** Buttons and other raised controls. */
-    public static final int RAISED = 0xFF252D38;
-    public static final int RAISED_HOVER = 0xFF2E3844;
-    public static final int RAISED_PRESSED = 0xFF161B22;
+    public static final int RAISED = 0xFF303733;
+    public static final int RAISED_HOVER = 0xFF343C37;
+    public static final int RAISED_PRESSED = 0xFF1C211E;
     /** Wells: bar troughs, text fields, slot backgrounds, the core map. */
-    public static final int INSET = 0xFF0C0F13;
-    public static final int TITLEBAR = 0xFF1B2D42;
+    public static final int INSET = 0xFF0B0E0C;
+    public static final int TITLEBAR = 0xFF1A1F1C;
 
-    public static final int BORDER = 0xFF3A4552;
-    public static final int BORDER_STRONG = 0xFF66768A;
+    public static final int BORDER = 0xFF4A544E;
+    public static final int BORDER_STRONG = 0xFF7A867F;
     /** The keyboard focus ring. */
     public static final int FOCUS = 0xFFFFFFFF;
     /** The grid and rules inside a card. */
-    public static final int RULE = 0xFF2C3540;
+    public static final int RULE = 0xFF39423D;
+
+    // ---------------------------------------------------------------
+    // Materials: the bevels of the plates, the engraved nameplate, the instrument faces
+    // ---------------------------------------------------------------
+    /** The lit and the shadowed edge of a plate: light top and left on a raised part, the reverse on a recessed one. */
+    public static final int BEVEL_LIGHT = 0xFF5C6861;
+    public static final int BEVEL_DARK = 0xFF121513;
+    /** The seam round the window and the collar round a button, a lamp or an annunciator window. */
+    public static final int GLASS = 0xFF0A0C0B;
+    /** An engraved laminate nameplate (the title, the selected tab) and its legend. */
+    public static final int PLATE = 0xFFDAD6C4;
+    public static final int PLATE_INK = 0xFF1C1C1A;
+    /** The instruments, in the colours of the in-world panel gauges: scale card, ink, pointer, demand bug, bezel. */
+    public static final int FACE = 0xFFE9E5D4;
+    public static final int INK = 0xFF202020;
+    public static final int POINTER = 0xFFD03010;
+    public static final int DEMAND = 0xFF1B6FE0;
+    public static final int BEZEL = 0xFF23282C;
+    /** Zone bands on a scale card: the operating window and the limit. Position on the scale carries the meaning too. */
+    public static final int ZONE_NORMAL = 0xFF2E8B4E;
+    public static final int ZONE_LIMIT = 0xFFC02818;
+    /** An annunciator window that is not lit, its legend, and the legend of a lit one. */
+    public static final int WINDOW_DARK = 0xFF2B302C;
+    public static final int WINDOW_LEGEND = 0xFFA9B0A9;
+    public static final int WINDOW_INK = 0xFF141414;
+    /** A lamp that is off, and an LED segment that is off. */
+    public static final int LAMP_OFF = 0xFF2A2F2C;
+    public static final int LED_OFF = 0xFF1B201D;
+    /** Hazard stripes: only round a scram, an abort or another control that cannot be taken back. */
+    public static final int HAZARD = 0xFFE2B714;
+    public static final int HAZARD_DARK = 0xFF15140F;
+    /** What a slot is for, as a 2 px tag under its well: the machine takes items here, or gives them. */
+    public static final int SLOT_IN = 0xFF6FBAFF;
+    public static final int SLOT_OUT = 0xFFF2B93B;
+    /** Fluids and energy in a tank column (never text). */
+    public static final int WATER = 0xFF3F8FD8;
+    public static final int STEAM = 0xFFC9D3D8;
+    public static final int OIL = 0xFFB98A2E;
+    public static final int ENERGY = 0xFFE8C53A;
 
     // ---------------------------------------------------------------
     // Text
     // ---------------------------------------------------------------
-    public static final int TEXT_PRIMARY = 0xFFEDF1F5;
-    public static final int TEXT_SECONDARY = 0xFFAAB5C2;
-    public static final int TEXT_DISABLED = 0xFF939EAB;
-    public static final int ACCENT = 0xFF80C4FF;
+    public static final int TEXT_PRIMARY = 0xFFF0EEE2;
+    public static final int TEXT_SECONDARY = 0xFFB4BBB2;
+    public static final int TEXT_DISABLED = 0xFF9BA39C;
+    public static final int ACCENT = 0xFFE6DDB8;
 
     // ---------------------------------------------------------------
     // Buttons
     // ---------------------------------------------------------------
-    public static final int PRIMARY = 0xFF1F63A8;
-    public static final int PRIMARY_HOVER = 0xFF2870B8;
-    public static final int PRIMARY_PRESSED = 0xFF174F88;
-    public static final int DANGER = 0xFFA33030;
-    public static final int DANGER_HOVER = 0xFFB63A3A;
-    public static final int DANGER_PRESSED = 0xFF802424;
+    public static final int PRIMARY = 0xFF1F5F9E;
+    public static final int PRIMARY_HOVER = 0xFF2769AA;
+    public static final int PRIMARY_PRESSED = 0xFF174C80;
+    public static final int DANGER = 0xFFA02C2C;
+    public static final int DANGER_HOVER = 0xFFB03535;
+    public static final int DANGER_PRESSED = 0xFF7C2020;
     public static final int ON_FILL = 0xFFFFFFFF;
     /** Outlines of the filled button variants (graphic parts, not text). */
     public static final int PRIMARY_BORDER = 0xFF5AA5EE;
@@ -237,6 +277,14 @@ public final class BwrStyle {
         pairs.add(new Pair("ON_FILL on DANGER", ON_FILL, DANGER));
         pairs.add(new Pair("ON_FILL on DANGER_HOVER", ON_FILL, DANGER_HOVER));
         pairs.add(new Pair("ON_FILL on DANGER_PRESSED", ON_FILL, DANGER_PRESSED));
+        // Engraving: the legend of a nameplate, the numerals of a scale card, and the legends of annunciator windows,
+        // dark and lit (a lit window is filled with its status colour and carries a black legend).
+        pairs.add(new Pair("PLATE_INK on PLATE", PLATE_INK, PLATE));
+        pairs.add(new Pair("INK on FACE", INK, FACE));
+        pairs.add(new Pair("WINDOW_LEGEND on WINDOW_DARK", WINDOW_LEGEND, WINDOW_DARK));
+        for (Status status : new Status[]{Status.NORMAL, Status.CAUTION, Status.ALARM, Status.INFO}) {
+            pairs.add(new Pair("WINDOW_INK on a lit " + status + " window", WINDOW_INK, status.colour));
+        }
         return pairs;
     }
 
@@ -254,6 +302,17 @@ public final class BwrStyle {
             }
         }
         pairs.add(new Pair("ACCENT meter fill on INSET", ACCENT, INSET));
+        pairs.add(new Pair("POINTER on FACE", POINTER, FACE));
+        pairs.add(new Pair("DEMAND bug on FACE", DEMAND, FACE));
+        pairs.add(new Pair("ZONE_NORMAL band on FACE", ZONE_NORMAL, FACE));
+        pairs.add(new Pair("ZONE_LIMIT band on FACE", ZONE_LIMIT, FACE));
+        pairs.add(new Pair("FACE on BEZEL", FACE, BEZEL));
+        pairs.add(new Pair("PLATE on TITLEBAR", PLATE, TITLEBAR));
+        pairs.add(new Pair("BORDER_STRONG screw on TITLEBAR", BORDER_STRONG, TITLEBAR));
+        pairs.add(new Pair("HAZARD on HAZARD_DARK", HAZARD, HAZARD_DARK));
+        pairs.add(new Pair("SLOT_IN tag on SURFACE", SLOT_IN, SURFACE));
+        pairs.add(new Pair("SLOT_OUT tag on SURFACE", SLOT_OUT, SURFACE));
+        pairs.add(new Pair("lit LED on LED_OFF", ACCENT, LED_OFF));
         return pairs;
     }
 

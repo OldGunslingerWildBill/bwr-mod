@@ -71,6 +71,13 @@ public abstract class BwrScreen<T extends BwrMenu> extends AbstractContainerScre
     private boolean fixedSize;
 
     private static final int TRAY_PAD = 3;
+    /** Plate kept each side of the title's legend. */
+    private static final int PLATE_PAD = 4;
+
+    /** The title as it is engraved on the nameplate: in capitals. */
+    private String titleLegend() {
+        return this.title.getString().toUpperCase(Locale.ROOT);
+    }
 
     protected BwrScreen(T menu, Inventory inventory, Component title, int preferredWidth, int preferredHeight) {
         super(menu, inventory, title);
@@ -135,10 +142,11 @@ public abstract class BwrScreen<T extends BwrMenu> extends AbstractContainerScre
             return;
         }
         if (!fixedSize) {
-            // As tall as the content needs, never shorter than the design height and never taller than the window.
+            // As tall as the content needs and never taller than the window. A body with something that stretches (a map, a
+            // list) keeps at least the design height; one without it shrinks to its content rather than end in an empty plate.
             int wanted = BwrStyle.TITLE_BAR + BwrStyle.SP2 + root.naturalHeight(imageWidth - 2 * BwrStyle.SP2) + BwrStyle.SP2;
             int most = Math.max(120, height - 2 * BwrStyle.WINDOW_MARGIN);
-            imageHeight = Math.min(Math.max(preferredHeight, wanted), most);
+            imageHeight = Math.min(root.flexible() ? Math.max(preferredHeight, wanted) : wanted, most);
             topPos = (height - imageHeight) / 2;
         }
         computeTray();
@@ -170,12 +178,18 @@ public abstract class BwrScreen<T extends BwrMenu> extends AbstractContainerScre
         }
 
         if (titleItems != null) {
-            int available = imageWidth - 2 * BwrStyle.SP2;
+            // The rail holds the nameplate and the items; where both do not fit, the items take their narrow form first.
+            int available = imageWidth - 2 * Ui.RAIL_INSET;
+            int plate = Ui.width(titleLegend(), Type.TITLE) + 2 * PLATE_PAD;
+            titleItems.compact(false);
+            if (plate + BwrStyle.SP2 + titleItems.preferredWidth(available) > available) {
+                titleItems.compact(true);
+            }
             int pw = Math.min(available, titleItems.preferredWidth(available));
-            titleItems.place(leftPos + imageWidth - BwrStyle.SP2 - pw, topPos + 2, pw, BwrStyle.TITLE_BAR - 4);
-            titleRight = leftPos + imageWidth - BwrStyle.SP2 - pw - BwrStyle.SP2;
+            titleItems.place(leftPos + imageWidth - Ui.RAIL_INSET - pw, topPos + 3, pw, BwrStyle.TITLE_BAR - 4);
+            titleRight = leftPos + imageWidth - Ui.RAIL_INSET - pw - BwrStyle.SP2;
         } else {
-            titleRight = leftPos + imageWidth - BwrStyle.SP2;
+            titleRight = leftPos + imageWidth - Ui.RAIL_INSET;
         }
     }
 
@@ -267,13 +281,18 @@ public abstract class BwrScreen<T extends BwrMenu> extends AbstractContainerScre
         relayout();
         Ui.panel(g, leftPos, topPos, imageWidth, imageHeight);
 
-        // title
-        String title = this.title.getString();
-        int titleX = leftPos + BwrStyle.SP2;
-        int room = titleRight - titleX;
-        String shown = Ui.fit(title, Type.TITLE, room);
+        // title: engraved in capitals on a cream nameplate on the rail
+        String title = titleLegend();
+        int plateX = leftPos + Ui.RAIL_INSET;
+        int room = titleRight - plateX - 2 * PLATE_PAD;
+        // bold, or in the regular weight where the bold legend would be cut
+        Type weight = Ui.overflows(title, Type.TITLE, room) ? Type.BODY : Type.TITLE;
+        String shown = Ui.fit(title, weight, room);
         titleCut = !shown.equals(title);
-        Ui.text(g, shown, titleX, topPos + (BwrStyle.TITLE_BAR - 8) / 2, Type.TITLE);
+        if (!shown.isEmpty()) {
+            Ui.nameplate(g, plateX, topPos + 4, Ui.width(shown, weight) + 2 * PLATE_PAD - 1, 13);
+            Ui.text(g, shown, plateX + PLATE_PAD, topPos + (BwrStyle.TITLE_BAR - 8) / 2 + 1, weight, BwrStyle.PLATE_INK);
+        }
         if (titleItems != null) {
             titleItems.render(g, mouseX, mouseY);
         }
@@ -293,16 +312,22 @@ public abstract class BwrScreen<T extends BwrMenu> extends AbstractContainerScre
             renderScrollbar(g);
         }
         for (Slot slot : menu.slots) {
-            Ui.slotWell(g, leftPos + slot.x, topPos + slot.y);
+            Ui.slotWell(g, leftPos + slot.x, topPos + slot.y, slotTag(slot));
         }
     }
 
+    /**
+     * The tag under a slot's well that says what the slot is for: {@link BwrStyle#SLOT_IN} where the machine takes items,
+     * {@link BwrStyle#SLOT_OUT} where it gives them, 0 (the default) for none. Needs 3 px free under the slot.
+     */
+    protected int slotTag(Slot slot) {
+        return 0;
+    }
+
     private void renderScrollbar(GuiGraphics g) {
-        int x = bodyX + bodyW - 3;
-        g.fill(x, bodyY, x + 3, bodyY + bodyH, BwrStyle.INSET);
         int thumb = Math.max(12, bodyH * bodyH / (bodyH + scrollMax));
         int top = bodyY + (int) ((long) (bodyH - thumb) * scroll / Math.max(1, scrollMax));
-        g.fill(x, top, x + 3, top + thumb, BwrStyle.BORDER_STRONG);
+        Ui.scrollbar(g, bodyX + bodyW - 3, bodyY, 3, bodyH, top, thumb, scroll > 0, scroll < scrollMax);
     }
 
     /** No vanilla labels: the title is drawn by {@link #renderBg}, in the style's title bar. */
@@ -329,6 +354,9 @@ public abstract class BwrScreen<T extends BwrMenu> extends AbstractContainerScre
         if (tip.isEmpty() && titleCut && mouseY >= topPos && mouseY < topPos + BwrStyle.TITLE_BAR
                 && mouseX >= leftPos && mouseX < titleRight) {
             tip = List.of(this.title);
+        }
+        if (tip.isEmpty() && titleItems != null) {
+            tip = titleItems.tooltipAt(mouseX, mouseY);
         }
         if (tip.isEmpty()) {
             tip = root == null ? List.of() : root.tooltipAt(mouseX, mouseY);
