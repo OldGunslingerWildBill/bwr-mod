@@ -5,7 +5,7 @@ nodal cell, not as one number for the core.
 
 ## What is modelled
 
-Per cell of the nodal flux mesh (`NodalPoisons`, `dev.bwr.core.poison`), at that cell's own power `p` (the core power times the
+Per poison cell (`NodalPoisons`, `dev.bwr.core.poison`; a cell is one fuel assembly position times 4 axial zones, in single precision, its power the mean of the flux mesh nodes it covers), at that cell's own power `p` (the core power times the
 cell's share of the fissions, mean 1.0), backward Euler, one integration per minute of game time:
 
 ```
@@ -32,18 +32,25 @@ down for a month needs more rods out than the same core a day after a trip, and 
   model's 1.0 (`-2.8 %`, the existing calibration: xenon saturates, so cells at different power do not average to the lumped
   figure without it), and the cell-average samarium as a new eighth component, `samarium` (`ReactivityBalance`, appended after
   `boron`; the total is the sum of all eight).
-* **The flux shape.** The flux solver sees each cell's deviation from the rated-power equilibrium poison distribution as extra
-  (or missing) absorption, with the mean removed: a shape effect only, the scalar worth is the balance's. At equilibrium the
-  deviation is zero, so a core at its equilibrium solves exactly as it did before. After a trip the xenon peak sits where the
-  iodine was made (the middle of the core), which flattens the radial shape on the way back up.
+* **The flux shape.** The flux solver sees each cell's deviation from the equilibrium poison distribution *at the present power*
+  as extra (or missing) absorption, interpolated axially to its nodes, quarter strength, with the mean removed: a shape effect only,
+  the scalar worth is the balance's. At any equilibrium, rated or part load, the deviation is zero, so a core solves exactly as it did
+  before. After a trip the xenon peak sits where the iodine was made (the middle of the core), which flattens the radial shape on
+  the way back up (radial peaking 2.06 to 1.40 with the full post-trip xenon). (An earlier version took the deviation from the
+  rated-power distribution at full strength: a core at 70 % power then read as poisoned, the shape flattened, the rods lost their
+  worth and the long load-following test ran out of rods. The cause was the reference and the strength, not the samarium.)
+* **Samarium in the fuel.** A real design loads the fuel with the equilibrium samarium in its excess reactivity, so the fuel term of
+  the balance carries `+0.0070` (`ReactivityBalance.SAMARIUM_DESIGN_MARGIN_DK_K`): a core at samarium equilibrium sits where it always
+  did, a fresh core has that much more than it needs. It is not in the saved fuel excess, so alpha.61 saves load unchanged.
 * **`Xenon`** stays as the core-average readout (`getXenonAtomsPerCm3`, `getIodineAtomsPerCm3`, the INFO tab, `ReactorState.xenon`
   and `.iodine`), set from the cell averages after every step.
 
 ## Saves
 
-* `ReactorState.poisonState` (NBT key `poisons`, written only when there is something to write): the cells (iodine, xenon,
-  promethium, samarium and relative power of each, by position and axial node), the calibration, the core-average promethium
-  and samarium, the unintegrated minute of buffer, and a pending equilibrium start. A snapshot never integrates the poisons (it
+* `ReactorState.poisonState` (NBT keys `poisons` and `poisonCells`, written only when there is something to write): a header (the
+  calibration, last power, core-average promethium and samarium, the unintegrated minute of buffer, a pending equilibrium start, the
+  nodal refresh phase) and, for each fuelled position and zone, iodine, xenon, promethium, samarium and relative power as float bits in
+  an int array: 20 bytes a cell, about 60 KB for a 748 assembly core (the first version stored 112,000 doubles, about 900 KB). A snapshot never integrates the poisons (it
   would move the flux shape), so a saved and restored core steps on exactly as the original did.
 * **Old saves** have only the average `xe` and `i`. They load with every cell seeded uniformly from those averages (the shape
   re-establishes itself over the next hours, the average is exactly what was saved) and get samarium by what the core is: with
@@ -59,7 +66,7 @@ down for a month needs more rods out than the same core a day after a trip, and 
   over the average, samarium worth (% dk/k) and samarium inventory (% of equilibrium).
 * **CC** (`bwr_reactor`): `getReactivity()` has a `samarium` entry beside `xenon` (both dk/k); `getPoisons()` returns
   `xenonFraction`, `xenonWorth`, `xenonAtomsPerCm3`, `iodineAtomsPerCm3`, `xenonCellPeaking`, `samariumFraction`,
-  `samariumWorth`, `promethiumFraction` and `xenonAxial` (the axial profile, mean 1.0, index 1 at the bottom: an axial oscillation
+  `samariumWorth`, `promethiumFraction` and `xenonAxial` (the axial profile, 4 zones, mean 1.0, index 1 at the bottom: an axial oscillation
   is this moving up and down over hours).
 * **Signals** (SIGNALS.md, reactor controller): `xenon_worth`, `xenon_percent`, `samarium_worth`, `samarium_percent`.
 

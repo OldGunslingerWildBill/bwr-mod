@@ -54,6 +54,9 @@ import dev.bwr.core.PhysicalConstants;
  */
 public final class ReactivityBalance {
 
+    /** Equilibrium samarium worth the fuel's excess reactivity is designed to cover, dk/k (positive). */
+    public static final double SAMARIUM_DESIGN_MARGIN_DK_K = 0.0070;
+
     /** Ordered component names, parallel to {@link Breakdown#toArray()}. */
     public static final String[] COMPONENT_NAMES = {
             "rods", "void", "doppler", "xenon", "pressure", "fuel", "boron", "samarium"};
@@ -274,9 +277,18 @@ public final class ReactivityBalance {
         return computePressure();
     }
 
-    /** Excess reactivity of the loaded fuel, dk/k. Positive in a core that can go critical. */
+    /**
+     * Excess reactivity of the loaded fuel, dk/k. Positive in a core that can go critical. It carries the equilibrium
+     * samarium as a real core design does: the fuel is loaded with {@link #SAMARIUM_DESIGN_MARGIN_DK_K} more excess than
+     * the xenon-and-everything-else balance needs, so a core at samarium equilibrium sits where it always did and a fresh
+     * core, with no samarium yet, has that much more than it needs.
+     */
     public double getFuelDkOverK() {
-        return fuelExcessReactivityDkOverK;
+        return computeFuel();
+    }
+
+    private double computeFuel() {
+        return fuelExcessReactivityDkOverK + SAMARIUM_DESIGN_MARGIN_DK_K;
     }
 
     /** Dissolved boron reactivity from SLC injection, dk/k. Negative. */
@@ -300,7 +312,7 @@ public final class ReactivityBalance {
         double doppler = computeDoppler();
         double xenon = computeXenon();
         double pressure = computePressure();
-        double fuel = fuelExcessReactivityDkOverK;
+        double fuel = computeFuel();
         double boron = computeBoron();
         double samarium = computeSamarium();
         return new Breakdown(rods, voidTerm, doppler, xenon, pressure, fuel, boron, samarium,

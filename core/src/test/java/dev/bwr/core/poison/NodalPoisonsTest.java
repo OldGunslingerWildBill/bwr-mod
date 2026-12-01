@@ -171,7 +171,7 @@ public final class NodalPoisonsTest {
         FluxSolution shape = core.getFluxSolution();
         p.step(1.0, 60.0, shape);
         double[] axialAtPower = p.axialXenonProfile();
-        Check.isTrue(axialAtPower.length == shape.mesh().axialNodes(), "one axial entry per node");
+        Check.isTrue(axialAtPower.length == NodalPoisons.AXIAL_ZONES, "one axial entry per zone");
         double max = 0;
         double min = 1e9;
         for (double v : axialAtPower) {
@@ -212,7 +212,7 @@ public final class NodalPoisonsTest {
         runHours(p, shape, 0.0, 5.0);
         runHours(p, shape, 0.6, 7.0);
         double[] saved = p.toArray(0.0);
-        Check.isTrue(saved.length > 100, "cells are saved");
+        Check.isTrue(saved.length > 1000 && saved.length < 20_000, "cells are saved, coarsely: " + saved.length);
 
         Xenon mirror = new Xenon();
         NodalPoisons q = new NodalPoisons(mirror);
@@ -223,9 +223,8 @@ public final class NodalPoisonsTest {
         Check.exactly(p.samariumDkOverK(), q.samariumDkOverK(), "samarium worth after the round trip");
 
         // A damaged array is refused.
-        double[] bad = saved.clone();
-        bad[9] = bad[9] + 1;
-        Check.isTrue(!new NodalPoisons(new Xenon()).restoreArray(bad), "wrong count refused");
+        double[] bad = java.util.Arrays.copyOf(saved, saved.length - 1);
+        Check.isTrue(!new NodalPoisons(new Xenon()).restoreArray(bad), "a truncated array is refused");
         Check.isTrue(!new NodalPoisons(new Xenon()).restoreArray(new double[]{1, 2}), "short array refused");
 
         // An old save has averages only: a core with burnup gets the full equilibrium samarium, a clean one none.
