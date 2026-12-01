@@ -49,7 +49,7 @@ public final class FuelVarietyRegressionTests {
     }
     /** A datapack fuel type with a name over 64 characters must not throw out of the server tick when the core map is written. */
     @GameTest(template="empty",timeoutTicks=300)
-    public static void aFuelTypeNameOver64CharactersStillGoesOnTheCoreMapWire(GameTestHelper h) {
+    public static void aFuelTypeNameOver64CharactersStillGoesOnTheCoreMapWire(GameTestHelper h) throws Exception {
         var l=h.getLevel();var be=CompactCoreRegressionTests.build(l,new BlockPos(4900,190,4900),5,5,false);
         var base=dev.bwr.mod.fuel.FuelTypes.byNameOrPreset("leu");
         String longName="somepack:fuel/"+"very_long_datapack_fuel_type_name_".repeat(3);
