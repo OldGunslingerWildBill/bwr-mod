@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
@@ -42,6 +43,7 @@ import java.util.jar.JarFile;
  * <pre>
  *   java dev.bwr.core.AcceptanceTests             # everything
  *   java dev.bwr.core.AcceptanceTests kinetics    # classes whose name contains "kinetics"
+ *   java dev.bwr.core.AcceptanceTests --jobs 4    # everything, in 4 parallel child JVMs (the Gradle default)
  * </pre>
  *
  * <p>Every {@code public static void test*()} method on the listed classes is a
@@ -160,10 +162,16 @@ public final class AcceptanceTests {
 
     public static final Class<?>[] LONG_TEST_CLASSES = {LoadFollowingLongTest.class};
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        List<String> argList = Arrays.asList(args);
+        int unitArg = argList.indexOf("--unit");
+        if (unitArg >= 0) {
+            // Worker mode, started by --jobs: run one test method (Class#method) or all methods of one class, in this JVM.
+            System.exit(runUnitInThisJvm(args[unitArg + 1]));
+        }
         // Run before filtering too: a targeted run must not hide an unregistered class.
         verifyRegistration();
-        if (Arrays.asList(args).contains("--verify-registration")) {
+        if (argList.contains("--verify-registration")) {
             System.out.printf("Test registration verified: %d classes, %d methods%n",
                     TEST_CLASSES.length, Arrays.stream(TEST_CLASSES).mapToInt(c -> testMethods(c).size()).sum());
             return;
@@ -173,46 +181,37 @@ public final class AcceptanceTests {
         int passed = 0;
         int run = 0;
 
-        boolean longRun = Arrays.asList(args).contains("--long");
+        boolean longRun = argList.contains("--long");
+        int jobs = 1;
+        List<String> filters = new ArrayList<>();
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].equals("--jobs")) { jobs = Math.max(1, Integer.parseInt(args[++i])); continue; }
+            if (args[i].startsWith("--")) continue;
+            filters.add(args[i]);
+        }
+        String[] filterArray = filters.toArray(new String[0]);
+        List<Class<?>> selected = new ArrayList<>();
         for (Class<?> testClass : longRun ? LONG_TEST_CLASSES : TEST_CLASSES) {
-            if (!longRun && args.length > 0 && !matchesAny(testClass, args)) {
-                continue;
-            }
+            if (!longRun && !filters.isEmpty() && !matchesAny(testClass, filterArray)) continue;
+            selected.add(testClass);
+        }
+
+        Map<String, Result> parallelResults = jobs > 1 ? runInChildJvms(selected, jobs) : null;
+        for (Class<?> testClass : selected) {
             System.out.println();
             System.out.println("== " + testClass.getName());
 
             for (Method method : testMethods(testClass)) {
                 run++;
-                Check.clearNotes();
                 String name = testClass.getSimpleName() + "." + method.getName();
-                long t0 = System.nanoTime();
-                Throwable thrown = null;
-                try {
-                    method.invoke(null);
-                } catch (InvocationTargetException e) {
-                    thrown = e.getCause() == null ? e : e.getCause();
-                } catch (Throwable t) {
-                    thrown = t;
-                }
-                double millis = (System.nanoTime() - t0) / 1.0e6;
-
-                if (thrown == null) {
+                Result result = parallelResults != null
+                        ? parallelResults.get(testClass.getName() + "#" + method.getName())
+                        : runOne(method);
+                System.out.print(result.transcript);
+                if (result.passed) {
                     passed++;
-                    System.out.printf(Locale.ROOT, "  PASS  %-52s %8.1f ms%n", method.getName(), millis);
                 } else {
-                    System.out.printf(Locale.ROOT, "  FAIL  %-52s %8.1f ms%n", method.getName(), millis);
-                    System.out.println("        " + describe(thrown));
-                    if (!(thrown instanceof Check.Failure)) {
-                        for (StackTraceElement frame : thrown.getStackTrace()) {
-                            if (frame.getClassName().startsWith("dev.bwr.core")) {
-                                System.out.println("        at " + frame);
-                            }
-                        }
-                    }
-                    failures.add(name + ": " + describe(thrown));
-                }
-                for (String note : Check.notes()) {
-                    System.out.println("        . " + note);
+                    failures.add(name + ": " + result.failure);
                 }
             }
         }
@@ -230,6 +229,180 @@ public final class AcceptanceTests {
         }
         System.out.println("============================================================");
         System.exit(failures.isEmpty() ? 0 : 1);
+    }
+
+    /** What one test method printed (exactly the lines the serial run prints) and whether it passed. */
+    private static final class Result {
+        boolean passed;
+        String failure = "";
+        String transcript = "";
+    }
+
+    private static Result runOne(Method method) {
+        Check.clearNotes();
+        long t0 = System.nanoTime();
+        Throwable thrown = null;
+        try {
+            method.invoke(null);
+        } catch (InvocationTargetException e) {
+            thrown = e.getCause() == null ? e : e.getCause();
+        } catch (Throwable t) {
+            thrown = t;
+        }
+        double millis = (System.nanoTime() - t0) / 1.0e6;
+        StringBuilder out = new StringBuilder();
+        Result result = new Result();
+        String nl = System.lineSeparator();
+        if (thrown == null) {
+            result.passed = true;
+            out.append(String.format(Locale.ROOT, "  PASS  %-52s %8.1f ms%n", method.getName(), millis));
+        } else {
+            out.append(String.format(Locale.ROOT, "  FAIL  %-52s %8.1f ms%n", method.getName(), millis));
+            out.append("        ").append(describe(thrown)).append(nl);
+            if (!(thrown instanceof Check.Failure)) {
+                for (StackTraceElement frame : thrown.getStackTrace()) {
+                    if (frame.getClassName().startsWith("dev.bwr.core")) {
+                        out.append("        at ").append(frame).append(nl);
+                    }
+                }
+            }
+            result.failure = describe(thrown);
+        }
+        for (String note : Check.notes()) {
+            out.append("        . ").append(note).append(nl);
+        }
+        result.transcript = out.toString();
+        return result;
+    }
+
+    private static final String RESULT_MARK = "@@RESULT ";
+
+    /** Worker body: one line "@@RESULT Class#method PASS|FAIL reason" follows each method's transcript. */
+    private static int runUnitInThisJvm(String unit) throws Exception {
+        int hash = unit.indexOf('#');
+        Class<?> testClass = Class.forName(hash < 0 ? unit : unit.substring(0, hash));
+        List<Method> methods = new ArrayList<>();
+        for (Method m : testMethods(testClass)) {
+            if (hash < 0 || m.getName().equals(unit.substring(hash + 1))) methods.add(m);
+        }
+        if (methods.isEmpty()) throw new IllegalStateException("No such test: " + unit);
+        int exit = 0;
+        for (Method m : methods) {
+            Result result = runOne(m);
+            System.out.print(result.transcript);
+            System.out.println(RESULT_MARK + testClass.getName() + "#" + m.getName() + " "
+                    + (result.passed ? "PASS" : "FAIL " + result.failure.replace('\n', ' ')));
+            if (!result.passed) exit = 1;
+        }
+        System.out.flush();
+        return exit;
+    }
+
+    /** True when the class keeps mutable static state, so its methods must stay in one JVM, in order. */
+    private static boolean hasMutableStatics(Class<?> testClass) {
+        for (java.lang.reflect.Field f : testClass.getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers()) && !Modifier.isFinal(f.getModifiers()) && !f.isSynthetic()) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Runs the suite in parallel child JVMs: one JVM per test method, except classes with mutable static state, which
+     * run whole in one child (their methods may depend on each other's leftovers, as in the serial run). Every
+     * registered method runs exactly once; a method with no result is reported as a failure. The parent prints the
+     * results in registration order, so the transcript reads like the serial one.
+     */
+    private static Map<String, Result> runInChildJvms(List<Class<?>> classes, int jobs) throws Exception {
+        record Unit(String arg, List<String> keys, double weight) { }
+        Map<String, Double> seed = loadWeights();
+        List<Unit> units = new ArrayList<>();
+        for (Class<?> c : classes) {
+            if (hasMutableStatics(c)) {
+                double w = 0;
+                List<String> keys = new ArrayList<>();
+                for (Method m : testMethods(c)) {
+                    String key = c.getName() + "#" + m.getName();
+                    w += seed.getOrDefault(key, 1.0);
+                    keys.add(key);
+                }
+                units.add(new Unit(c.getName(), keys, w));
+            } else {
+                for (Method m : testMethods(c)) {
+                    String key = c.getName() + "#" + m.getName();
+                    units.add(new Unit(key, List.of(key), seed.getOrDefault(key, 1.0)));
+                }
+            }
+        }
+        // Slowest first, so the long tests start at once and short ones fill the gaps.
+        units.sort(Comparator.comparingDouble((Unit u) -> u.weight).reversed());
+        String javaCmd = ProcessHandle.current().info().command().orElse("java");
+        String classpath = System.getProperty("java.class.path");
+        Map<String, Result> results = new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.concurrent.ConcurrentLinkedQueue<Unit> queue = new java.util.concurrent.ConcurrentLinkedQueue<>(units);
+        List<Thread> workers = new ArrayList<>();
+        for (int w = 0; w < jobs; w++) {
+            Thread t = new Thread(() -> {
+                Unit u;
+                while ((u = queue.poll()) != null) {
+                    try {
+                        runUnitInChild(javaCmd, classpath, u.arg, results);
+                    } catch (Exception e) {
+                        System.err.println("worker error on " + u.arg + ": " + e);
+                    }
+                    for (String key : u.keys) {
+                        results.computeIfAbsent(key, k -> {
+                            Result r = new Result();
+                            r.failure = "no result from the child JVM";
+                            r.transcript = "  FAIL  " + k + System.lineSeparator() + "        " + r.failure + System.lineSeparator();
+                            return r;
+                        });
+                    }
+                }
+            });
+            t.start();
+            workers.add(t);
+        }
+        for (Thread t : workers) t.join();
+        return results;
+    }
+
+    private static void runUnitInChild(String javaCmd, String classpath, String arg, Map<String, Result> results) throws Exception {
+        Process p = new ProcessBuilder(javaCmd, "-cp", classpath, "dev.bwr.core.AcceptanceTests", "--unit", arg)
+                .redirectErrorStream(true).start();
+        String output = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        int exit = p.waitFor();
+        StringBuilder sb = new StringBuilder();
+        String nl = System.lineSeparator();
+        for (String line : output.split("\\R")) {
+            if (line.startsWith(RESULT_MARK)) {
+                String[] parts = line.substring(RESULT_MARK.length()).split(" ", 3);
+                Result r = new Result();
+                r.passed = parts[1].equals("PASS");
+                if (!r.passed) r.failure = parts.length > 2 ? parts[2] : "";
+                r.transcript = sb.toString();
+                results.put(parts[0], r);
+                sb.setLength(0);
+            } else {
+                sb.append(line).append(nl);
+            }
+        }
+        if (sb.toString().strip().length() > 0 && exit != 0) {
+            // Output after the last result line: the child died. Attach it to a failure so it is not lost.
+            System.err.println("child " + arg + " exited " + exit + " with trailing output:" + nl + sb);
+        }
+    }
+
+    /** Scheduling hints only: seconds per test from a past run. A missing entry just means "short". */
+    private static Map<String, Double> loadWeights() {
+        Map<String, Double> m = new java.util.HashMap<>();
+        try (var in = AcceptanceTests.class.getResourceAsStream("/acceptance-weights.txt")) {
+            if (in == null) return m;
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                String[] parts = line.trim().split("\\s+");
+                if (parts.length == 2 && !line.startsWith("#")) m.put(parts[0], Double.parseDouble(parts[1]));
+            }
+        } catch (Exception ignored) { }
+        return m;
     }
 
     private static boolean matchesAny(Class<?> testClass, String[] filters) {

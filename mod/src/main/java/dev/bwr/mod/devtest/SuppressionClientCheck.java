@@ -120,6 +120,6 @@ public final class SuppressionClientCheck {
         mc.player.setPos(camera.x,camera.y,camera.z);mc.player.setYRot(yaw);mc.player.setXRot(pitch);mc.player.setDeltaMovement(Vec3.ZERO);mc.options.hideGui=stage<2||stage>=5;mc.getToasts().clear();if(shown<110)return;
         try{var dir=mc.gameDirectory.toPath().resolve("suppression-check");java.nio.file.Files.createDirectories(dir);CheckShots.save(mc,dir.resolve(NAMES[stage]+".png"));}catch(java.io.IOException ex){throw new IllegalStateException(ex);}
         com.mojang.logging.LogUtils.getLogger().info("SUPPRESSION CLIENT CHECK: {}",NAMES[stage]);requested=false;
-        if(++stage==NAMES.length){com.mojang.logging.LogUtils.getLogger().info("SUPPRESSION CLIENT CHECK PASS: concrete basin, four flange orientations, live water level, spray command/flow, wall-port panels and detailed pump models");mc.stop();}
+        if(++stage==NAMES.length){com.mojang.logging.LogUtils.getLogger().info("SUPPRESSION CLIENT CHECK PASS: concrete basin, four flange orientations, live water level, spray command/flow, wall-port panels and detailed pump models");BatchCheck.stop(mc);}
     }
 }

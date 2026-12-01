@@ -2080,12 +2080,12 @@ public final class GuiScreenCheck {
         }
         boolean lenient = Boolean.getBoolean("bwr.guiCheckLenient");
         if (!violations.isEmpty() && !lenient) {
-            mc.stop();
+            BatchCheck.stop(mc);
             throw new AssertionError("GUI SCREEN CHECK FAIL: " + violations.size() + " violations, first: " + violations.get(0));
         }
         mc.setScreen(null);
         LOG.info("GUI SCREEN CHECK {}: {} screens x 3 scales + 2 minimum sizes, {} violations", violations.isEmpty() ? "PASS" : "DONE (lenient)",
                 scenarios.size(), violations.size());
-        mc.stop();
+        BatchCheck.stop(mc);
     }
 }

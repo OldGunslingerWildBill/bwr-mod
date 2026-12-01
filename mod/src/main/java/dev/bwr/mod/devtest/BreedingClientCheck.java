@@ -190,7 +190,7 @@ public final class BreedingClientCheck {
         mc.options.hideGui = false;
         if (++stage == NAMES.length) {
             LogUtils.getLogger().info("BREEDING CLIENT CHECK PASS: the new blocks, items and rods in the world and in their screens");
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 }

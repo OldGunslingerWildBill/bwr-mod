@@ -89,7 +89,7 @@ public final class BuildingCraneClientCheck {
             step();
         } catch (Throwable t) {
             LogUtils.getLogger().error("BUILDING CRANE CLIENT CHECK FAILED at stage {}", stage < NAMES.length ? NAMES[stage] : "end", t);
-            Minecraft.getInstance().stop();
+            BatchCheck.stop(Minecraft.getInstance());
         }
     }
 
@@ -127,7 +127,7 @@ public final class BuildingCraneClientCheck {
         if (!requested) {
             if (stage == NAMES.length) {
                 LogUtils.getLogger().info("BUILDING CRANE CLIENT CHECK PASS: {} pictures", stage);
-                mc.stop();
+                BatchCheck.stop(mc);
                 return;
             }
             requested = true;

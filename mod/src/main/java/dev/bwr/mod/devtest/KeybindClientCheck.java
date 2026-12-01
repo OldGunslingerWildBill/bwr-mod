@@ -90,7 +90,7 @@ public final class KeybindClientCheck {
             step();
         } catch (Throwable failure) {
             LogUtils.getLogger().error("KEYBIND CLIENT CHECK FAILED in phase {}", phase, failure);
-            Minecraft.getInstance().stop();
+            BatchCheck.stop(Minecraft.getInstance());
         }
     }
 
@@ -247,7 +247,7 @@ public final class KeybindClientCheck {
                 require(BwrKeys.WHEEL_TURN.getKey().equals(MIDDLE), "the default was not put back");
                 LogUtils.getLogger().info("KEYBIND CLIENT CHECK wheel key: no key = hotbar, key held = knob, pick block cancelled on the knob only, rebound to Z: ok");
                 LogUtils.getLogger().info("KEYBIND CLIENT CHECK PASS");
-                mc.stop();
+                BatchCheck.stop(mc);
                 phase++;
             }
             default -> { }

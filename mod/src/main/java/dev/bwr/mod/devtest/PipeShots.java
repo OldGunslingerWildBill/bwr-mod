@@ -224,7 +224,7 @@ public final class PipeShots {
         if (++stage == VIEWS.length) {
             LogUtils.getLogger().info("PIPE SHOTS PASS: {} pictures, every fixture pipe joined to what it was laid against, the oil valve's indicator reached the client", stage);
             mc.options.hideGui = false;
-            mc.stop();
+            BatchCheck.stop(mc);
         }
     }
 

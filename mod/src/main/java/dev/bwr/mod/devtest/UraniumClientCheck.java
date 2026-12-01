@@ -131,7 +131,7 @@ public final class UraniumClientCheck {
             LOG.info("URANIUM CLIENT PASS {}", NAMES[stage]);
             if (++stage == NAMES.length) {
                 LOG.info("URANIUM CLIENT COMPLETE");
-                mc.stop();
+                BatchCheck.stop(mc);
             } else {
                 requested = false;
             }

@@ -224,6 +224,75 @@ repository permissions; it does not publish a mod release.
 The workflow becomes active when its commit reaches GitHub. A locally validated
 workflow is not evidence that a hosted GitHub run has completed.
 
+## Release gates (four lanes, parallel)
+
+The scripts live next to `run-mc.ps1`, in `C:\Users\14238\Downloads\bwr-mod-handoff\gates\`. What they run is what the gates
+always ran (same Gradle tasks, tests, checks and assertions); only how it is launched changed.
+
+```powershell
+# the whole set: lanes a, b, c (game, each holds one Minecraft slot at a time) and d (:core:acceptance, no slot) at once
+gates\run-all.ps1 -Dir <worktree>            # <worktree> must be clean; writes <handoff>\gate-results-<branch>-<time>\summary-all.txt
+# one lane (the worktree must not be used by another run at the same time)
+gates\lane-a.ps1 -Dir <worktree> -OutDir <dir>   # also lane-b, lane-c, lane-d
+# one client check, or several in one launch
+gates\run-check.ps1 -Dir <worktree> -Ids rtg
+```
+
+`run-all.ps1` runs lane a in `-Dir` and lanes b, c, d in worktrees it creates beside it (`<Dir>-gate-b`, `-gate-c`, `-gate-d`,
+detached at `-Dir`'s HEAD, moved to it every run), because two Gradle runs in one worktree share a run directory.
+
+| Lane | Contents |
+| --- | --- |
+| a | `gt` (`runTurbineGameTest :mod:build :mod:checkNoProtectionLogic`), `gt2` (`runTurbineGameTest`), `nocc`, `nomek`, `save` (`runSaveCompatCheck`), `boot` (`runServerBootCheck`), `cee`, then the client batch `gui, blast, cavity, rvu, bridge, crane, rpv, vessel, machine` |
+| b | `worldgen` (`runWorldgenCheck`), the panel check's switch-input stages, then the client batch `power, rtg, largertg, breeding, alpha, tank, shielding, radiation, keybind` |
+| c | the panel check's other stages (with the breaker spring stage), then the client batch `pipes, cooling, aux, shellhx, rwcu, suppression, pumppanel, recirc, hxmb, floodlight, lamps, thorium, uranium, pool, networking, hall` |
+| d | `:core:acceptance` |
+
+The summaries have a `STEP name exit N Ts` line per Gradle step and a `VERDICT id PASS : <the check's own verdict line>` (or
+`FAIL (why)`) per client check. `VERDICT bake` lines are the baked-model checks (`PumpModelCheck`, `TurbineModelCheck`, ...), which
+run once per game launch before any client check; the old plain `runTurbineModelCheck` step ("turbine") is exactly those.
+
+### Client check batches (`BatchCheck`)
+
+`-PbwrCheckBatch=id1,id2,...` on `:mod:runTurbineModelCheck` runs the client checks one after another in one launch. Every check
+runs as it does alone: from the title screen, in its own flat world, with its own assertions, pictures (in the same
+`mod/run/turbineModelCheck/<name>-check/` folders) and verdict line. A batch switches a check on by setting its system property
+(the one its own `-Pbwr...Check` Gradle property sets; the table is `BatchCheck.CHECKS`), and where a check used to call `mc.stop()`
+it calls `BatchCheck.stop(mc)`, which stops the game when there is no batch and ends that check of the batch otherwise. Between two
+checks the game leaves the world and `options.txt` is put back as the launch found it, so no check inherits another's field of view,
+GUI scale or hidden HUD. The log has `BATCH CHECK START id` and `BATCH CHECK END id after N s`; a check that has not ended after 40 minutes
+(`-Dbwr.checkBatchTimeoutMin`) gets `BATCH CHECK TIMEOUT id` and the batch goes on. A check that crashes the whole game leaves no END line:
+`gates\gate-common.ps1` (`Invoke-ClientBatch`) records a `CRASH id` for it and relaunches with the checks after it, so one failure never hides
+the others. A check fails when its own verdict line (the regex table in `gate-common.ps1`) is missing from the logs.
+The single-check Gradle properties (`-PbwrRtgClientCheck` and the rest) still work exactly as before.
+
+The panel check is run in two launches over its existing stage filter: `-PbwrPanelClientStages=~switch-input` (every other stage;
+a word with a leading `~` excludes) and `-PbwrPanelClientStages=switch-input` (the 800-sequence switch input check). Each launch prints its own
+`PANEL CLIENT CHECK PASS: N component types, M captures`; the two together are the old line's totals.
+
+### `:core:acceptance` in parallel JVMs
+
+`:core:acceptance` now runs `AcceptanceTests --jobs 4`: one child JVM per registered test method (a class with mutable static
+state runs whole in one child, in order), the parent printing the same transcript in registration order and the same
+`N tests, P passed, F failed` line. Every registered method runs exactly once; a method with no result counts as failed.
+`-PacceptanceJobs=1` gives the old single-JVM run, and `--args=<class filter>` still runs a filtered serial run. The longest single
+test takes about 290 s, so about 6 minutes is the floor.
+
+### Worldgen check (unchanged, 22 minutes)
+
+`runWorldgenCheck` was looked at for idle waiting and left alone. It uses under one core (a thread dump shows the server thread parked in
+`ServerChunkCache.getChunkFuture` while a single `worldgen` thread works): vanilla runs the chunk generation of one dimension one chunk
+at a time (33 ms a chunk), asking for 8 rows at once instead of 1 made no difference (133 s for the first 4096 chunks both ways), and the groups cannot
+be generated side by side in one server, because the per-group assertions read the vein features' global counters and probe
+(`UraniumVeinFeature.ORE/RAW/BODY/SLICES`, `probe`), which would mix. It runs alone in lane b.
+
+### Breaker spring stage under load
+
+The stage's waits used to be counted in client ticks only. On a loaded machine the client runs its ticks back to back to catch up while the
+integrated server (its own thread) is still working through the earlier ones, so a "14 ticks after the key was let go" assertion could be
+reached after only a few server ticks and read a spring that had not yet had its time (handle expected at 0, client and server output -1.0). A step now also waits
+until the server has run as many ticks as the step lasts, and two client ticks more when it had to wait. The assertions are unchanged.
+
 ## Local commands
 
 Use JDK 21 and Python 3.11 or newer. On Windows use `gradlew.bat` as below; on

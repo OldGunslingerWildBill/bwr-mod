@@ -100,6 +100,6 @@ public final class VesselClientCheck {
             CheckShots.save(mc,dir.resolve(NAMES[stage]+".png"));
         }catch(java.io.IOException ex){throw new IllegalStateException(ex);}
         com.mojang.logging.LogUtils.getLogger().info("VESSEL CLIENT CHECK: {}",NAMES[stage]);requested=false;
-        if(++stage==NAMES.length){com.mojang.logging.LogUtils.getLogger().info("VESSEL CLIENT CHECK PASS: four sizes, materials, open head, break/repair and controller removal");mc.stop();}
+        if(++stage==NAMES.length){com.mojang.logging.LogUtils.getLogger().info("VESSEL CLIENT CHECK PASS: four sizes, materials, open head, break/repair and controller removal");BatchCheck.stop(mc);}
     }
 }

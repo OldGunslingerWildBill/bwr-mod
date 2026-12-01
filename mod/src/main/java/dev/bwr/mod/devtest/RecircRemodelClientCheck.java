@@ -76,7 +76,7 @@ public final class RecircRemodelClientCheck {
             step();
         } catch (Throwable t) {
             LogUtils.getLogger().error("RECIRC REMODEL CLIENT CHECK FAILED at stage {}", stage < NAMES.length ? NAMES[stage] : "end", t);
-            Minecraft.getInstance().stop();
+            BatchCheck.stop(Minecraft.getInstance());
         }
     }
 
@@ -102,7 +102,7 @@ public final class RecircRemodelClientCheck {
         if (!requested) {
             if (stage == NAMES.length) {
                 LogUtils.getLogger().info("RECIRC REMODEL CLIENT CHECK PASS: {} pictures", stage);
-                mc.stop();
+                BatchCheck.stop(mc);
                 return;
             }
             requested = true;

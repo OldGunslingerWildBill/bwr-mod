@@ -76,6 +76,18 @@ final class PanelSpringCheck {
     private static boolean builtSteps;
     /** The server's output 0 of each rig, sampled on the server thread every client tick. */
     private static volatile double[] serverOut = new double[0];
+    /**
+     * The server's tick count when it last ran the sampling task. The waits of the script are counted in client ticks, but
+     * on a loaded machine the client runs its ticks back to back to catch up while the server thread (its own thread, 20
+     * ticks a second at best) is still working through the ones before: 14 client ticks can then be far fewer than 14
+     * server ticks, and the spring has not had its time yet. So a step is over only when the server too has run as many
+     * ticks as the step lasts (see {@link #tick}); the assertions are unchanged.
+     */
+    private static volatile long serverTicks = -1;
+    private static volatile long stepBase = -1;
+    private static int stepTicks;
+    private static boolean gated, waitedForServer;
+    private static int afterServer, gateWaited;
     /** The extremes the client's output 0 of the rig under test showed since the phase began. */
     private static double lo, hi;
     private static int current;
@@ -289,6 +301,7 @@ final class PanelSpringCheck {
                             ? be.component(r.id()).output(0) : Double.NaN;
                 }
                 serverOut = out;
+                serverTicks = server.getTickCount();
             });
         }
     }
@@ -531,10 +544,41 @@ final class PanelSpringCheck {
             countdown--;
             return false;
         }
+        if (gated) {
+            // The client's ticks for the step are up; wait for the server to have run the same number of ticks since the
+            // step began, and then for the client to have seen what the server sent (two more ticks), before the next step.
+            boolean serverThere = stepBase >= 0 && serverTicks - stepBase >= stepTicks;
+            if (!serverThere && ++gateWaited < 1200) {
+                waitedForServer = true;
+                return false;
+            }
+            if (waitedForServer && ++afterServer <= 2) {
+                return false;
+            }
+            if (gateWaited >= 1200) {
+                LogUtils.getLogger().warn("BREAKER SPRING CHECK: the server did not catch up with a step of {} ticks within 1200 client ticks", stepTicks);
+            } else if (waitedForServer) {
+                LogUtils.getLogger().info("BREAKER SPRING CHECK: the server was {} ticks behind the client after a step of {} ticks; waited for it",
+                        stepTicks - (serverTicks - stepBase), stepTicks);
+            }
+            gated = false;
+        }
         if (index >= STEPS.size()) {
             return true;
         }
         Step step = STEPS.get(index++);
+        stepBase = -1;
+        stepTicks = step.ticks();
+        gated = true;
+        waitedForServer = false;
+        afterServer = 0;
+        gateWaited = 0;
+        var gateServer = mc.getSingleplayerServer();
+        if (gateServer != null) {
+            gateServer.execute(() -> stepBase = gateServer.getTickCount());
+        } else {
+            gated = false;
+        }
         step.action().accept(mc);
         countdown = step.ticks();
         if (index >= STEPS.size()) {

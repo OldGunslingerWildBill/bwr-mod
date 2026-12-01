@@ -144,6 +144,6 @@ public final class PumpPanelClientCheck {
             LogUtils.getLogger().info("PUMP PANEL CLIENT CHECK: rendered and synchronized {}",NAMES[stage]);
         } catch(java.io.IOException e){throw new IllegalStateException("Could not save panel check",e);}
         mc.player.closeContainer();requested=false;
-        if(++stage==NAMES.length){LogUtils.getLogger().info("PUMP PANEL CLIENT CHECK PASS: five screens, DVSS, jets, five modern pumps and all sixteen pipe colors");mc.options.hideGui=false;mc.stop();}
+        if(++stage==NAMES.length){LogUtils.getLogger().info("PUMP PANEL CLIENT CHECK PASS: five screens, DVSS, jets, five modern pumps and all sixteen pipe colors");mc.options.hideGui=false;BatchCheck.stop(mc);}
     }
 }

@@ -78,7 +78,7 @@ public final class RadiationClientCheck {
             step();
         } catch (Throwable failure) {
             LogUtils.getLogger().error("RADIATION CLIENT CHECK FAILED at stage {}", stage < NAMES.length ? NAMES[stage] : "end", failure);
-            Minecraft.getInstance().stop();
+            BatchCheck.stop(Minecraft.getInstance());
         }
     }
 
@@ -115,7 +115,7 @@ public final class RadiationClientCheck {
         if (!requested) {
             if (stage == NAMES.length) {
                 LogUtils.getLogger().info("RADIATION CLIENT CHECK PASS: {} captures", stage);
-                mc.stop();
+                BatchCheck.stop(mc);
                 return;
             }
             requested = true;
