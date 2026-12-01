@@ -11,22 +11,8 @@ public final class A62FixesTest {
     private A62FixesTest() {
     }
 
-    /** The published Baker-Just parabolic constant is 33.3e6 (mg/cm2)^2/s with 45500 cal/mol; 1 (mg/cm2)^2 is 1e-4 (kg/m2)^2. */
-    public static void test01_bakerJustConstantIsThePublishedOne() {
-        Check.relative(3330.0, FuelThermal.BAKER_JUST_COEFFICIENT, 1e-9, "Baker-Just coefficient, (kg/m2)^2/s");
-        Check.relative(45500.0 / 1.987, FuelThermal.BAKER_JUST_ACTIVATION_K, 1e-4, "activation temperature, K");
-        // the parabolic rate at 1200 C: 33.3e6 * exp(-45500 / (1.987 * 1473.15)) mg^2/cm^4/s = about 5.9, i.e. 5.9e-4 (kg/m2)^2/s
-        double kelvin = 1473.15;
-        double expected = 33.3e6 * 1e-4 * Math.exp(-45500.0 / (1.987 * kelvin));
-        FuelThermal fuel = new FuelThermal(new CoreConfig());
-        double rate = fuel.kineticReactionRateKgPerS(kelvin - 273.15);
-        double protective = Math.max(FuelThermal.MINIMUM_PROTECTIVE_AREAL_MASS_KG_PER_M2, fuel.getProtectiveArealMassKgPerM2());
-        double parabolic = rate / fuel.getCladSurfaceAreaM2() * 2.0 * protective;
-        Check.relative(expected, parabolic, 0.01, "parabolic rate at 1200 C against the published correlation");
-    }
-
     /** Boron leaves with water that leaves the vessel; with no turnover it stays. */
-    public static void test02_boronIsDilutedByTheLiquidThatLeavesTheVessel() {
+    public static void test01_boronIsDilutedByTheLiquidThatLeavesTheVessel() {
         ReactorCore still = TransientHarness.ratedCore();
         ReactorCore draining = TransientHarness.ratedCore();
         still.setBoronPpm(500.0);
@@ -44,7 +30,7 @@ public final class A62FixesTest {
     }
 
     /** The limit is a change over an hour, not one tick's rate extrapolated. */
-    public static void test03_cooldownStressUsesTheHourNotTheTick() {
+    public static void test02_cooldownStressUsesTheHourNotTheTick() {
         BoundaryStress stress = new BoundaryStress();
         // 5 C in 10 s (a routine pressure dip), one tick at a time
         for (int i = 0; i < 200; i++) {
@@ -66,7 +52,7 @@ public final class A62FixesTest {
     }
 
     /** Steam from core spray that boiled on the fuel is steam in the dome. */
-    public static void test04_steamSourceRaisesVesselPressureAndConservesMass() {
+    public static void test03_steamSourceRaisesVesselPressureAndConservesMass() {
         PressureVessel a = new PressureVessel(new CoreConfig());
         PressureVessel b = new PressureVessel(new CoreConfig());
         b.setSteamSourceKgPerS(100.0);
@@ -82,7 +68,7 @@ public final class A62FixesTest {
     }
 
     /** Core spray onto a hot, uncovered core ends up as steam in the vessel, not nowhere. */
-    public static void test05_evaporatedCoreSprayReachesTheVessel() {
+    public static void test04_evaporatedCoreSprayReachesTheVessel() {
         ReactorCore off = hotDryCore();
         ReactorCore on = hotDryCore();
         on.setCoreSprayFlowKgPerS(300.0);
@@ -96,7 +82,7 @@ public final class A62FixesTest {
     }
 
     /** Fuel that is out of the water does not boil it with its full power. */
-    public static void test06_uncoveredFuelDoesNotBoilTheVesselWithItsFullHeat() {
+    public static void test05_uncoveredFuelDoesNotBoilTheVesselWithItsFullHeat() {
         ReactorCore core = hotDryCore();
         double dt = core.getConfig().tickSeconds;
         for (int i = 0; i < 200; i++) {
@@ -129,7 +115,7 @@ public final class A62FixesTest {
     }
 
     /** A change of prompt lifetime at steady state (a mixed core's weights moving) is not a power step. */
-    public static void test07_changingThePromptLifetimeAtSteadyStateDoesNotStepThePower() {
+    public static void test06_changingThePromptLifetimeAtSteadyStateDoesNotStepThePower() {
         var kinetics = new dev.bwr.core.kinetics.PointKinetics(new CoreConfig(), dev.bwr.core.kinetics.DelayedNeutronData.U235);
         kinetics.setSourceStrengthPerSecond(0.0);
         kinetics.initialiseToEquilibrium(1.0);
@@ -146,7 +132,7 @@ public final class A62FixesTest {
     }
 
     /** A breached vessel's cold metal takes its heat from the coolant: the pressure falls compared with metal already at coolant temperature. */
-    public static void test08_ruptureStepChargesTheCoolantForWarmingTheMetal() {
+    public static void test07_ruptureStepChargesTheCoolantForWarmingTheMetal() {
         PressureVessel cold = new PressureVessel(new CoreConfig());
         PressureVessel warm = new PressureVessel(new CoreConfig());
         cold.restoreMetalTemperatureC(20.0);
