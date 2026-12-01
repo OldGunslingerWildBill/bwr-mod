@@ -914,6 +914,61 @@ public final class TurbineMaintenanceTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBreakerClosedInStepThatSagsUnderTheWindowIsNotMotoredForFree(GameTestHelper h) {
+        run(h, at(23), f -> {
+            f.rpm(ShaftDynamics.RATED_RPM);
+            f.tie();
+            f.setPhase(0);
+            h.assertTrue(f.tie.closeBreaker() && f.gen.destructRpm() == 0, "a close in the window arms no destruct speed");
+            f.rpm(ShaftDynamics.RATED_RPM - TurbineBlades.SYNC_HOLD_RPM - 200);
+            double sagged = f.gen.rpm;
+            f.tick(100);
+            h.assertTrue(!f.gen.motoring && f.gen.reverseMW == 0 && !f.lp.motoring, "no stalled-motor pull with no destruct speed armed: " + f.gen.reverseMW + " MW");
+            h.assertTrue(f.gen.rpm <= sagged + 1e-9, "the shaft is not driven up by the grid: " + f.gen.rpm + " from " + sagged);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void openingASecondTieDoesNotDisarmTheDestructSpeedWhileTheFirstStaysClosed(GameTestHelper h) {
+        run(h, at(24), f -> {
+            closeStopped(f, 0.9);
+            f.tick(20);
+            h.assertTrue(f.gen.destructRpm() > 0 && f.gen.motoring, "armed and motoring");
+            BlockPos otherPos = f.root.offset(4, 0, -6);
+            f.l.setBlock(otherPos, BwrBlocks.GRID_TIE.get().defaultBlockState(), 3);
+            var other = (GridTieBlockEntity) f.l.getBlockEntity(otherPos);
+            h.assertTrue(other.bindGenerator(f.gen.getBlockPos()), "a second tie binds the same generator");
+            h.assertTrue(other.closeBreaker(), "and closes");
+            double armed = f.gen.destructRpm();
+            f.tick(5);
+            other.tripBreaker();
+            h.assertTrue(f.gen.destructRpm() > 0 && f.gen.destructRpm() == armed, "the first tie still holds the shaft, so the destruct speed stays: " + f.gen.destructRpm());
+            f.tick(60);
+            h.assertTrue(f.gen.destructRpm() == armed && f.gen.motoring, "and the grid still motors it toward that speed");
+            f.tie.tripBreaker();
+            h.assertTrue(f.gen.destructRpm() == 0, "the last tie opening releases it");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aTieInAnUnloadedChunkDoesNotLoseTheDestructSpeedWhileItIsAway(GameTestHelper h) {
+        run(h, at(25), f -> {
+            closeStopped(f, 0.9);
+            f.tick(10);
+            double armed = f.gen.destructRpm();
+            // the tie's chunk unloads while the generator's stays: the generator is saved and read back with the tie elsewhere
+            var tag = f.gen.saveWithoutMetadata(f.l.registryAccess());
+            h.assertTrue(tag.getLongArray("DestructTies").length == 1, "the saved generator remembers the tie that holds it");
+            tag.putLongArray("DestructTies", new long[]{new BlockPos(30_000_000, 100, 30_000_000).asLong()});
+            f.gen.loadWithComponents(tag, f.l.registryAccess());
+            f.tie = null; // nothing ticks the tie now: it cannot say it holds the shaft
+            f.tick(100);
+            h.assertTrue(f.gen.destructRpm() == armed, "the destruct speed is still armed after 100 ticks of silence from an unloaded tie: " + f.gen.destructRpm());
+            h.assertTrue(!f.gen.motoring, "nothing drives the shaft while the tie is away");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
     public static void theBladeStandIsAnItemHandlerAndDropsWhatItHolds(GameTestHelper h) {
         run(h, at(13), f -> {
             BlockPos stand = f.root.offset(0, 0, -9);
