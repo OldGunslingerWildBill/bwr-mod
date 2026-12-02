@@ -19,6 +19,11 @@ public class CondenserScreen extends BwrScreen<CondenserMenu> {
         return menu.present && menu.ready;
     }
 
+    /** Annunciation only: nothing trips. */
+    private boolean lowVacuum() {
+        return menu.airModelled && menu.vacuum < 20.0;
+    }
+
     @Override
     protected UiElement buildUi() {
         var inventory = Layout.card("Water and steam",
@@ -34,10 +39,15 @@ public class CondenserScreen extends BwrScreen<CondenserMenu> {
                 Layout.row("Cooling-water flow", () -> big(menu.coolingRate), "kg/s"),
                 Layout.row("Heat rejected", () -> num(menu.rejectedMW, 1), "MW"),
                 Layout.row("Condenser pressure", () -> num(menu.pressure, 2), "psia"),
-                Layout.row("Vacuum", () -> num(menu.vacuum, 1), "inHg"));
+                Layout.row("Vacuum", () -> num(menu.vacuum, 1), "inHg"),
+                Layout.row("Air and gas in shell", () -> menu.airModelled ? num(menu.nonCondensablePsia, 3) : "-", "psi")
+                        .tip("Partial pressure of the non-condensable gases (air, hydrogen, oxygen, fission gas). Shown once a vacuum port is fitted; without one the condenser acts as if its air removal were always adequate."),
+                Layout.row("Air removal", () -> menu.airModelled ? num(menu.airRemovedKgPerS * 1000.0, 1) : "-", "g/s")
+                        .tip("What the steam jet air ejector and the CAR pump are pulling out now."));
         return Layout.column(BwrStyle.SP2,
-                Layout.statusLine(() -> running() ? Status.NORMAL : Status.CAUTION,
-                        () -> running() ? "The condenser is working" : "Waiting for a complete condenser with its chunks loaded", null),
+                Layout.statusLine(() -> running() ? (lowVacuum() ? Status.CAUTION : Status.NORMAL) : Status.CAUTION,
+                        () -> running() ? (lowVacuum() ? "LOW VACUUM: air or gas is building up in the shell" : "The condenser is working")
+                                : "Waiting for a complete condenser with its chunks loaded", null),
                 Layout.split(BwrStyle.SP2, inventory.liveIf(() -> menu.present), performance.liveIf(() -> menu.present)).stackBelow(360),
                 Layout.note("The round side ports take makeup water into the hotwell."));
     }
