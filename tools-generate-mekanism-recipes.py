@@ -138,6 +138,11 @@ e("bypass_steam_valve", sub={CMP: C2})
 e("msiv", sub={RSB: C3})
 e("motor_operated_water_valve", sub={RS: C1})
 e("lube_oil_pipe")  # small bore: steel nuggets for the iron ones (the lining of the big pipes is not needed at this bore)
+e("air_line")  # small bore, steel nuggets for the iron ones, as the lube oil pipe
+e("vacuum_port")
+e("steam_jet_air_ejector")
+e("car_pump", sub={RS: C1})  # the motor controller takes a signal
+e("off_gas_holdup_bed")
 e("lube_oil_valve", sub={RS: C1})  # the limit switch takes a signal, as the other valves do
 e("lube_oil_conditioner", sub={RS: C1})  # the skid's control takes a signal; the hopper and the glass stay
 e("ads_relief_valve", sub={RS: C1})

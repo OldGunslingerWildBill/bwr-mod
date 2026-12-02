@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bwr:block/steam_jet_air_ejector"
+    },
+    "facing=east": {
+      "model": "bwr:block/steam_jet_air_ejector",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bwr:block/steam_jet_air_ejector",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bwr:block/steam_jet_air_ejector",
+      "y": 270
+    }
+  }
+}

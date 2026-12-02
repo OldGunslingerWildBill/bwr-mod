@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "category": "misc",
+  "key": {
+    "P": {
+      "item": "bwr:air_line"
+    },
+    "I": {
+      "tag": "c:ingots/steel"
+    },
+    "C": {
+      "tag": "c:ingots/bronze"
+    },
+    "M": {
+      "tag": "c:circuits/basic"
+    }
+  },
+  "pattern": [
+    "IPI",
+    "CMC",
+    "III"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bwr:car_pump"
+  }
+}

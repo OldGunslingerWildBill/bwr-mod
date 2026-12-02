@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bwr:air_line"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "bwr:blocks/air_line"
+}

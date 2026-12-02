@@ -55,8 +55,15 @@ public record FuelAssemblyData(
         double enrichmentWeightFraction,
         double heavyMetalMassKg,
         double burnupMwdPerTonne,
-        double gadoliniaRemainingFraction
+        double gadoliniaRemainingFraction,
+        boolean leaking
 ) {
+
+    /** A sound bundle: every older call site and every old save has exactly these five numbers. */
+    public FuelAssemblyData(String fuelTypeName, double enrichmentWeightFraction, double heavyMetalMassKg,
+                            double burnupMwdPerTonne, double gadoliniaRemainingFraction) {
+        this(fuelTypeName, enrichmentWeightFraction, heavyMetalMassKg, burnupMwdPerTonne, gadoliniaRemainingFraction, false);
+    }
 
     /**
      * Upper clamp on enrichment. {@link FuelAssembly} requires strictly less
@@ -87,7 +94,9 @@ public record FuelAssemblyData(
                     Codec.DOUBLE.fieldOf("enrichment").forGetter(FuelAssemblyData::enrichmentWeightFraction),
                     Codec.DOUBLE.fieldOf("heavy_metal_kg").forGetter(FuelAssemblyData::heavyMetalMassKg),
                     Codec.DOUBLE.fieldOf("burnup_mwd_per_tonne").forGetter(FuelAssemblyData::burnupMwdPerTonne),
-                    Codec.DOUBLE.fieldOf("gadolinia_remaining").forGetter(FuelAssemblyData::gadoliniaRemainingFraction)
+                    Codec.DOUBLE.fieldOf("gadolinia_remaining").forGetter(FuelAssemblyData::gadoliniaRemainingFraction),
+                    // A leaking bundle stays leaking; the key is written only when true.
+                    Codec.BOOL.optionalFieldOf("leaking", false).forGetter(FuelAssemblyData::leaking)
             ).apply(instance, FuelAssemblyData::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FuelAssemblyData> STREAM_CODEC =
@@ -97,6 +106,7 @@ public record FuelAssemblyData(
                     ByteBufCodecs.DOUBLE, FuelAssemblyData::heavyMetalMassKg,
                     ByteBufCodecs.DOUBLE, FuelAssemblyData::burnupMwdPerTonne,
                     ByteBufCodecs.DOUBLE, FuelAssemblyData::gadoliniaRemainingFraction,
+                    ByteBufCodecs.BOOL, FuelAssemblyData::leaking,
                     FuelAssemblyData::new);
 
     /** A never-irradiated bundle of the given fuel at its nominal enrichment and standard mass. */
@@ -117,13 +127,14 @@ public record FuelAssemblyData(
                 assembly.enrichmentWeightFraction(),
                 assembly.heavyMetalMassKg(),
                 assembly.burnupMwdPerTonne(),
-                assembly.gadoliniaRemainingFraction());
+                assembly.gadoliniaRemainingFraction(),
+                assembly.leaking());
     }
 
     /** This bundle with a different exposure. Records are immutable; the itemstack is rewritten. */
     public FuelAssemblyData withExposure(double newBurnupMwdPerTonne, double newGadoliniaRemaining) {
         return new FuelAssemblyData(fuelTypeName, enrichmentWeightFraction, heavyMetalMassKg,
-                newBurnupMwdPerTonne, newGadoliniaRemaining);
+                newBurnupMwdPerTonne, newGadoliniaRemaining, leaking);
     }
 
     /** True once this bundle has seen any flux at all. Purely descriptive. */
