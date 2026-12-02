@@ -108,9 +108,12 @@ public final class FuelThermal {
     /**
      * Baker-Just parabolic rate coefficient, in (kg/m2)^2 per second, converted
      * from the correlation's native mg/cm2 form:
-     * {@code W^2 = 6.13e6 * t * exp(-45500/(R*T))}.
+     * {@code W^2 = 33.3e6 * t * exp(-45500/(R*T))}, W in mg of zirconium reacted per cm2, t in s,
+     * R = 1.987 cal/mol/K. Conversion: 1 mg/cm2 = 1e-6 kg / 1e-4 m2 = 0.01 kg/m2, so W^2 scales by
+     * (0.01)^2 = 1e-4 and 33.3e6 * 1e-4 = 3330. (The earlier value, 613, came from 6.13e6, which
+     * understated the rate by a factor of 5.4.)
      */
-    public static final double BAKER_JUST_COEFFICIENT = 613.0;
+    public static final double BAKER_JUST_COEFFICIENT = 3330.0;
 
     /**
      * Baker-Just activation temperature, kelvin: 45500 cal/mol divided by the gas
