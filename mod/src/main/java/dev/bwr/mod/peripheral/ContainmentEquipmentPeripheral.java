@@ -22,6 +22,8 @@ public final class ContainmentEquipmentPeripheral implements IPeripheral {
         return Map.of("type", getType(), "demand", equipment.demand(),
                 "energyFE", equipment.energy().getEnergyStored(),
                 "nitrogenTicks", equipment.nitrogenTicks(),
+                "nitrogenGasMB", equipment.gasMb(),
+                "nitrogenGasCapacityMB", ContainmentEquipmentBlockEntity.GAS_CAPACITY_MB,
                 "poweredAndSupplied", equipment.supplied());
     }
 }

@@ -12,10 +12,20 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
-/** 20 kFE buffer; one nitrogen canister provides 72,000 running ticks. */
+/**
+ * 20 kFE buffer; one nitrogen canister provides 72,000 running ticks.
+ *
+ * <p>The nitrogen supply also takes nitrogen gas piped from Mekanism (the capability is attached in
+ * {@code dev.bwr.mod.mekanism}, only when Mekanism is loaded). 1 mB of gas runs the supply for
+ * {@link #TICKS_PER_GAS_MB} ticks, so a canister is worth 18,000 mB: a quarter of a basic Mekanism chemical
+ * tank, which keeps a canister and a tank in the same order of cost. The buffer holds 8,000 mB (32,000 ticks, 27
+ * minutes of running) so pipes keep working through short supply gaps without turning this block into a tank.
+ * Gas is burned before canister ticks, so a piped supply spares the canister.
+ */
 public final class ContainmentEquipmentBlockEntity extends BlockEntity {
     private static final int CAPACITY_FE = 20_000, RUN_FE = 4, CANISTER_TICKS = 72_000;
-    private int energyFe, nitrogenTicks;
+    public static final int TICKS_PER_GAS_MB = 4, GAS_CAPACITY_MB = 8_000;
+    private int energyFe, nitrogenTicks, gasMb, gasTickCredit;
     private boolean computerDemand;
     private final IEnergyStorage energy = new IEnergyStorage() {
         @Override public int receiveEnergy(int amount, boolean simulate) {
@@ -36,6 +46,16 @@ public final class ContainmentEquipmentBlockEntity extends BlockEntity {
     public boolean isVent() { return ((ContainmentEquipmentBlock) getBlockState().getBlock()).isVent(); }
     public IEnergyStorage energy() { return energy; }
     public int nitrogenTicks() { return nitrogenTicks; }
+    public int gasMb() { return gasMb; }
+    /** Running ticks held as gas, including the part-used millibucket. */
+    public int gasTicks() { return gasMb * TICKS_PER_GAS_MB + gasTickCredit; }
+    /** Offer nitrogen gas, in mB; returns how much was taken. The vent takes none. */
+    public int acceptGasMb(int amount, boolean simulate) {
+        if (isVent() || amount <= 0) return 0;
+        int accepted = Math.min(amount, GAS_CAPACITY_MB - gasMb);
+        if (accepted > 0 && !simulate) { gasMb += accepted; setChanged(); }
+        return Math.max(0, accepted);
+    }
     public boolean demand() { return computerDemand; }
     public void setDemand(boolean demand) { computerDemand = demand; setChanged(); }
     public boolean refill() {
@@ -44,7 +64,7 @@ public final class ContainmentEquipmentBlockEntity extends BlockEntity {
         setChanged();
         return true;
     }
-    public boolean supplied() { return energyFe >= RUN_FE && (isVent() || nitrogenTicks > 0); }
+    public boolean supplied() { return energyFe >= RUN_FE && (isVent() || nitrogenTicks > 0 || gasTicks() > 0); }
     public boolean outletClear(ContainmentControllerBlockEntity room) {
         if (level == null || !isVent()) return false;
         var facing = getBlockState().getValue(ContainmentEquipmentBlock.FACING);
@@ -85,8 +105,17 @@ public final class ContainmentEquipmentBlockEntity extends BlockEntity {
     public void spendTick() {
         if (energyFe < RUN_FE) return;
         energyFe -= RUN_FE;
-        if (!isVent() && nitrogenTicks > 0) nitrogenTicks--;
+        if (!isVent()) {
+            if (gasTickCredit == 0 && gasMb > 0) { gasMb--; gasTickCredit = TICKS_PER_GAS_MB; }
+            if (gasTickCredit > 0) gasTickCredit--;
+            else if (nitrogenTicks > 0) nitrogenTicks--;
+        }
         setChanged();
+    }
+    // A block entity added by a placement gets its level here; onLoad alone left a freshly placed unit invisible to the scan.
+    @Override public void setLevel(net.minecraft.world.level.Level level) {
+        super.setLevel(level);
+        if (level instanceof ServerLevel) ContainmentEquipmentRegistry.register(this);
     }
     @Override public void onLoad() { super.onLoad(); if (level instanceof ServerLevel) ContainmentEquipmentRegistry.register(this); }
     @Override public void setRemoved() { ContainmentEquipmentRegistry.unregister(this); super.setRemoved(); }
@@ -95,11 +124,15 @@ public final class ContainmentEquipmentBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putInt("EnergyFe", energyFe); tag.putInt("NitrogenTicks", nitrogenTicks);
         tag.putBoolean("ComputerDemand", computerDemand);
+        if (gasMb > 0) tag.putInt("GasMb", gasMb);
+        if (gasTickCredit > 0) tag.putInt("GasTickCredit", gasTickCredit);
     }
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         energyFe = Math.clamp(tag.getInt("EnergyFe"), 0, CAPACITY_FE);
         nitrogenTicks = Math.clamp(tag.getInt("NitrogenTicks"), 0, CANISTER_TICKS);
         computerDemand = tag.getBoolean("ComputerDemand");
+        gasMb = Math.clamp(tag.getInt("GasMb"), 0, GAS_CAPACITY_MB);
+        gasTickCredit = Math.clamp(tag.getInt("GasTickCredit"), 0, TICKS_PER_GAS_MB);
     }
 }

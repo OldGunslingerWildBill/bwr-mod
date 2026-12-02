@@ -1,21 +1,16 @@
 package dev.bwr.mod.devtest;
 
-import com.mojang.logging.LogUtils;
 import dev.bwr.mod.BwrMod;
-import dev.bwr.mod.accident.CoriumBlock;
-import dev.bwr.mod.containment.ContainmentAirlockBlock;
-import dev.bwr.mod.containment.ContainmentAirlockBlockEntity;
-import dev.bwr.mod.containment.ContainmentPenetrationBlock;
-import dev.bwr.mod.containment.ContainmentVaultDoorBlock;
-import dev.bwr.mod.containment.ContainmentVaultDoorBlockEntity;
 import dev.bwr.mod.registry.BwrBlocks;
+import dev.bwr.mod.suppression.SuppressionPoolBlockEntity;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
+import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -28,175 +23,146 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
-import java.io.IOException;
-import java.nio.file.Files;
-
-/** Disposable client showcase of alpha.31 hardware. Only active with the explicit dev-run flag. */
+/**
+ * Alpha.63 containment pictures: the ring-shaped suppression pool (open and roofed, from above and at an angle, and with
+ * part of the roof cut away to see the water) and the hydrogen recombiner beside a player. Test harness only; BatchCheck id
+ * "containment" (-Dbwr.containmentClientCheck=true). Pictures go to suppression-check-style folder "containment-check".
+ */
 @EventBusSubscriber(modid = BwrMod.MOD_ID, value = Dist.CLIENT)
 public final class ContainmentClientCheck {
-    private static final BlockPos VAULT3 = new BlockPos(30, 121, 30);
-    private static final BlockPos VAULT4 = new BlockPos(42, 121, 30);
-    private static final BlockPos AIRLOCK = new BlockPos(55, 121, 30);
-    private static final String[] NAMES = {"vaults-closed", "vault-3-mid-swing", "vault-4-mid-swing",
-            "airlock-closed", "airlock-mid-swing", "airlock-open", "penetrations", "corium-hot-cold"};
-    private static boolean started, built, requested;
-    private static int age, joined, stage, shown;
-
     private ContainmentClientCheck() {}
 
-    @SubscribeEvent
-    public static void tick(ClientTickEvent.Post ignored) {
+    private static final BlockPos OPEN = new BlockPos(160, 190, 160), ROOFED = new BlockPos(200, 190, 160),
+            PAR = new BlockPos(160, 190, 230);
+    private static final String[] NAMES = { "ring-open-top", "ring-open-angle", "ring-roofed-top", "ring-roofed-angle",
+            "ring-roofed-cutaway", "recombiner-with-player", "recombiner-closeup" };
+    private static boolean started, requested, warming;
+    private static int age, joined, stage, shown, warmTicks;
+
+    private static Vec3 at(BlockPos o, double x, double y, double z) { return new Vec3(o.getX() + x, o.getY() + y, o.getZ() + z); }
+
+    @SubscribeEvent public static void tick(ClientTickEvent.Post e) {
         if (!Boolean.getBoolean("bwr.containmentClientCheck")) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (++age > 2200) throw new IllegalStateException("Containment client check timed out at " + stage);
+        var mc = Minecraft.getInstance();
+        if (++age > 4000) throw new IllegalStateException("Containment client timeout: stage " + stage);
         if (!started && mc.screen != null && mc.getOverlay() == null) {
             started = true;
-            mc.options.pauseOnLostFocus = false;
-            mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
-            mc.options.renderDistance().set(10);
-            mc.createWorldOpenFlows().createFreshLevel("bwr-containment-client-" + System.currentTimeMillis(),
-                    new LevelSettings("Containment client check", GameType.CREATIVE, false, Difficulty.PEACEFUL,
-                            true, new GameRules(), WorldDataConfiguration.DEFAULT),
-                    new WorldOptions(0, false, false),
+            mc.options.pauseOnLostFocus = false; mc.options.cloudStatus().set(CloudStatus.OFF);
+            mc.options.fov().set(60); mc.options.guiScale().set(2);
+            mc.createWorldOpenFlows().createFreshLevel("bwr-containment-check-" + System.currentTimeMillis(),
+                    new LevelSettings("Containment check", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(),
+                            WorldDataConfiguration.DEFAULT), new WorldOptions(0, false, false),
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).createWorldDimensions(), mc.screen);
             return;
         }
-        if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ++joined < 35) return;
-        RenderEnvironment.log("containment");
+        if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ++joined < 40) return;
+        if (!warming) {
+            warming = true;
+            mc.getSingleplayerServer().execute(() -> {
+                var l = mc.getSingleplayerServer().overworld();
+                for (int x = 6; x <= 16; x++) for (int z = 6; z <= 16; z++) { l.setChunkForced(x, z, true); l.getChunk(x, z); }
+            });
+            return;
+        }
+        if (++warmTicks < 100) return;
+
+        Vec3 camera, target;
+        switch (stage) {
+            case 0 -> { camera = at(OPEN, 7.5, 30, 7.4); target = at(OPEN, 7.5, 0, 7.5); }
+            case 1 -> { camera = at(OPEN, -9, 15, -9); target = at(OPEN, 7.5, 2, 7.5); }
+            case 2 -> { camera = at(ROOFED, 7.5, 30, 7.4); target = at(ROOFED, 7.5, 0, 7.5); }
+            case 3 -> { camera = at(ROOFED, -9, 15, -9); target = at(ROOFED, 7.5, 2, 7.5); }
+            case 4 -> { camera = at(ROOFED, 7.5, 24, -10); target = at(ROOFED, 7.5, 3, 5); }
+            case 5 -> { camera = at(PAR, 1.5, 3.2, -3.5); target = at(PAR, 2.2, 1.8, 1.5); }
+            default -> { camera = at(PAR, 5.8, 2.3, 4.2); target = at(PAR, 3.0, 0.6, 1.5); }
+        }
+        var delta = target.subtract(camera);
+        float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
+        float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.hypot(delta.x, delta.z)));
+        // Stage 5 is third person: the player stands beside the unit and faces south.
+        Vec3 playerPos = at(PAR, 0.5, 1, 0.5);
         if (!requested) {
-            requested = true;
-            shown = 0;
-            mc.options.hideGui = true;
-            int selected = stage;
-            var server = mc.getSingleplayerServer();
-            var uuid = mc.player.getUUID();
+            requested = true; shown = 0; int selected = stage;
+            var server = mc.getSingleplayerServer(); var uuid = mc.player.getUUID();
             server.execute(() -> {
-                var player = server.getPlayerList().getPlayer(uuid);
-                if (player == null) throw new IllegalStateException("Client check player missing");
-                var level = player.serverLevel();
-                if (!built) {
-                    build(level);
-                    built = true;
-                }
-                if (selected == 1) {
-                    var door = (ContainmentVaultDoorBlockEntity) level.getBlockEntity(VAULT3);
-                    door.energy().receiveEnergy(20_000, false);
-                    if (!door.setOpen(true, true)) throw new AssertionError("Vault swing did not start");
-                }
-                if (selected == 2) {
-                    var door = (ContainmentVaultDoorBlockEntity) level.getBlockEntity(VAULT4);
-                    door.energy().receiveEnergy(20_000, false);
-                    if (!door.setOpen(true, true)) throw new AssertionError("Large vault swing did not start");
-                }
-                if (selected == 4) {
-                    var airlock = (ContainmentAirlockBlockEntity) level.getBlockEntity(AIRLOCK);
-                    if (!airlock.setInnerOpen(true, false)) throw new AssertionError("Airlock did not open");
-                }
-                Vec3 camera = switch (selected) {
-                    case 0 -> new Vec3(37, 125, 18);
-                    case 1 -> new Vec3(34, 124, 22);
-                    case 2 -> new Vec3(43, 124, 22);
-                    case 3, 4, 5 -> new Vec3(55, 123, 22);
-                    case 6 -> new Vec3(75, 124, 23);
-                    default -> new Vec3(92, 125, 22);
-                };
-                Vec3 target = switch (selected) {
-                    case 0 -> new Vec3(38, 123, 30);
-                    case 1 -> Vec3.atCenterOf(VAULT3.above());
-                    case 2 -> Vec3.atCenterOf(VAULT4.above());
-                    case 3, 4, 5 -> Vec3.atCenterOf(AIRLOCK.above());
-                    case 6 -> new Vec3(75, 122, 30);
-                    default -> new Vec3(92, 121, 30);
-                };
-                Vec3 delta = target.subtract(camera);
-                float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
-                float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.hypot(delta.x, delta.z)));
-                player.setNoGravity(true);
-                player.getAbilities().flying = true;
-                player.onUpdateAbilities();
-                level.setDayTime(selected == 7 ? 18_000 : 6_000);
-                level.setWeatherParameters(6000, 0, false, false);
-                player.connection.teleport(camera.x, camera.y, camera.z, yaw, pitch);
+                var player = server.getPlayerList().getPlayer(uuid); var l = player.serverLevel();
+                player.setNoGravity(true); player.getAbilities().flying = true; player.onUpdateAbilities();
+                try {
+                    if (selected == 0) {
+                        for (var o : new BlockPos[] { OPEN, ROOFED }) {
+                            var pool = A63RingPoolTests.buildRing(l, o, o == ROOFED, true);
+                            if (!pool.isFormed()) throw new AssertionError("ring did not form: " + pool.statusLines());
+                            // Something in the pit, so a drawing over the pit would show.
+                            for (var p : BlockPos.betweenClosed(o.offset(6, 1, 6), o.offset(8, 3, 8)))
+                                l.setBlock(p, Blocks.ORANGE_CONCRETE.defaultBlockState(), 3);
+                            pool.pool().fromArray(new dev.bwr.core.pool.SuppressionPool(360_000, 40).toArray());
+                            pool.pool().resizeCapacityKeepingInventory(480_000);
+                            l.sendBlockUpdated(pool.getBlockPos(), pool.getBlockState(), pool.getBlockState(), 3);
+                        }
+                        for (var p : BlockPos.betweenClosed(PAR.offset(-6, -1, -6), PAR.offset(12, -1, 8)))
+                            l.setBlock(p, Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                        l.setBlock(PAR.offset(2, 0, 1), BwrBlocks.HYDROGEN_RECOMBINER.get().defaultBlockState(), 3);
+                        l.setBlock(PAR.offset(3, 0, 1), BwrBlocks.HYDROGEN_RECOMBINER.get().defaultBlockState(), 3);
+                    }
+                    player.closeContainer();
+                    if (selected == 5) player.connection.teleport(playerPos.x, playerPos.y, playerPos.z, 0f, 5f);
+                    else player.connection.teleport(camera.x, camera.y, camera.z, yaw, pitch);
+                    l.setDayTime(6000); l.setWeatherParameters(6000, 0, false, false);
+                } catch (Exception ex) { throw new IllegalStateException(ex); }
             });
         }
-        if (++shown < (stage == 1 || stage == 2 ? 20 : stage == 4 ? 5 : 95)) return;
-        // The doors' stroke length is a game setting, not something this picture should depend on: wait until the leaf is half open.
-        if ((stage == 1 || stage == 2) && shown < 1500
-                && mc.level.getBlockEntity(stage == 1 ? VAULT3 : VAULT4) instanceof ContainmentVaultDoorBlockEntity waiting
-                && waiting.swing(0) < 0.5) return;
-        if (stage == 1 || stage == 2) {
-            BlockPos doorPos = stage == 1 ? VAULT3 : VAULT4;
-            if (!(mc.level.getBlockEntity(doorPos) instanceof ContainmentVaultDoorBlockEntity door)
-                    || door.swing(0) <= 0.05 || door.swing(0) >= 0.95) {
-                throw new AssertionError("Vault door was not mid-swing in the client at " + doorPos);
-            }
+        ++shown;
+        if (stage == 4 && shown == 2) {
+            // Cut a strip of roof away on the CLIENT only (breaking it on the server would un-form the pool, as it should).
+            for (int x = 1; x <= 13; x++) for (int z = 1; z <= 3; z++)
+                mc.level.setBlock(ROOFED.offset(x, 5, z), Blocks.AIR.defaultBlockState(), 2);
         }
-        if (stage == 4) {
-            if (!(mc.level.getBlockEntity(AIRLOCK) instanceof ContainmentAirlockBlockEntity airlock)
-                    || !airlock.innerOpen() || airlock.innerSwing(0) < 0.40) {
-                if (shown < 60) return;
-                throw new AssertionError("Airlock did not start a visible client swing");
-            }
-            if (airlock.innerSwing(0) >= 0.75)
-                throw new AssertionError("Airlock finished swinging before the mid-swing capture");
+        if (stage != 4 && shown == 30) {
+            // The fixtures are built in bulk just before the camera moves; send the chunks again once their light has settled.
+            var server = mc.getSingleplayerServer(); var uuid = mc.player.getUUID();
+            server.execute(() -> {
+                var player = server.getPlayerList().getPlayer(uuid); var l = player.serverLevel();
+                for (int x = 9; x <= 14; x++) for (int z = 9; z <= 15; z++) {
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket(
+                            l.getChunk(x, z), l.getChunkSource().getLightEngine(), null, null));
+                }
+            });
         }
-        if (stage == 5 && (!(mc.level.getBlockEntity(AIRLOCK) instanceof ContainmentAirlockBlockEntity airlock)
-                || airlock.innerSwing(0) < 0.99))
-            throw new AssertionError("Airlock did not finish its visual swing");
+        if (stage == 5) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        else mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (shown < (stage == 4 ? 12 : 90)) return;
+        if (stage <= 3) {
+            var origin = stage < 2 ? OPEN : ROOFED;
+            var pool = (SuppressionPoolBlockEntity) mc.level.getBlockEntity(origin.offset(7, 2, 0));
+            if (pool == null || !pool.visualFormed || pool.visualInnerMin == null || pool.visualInnerMax == null)
+                throw new AssertionError("ring visual state missing on the client at stage " + stage);
+        }
+        if (stage >= 5) {
+            var state = BwrBlocks.HYDROGEN_RECOMBINER.get().defaultBlockState();
+            var model = mc.getModelManager().getModel(BlockModelShaper.stateToModelLocation(state)); int count = 0;
+            for (int i = 0; i < 7; i++) for (var q : model.getQuads(state, i == 6 ? null : Direction.values()[i],
+                    net.minecraft.util.RandomSource.create(42), ModelData.EMPTY, null)) {
+                count++;
+                if (q.getSprite().contents().name().getPath().equals("missingno")) throw new AssertionError("recombiner model has a missing texture");
+            }
+            if (model == mc.getModelManager().getMissingModel() || count == 0) throw new AssertionError("recombiner model missing");
+        }
+        if (stage != 5) { mc.player.setPos(camera.x, camera.y, camera.z); mc.player.setYRot(yaw); mc.player.setXRot(pitch); }
+        mc.player.setDeltaMovement(Vec3.ZERO); mc.options.hideGui = true; mc.getToasts().clear();
+        if (stage == 5) { mc.player.setYRot(0f); mc.player.setXRot(5f); }
+        if (shown < (stage == 4 ? 16 : 100)) return;
         try {
-            var directory = mc.gameDirectory.toPath().resolve("containment-client-check");
-            Files.createDirectories(directory);
-            CheckShots.save(mc,directory.resolve(NAMES[stage] + ".png"));
-        } catch (IOException ex) {
-            throw new IllegalStateException("Containment screenshot failed", ex);
-        }
-        LogUtils.getLogger().info("CONTAINMENT CLIENT CHECK: {}", NAMES[stage]);
+            var dir = mc.gameDirectory.toPath().resolve("containment-check");
+            java.nio.file.Files.createDirectories(dir);
+            CheckShots.save(mc, dir.resolve(NAMES[stage] + ".png"));
+        } catch (java.io.IOException ex) { throw new IllegalStateException(ex); }
+        com.mojang.logging.LogUtils.getLogger().info("CONTAINMENT CLIENT CHECK: {}", NAMES[stage]);
         requested = false;
         if (++stage == NAMES.length) {
-            LogUtils.getLogger().info("CONTAINMENT CLIENT CHECK PASS: {} captures", NAMES.length);
-            mc.stop();
+            com.mojang.logging.LogUtils.getLogger().info("CONTAINMENT CLIENT CHECK PASS: ring pool open and roofed, recombiner model");
+            BatchCheck.stop(mc);
         }
-    }
-
-    private static void build(net.minecraft.server.level.ServerLevel level) {
-        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(25, 120, 24), new BlockPos(97, 120, 36)))
-            level.setBlock(pos, Blocks.SMOOTH_STONE.defaultBlockState(), 2);
-        placeVault(level, VAULT3, BwrBlocks.CONTAINMENT_VAULT_DOOR.get());
-        placeVault(level, VAULT4, BwrBlocks.CONTAINMENT_VAULT_DOOR_4X4.get());
-        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(28, 121, 30), new BlockPos(34, 125, 30)))
-            if (level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.POLISHED_ANDESITE.defaultBlockState(), 3);
-        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(40, 121, 30), new BlockPos(47, 126, 30)))
-            if (level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.POLISHED_ANDESITE.defaultBlockState(), 3);
-        var airlock = BwrBlocks.CONTAINMENT_AIRLOCK.get();
-        var airlockState = airlock.defaultBlockState().setValue(ContainmentAirlockBlock.FACING, Direction.SOUTH);
-        level.setBlock(AIRLOCK, airlockState, 3);
-        airlock.setPlacedBy(level, AIRLOCK, airlockState, null, new ItemStack(airlock));
-        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(53, 121, 30), new BlockPos(57, 123, 30)))
-            if (level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.POLISHED_ANDESITE.defaultBlockState(), 3);
-        var sleeves = new ContainmentPenetrationBlock[] {
-                BwrBlocks.CONTAINMENT_STEAM_PENETRATION.get(), BwrBlocks.CONTAINMENT_WATER_PENETRATION.get(),
-                BwrBlocks.CONTAINMENT_POWER_PENETRATION.get(), BwrBlocks.CONTAINMENT_DATA_PENETRATION.get(),
-                BwrBlocks.CONTAINMENT_PASS_THROUGH.get()};
-        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(67, 121, 30), new BlockPos(83, 124, 30)))
-            level.setBlock(pos, Blocks.POLISHED_ANDESITE.defaultBlockState(), 3);
-        for (int i = 0; i < sleeves.length; i++) {
-            var sleeve = sleeves[i];
-            level.setBlock(new BlockPos(69 + 3 * i, 122, 30),
-                    sleeve.defaultBlockState().setValue(ContainmentPenetrationBlock.FACING, Direction.SOUTH), 3);
-        }
-        for (int x = 89; x <= 95; x++) for (int z = 28; z <= 32; z++) {
-            boolean hot = x <= 92;
-            level.setBlock(new BlockPos(x, 121, z),
-                    BwrBlocks.CORIUM.get().defaultBlockState().setValue(CoriumBlock.HOT, hot), 3);
-        }
-    }
-
-    private static void placeVault(net.minecraft.server.level.ServerLevel level, BlockPos root,
-                                   ContainmentVaultDoorBlock door) {
-        var state = door.defaultBlockState().setValue(ContainmentVaultDoorBlock.FACING, Direction.NORTH);
-        level.setBlock(root, state, 3);
-        door.setPlacedBy(level, root, state, null, new ItemStack(door));
-        if (level.getBlockEntity(root) == null) throw new AssertionError("Vault placement failed at " + root);
     }
 }

@@ -68,6 +68,11 @@ public final class BwrBlockEntities {
             () -> BlockEntityType.Builder.of(ContainmentEquipmentBlockEntity::new,
                     BwrBlocks.CONTAINMENT_NITROGEN_SUPPLY.get(), BwrBlocks.CONTAINMENT_VENT_VALVE.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.containment.HydrogenRecombinerBlockEntity>>
+            HYDROGEN_RECOMBINER = BLOCK_ENTITIES.register("hydrogen_recombiner",
+            () -> BlockEntityType.Builder.of(dev.bwr.mod.containment.HydrogenRecombinerBlockEntity::new,
+                    BwrBlocks.HYDROGEN_RECOMBINER.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ContainmentPenetrationBlockEntity>>
             CONTAINMENT_PENETRATION = BLOCK_ENTITIES.register("containment_penetration",
             () -> BlockEntityType.Builder.of(ContainmentPenetrationBlockEntity::new,

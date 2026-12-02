@@ -35,6 +35,32 @@ temperature, so that boundary uses saturated atmospheric steam. A shared
 Stop/control valves govern direct steam lines; relief valves retain their own
 discharge accounting. The same steam cannot be claimed twice through an inlet.
 
+## Ring-shaped pool (hollow rectangle)
+
+A pool can be built as a ring of water around a dry central pit, where the reactor sits.
+
+- Build the **outer** floor and walls as above, then an **inner wall loop** of the same concrete, one rectangle, standing at least
+  two blocks inside the outer wall (so the ring of water is at least one block wide) and at least 3 x 3 outside (a 1 x 1 pit).
+  The inner wall stands on the floor and runs from the floor to the rim (or one block under the roof). Whatever is inside the inner
+  wall is the pit: it is not surveyed, not part of the pool, and may hold anything (the reactor, piping, no floor at all).
+- The floor must cover the ring and the inner wall's footprint; under the pit it is optional. A roof, if any, covers the ring and the
+  top of the inner wall; over the pit it is optional. A roofed ring is an enclosed tank, like a roofed box.
+- **Size**: a ring may be up to **33 x 33** outside (a solid box stays 5-25), 7 minimum, height 4-16 as before. A ring around a
+  reactor pit is wide: with 4-block-wide water, a 25 outline leaves a 13-block pit and 33 leaves 21 (the two inner and two outer walls take 4).
+  33 also keeps the controller's survey box (radius 32, raised from 24) over the whole shell wherever the controller stands;
+  the shell scan limit is 12,288 blocks.
+- **Volume** is the ring cells only (columns of the ring times the layers under the rim, 1,000 kg each). The inner wall and the pit
+  add nothing. The free-surface and wetted-wall areas used for passive cooling are the ring's too (the inner wall's outside face is
+  wetted).
+- **Ports** may face outward on the **outer** wall, as always. They may also stand in the **inner** wall facing **into the pit**
+  (the reactor side is where pipes arrive); a port in the inner wall facing the water is refused, like an inward-facing outer port.
+- A spray header over the ring serves the wetwell airspace; a header over the pit serves the drywell.
+- A gap in the inner wall is reported at once: "Complete the inner wall loop around the pit; missing wall at x, y, z". A wall block
+  standing loose in the water is reported as a stray block.
+
+A solid box with a single block standing inside it is still reported as "Clear the basin interior", not as a ring: a ring needs an
+inner rectangle at least 3 x 3.
+
 Breaking a required wall or roof disables ports until repaired and leaves the
 other construction blocks in place. Water, heat, buffered steam and spray supply
 survive repair and controller replacement. All tank chunks must be loaded.

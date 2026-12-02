@@ -13,7 +13,36 @@ import java.util.WeakHashMap;
 /** Loaded equipment only. Room and pool ownership are checked live before use. */
 public final class ContainmentEquipmentRegistry {
     private static final Map<Level, Set<BlockPos>> ACTIVE = new WeakHashMap<>();
+    private static final Map<Level, Set<BlockPos>> RECOMBINERS = new WeakHashMap<>();
     private ContainmentEquipmentRegistry() {}
+
+    static void registerRecombiner(HydrogenRecombinerBlockEntity par) {
+        Level level = par.getLevel();
+        if (level != null && !level.isClientSide()) RECOMBINERS.computeIfAbsent(level, ignored -> new HashSet<>())
+                .add(par.getBlockPos().immutable());
+    }
+    static void unregisterRecombiner(HydrogenRecombinerBlockEntity par) {
+        Set<BlockPos> positions = RECOMBINERS.get(par.getLevel());
+        if (positions != null) positions.remove(par.getBlockPos());
+    }
+    /** Recombiners known to the scan in this level, working or not (diagnostics and tests). */
+    public static int registeredRecombiners(Level level) {
+        Set<BlockPos> positions = RECOMBINERS.get(level);
+        return positions == null ? 0 : positions.size();
+    }
+    /** Recombiners standing in this room that can work right now (loaded, enclosed, chimney clear). */
+    public static int recombinerCount(ContainmentControllerBlockEntity room) {
+        if (room == null || room.getLevel() == null) return 0;
+        Level level = room.getLevel();
+        Set<BlockPos> positions = RECOMBINERS.get(level);
+        if (positions == null) return 0;
+        int count = 0;
+        for (BlockPos pos : positions) {
+            if (!level.isLoaded(pos)) continue;
+            if (level.getBlockEntity(pos) instanceof HydrogenRecombinerBlockEntity par && par.working(room)) count++;
+        }
+        return count;
+    }
 
     static void register(ContainmentEquipmentBlockEntity equipment) {
         Level level = equipment.getLevel();
@@ -49,6 +78,8 @@ public final class ContainmentEquipmentRegistry {
     }
     public static void apply(ReactorControllerBlockEntity reactor, ContainmentControllerBlockEntity room) {
         ContainmentAtmosphere atmosphere = reactor.core().getContainment();
+        // Passive and uncommanded: whatever stands in the formed room works, nothing else does.
+        atmosphere.setRecombinerCount(recombinerCount(room));
         var nitrogen = find(room, false);
         if (nitrogen != null && nitrogen.active(room) && !atmosphere.isInerted()) {
             atmosphere.setInertingCommanded(true);
