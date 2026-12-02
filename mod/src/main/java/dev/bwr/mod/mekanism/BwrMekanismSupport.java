@@ -53,6 +53,10 @@ public final class BwrMekanismSupport {
                 BwrBlockEntities.TURBINE_STEAM_OUTLET.get(),
                 (be, side) -> new TurbineSteamOutletChemicalHandler(be));
 
+        // Nitrogen gas into the containment nitrogen supply (not the vent valve, which shares the block entity).
+        event.registerBlockEntity(MekanismSteam.CHEMICAL_HANDLER, BwrBlockEntities.CONTAINMENT_EQUIPMENT.get(),
+                (be, side) -> be.isVent() ? null : new NitrogenSupplyChemicalHandler(be));
+
         SteamExport.install(new TurbineSteamOutletPusher());
         event.registerBlock(MekanismSteam.CHEMICAL_HANDLER,(level,pos,state,be,side)->
                 side==state.getValue(dev.bwr.mod.suppression.SuppressionPoolSteamPortBlock.FACING)

@@ -112,7 +112,7 @@
       "text": [
         "Access goes through a vault door (3 x 3 or 4 x 4) and a personnel airlock; each replaces the whole wall opening. A vault door takes 8,000 FE a stroke, or turn its hand-wheel. A redstone pulse cycles an airlock: inner open, inner close, outer open, outer close.",
         "",
-        "A Containment Nitrogen Supply on an interior wall, with power and a Nitrogen Canister, can inert the room. A Wetwell Vent Valve beside the suppression pool shell, pointed at open air, vents it. You command both: chapter 6 says when."
+        "A Containment Nitrogen Supply on an interior wall, with power and a Nitrogen Canister, can inert the room; piped Mekanism nitrogen works too. A Wetwell Vent Valve beside the suppression pool shell, pointed at open air, vents it. You command both: chapter 6 says when."
       ],
       "icons": [
         "bwr:containment_vault_door",
