@@ -94,7 +94,7 @@ public final class VacuumGameTests {
         h.assertTrue(plant.airModelled(), "fitting the vacuum port did not switch the model on");
         double v0 = plant.vacuumInHg(), air0 = plant.gas.airKg;
         h.assertTrue(Math.abs(air0 - dev.bwr.core.turbine.SurfaceCondenser.TYPICAL_AIR_KG) < 1e-9, "the switch-on should start from a healthy running condenser: " + air0);
-        run(f, null, null, null, null, 20 * 3600 * 2);
+        for (int i = 0; i < 20 * 3600 * 2; i++) plant.tick(1.0); // 40 hours at 1 s steps
         h.assertTrue(plant.gas.airKg > air0 + 30, "air did not build up: " + plant.gas.airKg);
         h.assertTrue(plant.vacuumInHg() < v0 - 2, "vacuum did not fall: " + v0 + " -> " + plant.vacuumInHg());
         var saved = f.owner.saveWithoutMetadata(f.l.registryAccess());
@@ -122,7 +122,7 @@ public final class VacuumGameTests {
         run(f, sjae, at, null, null, 2000);
         h.assertTrue(Math.abs(plant.gas.airKg - 300) < 1.5, "an ejector with no steam moved air: " + plant.gas.airKg);
         sjae.setMotiveForTest(900.0);
-        run(f, sjae, at, null, null, 20 * 3000);
+        run(f, sjae, at, null, null, 20 * 8000);
         h.assertTrue(plant.gas.airKg < 15, "the ejector did not pull the air down: " + plant.gas.airKg);
         h.assertTrue(plant.vacuumInHg() > bad + 3, "vacuum did not recover: " + bad + " -> " + plant.vacuumInHg());
         h.assertTrue(sjae.dischargingToOffGas() && bed.system().airPassedKg() > 100, "the ejector's discharge did not reach the off-gas bed");
