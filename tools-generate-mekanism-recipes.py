@@ -30,6 +30,7 @@ segment displays) are not crafted in the grid: they are made at the fabrication 
 only adds the condition) and <name>_mekanism.json (written here from FAB_NAMES: the same list with DEFAULT_SUB and the entry's own
 changes, and every steel count multiplied by STEEL_FACTOR, because the owner wants steel to cost more).
 
+The nitrogen route is not generated here either: nitrogen_canister_from_elements_gas.json (Mekanism Chemical Injection Chamber, Mekanism: Elements nitrogen).
 The oil route is not generated here: turbine_oil_can_from_ethene.json (the reaction chamber recipe) and
 turbine_oil_drum_mekanism.json are written by hand beside it, and the drum recipe is listed in TABLE as a pair like any other.
 """
@@ -611,7 +612,7 @@ def classified():
             result[n] = "blocked"
         elif n in EXEMPT or storage_reason(n):
             result[n] = "exempt"
-        elif n in ("turbine_oil_can_from_ethene",):
+        elif n in ("turbine_oil_can_from_ethene", "nitrogen_canister_from_elements_gas"):
             result[n] = "exempt"
         else:
             unknown.append(n)
