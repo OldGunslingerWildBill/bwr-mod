@@ -140,7 +140,8 @@ public final class SevereAccidentEscalationTest {
         Check.inRange(600.0, 3600.0, secondsToOnset,
                 "minutes from uncovery to reaction onset on decay heat alone, seconds");
         Check.greaterThan(0.01, decayAtOnset, "decay heat fraction still running at onset");
-        Check.lessThan(1.0, fuel.getOxidationFraction() * 100.0,
+        // Baker-Just at the real rate: about 2.3% oxidised by the onset (was under 1% at the old, 5.4x slower rate).
+        Check.lessThan(3.0, fuel.getOxidationFraction() * 100.0,
                 "oxidation is still negligible at the moment of onset, percent");
     }
 
@@ -165,8 +166,10 @@ public final class SevereAccidentEscalationTest {
                     fuel.kineticReactionRateKgPerS(temperatures[i]), powerMW[i]);
         }
 
-        Check.lessThan(5.0, powerMW[0], "reaction power at 1000 C — must be negligible, MW");
-        Check.inRange(15.0, 45.0, powerMW[2],
+        // Real Baker-Just rate: 12.3 MW at 1000 C (was under 5 MW).
+        Check.lessThan(15.0, powerMW[0], "reaction power at 1000 C — must be negligible, MW");
+        // Real Baker-Just rate: about 142 MW at 1200 C, 2 to 3 times hour-old decay heat (was 15 to 45 MW).
+        Check.inRange(100.0, 200.0, powerMW[2],
                 "reaction power at the 1200 C onset — must be comparable to hour-old decay heat, MW");
         Check.greaterThan(1000.0, powerMW[7],
                 "reaction power at 1800 C — must dwarf decay heat, MW");
@@ -332,7 +335,8 @@ public final class SevereAccidentEscalationTest {
                 "peak clad temperature with adequate steam cooling, degC");
         Check.lessThan(0.01, fuel.getOxidationFraction(),
                 "oxidation fraction after three hours of adequately cooled uncovery");
-        Check.lessThan(0.005, peakRate, "peak hydrogen generation rate, kg/s");
+        // Real Baker-Just rate: peak 0.0088 kg/s at 875 C (was under 0.005).
+        Check.lessThan(0.015, peakRate, "peak hydrogen generation rate, kg/s");
         Check.lessThan(0.0, fuel.getCladTemperatureC() - fuel.getPeakCladTemperatureC(),
                 "the core is past its peak and cooling as decay heat falls, degC");
         Check.note("the core is stable but not saved: it is still uncovered, still making %.0f MW"

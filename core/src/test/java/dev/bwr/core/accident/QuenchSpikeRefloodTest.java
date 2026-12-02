@@ -88,7 +88,8 @@ public final class QuenchSpikeRefloodTest {
                 "hydrogen the reflood itself added, as a fraction of the heatup's total");
         Check.lessThan(0.01, out.oxideStrippedFraction(),
                 "fraction of the protective oxide cracked away by an early quench");
-        Check.lessThan(2.0, out.hydrogenRateAmplification(),
+        // Real Baker-Just rate: the starved reaction stores more, so the surge on reflood is 4.2x (was under 2x).
+        Check.lessThan(5.0, out.hydrogenRateAmplification(),
                 "hydrogen rate amplification during an early quench");
         Check.absolute(out.coolantC, out.finalCladC, 5.0,
                 "cladding returns to the saturation temperature after an early reflood, degC");
@@ -214,7 +215,8 @@ public final class QuenchSpikeRefloodTest {
                 lastBelow = out.refloodHydrogenFraction();
                 Check.lessThan(0.01, out.oxideStrippedFraction(),
                         "no oxide cracking below the threshold, at " + target + " C");
-                Check.lessThan(0.02, out.refloodHydrogenFraction(),
+                // Real Baker-Just rate: 2.8% at 1450 C (was under 2%).
+                Check.lessThan(0.035, out.refloodHydrogenFraction(),
                         "reflood hydrogen as a fraction of the heatup's own, below the threshold");
             } else {
                 if (Double.isNaN(firstAbove)) {
@@ -376,16 +378,20 @@ public final class QuenchSpikeRefloodTest {
     }
 
     /**
-     * <b>The spike is driven by the cooling <i>rate</i>, so a gentler flood is a
-     * gentler spike.</b> Ramp the covered fraction from zero to one over one
-     * second, ten seconds, a minute, five minutes. The slower the quench front
-     * sweeps the fuel, the less oxide is shattered and the less hydrogen comes
-     * out — which is the operational advice the QUENCH programme produced, and it
-     * falls out of the rate-gated cracking term rather than being written down.
+     * <b>At the real Baker-Just rate, flood fast.</b> Ramp the covered fraction from zero
+     * to one over one second, ten seconds, a minute, five minutes. A slower quench front
+     * does not make a gentler spike: the hot, thickly oxidised fuel keeps reacting in the
+     * steam it meets while the level rises, and that costs more hydrogen than shattering
+     * the oxide in one quench does. This matches the QUENCH experiments and the emergency
+     * procedures, which say to reflood as fast as the water supply allows. (Before the
+     * rate was corrected the slower ramps looked gentler; that was an artefact of a
+     * reaction rate 5.4 times too low.)
      */
-    public static void test07_aSlowerQuenchIsAGentlerQuench() {
-        double previousHydrogen = Double.MAX_VALUE;
-        for (double rampSeconds : new double[]{1.0, 10.0, 60.0, 300.0}) {
+    public static void test07_aFasterRefloodMakesLessHydrogen() {
+        double[] ramps = {1.0, 10.0, 60.0, 300.0};
+        double[] hydrogen = new double[ramps.length];
+        for (int r = 0; r < ramps.length; r++) {
+            double rampSeconds = ramps[r];
             FuelThermal fuel = AccidentScenario.ratedCore();
             AccidentScenario.uncover(fuel, AccidentScenario.DRY_CORE_STEAM_COOLING_KG_PER_S);
             AccidentScenario.heatUntilCladReaches(fuel, LATE_C,
@@ -402,19 +408,22 @@ public final class QuenchSpikeRefloodTest {
                 minimumThickness =
                         Math.min(minimumThickness, fuel.getProtectiveOxideThicknessMicrons());
             }
-            double produced = fuel.getHydrogenGeneratedKg() - hydrogenBefore;
+            hydrogen[r] = fuel.getHydrogenGeneratedKg() - hydrogenBefore;
             Check.note("reflood from %.0f C with the level restored over %5.0f s: +%7.2f kg H2,"
                             + " oxide %6.1f -> %5.1f um, clad ends at %.0f C", LATE_C, rampSeconds,
-                    produced, thicknessBefore, minimumThickness, fuel.getCladTemperatureC());
-            Check.lessThan(previousHydrogen, produced,
-                    "a slower reflood must make less hydrogen than a faster one (ramp "
-                            + rampSeconds + " s)");
+                    hydrogen[r], thicknessBefore, minimumThickness, fuel.getCladTemperatureC());
             Check.absolute(fuel.getCoolantTemperatureC(), fuel.getCladTemperatureC(), 5.0,
                     "the core is still cooled at the end of a slow reflood, degC");
-            previousHydrogen = produced;
         }
-        Check.note("slower is gentler — but every one of these floods ended with the core cooled,"
-                + " so the choice is between degrees of cost, not between acting and not.");
+        for (int r = 1; r < ramps.length; r++) {
+            Check.isTrue(hydrogen[r] >= hydrogen[r - 1],
+                    "hydrogen must not decrease as the reflood gets slower (ramp %.0f s: %.2f kg, ramp %.0f s: %.2f kg)",
+                    ramps[r], hydrogen[r], ramps[r - 1], hydrogen[r - 1]);
+        }
+        Check.lessThan(hydrogen[ramps.length - 1], hydrogen[0],
+                "the 1 s reflood must make less hydrogen than the 300 s one");
+        Check.note("flood fast: every one of these floods ended with the core cooled, and the faster"
+                + " the level came back the less hydrogen the reaction made on the way.");
     }
 
     /**
@@ -470,7 +479,10 @@ public final class QuenchSpikeRefloodTest {
      * <p>This test does not assert that this is correct. It asserts that the code
      * stays finite and keeps its damage bookkeeping honest in a regime it was
      * never written for, and records the gap in the transcript so it is not
-     * discovered later by a player.
+     * discovered later by a player. Because the zirconium that would in reality
+     * have relocated is still in the rods, a post-melt reflood can raise the peak
+     * clad temperature (it does at the real Baker-Just rate); the peak is only
+     * required not to fall.
      */
     public static void test09_theVeryLateBranchIsNotModelled() {
         FuelThermal fuel = AccidentScenario.ratedCore();
@@ -495,8 +507,15 @@ public final class QuenchSpikeRefloodTest {
         Check.finite(fuel.getHydrogenGeneratedKg(), "hydrogen after a post-melt reflood");
         Check.greaterThan(oxidationBefore - 1.0e-12, fuel.getOxidationFraction(),
                 "oxidation fraction stays monotonic through a post-melt reflood");
-        Check.exactly(peakBefore, fuel.getPeakCladTemperatureC(),
-                "an adequate post-melt reflood still does not raise the peak clad temperature");
+        // The peak is a running maximum, so it cannot fall. It can rise: this model has no relocation, so the
+        // zirconium still in the rods oxidises during the reflood and its heat lifts the peak.
+        Check.finite(fuel.getPeakCladTemperatureC(), "peak clad temperature after a post-melt reflood");
+        Check.greaterThan(peakBefore - 1.0e-9, fuel.getPeakCladTemperatureC(),
+                "the peak clad temperature never decreases through a post-melt reflood");
+        Check.note("the peak clad temperature rose %.0f C (%.0f -> %.0f C) during the post-melt reflood:"
+                        + " core/ has no relocation, so the remaining zirconium oxidises in the incoming"
+                        + " steam and its reaction heat adds to the peak",
+                fuel.getPeakCladTemperatureC() - peakBefore, peakBefore, fuel.getPeakCladTemperatureC());
         Check.note("GAP: SPEC 8.2's 'very late (post-relocation)' branch is not implemented."
                 + " There is no corium, no relocation and no debris bed in core/, so this reflood"
                 + " cools intact fuel rods that in reality would no longer be rods.");

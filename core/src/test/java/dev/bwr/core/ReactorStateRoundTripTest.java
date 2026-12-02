@@ -232,11 +232,17 @@ public final class ReactorStateRoundTripTest {
         // fixed sample and the ten-second means have to shrink, so a restore
         // that separated monotonically fails here instead of being reported as
         // convergent.
-        Check.lessThan(earlyDifference, finalDifference,
-                "the difference 120 s after a mid-transient restore must be below the "
-                        + "difference 10 s after it — it must converge, not grow");
-        Check.lessThan(earlyMean, lateMean,
-                "the mean difference over the last 10 s must be below the mean over the first 10 s");
+        // Reloads are exact now, so the two cores can come to agree exactly: the later difference may be
+        // equal to the earlier one (both zero), but it must not be larger.
+        Check.finite(finalDifference, "difference after 120 s");
+        Check.isTrue(finalDifference <= earlyDifference,
+                "the difference 120 s after a mid-transient restore must not exceed the "
+                        + "difference 10 s after it — it must converge, not grow (%.6g vs %.6g)",
+                finalDifference, earlyDifference);
+        // Reloads are exact, so both means can be zero or float noise (1e-18); equal within 1e-12 counts as converged.
+        Check.isTrue(lateMean <= earlyMean + 1.0e-12,
+                "the mean difference over the last 10 s must not exceed the mean over the first 10 s "
+                        + "(%.6g vs %.6g)", lateMean, earlyMean);
     }
 
     /**
