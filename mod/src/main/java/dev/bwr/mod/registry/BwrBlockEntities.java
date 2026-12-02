@@ -159,6 +159,10 @@ public final class BwrBlockEntities {
             BLOCK_ENTITIES.register("off_gas_holdup_bed", () -> BlockEntityType.Builder.of(dev.bwr.mod.offgas.OffGasBlockEntity::new,
                     BwrBlocks.OFF_GAS_HOLDUP_BED.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.recovery.FissionGasStationBlockEntity>> FISSION_GAS_STATION =
+            BLOCK_ENTITIES.register("fission_gas_station", () -> BlockEntityType.Builder.of(dev.bwr.mod.recovery.FissionGasStationBlockEntity::new,
+                    BwrBlocks.FISSION_GAS_STATION.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.condenser.CondenserBlockEntity>> CONDENSER =
             BLOCK_ENTITIES.register("condenser", () -> BlockEntityType.Builder.of(dev.bwr.mod.condenser.CondenserBlockEntity::new,
                     BwrBlocks.ARABELLE_CONDENSER.get()).build(null));

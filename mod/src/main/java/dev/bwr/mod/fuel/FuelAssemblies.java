@@ -64,6 +64,9 @@ public final class FuelAssemblies {
                 data.burnupMwdPerTonne(),
                 data.gadoliniaRemainingFraction());
         assembly.setLeaking(data.leaking());
+        assembly.setValved(data.valved());
+        assembly.setDegassed(data.degassed());
+        assembly.setGasReleasedFraction(data.gasReleasedFraction());
         return assembly;
     }
 

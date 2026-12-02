@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: fission gas recovery, damage leaks, rescaled off-gas (alpha.63)
+
+- **Damage leaks.** Bundles damaged by the severe accident model (failed cladding, melt) now become leaking too, hottest first, not only through the wear draw.
+- **Plenum Valve Kit and Fission Gas Recovery Station.** Fit a valve to any fuel assembly (kit in one hand, assembly in the other); once spent, a valved bundle can be put in the station (hopper-able, 50 kW, 30 s) which draws its plenum gas into krypton and xenon for Mekanism tanks and marks the bundle degassed. A leaking bundle yields 5 %. New item keys `valved`, `degassed`, `gas_released`, written only when set. Both Mekanism recipe tiers.
+- **One krypton/xenon scale:** 20,000 mB per mole everywhere. A 60 GWd/tU bundle is about 8 buckets; a leaker's off-gas at the bed is about a millibucket an hour (the rods are the source, the off-gas a trickle).
+- New models for the SJAE (two ejector stages on inter- and after-condenser shells), CAR pump (liquid-ring pump and motor), off-gas bed (tall charcoal vessels) and the station, with original painted textures (`tools-make-vacuum-assets.py`).
+
 ## Unreleased: fuel wear, condenser vacuum and off-gas (alpha.63)
 
 Design note: `docs/A63-FUEL-OFFGAS-DESIGN.md`. Nothing here acts on the plant: a low vacuum is a readout and a screen line, never a trip.

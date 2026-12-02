@@ -254,6 +254,8 @@ public final class BwrBlocks {
             BLOCKS.register("car_pump", () -> new dev.bwr.mod.offgas.CarPumpBlock(machine()));
     public static final DeferredBlock<dev.bwr.mod.offgas.OffGasBlock> OFF_GAS_HOLDUP_BED =
             BLOCKS.register("off_gas_holdup_bed", () -> new dev.bwr.mod.offgas.OffGasBlock(machine()));
+    public static final DeferredBlock<dev.bwr.mod.recovery.FissionGasStationBlock> FISSION_GAS_STATION =
+            BLOCKS.register("fission_gas_station", () -> new dev.bwr.mod.recovery.FissionGasStationBlock(machine()));
     public static final DeferredBlock<RpvWaterInjectionPortBlock> RPV_WATER_INJECTION_PORT =
             BLOCKS.register("rpv_water_injection_port", () -> new RpvWaterInjectionPortBlock(vesselSteel()));
 

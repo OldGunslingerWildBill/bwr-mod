@@ -36,7 +36,7 @@ public final class VacuumShotsCheck {
     private VacuumShotsCheck() {}
 
     private static final BlockPos ROOT = new BlockPos(144, 210, 144);
-    private static final String[] NAMES = {"vacuum-port", "air-line-run", "sjae", "car-pump", "off-gas-bed", "condenser-screen"};
+    private static final String[] NAMES = {"vacuum-port", "air-line-run", "sjae", "car-pump", "off-gas-bed", "gas-station", "condenser-screen"};
     private static volatile BlockPos[] focus; // port, sjae, car, bed, scale-sjae
     private static boolean started, requested;
     private static int age, joined, stage, shown;
@@ -74,7 +74,7 @@ public final class VacuumShotsCheck {
                 l.setDayTime(6000);
                 l.setWeatherParameters(6000, 0, false, false);
                 if (selected == 0) build(l);
-                if (selected == 5) {
+                if (selected == 6) {
                     var owner = (CondenserBlockEntity) l.getBlockEntity(ROOT);
                     owner.plant().gas.airKg = 150;
                     owner.plant().gas.h2Kg = 0.4;
@@ -83,14 +83,14 @@ public final class VacuumShotsCheck {
                 }
             });
         }
-        if (stage == 5 ? !(mc.player.containerMenu instanceof dev.bwr.mod.gui.CondenserMenu m && m.present && m.airModelled) : (mc.screen != null || focus == null)) return;
+        if (stage == 6 ? !(mc.player.containerMenu instanceof dev.bwr.mod.gui.CondenserMenu m && m.present && m.airModelled) : (mc.screen != null || focus == null)) return;
         var f = focus;
-        if (stage < 5) {
+        if (stage < 6) {
             if (f == null) return;
             camera(mc, stage, f);
         }
         if (++shown < 60) return;
-        mc.options.hideGui = stage < 5;
+        mc.options.hideGui = stage < 6;
         mc.getToasts().clear();
         if (shown < 65) return;
         try {
@@ -110,9 +110,9 @@ public final class VacuumShotsCheck {
 
     /** {@code look}: where the camera stands (offset from the focus) and what it looks at. */
     private static void camera(Minecraft mc, int stage, BlockPos[] f) {
-        BlockPos focusPos = switch (stage) { case 0 -> f[0]; case 1 -> f[1].west(); case 2 -> f[1]; case 3 -> f[2]; default -> f[3]; };
+        BlockPos focusPos = switch (stage) { case 0 -> f[0]; case 1 -> f[1].west(); case 2 -> f[1]; case 3 -> f[2]; case 4 -> f[3]; default -> f[4]; };
         double[] off = switch (stage) { case 0 -> new double[]{2.5, 2, -3.5}; case 1 -> new double[]{1, 3, -7}; case 2 -> new double[]{2, 1.5, -3.5};
-            case 3 -> new double[]{-2, 1.5, -3.5}; default -> new double[]{2.5, 1.5, -3.5}; };
+            case 3 -> new double[]{-2, 1.5, -3.5}; case 4 -> new double[]{2.5, 1.5, -3.5}; default -> new double[]{2.5, 2, -4}; };
         Vec3 cam = Vec3.atCenterOf(focusPos).add(off[0], off[1], off[2]);
         Vec3 look = Vec3.atCenterOf(focusPos).subtract(cam);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
@@ -154,9 +154,9 @@ public final class VacuumShotsCheck {
         l.setBlock(car, BwrBlocks.CAR_PUMP.get().defaultBlockState().setValue(CarPumpBlock.FACING, Direction.WEST), 3);
         for (int i = 1; i <= 3; i++) { var at = sjae.above(i); l.setBlock(at, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, at), 3); }
         // Walkways, so the scale figures stand level with the equipment.
-        for (var p : BlockPos.betweenClosed(sjae.offset(-1, -1, -2), sjae.offset(3, -1, 2))) if (l.getBlockState(p).isAir()) l.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 3);
+        for (var p : BlockPos.betweenClosed(sjae.offset(-1, -1, -2), sjae.offset(4, -1, 2))) if (l.getBlockState(p).isAir()) l.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 3);
         for (var p : BlockPos.betweenClosed(car.offset(-3, -1, -2), car.offset(1, -1, 2))) if (l.getBlockState(p).isAir()) l.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 3);
-        for (var at : new BlockPos[]{sjae.offset(3, 0, -1), car.offset(-2, 0, -1), port1.offset(0, 0, 0)}) {
+        for (var at : new BlockPos[]{sjae.offset(4, 0, -1), car.offset(-2, 0, -1), port1.offset(0, 0, 0)}) {
             if (at.equals(port1)) continue;
             var stand = EntityType.ARMOR_STAND.create(l);
             stand.setPos(at.getX() + .5, at.getY(), at.getZ() + .5);
@@ -168,8 +168,10 @@ public final class VacuumShotsCheck {
         roofStand.setPos(port1.getX() + 1.5, port1.getY(), port1.getZ() + .5);
         roofStand.setNoGravity(true);
         l.addFreshEntity(roofStand);
+        BlockPos station = sjae.offset(3, 0, 0);
+        l.setBlock(station, BwrBlocks.FISSION_GAS_STATION.get().defaultBlockState(), 3);
         owner.plant().enableAirModel();
-        focus = new BlockPos[]{port1, sjae, car, bed};
+        focus = new BlockPos[]{port1, sjae, car, bed, station};
     }
 
     private static void placePort(net.minecraft.server.level.ServerLevel l, BlockPos at) {

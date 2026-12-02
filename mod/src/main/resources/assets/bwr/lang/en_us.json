@@ -2007,5 +2007,22 @@
   "status.bwr.fuel_assembly_item.leaking": "LEAKING: a rod in this bundle has a through-wall defect. It will release fission gas whenever it is in a core.",
   "status.bwr.fuel_assembly_item.rod_pressure": "Rod internal pressure about %s MPa (fission gas released %s%%)",
   "chemical.bwr.krypton": "Krypton",
-  "chemical.bwr.xenon": "Xenon"
+  "chemical.bwr.xenon": "Xenon",
+  "block.bwr.fission_gas_station": "Fission Gas Recovery Station",
+  "item.bwr.plenum_valve_kit": "Plenum Valve Kit",
+  "tooltip.bwr.valve_kit.1": "Hold it in one hand and a fuel assembly in the other and right-click: one assembly gets a plenum valve on its top tie plate. The valve changes nothing else about the assembly.",
+  "tooltip.bwr.valve_kit.2": "Only a valved bundle can have its fission gas drawn off, and only once it is spent.",
+  "tooltip.bwr.gas_station.1": "Put a spent, valved fuel assembly in (right-click with it, or a hopper). With power it draws the plenum gas off over half a minute into krypton and xenon, and marks the bundle degassed so it cannot be done twice.",
+  "tooltip.bwr.gas_station.2": "A bundle that leaked has lost most of its gas. The gas goes to Mekanism tanks and pipes beside it; without Mekanism it does nothing. Sneak right-click with an empty hand takes the bundle out.",
+  "status.bwr.valve_kit.need_assembly": "Hold a fuel assembly in the other hand.",
+  "status.bwr.valve_kit.already": "That assembly already has a plenum valve.",
+  "status.bwr.valve_kit.fitted": "Plenum valve fitted.",
+  "status.bwr.gas_station": "Gas recovery station: %s, %s%% drawn; krypton %s mB, xenon %s mB",
+  "status.bwr.gas_station.empty": "no bundle",
+  "status.bwr.gas_station.drawing": "drawing the plenum gas",
+  "status.bwr.gas_station.degassed": "bundle degassed",
+  "status.bwr.gas_station.refused": "that is not a spent, valved bundle that still has gas",
+  "status.bwr.gas_station.no_mekanism": "The fission gas recovery station needs Mekanism to take its krypton and xenon: it does nothing without it.",
+  "status.bwr.fuel_assembly_item.valved": "Plenum valve fitted: a Fission Gas Recovery Station can draw its gas off once it is spent.",
+  "status.bwr.fuel_assembly_item.valved_degassed": "Plenum valve fitted; the plenum gas has been drawn off."
 }

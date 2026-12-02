@@ -58,6 +58,10 @@ public final class BwrMekanismSupport {
                 (be, side) -> side == null || side != be.getBlockState().getValue(dev.bwr.mod.offgas.OffGasBlock.FACING).getOpposite()
                         ? new OffGasChemicalHandler(be) : null);
         dev.bwr.mod.offgas.OffGasOutput.Hook.install(new OffGasChemicalPusher());
+        // The fission gas recovery station's krypton and xenon, on every face.
+        event.registerBlockEntity(MekanismSteam.CHEMICAL_HANDLER, BwrBlockEntities.FISSION_GAS_STATION.get(),
+                (be, side) -> new RecoveryChemicalHandler(be));
+        dev.bwr.mod.recovery.RecoveryOutput.Hook.install(new RecoveryChemicalPusher());
 
         SteamExport.install(new TurbineSteamOutletPusher());
         event.registerBlock(MekanismSteam.CHEMICAL_HANDLER,(level,pos,state,be,side)->

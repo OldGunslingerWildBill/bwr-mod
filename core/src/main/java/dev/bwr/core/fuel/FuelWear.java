@@ -59,6 +59,17 @@ public final class FuelWear {
         return 1.0 - Math.exp(-hazardPerS(burnupMwdPerTonne, claddingWear) * dt);
     }
 
+    /** Share of the plenum gas a leaking bundle still holds (the rest went into the coolant). */
+    public static final double LEAKER_RETENTION = 0.05;
+    /** Share of recovered gas that is xenon (the rest krypton): fission yields of about 0.25 to 0.03. */
+    public static final double XENON_SHARE = 0.88;
+
+    /** Plenum gas a recovery station can draw off, mol. */
+    public static double recoverableGasMol(double burnupMwdPerTonne, double heavyMetalKg, double gasReleasedFraction, boolean leaking) {
+        double f = Double.isFinite(gasReleasedFraction) ? Math.max(0, gasReleasedFraction) : 0;
+        return gasProducedMol(burnupMwdPerTonne, heavyMetalKg) * f * (leaking ? LEAKER_RETENTION : 1.0);
+    }
+
     /** Does a hot rod burst when the coolant is below its internal pressure (a depressurised, hot-clad core)? */
     public static boolean ballooningBurst(double rodPressurePa, double coolantPressurePa, double cladC) {
         return cladC > 800.0 && rodPressurePa > coolantPressurePa;

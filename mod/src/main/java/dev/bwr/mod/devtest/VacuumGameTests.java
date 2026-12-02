@@ -177,8 +177,8 @@ public final class VacuumGameTests {
                 bed.system().step(1);
                 air[0] = bed.system().totalInletBq();
                 h.assertTrue(air[0] == 0, "a sound core showed fission gas at the bed: " + air[0]);
-                core.addFuelGasBq(NobleGas.XE133.ordinal(), 5.0e13);
-                core.addFuelGasBq(NobleGas.KR87.ordinal(), 5.0e12);
+                core.addFuelGasBq(NobleGas.XE133.ordinal(), 5.0e16);
+                core.addFuelGasBq(NobleGas.KR87.ordinal(), 5.0e15);
             }
             if (n >= 1000 && n < 1500) plant.addSteamBorneGas(0.5, core.drawSteamBorneGas(0.5 * 4));
             if (n == 1499) {
@@ -220,6 +220,68 @@ public final class VacuumGameTests {
         car.setRunning(true);
         for (int i = 0; i < 2000; i++) { f.owner.plant().tick(.05); car.energy().setStored(0); CarPumpBlockEntity.serverTick(l, at, l.getBlockState(at), car); }
         h.assertTrue(plant.gas.airKg >= now, "an unpowered pump pulled air");
+        h.succeed();
+    }
+
+    private static net.minecraft.world.item.ItemStack bundle(double burnup, boolean leaking, boolean valved, boolean degassed) {
+        return dev.bwr.mod.fuel.FuelAssemblyItem.stackOf(dev.bwr.mod.registry.BwrItems.FUEL_ASSEMBLY.get(),
+                new dev.bwr.mod.fuel.FuelAssemblyData("leu", 0.035, 180.0, burnup, 1.0, leaking, valved, degassed, 0.0273));
+    }
+
+    private static double degas(dev.bwr.mod.recovery.FissionGasStationBlockEntity be) {
+        for (int i = 0; i < dev.bwr.mod.recovery.FissionGasStationBlockEntity.DURATION_TICKS + 5; i++) {
+            be.energy().setStored(be.energy().getMaxEnergyStored());
+            be.advance(1);
+        }
+        return be.kryptonMb() + be.xenonMb();
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwrvacuum", batch = "vacuumbatch", timeoutTicks = 400)
+    public static void fissionGasStationDegassesOnlyValvedSpentBundlesOnce(GameTestHelper h) {
+        var l = h.getLevel();
+        var at = new BlockPos(13400, 210, 13000);
+        ReleaseRegressionTests.load(l, at);
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, 3, 3)))
+            if (!l.getBlockState(p).isAir()) l.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+        l.setBlock(at, BwrBlocks.FISSION_GAS_STATION.get().defaultBlockState(), 3);
+        var be = (dev.bwr.mod.recovery.FissionGasStationBlockEntity) l.getBlockEntity(at);
+        // The valve kit's fitting: only the valved flag changes.
+        var plain = bundle(60000, false, false, false);
+        var fitted = dev.bwr.mod.recovery.PlenumValveKitItem.valved(plain);
+        var before = dev.bwr.mod.fuel.FuelAssemblies.dataOf(plain);
+        var after = dev.bwr.mod.fuel.FuelAssemblies.dataOf(fitted);
+        h.assertTrue(after.valved() && !before.valved() && after.burnupMwdPerTonne() == before.burnupMwdPerTonne()
+                && after.leaking() == before.leaking() && after.gasReleasedFraction() == before.gasReleasedFraction(), "the valve kit changed more than the valve flag");
+        if (!BwrMod.isMekanismPresent()) {
+            be.inventory().setStackInSlot(0, bundle(60000, false, true, false));
+            h.assertTrue(degas(be) == 0 && be.progress() == 0, "the station worked without Mekanism");
+            h.assertTrue(be.status().getString().contains("Mekanism"), "without Mekanism the station should say it needs it: " + be.status().getString());
+            h.succeed();
+            return;
+        }
+        h.assertTrue(!be.inventory().insertItem(0, bundle(60000, false, false, false), false).isEmpty(), "an unvalved bundle was accepted");
+        h.assertTrue(!be.inventory().insertItem(0, bundle(60000, false, true, true), false).isEmpty(), "a degassed bundle was accepted");
+        h.assertTrue(!be.inventory().insertItem(0, bundle(0, false, true, false), false).isEmpty(), "a fresh bundle was accepted");
+        h.assertTrue(be.items().insertItem(0, bundle(60000, false, true, false), false).isEmpty(), "the hopper side refused a valved spent bundle");
+        // no power, no draw
+        be.energy().setStored(0);
+        be.advance(100);
+        h.assertTrue(be.progress() == 0 && be.xenonMb() == 0, "the station drew gas without power");
+        double mb = degas(be);
+        h.assertTrue(mb > 3000 && mb < 12000, "a 60 GWd/tU valved bundle should give a few to ten buckets: " + mb);
+        h.assertTrue(be.xenonMb() > 6 * be.kryptonMb() && be.kryptonMb() > 0, "xenon should dominate the recovered gas: " + be.xenonMb() + " / " + be.kryptonMb());
+        var out = be.inventory().getStackInSlot(0);
+        h.assertTrue(dev.bwr.mod.fuel.FuelAssemblies.dataOf(out).degassed(), "the bundle was not marked degassed");
+        double again = degas(be);
+        h.assertTrue(Math.abs(again - mb) < 1e-9, "a degassed bundle gave gas a second time");
+        h.assertTrue(!be.items().extractItem(0, 1, true).isEmpty(), "the hopper side cannot take the degassed bundle out");
+        String err = dev.bwr.mod.mekanism.OffGasMekanismCheck.runStation(l, at);
+        h.assertTrue(err == null, "Mekanism output: " + err);
+        // a leaker keeps only a little of its plenum gas
+        be.inventory().setStackInSlot(0, bundle(60000, true, true, false));
+        double had = be.kryptonMb() + be.xenonMb();
+        double leaker = degas(be) - had;
+        h.assertTrue(leaker > 0 && leaker < mb * 0.1, "a leaking bundle should yield much less: " + leaker + " vs " + mb);
         h.succeed();
     }
 }

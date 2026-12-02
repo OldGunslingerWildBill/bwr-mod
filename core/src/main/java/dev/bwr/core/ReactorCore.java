@@ -1512,6 +1512,9 @@ public final class ReactorCore {
         if (burnupEnabled) {
             bundlesLeakedThisSession += loading.advanceWear(wearRandom, totalPowerFraction * config.ratedThermalMW,
                     secondsSinceAggregateRefresh, chemistry.getCladdingWear(), fuelThermal.getFuelTemperatureC(), fuelGasBqPerS);
+            // Overheat damage (cladding oxidation, burst, melt) leaves leaking bundles whatever the wear draw said.
+            double damaged = Math.max(severeAccident.getFailedCladFraction(), 1.0 - severeAccident.getIntactFraction());
+            if (damaged > 0.0) bundlesLeakedThisSession += loading.markFailedCladding(damaged);
             // A deferred refresh keeps the weights this burnup step used until its
             // apply installs the next ones, so nothing in between re-solves.
             loading.advanceBurnup(totalPowerFraction * config.ratedThermalMW,

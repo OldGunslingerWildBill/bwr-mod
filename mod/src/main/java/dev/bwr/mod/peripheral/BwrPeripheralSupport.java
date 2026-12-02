@@ -133,6 +133,7 @@ public final class BwrPeripheralSupport {
             m.put("headM",b.headM());m.put("valveOpening",b.lineOpening());m.put("valves",b.valveCount());m.put("totalKg",b.totalKg());return m;});
         if(be instanceof CoolingBlockEntity b)return new CoolingPeripheral(b);
         if(be instanceof CondenserBlockEntity b)return new CondenserPeripheral(b);
+        if(be instanceof dev.bwr.mod.recovery.FissionGasStationBlockEntity b)return new FissionGasStationPeripheral(b);
         if(be instanceof dev.bwr.mod.offgas.SjaeBlockEntity b)return new AirRemovalPeripherals.Sjae(b);
         if(be instanceof dev.bwr.mod.offgas.CarPumpBlockEntity b)return new AirRemovalPeripherals.CarPump(b);
         if(be instanceof dev.bwr.mod.offgas.OffGasBlockEntity b)return new AirRemovalPeripherals.OffGas(b);
