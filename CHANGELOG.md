@@ -23,6 +23,7 @@ Fixes from the alpha.61 review (physics, panels and clients, server gameplay). E
 - **Hydrogen burns**: a hydrogen burn now heats the containment gas (about 242 kJ per mole of hydrogen) and makes steam, so pressure and temperature rise after a burn instead of dropping. The standing flame after a burn delivers its heat as it burns.
 - **Pump redstone**: a redstone signal on any cell of a pump assembly now runs the pump, not only a signal at its buried controller cell.
 - **Melted fuel**: breaking the reactor controller after a melt no longer hands back the melted bundles as intact fuel. The bundles that melted (the hottest ones, up to the melted fraction of the core) come back as corium blocks; bundles that did not melt return as normal fuel.
+- **Steam tanks**: when steam of a different pressure is added to a steam tank, the tank's pressure is now the mass-weighted mean of the old and new steam instead of the lower of the two, so a small low-pressure addition no longer drags a full tank down.
 
 ## Unreleased: samarium, spatial xenon, rod worth minimizer, N-16
 

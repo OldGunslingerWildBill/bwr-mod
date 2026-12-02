@@ -47,7 +47,7 @@ public final class PowerTurbineTest {
     }
     public static void test05_mixingAndReloadPreserveEnergyAndFractionalMass(){
         var tank=new SteamInventory(200);tank.offer(new SteamInventory.Packet(12.25,2490,145));tank.offer(new SteamInventory.Packet(5.75,2200,100));
-        near(tank.energyKJ(),12.25*2490+5.75*2200);near(tank.pressure(),100);
+        near(tank.energyKJ(),12.25*2490+5.75*2200);near(tank.pressure(),(12.25*145+5.75*100)/18); // 130.625, mass-weighted
         var copy=new SteamInventory(200);copy.restore(tank.mass(),tank.enthalpy(),tank.pressure());
         near(copy.mass(),18);near(copy.energyKJ(),tank.energyKJ());near(copy.take(1.1).mass(),1.1);near(copy.mass(),16.9);
     }

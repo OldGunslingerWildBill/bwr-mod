@@ -25,7 +25,8 @@ public final class SteamInventory {
                 ||p.mass<=0||p.enthalpy<=0||p.enthalpy>5000||p.pressurePsia<=0||p.pressurePsia>3208)return 0;
         double accepted=Math.min(space(),p.mass);
         if(accepted<=0)return 0;
-        pressure=mass==0?p.pressurePsia:Math.min(pressure,p.pressurePsia);
+        // Mass-weighted mean of what is held and what arrives; an empty inventory takes the packet's pressure.
+        pressure=mass==0?p.pressurePsia:(mass*pressure+accepted*p.pressurePsia)/(mass+accepted);
         mass+=accepted;energy+=accepted*p.enthalpy;
         if(Double.isFinite(p.moisture)&&p.moisture>0)liquid+=accepted*Math.min(1,p.moisture);
         return accepted;
