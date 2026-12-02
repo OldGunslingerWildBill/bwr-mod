@@ -37,6 +37,9 @@ public final class VacuumGameTests {
         var l = h.getLevel();
         var root = new BlockPos(x, 210, 13000);
         ReleaseRegressionTests.load(l, root);
+        // The test world persists between runs: clear whatever an earlier run left here.
+        for (BlockPos p : BlockPos.betweenClosed(root.offset(-14, -2, -14), root.offset(14, 16, 14)))
+            if (!l.getBlockState(p).isAir()) l.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
         var block = BwrBlocks.ARABELLE_CONDENSER.get();
         var state = block.defaultBlockState();
         l.setBlock(root, state, 3);
