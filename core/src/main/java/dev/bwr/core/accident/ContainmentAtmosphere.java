@@ -96,7 +96,11 @@ public final class ContainmentAtmosphere {
     /** Lumped concrete and steel heat capacity per free cubic metre. */
     public static final double WALL_HEAT_CAPACITY_J_PER_K_M3 = 100_000.0;
     /** Gas-to-structure sensible and condensation exchange time scale. */
-    public static final double WALL_HEAT_TRANSFER_TIME_S = 3600.0;
+    // Estimate: gas holds about 40 mol/m3 x 29 J/mol/K = 1.2 kJ/K per m3. Structure surface is about 1 to 2 m2 per
+    // m3, and convection plus radiation at burn temperatures gives about 10 to 20 W/m2/K, so about 15 W/K per m3.
+    // tau = 1200 / 15 = 80 s; 90 s used. (The old 3600 s was far too slow.) Wall condensation has its own
+    // coefficient in surfaceCondensation and does not use this constant.
+    public static final double WALL_HEAT_TRANSFER_TIME_S = 90.0;
     /** Structure's passive loss to a 27 C surrounding per free cubic metre. */
     public static final double AMBIENT_LOSS_W_PER_K_M3 = 0.1;
     public static final double AMBIENT_TEMPERATURE_K = 300.0;
