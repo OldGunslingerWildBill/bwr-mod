@@ -595,6 +595,14 @@ for rel, r in recipes.items():
         if output.get("id") != "mekanismgenerators:tritium" or not isinstance(output.get("amount"), int) or not 0 < output["amount"] <= 10000:
             bad("RECIPE", f"{rel}: unknown chemical or output exceeds pinned oxidizer capacity")
         continue
+    if r.get("type") == "mekanism:injecting":
+        # Chemical Injection Chamber recipe gated on Mekanism and Mekanism: Elements (the nitrogen route to a canister)
+        mods = {c.get("modid") for c in r.get("neoforge:conditions", []) if c.get("type") == "neoforge:mod_loaded"}
+        if not {"mekanism", "mekanismelements"} <= mods:
+            bad("RECIPE", f"{rel}: an Elements gas recipe is not gated on both mods")
+        if r.get("output", {}).get("id") not in valid_ids:
+            bad("RECIPE", f"{rel}: invalid output {r.get('output')}")
+        continue
     if r.get("type") == "mekanism:reaction":
         # a Pressurized Reaction Chamber recipe: loaded only with Mekanism, makes one of our items, uses an item tag-free input,
         # a fluid by tag and a chemical by id (the last two are confirmed against the jar below)

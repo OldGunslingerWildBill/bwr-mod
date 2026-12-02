@@ -68,6 +68,11 @@ public final class A63NitrogenTests {
         level.setBlock(ventPos, BwrBlocks.CONTAINMENT_VENT_VALVE.get().defaultBlockState(), 3);
         var vent = (ContainmentEquipmentBlockEntity) level.getBlockEntity(ventPos);
         helper.assertTrue(vent.acceptGasMb(100, false) == 0 && vent.gasMb() == 0, "the vent valve took nitrogen");
+        // The Elements gas recipe loads only with both mods; without Elements it must not be parsed (or break loading).
+        var recipeId = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("bwr", "nitrogen_canister_from_elements_gas");
+        boolean both = net.neoforged.fml.ModList.get().isLoaded("mekanism") && net.neoforged.fml.ModList.get().isLoaded("mekanismelements");
+        helper.assertTrue(level.getServer().getRecipeManager().byKey(recipeId).isPresent() == both,
+                "the Elements nitrogen canister recipe is " + (both ? "missing" : "loaded without both mods"));
         if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) {
             String problem = dev.bwr.mod.mekanism.NitrogenGasCheck.run(level, empty, ventPos);
             helper.assertTrue(problem == null, "Mekanism nitrogen input: " + problem);

@@ -1,0 +1,26 @@
+{
+  "type": "mekanism:injecting",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanismelements"
+    }
+  ],
+  "chemical_input": {
+    "amount": 90,
+    "chemical": "mekanismelements:nitrogen"
+  },
+  "item_input": {
+    "count": 1,
+    "tag": "c:ingots/steel"
+  },
+  "output": {
+    "count": 1,
+    "id": "bwr:nitrogen_canister"
+  },
+  "per_tick_usage": true
+}

@@ -15,7 +15,7 @@ public final class NitrogenGasCheck {
     /** Returns null when everything holds, otherwise the first thing that does not. */
     public static String run(Level level, BlockPos supplyPos, BlockPos ventPos) {
         var supply = (ContainmentEquipmentBlockEntity) level.getBlockEntity(supplyPos);
-        if (!NitrogenSupplyChemicalHandler.isNitrogenId(ResourceLocation.fromNamespaceAndPath("mekanism_elements", "nitrogen"))
+        if (!NitrogenSupplyChemicalHandler.isNitrogenId(ResourceLocation.fromNamespaceAndPath("mekanismelements", "nitrogen"))
                 || !NitrogenSupplyChemicalHandler.isNitrogenId(ResourceLocation.fromNamespaceAndPath("somemod", "nitrogen"))
                 || NitrogenSupplyChemicalHandler.isNitrogenId(ResourceLocation.fromNamespaceAndPath("mekanism", "oxygen"))
                 || NitrogenSupplyChemicalHandler.isNitrogenId(ResourceLocation.fromNamespaceAndPath("x", "nitrogen_dioxide")))

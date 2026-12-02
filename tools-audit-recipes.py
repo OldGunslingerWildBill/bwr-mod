@@ -188,6 +188,18 @@ for name, r in recipes.items():
         continue
     if kind == "mekanism:oxidizing":
         continue  # a chemical recipe: no item result
+    if kind == "mekanism:injecting":
+        # Chemical Injection Chamber (nitrogen canister from Mekanism: Elements gas): needs both mods, never parsed without them
+        out = r.get("output")
+        if not (isinstance(out, dict) and str(out.get("id", "")).startswith("bwr:") and out["id"][4:] in registered):
+            bad(f"{name}: output must name a registered bwr item")
+        if not live(r, {"mekanism", "mekanismelements"}, name) or live(r, {"mekanism"}, name) or live(r, set(), name):
+            bad(f"{name}: an Elements gas recipe must be loaded only with both Mekanism and Mekanism: Elements")
+        if not str(r.get("chemical_input", {}).get("chemical", "")).endswith(":nitrogen"):
+            bad(f"{name}: chemical_input must be a nitrogen chemical")
+        if not isinstance(r.get("item_input"), dict) or r.get("per_tick_usage") is not True:
+            bad(f"{name}: needs an item_input and per_tick_usage (the chamber's tank holds only 200 mB)")
+        continue
     if kind == "mekanism:reaction":
         # a reaction-chamber recipe: its item output is made by the machine, not at a bench, so it is not counted as a crafting recipe
         out = r.get("item_output")
