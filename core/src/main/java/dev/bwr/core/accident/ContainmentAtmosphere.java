@@ -166,6 +166,25 @@ public final class ContainmentAtmosphere {
     public static final double DEPOSITION_TIME_CONSTANT_S = 7200.0;
 
     public static final double HYDROGEN_MOL_PER_KG = 1000.0 / 2.016;
+
+    /**
+     * Passive autocatalytic recombiners (PARs). A catalyst plate in a chimney
+     * recombines hydrogen with oxygen into steam and heats itself, so no power
+     * or operator action is involved. Real units (Siemens FR90, AECL) light off
+     * at about 1-2 vol% hydrogen, run at a few kg/h each, and the rate rises
+     * with hydrogen concentration and total pressure. They need oxygen: in an
+     * inerted containment they starve. Game model, not a plant qualification.
+     */
+    public static final double RECOMBINER_START_FRACTION = 0.02;
+    /** Below this hydrogen fraction a running recombiner has nothing left to take (start-up hysteresis). */
+    public static final double RECOMBINER_STOP_FRACTION = 0.005;
+    /** kg/h per vol% hydrogen at atmospheric pressure, per unit; 2 vol% gives 1 kg/h and 8 vol% gives 4. */
+    public static final double RECOMBINER_KG_PER_H_PER_PERCENT = 0.5;
+    /** Capacity of one unit, kg/h of hydrogen. */
+    public static final double RECOMBINER_MAX_KG_PER_H = 5.0;
+    /** Oxygen fraction under which the catalyst is starved (no reaction) and above which it is unrestricted. */
+    public static final double RECOMBINER_OXYGEN_STARVED_FRACTION = 0.01;
+    public static final double RECOMBINER_OXYGEN_FREE_FRACTION = 0.10;
     /** Lower heating value of hydrogen (product water as vapour), J per mol H2. */
     public static final double HYDROGEN_LOWER_HEATING_VALUE_J_PER_MOL = 241_800.0;
     /** Numerical ceiling on the gas temperature after a burn, K. */
@@ -220,6 +239,11 @@ public final class ContainmentAtmosphere {
     private SteamInputs pendingSteamInputs = SteamInputs.NONE;
     private boolean inertingCommanded;
     private boolean ventOpen;
+    // Recombiners are commanded by the world adapter every tick and are not saved: the world rescans them.
+    private int recombinerCount;
+    private boolean recombinersRunning;
+    private double lastRecombinedKgPerH;
+    private double recombinedKg;
     private FailureMode failureMode = FailureMode.NONE;
     private double airborneFraction;
     private double depositedFraction;
@@ -373,6 +397,53 @@ public final class ContainmentAtmosphere {
         return ventOpen;
     }
 
+    /** Number of passive hydrogen recombiners standing in the drywell; set by the world adapter each tick. */
+    public void setRecombinerCount(int count) {
+        recombinerCount = Math.max(0, count);
+        if (recombinerCount == 0) { recombinersRunning = false; lastRecombinedKgPerH = 0.0; }
+    }
+
+    public int getRecombinerCount() { return recombinerCount; }
+
+    /** Hydrogen removed per hour by all recombiners at this instant, kg/h (0 when idle). */
+    public double getRecombinerRateKgPerH() { return lastRecombinedKgPerH; }
+
+    /** Hydrogen recombined since this object was created (not saved), kg. */
+    public double getRecombinedKg() { return recombinedKg; }
+
+    /**
+     * Hydrogen one recombiner removes, kg/h, at the given drywell mole fractions and absolute pressure.
+     * Zero while oxygen starves the catalyst. The start-up threshold is applied by the caller.
+     */
+    public static double recombinerUnitRateKgPerH(double hydrogenFraction, double oxygenFraction, double pressurePa) {
+        if (!(hydrogenFraction > 0.0) || !(pressurePa > 0.0)) return 0.0;
+        double oxygenFactor = Math.clamp((oxygenFraction - RECOMBINER_OXYGEN_STARVED_FRACTION)
+                / (RECOMBINER_OXYGEN_FREE_FRACTION - RECOMBINER_OXYGEN_STARVED_FRACTION), 0.0, 1.0);
+        double rate = RECOMBINER_KG_PER_H_PER_PERCENT * 100.0 * hydrogenFraction * (pressurePa / ATMOSPHERIC_PA);
+        return Math.min(RECOMBINER_MAX_KG_PER_H, rate) * oxygenFactor;
+    }
+
+    /**
+     * 2 H2 + O2 -> 2 H2O over the step. The water joins the drywell steam and the reaction heat goes through
+     * the same path as a burn's; at these rates all of it stays in the gas, which then cools to the wall.
+     */
+    private void stepRecombiners(double dt) {
+        if (recombinerCount <= 0) { lastRecombinedKgPerH = 0.0; return; }
+        double xH2 = drywellHydrogenFraction();
+        if (!recombinersRunning && xH2 >= RECOMBINER_START_FRACTION) recombinersRunning = true;
+        else if (recombinersRunning && xH2 < RECOMBINER_STOP_FRACTION) recombinersRunning = false;
+        if (!recombinersRunning) { lastRecombinedKgPerH = 0.0; return; }
+        double perUnit = recombinerUnitRateKgPerH(xH2, drywellOxygenFraction(), drywellPressurePa());
+        double wantedMol = perUnit * recombinerCount / 3600.0 * dt * HYDROGEN_MOL_PER_KG;
+        double mol = Math.min(wantedMol, Math.min(hydrogenMol, 2.0 * oxygenMol));
+        if (!(mol > 0.0)) { lastRecombinedKgPerH = 0.0; return; }
+        hydrogenMol -= mol;
+        oxygenMol -= mol / 2.0;
+        releaseCombustionHeat(false, mol);
+        lastRecombinedKgPerH = mol / HYDROGEN_MOL_PER_KG * 3600.0 / dt;
+        recombinedKg += mol / HYDROGEN_MOL_PER_KG;
+    }
+
     /** Containment fails because corium ate through the basemat. */
     public void failByMeltThrough() {
         if (failureMode == FailureMode.NONE) {
@@ -506,6 +577,8 @@ public final class ContainmentAtmosphere {
         double decay = Math.exp(-dtSeconds * Math.log(2.0) / contaminationHalfLifeSeconds);
         plantContamination *= decay;
         siteContamination *= decay;
+
+        stepRecombiners(dtSeconds);
 
         // Combustion. Shortly after a burn, arriving hydrogen burns at the
         // release point instead of building toward another explosion.
