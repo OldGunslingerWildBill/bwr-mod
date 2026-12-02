@@ -26,6 +26,58 @@ Fixes from the alpha.61 review (physics, panels and clients, server gameplay). E
 - **Xenon is kept per nodal cell, and there is samarium-149** (XENON-AND-SAMARIUM.md). I-135/Xe-135 now run in every poison cell (an assembly position times 4 axial zones, single precision) at that cell's own power (same backward Euler, same constants, same -2.8 % equilibrium worth at rated power), so xenon sits where the flux was: the post-trip peak (2.4 times full power at 9.1 h, -6.8 % dk/k), the burnout on restart and axial oscillations can appear, and a rod pattern leaves a xenon shadow. The flux solve sees each cell's xenon and samarium deviation from the equilibrium at the present power as a zero-mean, quarter-strength shape effect (zero at any equilibrium, so existing shapes do not move). The fuel excess carries the equilibrium samarium (`+0.0070`), so a core at samarium equilibrium keeps its old rod positions (the 51 h load-following test passes). New Nd-149/Pm-149 (53.1 h)/Sm-149 chain: about -0.70 % dk/k at power whatever the flux, +0.3 % more after a shutdown, never decays, burns out at power. `ReactivityBalance` has an eighth component, `samarium` (appended after `boron`). Saved in `ReactorState.poisonState` / NBT `poisons` (the cells as float bits, about 60 KB a reactor, plus a small header; written only when present); old saves seed the cells from the average xenon and iodine and get samarium by what the core is (documented). Shown on the INFO tab, in CC `getReactivity().samarium` and the new `getPoisons()` (with the axial xenon profile), and as signals. `ReactorState` gained one component, so the four test call sites that construct it positionally (`CriticalDefectRegressionTest`, `ReactorStateRoundTripTest`) and `CoreDriveRemap` pass it through; no assertion changed. A snapshot no longer integrates the poisons and a restore resumes the nodal refresh on the saved phase, so a restored core is bit-identical to the original. Tests: `NodalPoisonsTest`.
 - **Optional rod worth minimizer** (ROD-WORTH-MINIMIZER.md). A control room block that, below the low power setpoint (10 % by default), refuses rod withdrawals that break a simple BPWS-style checkerboard sequence (groups A1, A2, B1, B2), lights ROD BLOCK and says why. Never moves a rod; insertion and scram are never refused. Switch (sneak-click), keylock bypass (a panel key), setpoint; signals `rod_block`, `message`, `enforcing`, ...; CC `bwr_rod_worth_minimizer`; recipe (with a Mekanism twin), model with four lamp states, guide page. Without one nothing changes: `ControlRodDriveNetwork` has an optional `WithdrawalGuard`, and the CC `setRodPosition` returns false when refused. Tests: `RodSequenceTest`, `RodWorthMinimizerTests`, `RodWorthMinimizerCcTests`.
 - **N-16 and O-19 in the steam** (RADIATION.md). The main steam lines and the turbines are a radiation area at power (about 0.6 Sv/h at 1 m from an unshielded line at rated power) and clean, under 1 %, a minute after a trip. Strength follows fission power, carried with the steam, decaying with the transit time (7.13 s and 26.9 s half-lives); shielded as every other source. Tests: `NitrogenSixteenTest`, `SteamActivationTests`.
+## Unreleased: GUI makeover (phase 1)
+
+The machine screens now look like a piece of the plant's control board instead of a flat dashboard: a dark green-grey
+steel plate ("gunmetal", palette A of `docs/gui-makeover/PROPOSAL.md`) with instruments let into it. Every screen is
+restyled at once, because the look lives in the style package. No gameplay, menu, packet or save format changed.
+Pictures of every screen: `docs/gui-makeover/after/`; before and after, side by side: `docs/gui-makeover/after/sheets/`.
+
+- **Palette and materials** (items 1, 3, 4, 6). New `BwrStyle` tokens for the gunmetal palette, the bevels, the engraved
+  nameplate, the instrument faces (the colours of the in-world panel gauges), annunciator windows, hazard stripes and
+  slot tags. The window is a bevelled plate with four screws; the title is engraved in capitals on a cream nameplate on
+  a dark rail; cards are recessed sub-panels whose heading sits in capitals on a dark tag with a demarcation line, and
+  which show a lamp while one of their rows reads caution or alarm. Every text pair still reaches 4.5:1 (the pair
+  tables of `GuiStyleTokenTests` grew by the new engraving and instrument pairs).
+- **Readout windows, lamps, LED bars** (items 9, 10, 11). Every value of a row sits right-aligned in a black readout
+  window, its unit beside it and its status lamp inside it; the windows of a column are the same width where the labels
+  leave room. Status icons are lamps: a lit lens in a black collar that keeps the circle, triangle, diamond or square of
+  its status. Bars are troughs of LED segments with quarter ticks.
+- **Buttons, tabs, fields, tooltips, scroll bars** (items 5, 7, 15, 16, 18, 25, 27, 61). Buttons are bevelled caps in a
+  black collar, flat when disabled; a cap can carry a lamp for a state it holds (AC pump, DC pump, stator pumps,
+  conditioner, heat only, turning gear). Scram and the two Abort buttons sit in a hazard-striped guard frame, and
+  nothing else uses the stripes. Tabs are plates on the title rail, the selected one the lit cream one. Text fields
+  are readout windows; an invalid entry gets an alarm frame and lamp. Tooltips over a machine screen are black plates
+  with a cream border. Scroll bars have a raised thumb and an arrow that shows there is more below or above.
+- **Slot tags** (item 19). Slot wells are deeper; on the fuel fabricator, the reprocessing plant and the isotope
+  separator a blue tag under a slot means the machine takes items there and an amber one that it gives them.
+- **Turbine speed dial** (items 22, 34). The HP turbine, LP turbine and generator screens show the shaft speed on a
+  large round switchboard dial: black bezel, cream card, 20 rpm graduations from 0 to 2,000 rpm, red pointer. The card
+  carries the mod's own figures: a black index at the rated 1,500 rpm, a green band over the +/- 30 rpm window in which
+  the grid holds a closed generator in step, and a red band from the 1,650 rpm overspeed limit. Where the window is too
+  narrow for the dial the same scale is drawn as an edgewise meter. The faces are drawn by code at the window's real
+  pixel size (`GaugeArt`, `GaugeTextures`): there is no texture file, and nothing was taken from another mod.
+- **Turbine module screens** (item 34). READINGS: the dial, the train's and the module's power as headline displays,
+  the steam or electrical readings in windows. AUXILIARIES: a row of annunciator windows (oil pressure, level,
+  temperature, flow and filter, bearing temperature, vibration, stator temperature, hydrogen pressure, turning gear),
+  dark until that alarm reads, over the readings. The connection notes moved behind a "?" button on the title rail.
+  The turning gear button now says what a press does ("Engage turning gear" / "Release turning gear").
+- **Usability fixes from the survey** (section D of the proposal):
+  the reactor's state and scram are two windows instead of a cut-off line (43); "Peak clad" is no longer cut when it
+  gets a lamp (44); "All in" / "All out" without the unexplained "(00)" and "(48)", which the tooltips give (45); a title that does
+  not fit its rail first shrinks the status chip to a lamp and the tabs to their labels, then drops to the regular
+  weight (46); the pump's connection line wraps instead of being cut (47); selectors say what they select ("Control",
+  "Suction", "Mode" before the pump's buttons, with a pair of arrows on the cap) (48); a machine that has not
+  reported shows "---" dimmed instead of zeros, and says it is waiting once (49, 50: pump, Terry turbine, condenser,
+  cooling tower, condensate tank); the duplicated states are gone (53); the oil filter's valve and standby labels fit
+  (55); "DU" instead of "Depleted" over the fabricator's slot (56); the fabrication desk says "CANNOT CRAFT" once instead of "SHORT" and "Not enough materials"
+  (57); the RHR heat exchanger's port colours are a tag on each card (58); temperatures carry a degree sign (60);
+  the reactor map's scale says "Power" or "Rod" (62); the spent fuel pool's rack list shows whole rows (63); the
+  suppression tank's inlet mode is one selector (64); a panel with nothing that stretches shrinks to its content (65).
+- **Tools and checks.** `GuiScreenCheck` has five more states (the dial at overspeed, running up, on the turning gear;
+  the auxiliaries on the turning gear; the connection notes) and writes `gui-check/panels.txt`, which
+  `docs/gui-makeover/tools/after.py` uses to crop the pictures and build the sheets.
+  `docs/gui-makeover/tools/GaugePreview.java` draws the dial outside the game.
 
 ## Unreleased (alpha.61): the Grid Tie is a generator circuit breaker
 

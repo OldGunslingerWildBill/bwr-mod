@@ -33,6 +33,8 @@ public class PumpControlScreen extends BwrScreen<PumpControlMenu> {
     private BwrButton suction;
     private BwrButton mode;
     private double displayedTarget = Double.NaN;
+    /** Width of the names before the three selectors ("Control", "Suction", "Mode"). */
+    private static final int SELECTOR_LABEL = 38;
 
     public PumpControlScreen(PumpControlMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 392, 208);
@@ -47,12 +49,12 @@ public class PumpControlScreen extends BwrScreen<PumpControlMenu> {
             apply = BwrButton.primary("Apply", "Send the typed speed to the pump.", b -> applySpeed());
             run = BwrButton.secondary("Start pump", "Start the pump.",
                     b -> menu.sendCommand(PumpControlMenu.RUN, menu.running ? 0 : 1));
-            control = BwrButton.secondary("Controlled from this panel", "Choose who controls this pump.",
-                    b -> menu.sendCommand(PumpControlMenu.CONTROL, menu.recirculation ? (menu.control == 2 ? 0 : 2) : (menu.control + 1) % 3));
-            suction = BwrButton.secondary("Suction", "Choose where the pump takes its water from.",
-                    b -> menu.sendCommand(PumpControlMenu.SUCTION, menu.poolSuction ? 0 : 1));
-            mode = BwrButton.secondary("Mode", "Choose what the pump does.",
-                    b -> menu.sendCommand(PumpControlMenu.MODE, menu.shutdownCooling ? 0 : menu.poolCooling ? 2 : 1));
+            control = BwrButton.secondary("This panel", "Choose who controls this pump.",
+                    b -> menu.sendCommand(PumpControlMenu.CONTROL, menu.recirculation ? (menu.control == 2 ? 0 : 2) : (menu.control + 1) % 3)).cycles();
+            suction = BwrButton.secondary("Tank or pipe", "Choose where the pump takes its water from.",
+                    b -> menu.sendCommand(PumpControlMenu.SUCTION, menu.poolSuction ? 0 : 1)).cycles();
+            mode = BwrButton.secondary("Injection", "Choose what the pump does.",
+                    b -> menu.sendCommand(PumpControlMenu.MODE, menu.shutdownCooling ? 0 : menu.poolCooling ? 2 : 1)).cycles();
         }
         var status = Layout.card("Pump",
                 Layout.statusLine(() -> !menu.present ? Status.CAUTION : menu.running ? Status.NORMAL : Status.OFF,
@@ -78,24 +80,24 @@ public class PumpControlScreen extends BwrScreen<PumpControlMenu> {
                 Layout.row("Water temperature",
                         () -> Double.isFinite(menu.temperature) ? num(DisplayUnitReadouts.value(Quantity.TEMPERATURE, menu.temperature), 1) : "Unavailable",
                         () -> Double.isFinite(menu.temperature) ? DisplayUnitReadouts.unit(Quantity.TEMPERATURE) : ""),
-                Layout.row("Drive", () -> menu.present ? menu.drive : "-"),
+                Layout.row("Drive", () -> menu.drive),
                 Layout.row("Stored energy", () -> big(menu.energy), "FE").showIf(() -> !menu.turbine),
                 Layout.row("Inlet buffer",
                         () -> big(DisplayUnitReadouts.value(Quantity.MASS, menu.buffer)) + " / " + big(DisplayUnitReadouts.value(Quantity.MASS, 2000.0)),
                         () -> DisplayUnitReadouts.unit(Quantity.MASS)).showIf(() -> !menu.rhr && !menu.slc && !menu.recirculation && !menu.drive.contains("RWCU")),
-                Layout.gap(BwrStyle.SP1),
-                Layout.line(() -> Words.sentence(menu.connection), Type.CAPTION));
+                Layout.gap(BwrStyle.SP1).showIf(() -> menu.present),
+                Layout.note(() -> Words.sentence(menu.connection)).maxLines(2).showIf(() -> menu.present)).liveIf(() -> menu.present);
         var controls = Layout.card("Controls",
                 Layout.line(() -> "Speed demand (%)", Type.CAPTION),
                 Layout.controls(BwrStyle.SP1).add(speed, 1).fixed(apply, 52),
                 Layout.gap(BwrStyle.SP1),
                 Layout.controls(BwrStyle.SP1).add(run, 1),
                 Layout.gap(BwrStyle.SP1),
-                Layout.controls(BwrStyle.SP1).add(control, 1),
+                Layout.controls(BwrStyle.SP1).label("Control", SELECTOR_LABEL).add(control, 1),
                 Layout.gap(BwrStyle.SP1).showIf(() -> menu.eccs && !menu.slc || menu.rhr),
-                Layout.controls(BwrStyle.SP1).add(suction, 1).showIf(() -> menu.eccs && !menu.slc),
+                Layout.controls(BwrStyle.SP1).label("Suction", SELECTOR_LABEL).add(suction, 1).showIf(() -> menu.eccs && !menu.slc),
                 Layout.gap(BwrStyle.SP1).showIf(() -> menu.rhr),
-                Layout.controls(BwrStyle.SP1).add(mode, 1).showIf(() -> menu.rhr),
+                Layout.controls(BwrStyle.SP1).label("Mode", SELECTOR_LABEL).add(mode, 1).showIf(() -> menu.rhr),
                 Layout.note("Water comes from the finite boron tank.").showIf(() -> menu.slc),
                 Layout.note(() -> menu.recirculation ? "The speed sets how much water the pump circulates."
                         : menu.drive.contains("RWCU") ? "Draws reactor water through the cleanup skid and back."
@@ -146,9 +148,9 @@ public class PumpControlScreen extends BwrScreen<PumpControlMenu> {
         run.setTooltipText(!why.isEmpty() ? why + (locked ? TAKE_BACK : "") : menu.running ? "Stop the pump." : "Start the pump.");
         control.active = menu.present;
         control.setMessage(Component.literal(switch (menu.control) {
-            case 1 -> "Controlled by redstone";
-            case 2 -> "Controlled by a computer";
-            default -> "Controlled from this panel";
+            case 1 -> "Redstone";
+            case 2 -> "Computer";
+            default -> "This panel";
         }));
         control.setTooltipText(!menu.present ? why : menu.recirculation
                 ? (menu.control == 2 ? "A computer controls this pump. Click to take control back to this panel."
@@ -159,13 +161,13 @@ public class PumpControlScreen extends BwrScreen<PumpControlMenu> {
                     default -> "This panel controls this pump. Click to switch to redstone control.";
                 });
         suction.active = menu.present && !locked;
-        suction.setMessage(Component.literal(menu.poolSuction ? "Taking water from the pool" : "Taking tank or piped water"));
+        suction.setMessage(Component.literal(menu.poolSuction ? "Pool" : "Tank or pipe"));
         suction.setTooltipText(!why.isEmpty() ? why + (locked ? TAKE_BACK : "") : menu.poolSuction
                 ? "The pump is taking water from the suppression pool. Click to take it from the condensate tank or piped water instead."
                 : "The pump is taking water from the condensate tank or piped water. Click to take it from the suppression pool instead.");
         mode.active = !locked;
-        mode.setMessage(Component.literal(menu.shutdownCooling ? "In shutdown cooling mode"
-                : menu.poolCooling ? "In pool cooling mode" : "In reactor injection mode"));
+        mode.setMessage(Component.literal(menu.shutdownCooling ? "Shutdown cooling"
+                : menu.poolCooling ? "Pool cooling" : "Injection"));
         mode.setTooltipText(locked ? why + TAKE_BACK : menu.shutdownCooling
                 ? "The pump is cooling the shut-down reactor through the heat exchanger. Click to switch to reactor injection mode."
                 : menu.poolCooling ? "The pump is cooling the suppression pool through the heat exchangers. Click to switch to shutdown cooling mode."

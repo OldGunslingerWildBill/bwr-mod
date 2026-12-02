@@ -97,7 +97,7 @@ public final class GuiScreenCheck {
     }
 
     /** Screens also photographed at the smallest GUI sizes (laid out for 320 x 240 or 427 x 240, drawn at scale 2 in the corner). */
-    private static final Set<String> FLOOR_PICTURES = Set.of("reactor-flux", "reactor-info", "reactor-info-steam", "pump-rhr", "terry", "condenser", "refuelling-burnup", "fabricator", "fabricator-mox", "reprocessor", "pool-spray", "guide-contents", "guide-page-long", "guide-page-icons", "guide-page-image-last", "guide-page-book-end", "fabrication-desk-gauges", "fabrication-desk-panels");
+    private static final Set<String> FLOOR_PICTURES = Set.of("reactor-flux", "reactor-info", "reactor-info-steam", "pump-rhr", "terry", "condenser", "power-hp", "power-generator-aux-alarms", "refuelling-burnup", "fabricator", "fabricator-mox", "reprocessor", "pool-spray", "guide-contents", "guide-page-long", "guide-page-icons", "guide-page-image-last", "guide-page-book-end", "fabrication-desk-gauges", "fabrication-desk-panels");
 
     private static boolean started, built, finished;
     private static int age, joined, stage, scaleIndex, wait;
@@ -107,6 +107,8 @@ public final class GuiScreenCheck {
     private static int pointerX = -1000, pointerY = -1000;
     private static List<Scenario> scenarios;
     private static final List<String> violations = new ArrayList<>();
+    /** Where each machine panel is in its picture ("scaleN/NN-name.png left top width height", in picture pixels). */
+    private static final List<String> panels = new ArrayList<>();
     private static Path directory;
 
     private GuiScreenCheck() {
@@ -1101,7 +1103,7 @@ public final class GuiScreenCheck {
         }, screen -> {
         }, screen -> focusGrid(screen, 3), true));
         s.add(new Scenario("pump-hover-and-focus", i -> new PumpControlScreen(pump(i, false, "rhr"), i, t("RHR / LPCI Pump")),
-                screen -> focusButton(screen, "Apply"), screen -> hoverButton(screen, "Controlled from this panel"), true));
+                screen -> focusButton(screen, "Apply"), screen -> hoverButton(screen, "This panel"), true));
         s.add(new Scenario("pump-invalid-entry", i -> new PumpControlScreen(pump(i, false, "rhr"), i, t("RHR / LPCI Pump")),
                 screen -> typeInto(screen, "140"), screen -> {
         }, true));
@@ -1164,6 +1166,44 @@ public final class GuiScreenCheck {
         s.add(new Scenario("guide-breeding-first", i -> guideAt(i, "breeding-and-decay", 0)));
         s.add(new Scenario("guide-breeding-route", i -> guideAt(i, "breeding-and-decay", 5)));
         s.add(new Scenario("guide-breeding-series", i -> guideAt(i, "breeding-and-decay", 9)));
+        // The shaft speed dial at other speeds than rated (new scenarios go at the end, so the numbers of the pictures above stay the same).
+        s.add(new Scenario("power-hp-overspeed", i -> {
+            var m = power(i, 0);
+            m.rpm = 1712;
+            m.status = "Overspeed: the shaft is past 1,650 rpm";
+            return new PowerModuleScreen(m, i, t("TX-10 Style HP Turbine"));
+        }));
+        s.add(new Scenario("power-lp-running-up", i -> {
+            var m = power(i, 1);
+            m.rpm = 640;
+            m.shaftMW = 38.2;
+            m.trainMW = 151.7;
+            m.status = "Running up on steam; the generator breaker is open";
+            return new PowerModuleScreen(m, i, t("TX-10 Style LP Turbine"));
+        }));
+        s.add(new Scenario("power-generator-turning-gear", i -> {
+            var m = powerAux(i, 2, false);
+            m.running = false;
+            m.rpm = 3;
+            m.gearOn = true;
+            m.gearRolling = true;
+            m.electricMW = 0;
+            m.trainMW = 0;
+            m.status = "On the turning gear";
+            return new PowerModuleScreen(m, i, t("Turbine Generator"));
+        }));
+        s.add(new Scenario("power-generator-turning-gear-aux", i -> {
+            var m = powerAux(i, 2, false);
+            m.running = false;
+            m.rpm = 3;
+            m.gearOn = true;
+            m.gearRolling = true;
+            m.electricMW = 0;
+            m.trainMW = 0;
+            m.status = "On the turning gear";
+            return new PowerModuleScreen(m, i, t("Turbine Generator"));
+        }, screen -> click(screen, "AUXILIARIES")));
+        s.add(new Scenario("power-hp-connections", i -> new PowerModuleScreen(power(i, 0), i, t("TX-10 Style HP Turbine")), screen -> click(screen, "?")));
         return s;
     }
 
@@ -1948,6 +1988,11 @@ public final class GuiScreenCheck {
             Path folder = directory.resolve("scale" + SCALES[scaleIndex]);
             Files.createDirectories(folder);
             CheckShots.save(mc, folder.resolve(String.format("%02d-%s.png", stage, sc.name())));
+            if (mc.screen instanceof AbstractContainerScreen<?> a) {
+                // for cropping the pictures into before / after sheets
+                int k = SCALES[scaleIndex];
+                panels.add(String.format("scale%d/%02d-%s.png %d %d %d %d", k, stage, sc.name(), a.getGuiLeft() * k, a.getGuiTop() * k, a.getXSize() * k, a.getYSize() * k));
+            }
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
@@ -2076,6 +2121,7 @@ public final class GuiScreenCheck {
         try {
             Files.createDirectories(directory);
             Files.writeString(directory.resolve("violations.txt"), String.join("\n", violations) + "\n");
+            Files.writeString(directory.resolve("panels.txt"), String.join("\n", panels) + "\n");
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

@@ -76,7 +76,7 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
         if (grid == null) {
             grid = new LatticeGridWidget(0, 0, 100, 84, this::onCellClicked);
             scram = BwrButton.danger("Scram", "Scram the reactor: this cuts power to the drives and inserts every rod at once. Nothing is checked first.",
-                    b -> menu.sendCommand(ReactorPanelMenu.CMD_SCRAM));
+                    b -> menu.sendCommand(ReactorPanelMenu.CMD_SCRAM)).guarded();
             resetScram = BwrButton.secondary("Reset", "Reset the scram signal, so the rods can be driven out again.",
                     b -> menu.sendCommand(ReactorPanelMenu.CMD_RESET_SCRAM));
             head = BwrButton.secondary("Lift head", "Ask the vessel to take its head off. Unless the server turns on instantHeadRemoval this explains the procedure: stud tensioner, then the reactor building crane.",
@@ -87,9 +87,9 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
                     b -> menu.sendCommand(ReactorPanelMenu.CMD_ROD_STEP, selectedRod, -1));
             rodOut = BwrButton.secondary("Pull rod", "Pull the selected rod out by one notch, or every rod if none is selected.",
                     b -> menu.sendCommand(ReactorPanelMenu.CMD_ROD_STEP, selectedRod, 1));
-            allIn = BwrButton.secondary("All in (00)", "Tell every rod to go all the way in (notch 00).",
+            allIn = BwrButton.secondary("All in", "Tell every rod to go all the way in (notch 00).",
                     b -> menu.sendCommand(ReactorPanelMenu.CMD_ROD_NOTCH, -1, 0));
-            allOut = BwrButton.secondary("All out (48)", "Tell every rod to go all the way out (notch 48).",
+            allOut = BwrButton.secondary("All out", "Tell every rod to go all the way out (notch 48).",
                     b -> menu.sendCommand(ReactorPanelMenu.CMD_ROD_NOTCH, -1, 48));
         }
 
@@ -141,7 +141,7 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
     private UiElement mapColumn() {
         return Layout.column(BwrStyle.SP1,
                 Layout.fill(grid, 60),
-                Layout.legend(() -> overlay == Overlay.FLUX ? "0 %" : "00 in",
+                Layout.legend(() -> overlay == Overlay.FLUX ? "Power 0" : "Rod 00 in",
                         () -> overlay == Overlay.FLUX ? "100 %" : "48 out",
                         f -> overlay == Overlay.FLUX ? heatColour(f) : LatticeColours.rod(f))
                         .tip(() -> List.of(Component.literal(overlay == Overlay.FLUX
@@ -153,11 +153,13 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
 
     private UiElement readouts() {
         return Layout.column(0,
-                Layout.statusLine(() -> menu.vesselState == VesselState.REFUELING ? Status.INFO : Status.NONE,
-                        () -> capitalised(menu.vesselState.getSerializedName()), () -> menu.scramActive ? "Scram active" : "")
-                        .rightStatus(() -> menu.scramActive ? Status.ALARM : Status.NONE)
-                        .tip(() -> List.of(Component.literal("The vessel is in the " + menu.vesselState.getSerializedName() + " state."),
-                                Component.literal(menu.scramActive ? "A scram is active, so the drives have no power." : "There is no scram active."))),
+                // two windows: the vessel's state (lit while refuelling) and the scram, dark until one is active
+                Layout.split(BwrStyle.SP1)
+                        .add(Layout.chip(() -> menu.vesselState == VesselState.REFUELING ? Status.INFO : Status.NONE,
+                                () -> menu.vesselState.getSerializedName())
+                                .spoken(() -> "The vessel is in the " + menu.vesselState.getSerializedName() + " state."), 1)
+                        .fixed(Layout.chip(() -> menu.scramActive ? Status.ALARM : Status.NONE, () -> "Scram")
+                                .spoken(() -> menu.scramActive ? "A scram is active, so the drives have no power." : "There is no scram active."), 44),
                 Layout.gap(BwrStyle.SP1),
                 // power
                 Layout.row("Power", () -> pct(menu.powerFractionOfRated), "%").dense()
@@ -195,7 +197,7 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
                 Layout.gap(BwrStyle.SP1),
                 // fuel
                 Layout.row("Fuel temp", () -> big(DisplayUnitReadouts.value(Quantity.TEMPERATURE, menu.fuelTemperatureC)), () -> DisplayUnitReadouts.unit(Quantity.TEMPERATURE)).dense().tip("The average temperature of the fuel."),
-                Layout.row("Peak cladding", () -> big(DisplayUnitReadouts.value(Quantity.TEMPERATURE, menu.peakCladTemperatureC)), () -> DisplayUnitReadouts.unit(Quantity.TEMPERATURE)).dense().status(() -> cladStatus(menu.peakCladTemperatureC))
+                Layout.row("Peak clad", () -> big(DisplayUnitReadouts.value(Quantity.TEMPERATURE, menu.peakCladTemperatureC)), () -> DisplayUnitReadouts.unit(Quantity.TEMPERATURE)).dense().status(() -> cladStatus(menu.peakCladTemperatureC))
                         .tip(() -> List.of(Component.literal("The hottest fuel cladding temperature. It turns amber from " + DisplayUnitReadouts.withUnit(Quantity.TEMPERATURE, 1000.0) + " and red from " + DisplayUnitReadouts.withUnit(Quantity.TEMPERATURE, 1200.0) + ", where the zirconium-water reaction starts."))),
                 Layout.row("Void", () -> pct(menu.voidFraction), "%").dense().tip("The share of the core's volume that is steam rather than water."),
                 Layout.row("Accum.", () -> menu.chargedAccumulators + "/" + menu.rodCount).dense()

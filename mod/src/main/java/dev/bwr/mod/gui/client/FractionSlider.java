@@ -145,14 +145,24 @@ public class FractionSlider extends AbstractSliderButton {
 
         int trackH = BwrStyle.METER;
         int ty = y + h - trackH;
-        g.fill(x, ty, x + w, ty + trackH, active ? BwrStyle.INSET : BwrStyle.SURFACE);
+        if (active) {
+            Ui.well(g, x, ty, w, trackH);
+        } else {
+            Ui.fill(g, x, ty, w, trackH, BwrStyle.SURFACE);
+            Ui.frame(g, x, ty, w, trackH, BwrStyle.BORDER);
+        }
         int knob = 4;
         int travel = w - 2 - knob;
         int filled = (int) Math.round(value * travel);
-        g.fill(x + 1, ty + 1, x + 1 + filled + knob / 2, ty + trackH - 1, active ? BwrStyle.PRIMARY : BwrStyle.RAISED);
-        Ui.frame(g, x, ty, w, trackH, hover ? BwrStyle.ACCENT : BwrStyle.BORDER_STRONG);
+        Ui.fill(g, x + 1, ty + 1, filled + knob / 2, trackH - 2, active ? BwrStyle.BORDER_STRONG : BwrStyle.RAISED);
+        if (hover) {
+            Ui.frame(g, x, ty, w, trackH, BwrStyle.ACCENT);
+        }
+        // the knob: a cream cap in a black collar, standing proud of the trough
         int handleX = x + 1 + filled;
-        g.fill(handleX, ty - 2, handleX + knob, ty + trackH, active ? BwrStyle.FOCUS : BwrStyle.TEXT_DISABLED);
+        Ui.fill(g, handleX - 1, ty - 3, knob + 2, trackH + 4, BwrStyle.GLASS);
+        Ui.fill(g, handleX, ty - 2, knob, trackH + 2, active ? BwrStyle.PLATE : BwrStyle.TEXT_DISABLED);
+        Ui.fills(g);
         if (isFocused()) {
             Ui.focusRing(g, x, y, w, h);
         }

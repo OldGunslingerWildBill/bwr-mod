@@ -65,6 +65,12 @@ public class ReprocessingPlantScreen extends BwrScreen<ReprocessingPlantMenu> {
         return String.format(Locale.ROOT, "%s, burnup %.1f GWd/t", data.fuelTypeName(), data.burnupMwdPerTonne() / 1000.0);
     }
 
+    /** The tags under the machine's slots: blue where it takes items, amber where it gives them. */
+    @Override
+    protected int slotTag(net.minecraft.world.inventory.Slot slot) {
+        return isTraySlot(slot) ? 0 : slot.index == 0 ? BwrStyle.SLOT_IN : BwrStyle.SLOT_OUT;
+    }
+
     @Override
     protected UiElement buildUi() {
         var input = Layout.line(this::inputLine, Type.CAPTION)

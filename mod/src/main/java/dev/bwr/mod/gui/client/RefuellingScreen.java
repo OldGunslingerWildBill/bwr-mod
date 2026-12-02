@@ -143,7 +143,7 @@ public class RefuellingScreen extends BwrScreen<RefuellingMenu> {
                 Layout.controls(BwrStyle.SP1).add(markButton, 1).add(swapButton, 1))
                 .compact();
         actions.tip("The vessel head is off: bundles are lifted out through the top of the open vessel.");
-        var bridgeHint = Layout.card("Instant is off",
+        var bridgeHint = Layout.card("Instant off",
                 Layout.note("Use the refuelling bridge.")
                         .maxLines(2).tip(() -> List.of(Component.literal(net.minecraft.network.chat.Component.translatable("status.bwr.refuelling_menu.instant_off").getString()))))
                 .compact();
@@ -187,7 +187,7 @@ public class RefuellingScreen extends BwrScreen<RefuellingMenu> {
         setDown = BwrButton.secondary("SET DOWN", "Set the assembly on the grapple down in the chosen empty rack cell (after a halt).",
                 b -> menu.sendCommand(RefuellingMenu.CMD_BRIDGE_SET_DOWN, cellIndex));
         abort = BwrButton.danger("ABORT", "Stop the bridge where it is and forget the queue. An assembly on the grapple stays on it.",
-                b -> menu.sendCommand(RefuellingMenu.CMD_BRIDGE_ABORT));
+                b -> menu.sendCommand(RefuellingMenu.CMD_BRIDGE_ABORT)).guarded();
         resume = BwrButton.secondary("RESUME", "After a halt (a closed gate, the hoist limit), try the step again.",
                 b -> menu.sendCommand(RefuellingMenu.CMD_BRIDGE_RESUME));
         override = BwrButton.secondary("OVERRIDE", "Override the hoist-limit interlock: the bridge lifts the whole 4.5 m of the assembly whatever the water over it.",

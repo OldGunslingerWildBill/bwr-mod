@@ -88,7 +88,7 @@ public class CraneScreen extends BwrScreen<CraneMenu> {
             separators = BwrButton.secondary("SEPS OUT", "Lift the shroud head and steam separator assembly out to the nearest free equipment pad (after the dryer).",
                     b -> menu.sendCommand(CraneMenu.CMD_INTERNAL, 1, (menu.internalsOut & 2) == 0 ? 1 : 0));
             abort = BwrButton.danger("ABORT", "Stop the crane where it is and forget the queue. A load on the hook stays on it.",
-                    b -> menu.sendCommand(CraneMenu.CMD_ABORT));
+                    b -> menu.sendCommand(CraneMenu.CMD_ABORT)).guarded();
             resume = BwrButton.secondary("RESUME", "After a halt, try the step again.", b -> menu.sendCommand(CraneMenu.CMD_RESUME));
             plug = BwrButton.secondary("PLUG OFF", "Lift the shield plug section nearest the well that has its four crane anchors off the plug, and set it down on the nearest clear spot of the refuel floor.",
                     b -> menu.sendCommand(CraneMenu.CMD_PLUG, menu.plugsLaid > 0 && !menu.plugHeld ? 0 : 1));

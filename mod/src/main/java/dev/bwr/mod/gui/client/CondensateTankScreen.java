@@ -23,7 +23,7 @@ public class CondensateTankScreen extends BwrScreen<CondensateTankMenu> {
                 Layout.meter("Tank fill", () -> menu.capacity > 0 ? menu.stored / menu.capacity : 0, null,
                         () -> pct(menu.capacity > 0 ? menu.stored / menu.capacity : 0) + "%"),
                 Layout.gap(BwrStyle.SP1),
-                Layout.row("Temperature", () -> num(menu.temperature, 0), "C"));
+                Layout.row("Temperature", () -> num(menu.temperature, 0), "\u00B0C"));
         var tank = Layout.card("Tank",
                 Layout.row("Diameter / height", () -> menu.diameter + " / " + menu.height, "blocks").showIf(() -> menu.assembled),
                 Layout.row("Construction blocks", () -> big(menu.blocks), "").showIf(() -> menu.assembled),
@@ -36,7 +36,7 @@ public class CondensateTankScreen extends BwrScreen<CondensateTankMenu> {
                 Layout.statusLine(() -> menu.assembled ? (menu.ready ? Status.NORMAL : Status.CAUTION) : Status.INFO,
                         () -> menu.assembled ? (menu.ready ? "The tank is built and ready" : "The tank is incomplete, or part of it is in an unloaded chunk")
                                 : "Build a complete shell to make a tank.", null),
-                Layout.split(BwrStyle.SP2, water, tank).stackBelow(360),
+                Layout.split(BwrStyle.SP2, water.liveIf(() -> menu.assembled), tank).stackBelow(360),
                 Layout.note("Water pipes connect to the four side flanges, one block above the base."));
     }
 }

@@ -54,7 +54,7 @@ public class RtgScreen extends BwrScreen<RtgMenu> {
             heat = dev.bwr.mod.gui.client.style.BwrButton.secondary("Heat only",
                     "Stops the electricity and nothing else. The thermocouples turn only 5 % of the heat into FE, so the RTG makes its full thermal power either way; "
                             + "with this on none of it leaves as FE (use it as a heater). Nothing switches it for you.",
-                    b -> menu.sendCommand(RtgMenu.CMD_HEAT_ONLY, menu.heatOnly ? 0 : 1));
+                    b -> menu.sendCommand(RtgMenu.CMD_HEAT_ONLY, menu.heatOnly ? 0 : 1)).lamp(() -> menu.heatOnly ? Status.INFO : Status.OFF);
         }
         var loaded = Layout.line(this::loadedLine, Type.CAPTION)
                 .tip("Each well takes one isotope ingot (or block, or a separator capsule): strontium-90, caesium-137, americium-241 or cobalt-60. "
@@ -72,7 +72,7 @@ public class RtgScreen extends BwrScreen<RtgMenu> {
                 Layout.row("Half-life", this::halfLife, "years")
                         .tip("The shortest half-life of what is loaded. Output falls by half in that time; over a play session it is nothing.")).compact();
 
-        var safety = Layout.card("Radiation and buffer",
+        var safety = Layout.card("Dose and buffer",
                 Layout.row("Dose at 1 m", () -> DoseModel.formatRate(menu.doseMsvPerH), "")
                         .tip("What a person a metre from the block reads, through its housing. Caesium-137 needs a wall."),
                 Layout.meter("Buffer", () -> menu.bufferFe / 1000.0,
@@ -91,7 +91,6 @@ public class RtgScreen extends BwrScreen<RtgMenu> {
     protected void containerTick() {
         super.containerTick();
         if (heat != null) {
-            heat.setMessage(Component.literal(menu.heatOnly ? "Heat only: ON" : "Heat only: off"));
             heat.active = menu.present;
         }
     }

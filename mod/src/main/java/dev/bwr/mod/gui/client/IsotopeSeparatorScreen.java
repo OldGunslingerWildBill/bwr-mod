@@ -39,6 +39,12 @@ public class IsotopeSeparatorScreen extends BwrScreen<IsotopeSeparatorMenu> {
         return String.format(Locale.ROOT, "%.1f", IsotopeExtraction.grams(grains));
     }
 
+    /** The tags under the machine's slots: blue where it takes items, amber where it gives them. */
+    @Override
+    protected int slotTag(net.minecraft.world.inventory.Slot slot) {
+        return isTraySlot(slot) ? 0 : slot.index == 0 ? BwrStyle.SLOT_IN : BwrStyle.SLOT_OUT;
+    }
+
     @Override
     protected UiElement buildUi() {
         var line = Layout.line(() -> "Waste in, capsules out", Type.CAPTION)

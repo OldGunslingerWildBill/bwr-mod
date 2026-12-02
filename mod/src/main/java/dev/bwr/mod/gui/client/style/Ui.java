@@ -6,7 +6,9 @@ import dev.bwr.mod.gui.client.style.BwrStyle.Type;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.locale.Language;
@@ -18,8 +20,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The drawing primitives of the style: panel, card, rule, well, status icon and typed text, all built from the
- * {@link BwrStyle} tokens. Everything is plain fills, so it is crisp at every GUI scale and needs no texture.
+ * The drawing primitives of the style: the bevelled panel plate, recessed sub-panels, readout windows, wells, lamps,
+ * LED bars, annunciator windows, hazard stripes and typed text, all built from the {@link BwrStyle} tokens. Everything
+ * here is plain fills, so it is crisp at every GUI scale and needs no texture.
  */
 public final class Ui {
     private Ui() {
@@ -190,108 +193,419 @@ public final class Ui {
     }
 
     // ---------------------------------------------------------------
+    // Live readings
+    // ---------------------------------------------------------------
+
+    private static int notLive;
+
+    /**
+     * Marks what is drawn until the matching {@code live(true)} as readings that are not live: the machine has not
+     * reported, or the thing they measure is not built. Rows, bars and displays then show "---" dimmed instead of a zero
+     * that looks like a measurement. A sub-panel or a column does this for its content ({@code liveIf}).
+     */
+    public static void live(boolean on) {
+        notLive += on ? -1 : 1;
+    }
+
+    /** False inside a sub-panel whose readings are not live. */
+    public static boolean live() {
+        return notLive <= 0;
+    }
+
+    /** What a reading shows while it is not live. */
+    public static final String NO_READING = "---";
+
+    // ---------------------------------------------------------------
+    // Fills
+    // ---------------------------------------------------------------
+
+    /**
+     * One rectangle of a primitive that is made of many (a lamp, an LED bar, hazard stripes, a bevelled plate). Outside a
+     * {@link #batch} {@code GuiGraphics.fill} is a draw call each; these go into the GUI's vertex buffer together and
+     * {@link #done} sends them as one. The pixels are those of {@code GuiGraphics.fill}.
+     */
+    private static void q(GuiGraphics g, int x1, int y1, int x2, int y2, int colour) {
+        if (x2 <= x1 || y2 <= y1) {
+            return;
+        }
+        if (legacy) {
+            g.fill(x1, y1, x2, y2, colour);
+            return;
+        }
+        Matrix4f m = g.pose().last().pose();
+        VertexConsumer vc = g.bufferSource().getBuffer(RenderType.gui());
+        vc.addVertex(m, x1, y1, 0f).setColor(colour);
+        vc.addVertex(m, x1, y2, 0f).setColor(colour);
+        vc.addVertex(m, x2, y2, 0f).setColor(colour);
+        vc.addVertex(m, x2, y1, 0f).setColor(colour);
+    }
+
+    /** Ends a primitive drawn with {@link #q}: outside a batch its rectangles are sent now, so what is drawn next lies over them. */
+    private static void done(GuiGraphics g) {
+        if (batchDepth == 0 && !legacy) {
+            g.flush();
+        }
+    }
+
+    /** A plain rectangle {@code w} by {@code h} at {@code (x, y)}, drawn with the primitives' own buffer (see {@link #fills}). */
+    public static void fill(GuiGraphics g, int x, int y, int w, int h, int colour) {
+        q(g, x, y, x + w, y + h, colour);
+    }
+
+    /** Sends the rectangles drawn with {@link #fill} since the last primitive. Call it before drawing text or a widget over them. */
+    public static void fills(GuiGraphics g) {
+        done(g);
+    }
+
+    /**
+     * Interrupts a {@link #batch}: the text held back so far and every fill are drawn now. For something that is drawn
+     * immediately (a texture) and must lie over what the batch has drawn so far. Does nothing outside a batch.
+     */
+    public static void breakBatch(GuiGraphics g) {
+        if (batchDepth > 0) {
+            drawQueuedText(g);
+            g.flush();
+        }
+    }
+
+    /** {@code a} moved a fraction {@code t} of the way to {@code b} (opaque colours). */
+    public static int mix(int a, int b, double t) {
+        int r = (int) Math.round((a >> 16 & 0xFF) + ((b >> 16 & 0xFF) - (a >> 16 & 0xFF)) * t);
+        int gr = (int) Math.round((a >> 8 & 0xFF) + ((b >> 8 & 0xFF) - (a >> 8 & 0xFF)) * t);
+        int bl = (int) Math.round((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
+        return 0xFF000000 | r << 16 | gr << 8 | bl;
+    }
+
+    // ---------------------------------------------------------------
     // Surfaces
     // ---------------------------------------------------------------
 
+    private static final int PANEL_SHADE = mix(BwrStyle.PANEL, 0xFF000000, 0.45);
+    private static final int SEAM = 0xFF060807;
+    private static final int SCREW_HEAD = mix(BwrStyle.BORDER_STRONG, 0xFFFFFFFF, 0.3);
+    private static final int PLATE_SHADE = mix(BwrStyle.PLATE, 0xFF000000, 0.35);
+    private static final int WINDOW_DARK_EDGE = mix(BwrStyle.WINDOW_DARK, 0xFFFFFFFF, 0.1);
+    private static final int SLOT_FLOOR = 0xFF171B19;
+    private static final int SLOT_SHADE = 0xFF0D100E;
+
+    private static void frameQ(GuiGraphics g, int x, int y, int w, int h, int colour) {
+        q(g, x, y, x + w, y + 1, colour);
+        q(g, x, y + h - 1, x + w, y + h, colour);
+        q(g, x, y + 1, x + 1, y + h - 1, colour);
+        q(g, x + w - 1, y + 1, x + w, y + h - 1, colour);
+    }
+
+    private static void bevelQ(GuiGraphics g, int x, int y, int w, int h, int topLeft, int bottomRight) {
+        q(g, x, y, x + w, y + 1, topLeft);
+        q(g, x, y + 1, x + 1, y + h, topLeft);
+        q(g, x + 1, y + h - 1, x + w, y + h, bottomRight);
+        q(g, x + w - 1, y + 1, x + w, y + h - 1, bottomRight);
+    }
+
     /** A one pixel frame inside {@code (x, y, w, h)}. */
     public static void frame(GuiGraphics g, int x, int y, int w, int h, int colour) {
-        g.fill(x, y, x + w, y + 1, colour);
-        g.fill(x, y + h - 1, x + w, y + h, colour);
-        g.fill(x, y + 1, x + 1, y + h - 1, colour);
-        g.fill(x + w - 1, y + 1, x + w, y + h - 1, colour);
+        frameQ(g, x, y, w, h, colour);
+        done(g);
     }
 
-    /** The window: a strong frame, the panel colour and a title bar of {@link BwrStyle#TITLE_BAR} px. */
+    /** A one pixel edge inside {@code (x, y, w, h)}: {@code topLeft} along the top and the left, {@code bottomRight} along the other two. */
+    public static void bevel(GuiGraphics g, int x, int y, int w, int h, int topLeft, int bottomRight) {
+        bevelQ(g, x, y, w, h, topLeft, bottomRight);
+        done(g);
+    }
+
+    /**
+     * The window: a bevelled painted-steel plate in a dark seam, a title rail of {@link BwrStyle#TITLE_BAR} px with a
+     * groove under it, and four slotted screws in the corners.
+     */
     public static void panel(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, BwrStyle.PANEL);
-        g.fill(x + 1, y + 1, x + w - 1, y + BwrStyle.TITLE_BAR, BwrStyle.TITLEBAR);
-        g.fill(x + 1, y + BwrStyle.TITLE_BAR, x + w - 1, y + BwrStyle.TITLE_BAR + 1, BwrStyle.BORDER);
-        frame(g, x, y, w, h, BwrStyle.BORDER_STRONG);
+        q(g, x, y, x + w, y + h, SEAM);
+        q(g, x + 1, y + 1, x + w - 1, y + h - 1, BwrStyle.PANEL);
+        bevelQ(g, x + 1, y + 1, w - 2, h - 2, BwrStyle.BEVEL_LIGHT, PANEL_SHADE);
+        q(g, x + 2, y + 2, x + w - 2, y + BwrStyle.TITLE_BAR, BwrStyle.TITLEBAR);
+        q(g, x + 2, y + BwrStyle.TITLE_BAR, x + w - 2, y + BwrStyle.TITLE_BAR + 1, SEAM);
+        q(g, x + 2, y + BwrStyle.TITLE_BAR + 1, x + w - 2, y + BwrStyle.TITLE_BAR + 2, BwrStyle.BEVEL_LIGHT);
+        screwQ(g, x + 3, y + 8);
+        screwQ(g, x + w - 8, y + 8);
+        screwQ(g, x + 3, y + h - 8);
+        screwQ(g, x + w - 8, y + h - 8);
+        done(g);
     }
 
-    /** A card: the surface colour with a quiet border. */
+    /** Room the title rail keeps free at each end for its screw. */
+    public static final int RAIL_INSET = 12;
+
+    private static void screwQ(GuiGraphics g, int x, int y) {
+        q(g, x + 1, y, x + 4, y + 5, BwrStyle.BORDER_STRONG);
+        q(g, x, y + 1, x + 5, y + 4, BwrStyle.BORDER_STRONG);
+        q(g, x + 1, y + 1, x + 4, y + 4, SCREW_HEAD);
+        q(g, x + 1, y + 2, x + 4, y + 3, BwrStyle.BEVEL_DARK);
+    }
+
+    /** An engraved laminate nameplate: a cream plate with a shadow along the bottom and the right. Its legend is {@link BwrStyle#PLATE_INK}. */
+    public static void nameplate(GuiGraphics g, int x, int y, int w, int h) {
+        q(g, x, y, x + w, y + h, BwrStyle.PLATE);
+        q(g, x, y + h - 1, x + w, y + h, PLATE_SHADE);
+        q(g, x + w - 1, y, x + w, y + h - 1, PLATE_SHADE);
+        done(g);
+    }
+
+    /** A sub-panel: a plate recessed into the board (dark edge top and left, lit edge bottom and right). */
     public static void card(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, BwrStyle.SURFACE);
-        frame(g, x, y, w, h, BwrStyle.BORDER);
+        q(g, x, y, x + w, y + h, BwrStyle.SURFACE);
+        bevelQ(g, x, y, w, h, BwrStyle.BEVEL_DARK, BwrStyle.BEVEL_LIGHT);
+        done(g);
+    }
+
+    /** The dark tag a group heading sits on; the heading is drawn over it in {@link BwrStyle.Type#HEADER}. */
+    public static void tag(GuiGraphics g, int x, int y, int w, int h) {
+        q(g, x, y, x + w, y + h, BwrStyle.TITLEBAR);
+        done(g);
+    }
+
+    /** An engraved demarcation line. */
+    public static void demarcation(GuiGraphics g, int x, int y, int w) {
+        q(g, x, y, x + w, y + 1, BwrStyle.BORDER);
+        done(g);
     }
 
     /** A recessed well, for troughs, fields and the core map. */
     public static void well(GuiGraphics g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, BwrStyle.INSET);
-        frame(g, x, y, w, h, BwrStyle.BORDER);
+        q(g, x, y, x + w, y + h, BwrStyle.INSET);
+        bevelQ(g, x, y, w, h, SEAM, BwrStyle.BEVEL_LIGHT);
+        done(g);
+    }
+
+    /** A readout window: black glass let into the plate, for one value of a row. */
+    public static void window(GuiGraphics g, int x, int y, int w, int h) {
+        q(g, x, y, x + w, y + h, BwrStyle.INSET);
+        q(g, x, y, x + w, y + 1, SEAM);
+        q(g, x, y + h - 1, x + w, y + h, BwrStyle.RULE);
+        done(g);
     }
 
     /** A horizontal rule. */
     public static void rule(GuiGraphics g, int x, int y, int w) {
-        g.fill(x, y, x + w, y + 1, BwrStyle.RULE);
+        q(g, x, y, x + w, y + 1, BwrStyle.RULE);
+        done(g);
     }
 
-    /** The background of one 16 x 16 item slot whose item is drawn at {@code (x, y)}: an 18 x 18 bevelled well. */
+    /** The background of one 16 x 16 item slot whose item is drawn at {@code (x, y)}: an 18 x 18 recessed well. */
     public static void slotWell(GuiGraphics g, int x, int y) {
+        slotWell(g, x, y, 0);
+    }
+
+    /**
+     * A slot well with a 2 px tag under it that says what the slot is for ({@link BwrStyle#SLOT_IN}: the machine takes
+     * items here, {@link BwrStyle#SLOT_OUT}: it gives them); 0 for no tag.
+     */
+    public static void slotWell(GuiGraphics g, int x, int y, int tag) {
         int left = x - 1;
         int top = y - 1;
-        g.fill(left, top, left + 18, top + 18, BwrStyle.INSET);
-        g.fill(left, top, left + 18, top + 1, BwrStyle.BORDER_STRONG);
-        g.fill(left, top, left + 1, top + 18, BwrStyle.BORDER_STRONG);
-        g.fill(left, top + 17, left + 18, top + 18, BwrStyle.RULE);
-        g.fill(left + 17, top, left + 18, top + 18, BwrStyle.RULE);
+        q(g, left, top, left + 18, top + 18, SLOT_FLOOR);
+        q(g, left, top, left + 18, top + 1, SEAM);
+        q(g, left, top + 1, left + 1, top + 18, SEAM);
+        q(g, left + 1, top + 1, left + 17, top + 2, SLOT_SHADE);
+        q(g, left + 1, top + 2, left + 2, top + 17, SLOT_SHADE);
+        q(g, left + 1, top + 17, left + 18, top + 18, BwrStyle.BEVEL_LIGHT);
+        q(g, left + 17, top + 1, left + 18, top + 17, BwrStyle.BEVEL_LIGHT);
+        if (tag != 0) {
+            q(g, left + 1, top + 19, left + 17, top + 21, tag);
+        }
+        done(g);
     }
 
     /** A keyboard focus ring: a white frame one pixel outside the control, over a dark one so it reads on any surface. */
     public static void focusRing(GuiGraphics g, int x, int y, int w, int h) {
-        frame(g, x - 1, y - 1, w + 2, h + 2, BwrStyle.FOCUS);
-        frame(g, x, y, w, h, BwrStyle.INSET);
+        frameQ(g, x - 1, y - 1, w + 2, h + 2, BwrStyle.FOCUS);
+        frameQ(g, x, y, w, h, BwrStyle.INSET);
+        done(g);
+    }
+
+    /**
+     * Black and yellow hazard stripes over {@code (x, y, w, h)}, 4 px wide and running at 45 degrees. {@code (ox, oy)} is
+     * where the pattern starts, so the four sides of a guard frame meet at the corners.
+     */
+    public static void hazard(GuiGraphics g, int x, int y, int w, int h, int ox, int oy) {
+        q(g, x, y, x + w, y + h, BwrStyle.HAZARD_DARK);
+        for (int row = 0; row < h; row++) {
+            int phase = Math.floorMod(x - ox + y + row - oy, 8);
+            // yellow where phase is 0 to 3
+            int cx = x;
+            if (phase < 4) {
+                int run = Math.min(w, 4 - phase);
+                q(g, cx, y + row, cx + run, y + row + 1, BwrStyle.HAZARD);
+            }
+            cx = x + (8 - phase);
+            while (cx < x + w) {
+                q(g, cx, y + row, Math.min(x + w, cx + 4), y + row + 1, BwrStyle.HAZARD);
+                cx += 8;
+            }
+        }
+        done(g);
+    }
+
+    /** A guard frame of hazard stripes, {@code t} px thick, just inside {@code (x, y, w, h)}. */
+    public static void hazardFrame(GuiGraphics g, int x, int y, int w, int h, int t) {
+        hazard(g, x, y, w, t, x, y);
+        hazard(g, x, y + h - t, w, t, x, y);
+        hazard(g, x, y + t, t, h - 2 * t, x, y);
+        hazard(g, x + w - t, y + t, t, h - 2 * t, x, y);
+    }
+
+    /**
+     * A bar graph: a recessed trough of LED segments (2 px lit, 1 px gap), the first {@code fraction} of them lit in
+     * {@code colour}, with quarter ticks under the trough when {@code ticks} is set (they need 2 px below {@code h}).
+     */
+    public static void ledBar(GuiGraphics g, int x, int y, int w, int h, double fraction, int colour, boolean ticks) {
+        q(g, x, y, x + w, y + h, BwrStyle.INSET);
+        bevelQ(g, x, y, w, h, SEAM, BwrStyle.BEVEL_LIGHT);
+        int inner = w - 2;
+        int lit = (int) Math.round(Math.max(0.0, Math.min(1.0, fraction)) * inner);
+        if (fraction > 0.0 && lit < 2) {
+            lit = 2;
+        }
+        for (int sx = 0; sx < inner; sx += 3) {
+            int sw = Math.min(2, inner - sx);
+            q(g, x + 1 + sx, y + 1, x + 1 + sx + sw, y + h - 1, sx < lit ? colour : BwrStyle.LED_OFF);
+        }
+        if (ticks) {
+            for (int quarter = 1; quarter < 4; quarter++) {
+                int tx = x + 1 + inner * quarter / 4;
+                q(g, tx, y + h, tx + 1, y + h + 2, BwrStyle.BORDER_STRONG);
+            }
+        }
+        done(g);
+    }
+
+    /**
+     * An annunciator window {@code (x, y, w, h)}: a tile in a black collar, dark until it is lit, then filled with the
+     * status colour. The legend goes over it in {@link #windowInk}.
+     */
+    public static void tile(GuiGraphics g, int x, int y, int w, int h, Status lit) {
+        q(g, x, y, x + w, y + h, BwrStyle.GLASS);
+        if (lit == Status.NONE || lit == Status.OFF) {
+            q(g, x + 1, y + 1, x + w - 1, y + h - 1, BwrStyle.WINDOW_DARK);
+            q(g, x + 1, y + 1, x + w - 1, y + 2, WINDOW_DARK_EDGE);
+        } else {
+            q(g, x + 1, y + 1, x + w - 1, y + h - 1, lit.colour);
+            q(g, x + 1, y + 1, x + w - 1, y + 2, LENS_LIGHT[lit.ordinal()]);
+            q(g, x + 1, y + h - 2, x + w - 1, y + h - 1, LENS_SHADE[lit.ordinal()]);
+        }
+        done(g);
+    }
+
+    /** The colour of the legend on an annunciator window in that state. */
+    public static int windowInk(Status lit) {
+        return lit == Status.NONE || lit == Status.OFF ? BwrStyle.WINDOW_LEGEND : BwrStyle.WINDOW_INK;
+    }
+
+    /**
+     * A scroll bar in a trough {@code w} wide: the thumb is a raised cap. {@code more} draws the "more below" cue, a
+     * small arrow under the thumb's end of the trough, while there is content below the view.
+     */
+    public static void scrollbar(GuiGraphics g, int x, int y, int w, int h, int thumbTop, int thumbHeight, boolean moreAbove, boolean moreBelow) {
+        q(g, x, y, x + w, y + h, BwrStyle.INSET);
+        q(g, x, thumbTop, x + w, thumbTop + thumbHeight, BwrStyle.BORDER_STRONG);
+        q(g, x, thumbTop, x + w, thumbTop + 1, SCREW_HEAD);
+        q(g, x, thumbTop + thumbHeight - 1, x + w, thumbTop + thumbHeight, BwrStyle.BORDER);
+        if (moreAbove) {
+            arrowQ(g, x + w - 7, y, false);
+        }
+        if (moreBelow) {
+            arrowQ(g, x + w - 7, y + h - 5, true);
+        }
+        done(g);
+    }
+
+    /** A 7 x 5 arrow tab (cream on black) pointing down or up: there is more content that way. */
+    private static void arrowQ(GuiGraphics g, int x, int y, boolean down) {
+        q(g, x - 1, y - 1, x + 8, y + 6, BwrStyle.GLASS);
+        for (int i = 0; i < 4; i++) {
+            int row = down ? y + 1 + i : y + 4 - i;
+            if (i == 3) {
+                q(g, x + 3, row, x + 4, row + 1, BwrStyle.ACCENT);
+            } else {
+                q(g, x + i, row, x + 7 - i, row + 1, BwrStyle.ACCENT);
+            }
+        }
     }
 
     // ---------------------------------------------------------------
-    // Status icon
+    // Lamps
     // ---------------------------------------------------------------
 
+    /** The rows of each 7 x 7 silhouette, as {@code {from, to}} pairs (to exclusive); {@code {0, 0}} is an empty row. */
+    private static final int[][] CIRCLE = {{2, 5}, {1, 6}, {0, 7}, {0, 7}, {0, 7}, {1, 6}, {2, 5}};
+    private static final int[][] TRIANGLE = {{3, 4}, {2, 5}, {2, 5}, {1, 6}, {1, 6}, {0, 7}, {0, 7}};
+    private static final int[][] DIAMOND = {{3, 4}, {2, 5}, {1, 6}, {0, 7}, {1, 6}, {2, 5}, {3, 4}};
+    private static final int[][] SQUARE = {{0, 0}, {1, 6}, {1, 6}, {1, 6}, {1, 6}, {1, 6}, {0, 0}};
+    private static final int[] LENS_LIGHT = new int[Status.values().length];
+    private static final int[] LENS_SHADE = new int[Status.values().length];
+
+    static {
+        for (Status status : Status.values()) {
+            LENS_LIGHT[status.ordinal()] = mix(status.colour, 0xFFFFFFFF, 0.5);
+            LENS_SHADE[status.ordinal()] = mix(status.colour, 0xFF000000, 0.28);
+        }
+    }
+
     /**
-     * A 7 x 7 icon whose silhouette identifies the status without colour: circle (normal), triangle (caution),
-     * diamond (alarm), square (info), ring (off).
+     * A 7 x 7 indicator lamp: a lit lens in a black collar. The lens keeps the silhouette that identifies the status
+     * without colour: circle (normal), triangle (caution), diamond (alarm), square (info); a lamp that is off is a dark
+     * lens in a ring. The collar reaches one pixel outside the 7 x 7 box.
      */
     public static void statusIcon(GuiGraphics g, int x, int y, Status status) {
         Shape shape = status.shape;
-        int c = status.colour;
-        switch (shape) {
-            case CIRCLE -> {
-                g.fill(x + 2, y, x + 5, y + 1, c);
-                g.fill(x + 1, y + 1, x + 6, y + 2, c);
-                g.fill(x, y + 2, x + 7, y + 5, c);
-                g.fill(x + 1, y + 5, x + 6, y + 6, c);
-                g.fill(x + 2, y + 6, x + 5, y + 7, c);
-            }
-            case TRIANGLE -> {
-                g.fill(x + 3, y, x + 4, y + 1, c);
-                g.fill(x + 2, y + 1, x + 5, y + 2, c);
-                g.fill(x + 2, y + 2, x + 5, y + 3, c);
-                g.fill(x + 1, y + 3, x + 6, y + 5, c);
-                g.fill(x, y + 5, x + 7, y + 7, c);
-            }
-            case DIAMOND -> {
-                g.fill(x + 3, y, x + 4, y + 1, c);
-                g.fill(x + 2, y + 1, x + 5, y + 2, c);
-                g.fill(x + 1, y + 2, x + 6, y + 3, c);
-                g.fill(x, y + 3, x + 7, y + 4, c);
-                g.fill(x + 1, y + 4, x + 6, y + 5, c);
-                g.fill(x + 2, y + 5, x + 5, y + 6, c);
-                g.fill(x + 3, y + 6, x + 4, y + 7, c);
-            }
-            case SQUARE -> g.fill(x + 1, y + 1, x + 6, y + 6, c);
-            case RING -> {
-                g.fill(x + 2, y, x + 5, y + 1, c);
-                g.fill(x + 1, y + 1, x + 2, y + 2, c);
-                g.fill(x + 5, y + 1, x + 6, y + 2, c);
-                g.fill(x, y + 2, x + 1, y + 5, c);
-                g.fill(x + 6, y + 2, x + 7, y + 5, c);
-                g.fill(x + 1, y + 5, x + 2, y + 6, c);
-                g.fill(x + 5, y + 5, x + 6, y + 6, c);
-                g.fill(x + 2, y + 6, x + 5, y + 7, c);
-            }
-            default -> {
+        if (shape == Shape.NONE) {
+            return;
+        }
+        int[][] rows = switch (shape) {
+            case TRIANGLE -> TRIANGLE;
+            case DIAMOND -> DIAMOND;
+            case SQUARE -> SQUARE;
+            default -> CIRCLE;
+        };
+        int first = -1;
+        int last = -1;
+        for (int r = 0; r < 7; r++) {
+            int[] row = rows[r];
+            if (row[1] > row[0]) {
+                if (first < 0) {
+                    first = r;
+                }
+                last = r;
+                q(g, x + row[0] - 1, y + r, x + row[1] + 1, y + r + 1, BwrStyle.GLASS);
             }
         }
+        q(g, x + rows[first][0], y + first - 1, x + rows[first][1], y + first, BwrStyle.GLASS);
+        q(g, x + rows[last][0], y + last + 1, x + rows[last][1], y + last + 2, BwrStyle.GLASS);
+        if (shape == Shape.RING) {
+            int c = status.colour;
+            q(g, x + 2, y, x + 5, y + 1, c);
+            q(g, x + 1, y + 1, x + 2, y + 2, c);
+            q(g, x + 5, y + 1, x + 6, y + 2, c);
+            q(g, x, y + 2, x + 1, y + 5, c);
+            q(g, x + 6, y + 2, x + 7, y + 5, c);
+            q(g, x + 1, y + 5, x + 2, y + 6, c);
+            q(g, x + 5, y + 5, x + 6, y + 6, c);
+            q(g, x + 2, y + 6, x + 5, y + 7, c);
+            q(g, x + 2, y + 1, x + 5, y + 2, BwrStyle.LAMP_OFF);
+            q(g, x + 1, y + 2, x + 6, y + 5, BwrStyle.LAMP_OFF);
+            q(g, x + 2, y + 5, x + 5, y + 6, BwrStyle.LAMP_OFF);
+            done(g);
+            return;
+        }
+        for (int r = first; r <= last; r++) {
+            int[] row = rows[r];
+            int c = r == first ? LENS_LIGHT[status.ordinal()] : r == last ? LENS_SHADE[status.ordinal()] : status.colour;
+            q(g, x + row[0], y + r, x + row[1], y + r + 1, c);
+        }
+        // the glint of the lens: one bright pixel towards the top left
+        int glint = first + 1;
+        q(g, x + rows[glint][0] + (shape == Shape.SQUARE ? 0 : 1), y + glint, x + rows[glint][0] + (shape == Shape.SQUARE ? 1 : 2), y + glint + 1,
+                LENS_LIGHT[status.ordinal()]);
+        done(g);
     }
 
     // ---------------------------------------------------------------

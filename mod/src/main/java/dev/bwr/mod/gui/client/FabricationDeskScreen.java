@@ -189,7 +189,9 @@ public final class FabricationDeskScreen extends BwrScreen<FabricationDeskMenu> 
         UiElement detail = Layout.card(() -> selectedPart() == null ? tr("gui.bwr.fabrication.none") : selectedPart().name(),
                 Layout.split(BwrStyle.SP2).fixed(previewColumn, PREVIEW).add(materials, 1),
                 Layout.flex(),
-                Layout.statusLine(this::resultStatus, this::resultText, () -> "").showIf(() -> menu.answered),
+                // the answer to the last request; "not enough materials" is already the card's own status while it is still true
+                Layout.statusLine(this::resultStatus, this::resultText, () -> "")
+                        .showIf(() -> menu.answered && !(menu.lastOutcome == Outcome.SHORT && !affordable(selectedPart()))),
                 Layout.gap(BwrStyle.SP1),
                 Layout.controls(BwrStyle.SP2).add(craft, 1)).compact()
                 .status(() -> selectedPart() == null ? Status.NONE : affordable(selectedPart()) ? Status.NORMAL : Status.ALARM,
@@ -513,11 +515,9 @@ public final class FabricationDeskScreen extends BwrScreen<FabricationDeskMenu> 
             Ui.clipped(false);
             Ui.disableScissor(g);
             if (bar) {
-                int bx = getX() + width - 3;
-                g.fill(bx, getY(), bx + 3, getY() + height, BwrStyle.INSET);
                 int thumb = Math.max(12, height * height / (height + maxOffset()));
                 int top = getY() + (int) ((long) (height - thumb) * offset / Math.max(1, maxOffset()));
-                g.fill(bx, top, bx + 3, top + thumb, BwrStyle.BORDER_STRONG);
+                Ui.scrollbar(g, getX() + width - 3, getY(), 3, height, top, thumb, offset > 0, offset < maxOffset());
             }
             if (isFocused()) {
                 Ui.focusRing(g, getX(), getY(), width, height);

@@ -14,6 +14,9 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public class RhrHeatExchangerScreen extends BwrScreen<RhrHeatExchangerMenu> {
 
+    /** The colours of the port collars on the block, as the tags of the two cards. */
+    private static final int TUBE_IN = 0xFFD04038, TUBE_OUT = 0xFFE0A030, SHELL_IN = 0xFF3F7FD8, SHELL_OUT = 0xFF38B8C8;
+
     public RhrHeatExchangerScreen(RhrHeatExchangerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 400, 176);
     }
@@ -26,12 +29,16 @@ public class RhrHeatExchangerScreen extends BwrScreen<RhrHeatExchangerMenu> {
     @Override
     protected UiElement buildUi() {
         var tube = Layout.card("Tube side: RHR water",
-                Layout.row("Inlet temperature", () -> menu.primaryFlow > 0 ? num(menu.primaryIn, 1) : "No flow", () -> menu.primaryFlow > 0 ? "C" : ""),
-                Layout.row("Outlet temperature", () -> menu.primaryFlow > 0 ? num(menu.primaryOut, 1) : "No flow", () -> menu.primaryFlow > 0 ? "C" : ""),
+                Layout.legend(() -> "Ports", () -> "red, amber", t -> t < 0.5 ? TUBE_IN : TUBE_OUT)
+                        .tip("The tube-side ports on the block are the red one and the amber one."),
+                Layout.row("Inlet temperature", () -> menu.primaryFlow > 0 ? num(menu.primaryIn, 1) : "No flow", () -> menu.primaryFlow > 0 ? "\u00B0C" : ""),
+                Layout.row("Outlet temperature", () -> menu.primaryFlow > 0 ? num(menu.primaryOut, 1) : "No flow", () -> menu.primaryFlow > 0 ? "\u00B0C" : ""),
                 Layout.row("Flow", () -> num(menu.primaryFlow, 1), "kg/s"));
-        var shell = Layout.card("Shell side: river cooling water",
-                Layout.row("Inlet temperature", () -> num(menu.coldTemperature, 1), "C"),
-                Layout.row("Outlet temperature", () -> menu.secondaryFlow > 0 ? num(menu.hotTemperature, 1) : "No flow", () -> menu.secondaryFlow > 0 ? "C" : ""),
+        var shell = Layout.card("Shell side: river water",
+                Layout.legend(() -> "Ports", () -> "blue, cyan", t -> t < 0.5 ? SHELL_IN : SHELL_OUT)
+                        .tip("The shell-side ports on the block are the blue one and the cyan one, from the intake pump to the outlet chute."),
+                Layout.row("Inlet temperature", () -> num(menu.coldTemperature, 1), "\u00B0C"),
+                Layout.row("Outlet temperature", () -> menu.secondaryFlow > 0 ? num(menu.hotTemperature, 1) : "No flow", () -> menu.secondaryFlow > 0 ? "\u00B0C" : ""),
                 Layout.row("Flow", () -> num(menu.secondaryFlow, 1), "kg/s"));
         var duty = Layout.card("Duty",
                 Layout.row("Heat transferred", () -> num(menu.heat, 2), "MW"),
@@ -42,7 +49,6 @@ public class RhrHeatExchangerScreen extends BwrScreen<RhrHeatExchangerMenu> {
                                 : outletBackedUp() ? "The heated cooling water is backed up: check the outlet chute or line"
                                 : "The pool return is connected and the cooling-water outlet is draining", null),
                 Layout.split(BwrStyle.SP2, tube, shell).stackBelow(360),
-                duty,
-                Layout.note("Red and amber: tube side. Blue and cyan: shell side, from the intake pump to the outlet chute."));
+                duty);
     }
 }

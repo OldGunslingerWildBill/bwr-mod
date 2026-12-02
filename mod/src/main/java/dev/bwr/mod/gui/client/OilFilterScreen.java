@@ -35,8 +35,8 @@ public class OilFilterScreen extends BwrScreen<OilFilterMenu> {
     }
 
     private String state() {
-        return !menu.cartridge ? side(menu.sideB) + " in service, empty: bypass"
-                : menu.bypass ? side(menu.sideB) + " in service, full: bypass" : side(menu.sideB) + " in service";
+        // which side is in service is written over the slots; this line says what that side is doing
+        return !menu.cartridge ? "Empty: the oil is on bypass" : menu.bypass ? "Full: the oil is on bypass" : "Filtering";
     }
 
     private static String side(boolean b) {
@@ -51,7 +51,7 @@ public class OilFilterScreen extends BwrScreen<OilFilterMenu> {
     }
 
     private String otherSide() {
-        return !menu.otherCartridge ? "empty, open" : TurbineAux.GRADE_NAMES[menu.otherGrade] + " " + (menu.otherBypass ? "full" : pct(menu.otherLife) + " %");
+        return !menu.otherCartridge ? "empty" : menu.otherBypass ? "full" : pct(menu.otherLife);
     }
 
     private String element() {
@@ -67,7 +67,7 @@ public class OilFilterScreen extends BwrScreen<OilFilterMenu> {
         var line = Layout.line(this::state, Type.CAPTION)
                 .tip("Only the side in service filters and loads. A clean cartridge in service passes the tank's oil through its element and cuts the oil's loss to a tenth. Empty, or full, the oil goes round it through the bypass.");
         var slot = Layout.card("Cartridges", line, Layout.gap(20), new SlotCaption(), Layout.gap(2), Layout.gap(18), Layout.gap(10),
-                Layout.controls(BwrStyle.SP1).label("Transfer", 42).add(transfer, 1));
+                Layout.controls(BwrStyle.SP1).label("Valve", 42).add(transfer, 1));
         var left = Layout.column(BwrStyle.SP2, slot, Layout.flex());
 
         var life = Layout.card("Filtration",
@@ -91,10 +91,11 @@ public class OilFilterScreen extends BwrScreen<OilFilterMenu> {
                         .tip("The share of the tank's unfiltered oil loss that gets through: 10 % with a standard cartridge in service, 20 % coarse, 3 % fine, 100 % (the old rate) with the side in service empty or full."),
                 Layout.row("Time left", this::hours)
                         .tip("The cartridge in service, at today's header pressure and oil temperature. Hot oil loads it faster."),
-                Layout.row("Standby", () -> side(!menu.sideB) + ": " + otherSide())
+                Layout.row(() -> "Standby " + side(!menu.sideB) + (menu.otherCartridge ? ", " + TurbineAux.GRADE_NAMES[menu.otherGrade] : ""), this::otherSide,
+                        () -> menu.otherCartridge && !menu.otherBypass ? "%" : "")
                         .status(() -> menu.otherCartridge && !menu.otherBypass ? Status.NONE : Status.CAUTION)
                         .tip("The side out of service does not filter or load. Its cartridge can be taken out and changed while the plant runs."),
-                Layout.row("Oil", () -> menu.attached ? num(menu.oilC, 1) + " C, " + num(menu.psig, 1) + " psig" : "-"),
+                Layout.row("Oil", () -> menu.attached ? num(menu.oilC, 1) + " \u00B0C, " + num(menu.psig, 1) + " psig" : "-"),
                 Layout.row("Cleanliness", () -> Double.isNaN(menu.cleanliness) ? "-" : pct(menu.cleanliness), "%")
                         .status(() -> !Double.isNaN(menu.cleanliness) && menu.cleanliness > 0.4 ? Status.CAUTION : Status.NONE)
                         .tip("The particles in the tank's oil; 20 % is the oil the plant has always run. Dirtier oil wears the bearings, shakes the shaft and degrades faster.")).compact();

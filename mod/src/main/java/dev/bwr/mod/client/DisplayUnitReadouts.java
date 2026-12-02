@@ -32,8 +32,13 @@ public final class DisplayUnitReadouts {
 
     /** The unit label of {@code quantity} in the current mode. */
     public static String unit(Quantity quantity) {
-        return DisplayUnits.unit(mode(), quantity);
+        String unit = DisplayUnits.unit(mode(), quantity);
+        // on a screen a temperature carries its degree sign; the core's label stays plain for the computer API
+        return quantity == Quantity.TEMPERATURE && (unit.equals("C") || unit.equals("F")) ? DEGREE + unit : unit;
     }
+
+    /** The degree sign, for a screen that writes a temperature unit itself. */
+    public static final String DEGREE = "\u00B0";
 
     /**
      * A steam or feed flow as a whole-number readout, grouped, from kg/s. Plant mode prints Mlb/hr with two decimals:
@@ -44,7 +49,7 @@ public final class DisplayUnitReadouts {
                 value(Quantity.MASS_FLOW, kgPerS));
     }
 
-    /** A whole number with thousands separators and its unit, for a tooltip: "1,000 C" in METRIC. */
+    /** A whole number with thousands separators and its unit, for a tooltip: "1,000 \u00B0C" in METRIC. */
     public static String withUnit(Quantity quantity, double base) {
         return String.format(java.util.Locale.ROOT, "%,.0f %s", value(quantity, base), unit(quantity));
     }

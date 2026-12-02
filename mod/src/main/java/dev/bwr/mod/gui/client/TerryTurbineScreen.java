@@ -52,10 +52,10 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
             apply = BwrButton.primary("Apply speed", "Send the typed shaft speed to the turbine.", b -> applySpeed());
             run = BwrButton.secondary("Start turbine", "Start the turbine.",
                     b -> menu.sendCommand(TerryTurbineMenu.RUN, menu.running ? 0 : 1));
-            control = BwrButton.secondary("Controlled from this panel", "Choose who controls this turbine.",
-                    b -> menu.sendCommand(TerryTurbineMenu.CONTROL, (menu.control + 1) % 3));
+            control = BwrButton.secondary("Control: this panel", "Choose who controls this turbine.",
+                    b -> menu.sendCommand(TerryTurbineMenu.CONTROL, (menu.control + 1) % 3)).cycles();
             suction = BwrButton.secondary("Water source", "Choose where the turbine pump takes its water from.",
-                    b -> menu.sendCommand(TerryTurbineMenu.SUCTION, menu.poolSuction ? 0 : 1));
+                    b -> menu.sendCommand(TerryTurbineMenu.SUCTION, menu.poolSuction ? 0 : 1)).cycles();
         }
         var steam = Layout.card("Steam",
                 Layout.row("Inlet pressure", () -> num(menu.inletPressure, 1), "psig"),
@@ -65,7 +65,7 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
                 Layout.row("Water delivered", () -> num(menu.flow, 1), "kg/s"),
                 Layout.row("Pressure rise", () -> num(menu.pressure, 1), "psi"),
                 Layout.row("Inlet temperature", () -> Double.isFinite(menu.temperature) ? num(menu.temperature, 1) : "Unavailable",
-                        () -> Double.isFinite(menu.temperature) ? "C" : ""));
+                        () -> Double.isFinite(menu.temperature) ? "\u00B0C" : ""));
         var operate = Layout.column(BwrStyle.SP1,
                 Layout.statusLine(() -> !menu.present ? Status.CAUTION : menu.running ? Status.NORMAL : Status.OFF,
                         () -> !menu.present ? "Waiting for the turbine to report"
@@ -74,8 +74,8 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
                         () -> readyPorts() + " of 4 ports linked"),
                 Layout.column(0,
                         Layout.row("Shaft speed and target", () -> pct(menu.actual) + " / " + pct(menu.target), "%"),
-                        Layout.meter("Shaft speed", () -> menu.actual, null, () -> "")),
-                Layout.split(BwrStyle.SP2, steam, water).stackBelow(340),
+                        Layout.meter("Shaft speed", () -> menu.actual, null, () -> "")).liveIf(() -> menu.present),
+                Layout.split(BwrStyle.SP2, steam.liveIf(() -> menu.present), water.liveIf(() -> menu.present)).stackBelow(340),
                 Layout.column(BwrStyle.SP1,
                         Layout.controls(BwrStyle.SP1).label("Shaft speed demand (%)", 124).add(speed, 1).fixed(apply, 92),
                         Layout.controls(BwrStyle.SP1).add(run, 1).add(control, 1),
@@ -140,9 +140,9 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
         run.setTooltipText(!why.isEmpty() ? why + back : menu.running ? "Stop the turbine." : "Start the turbine.");
         control.active = menu.present;
         control.setMessage(Component.literal(switch (menu.control) {
-            case 1 -> "Controlled by redstone";
-            case 2 -> "Controlled by a computer";
-            default -> "Controlled from this panel";
+            case 1 -> "Control: redstone";
+            case 2 -> "Control: computer";
+            default -> "Control: this panel";
         }));
         control.setTooltipText(!menu.present ? why : switch (menu.control) {
             case 1 -> "A redstone signal starts and stops this turbine. Click to hand control to a computer.";
@@ -150,8 +150,8 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
             default -> "This panel controls this turbine. Click to switch to redstone control.";
         });
         suction.active = manual;
-        suction.setMessage(Component.literal(menu.poolSuction ? "Taking water from the suppression pool"
-                : "Taking water from the condensate tank or piped supply"));
+        suction.setMessage(Component.literal(menu.poolSuction ? "Water from: suppression pool"
+                : "Water from: condensate tank or pipe"));
         suction.setTooltipText(!why.isEmpty() ? why + back : menu.poolSuction
                 ? "The turbine pump is taking water from the suppression pool. Click to take it from the condensate tank or piped supply instead."
                 : "The turbine pump is taking water from the condensate tank or piped supply. Click to take it from the suppression pool instead.");
