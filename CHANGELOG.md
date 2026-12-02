@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased: GUI makeover (phase 3)
+
+- **Alarm windows flash until acknowledged** (item 14's optional part; `AlarmSequence`, `Tiles.acknowledge`). On the
+  reactor panel and on a turbine section's AUXILIARIES tab a window whose alarm comes in **flashes** (a little over once
+  a second; in the dark half the window is dark with its legend in the alarm's colour, so it can be read in both halves),
+  the new **Ack** button at the end of the row makes every window that is in **steady**, and a window goes **dark** when
+  its alarm clears, acknowledged or not (ISA-18.1 sequence A without lock-in). A window that rises from amber to red is a
+  new alarm and flashes again. The state is kept on the machine, on the server (the reactor controller; each turbine
+  section, and one Ack covers every section of the train), saved with it only while a window is in, and sent in the
+  screen's snapshot, so every player sees the same windows flashing and one player's Ack steadies them for all. The
+  machine follows its windows with no screen open, so an alarm that cleared and came back is new when the screen is
+  opened again. It is lamp memory: nothing in the plant reads it and Ack changes no machine. No sound (the
+  `annunciator_horn` and `alarm_acknowledge` sound ids are silent placeholders that nothing plays yet). The turning gear window is a state, not an alarm, and never flashes. The client option
+  `alarmWindowFlash` (default on) turns the flashing off: a window that is not acknowledged is then steadily lit with a
+  small black mark in each top corner. The tooltip and the screen reader say "acknowledged" or "not acknowledged".
+  What lights each window moved to `ReactorAlarmWindows` and `TurbineAlarmWindows` (the same figures as before, now read
+  by the screen and the machine alike). New GameTests `AlarmSequenceTests` (namespace `bwrgui`) and
+  `TurbineAuxTests.anAlarmWindowFlashesUntilAcknowledgedOnEverySectionOfTheTrain`; screen check states
+  `reactor-alarms-unacknowledged`, `...-dark`, `power-generator-aux-alarms-unacknowledged`, `...-dark`.
+
 ## Unreleased: faster release gates (test harness only, no change to the mod)
 
 - **`:core:acceptance` runs in parallel JVMs.** `AcceptanceTests --jobs N` (Gradle default 4, `-PacceptanceJobs=1` for the old single-JVM run) runs every registered test method exactly once, one child JVM per method (a class that keeps mutable static state runs whole in one child), and prints the same transcript in registration order. Serial 21 min, parallel about 6 min (the floor is the longest single test, 288 s). Scheduling hints are in `core/src/test/resources/acceptance-weights.txt`; they only set the order.

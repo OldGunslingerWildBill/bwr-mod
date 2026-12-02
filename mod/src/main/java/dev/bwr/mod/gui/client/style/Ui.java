@@ -500,6 +500,51 @@ public final class Ui {
         return lit == Status.NONE || lit == Status.OFF ? BwrStyle.WINDOW_LEGEND : BwrStyle.WINDOW_INK;
     }
 
+    /** Half a flash of an unacknowledged annunciator window, ms: lit for this long, dark for this long (1.25 flashes a second). */
+    public static final int FLASH_HALF_MS = 400;
+
+    /**
+     * Fixes the flash for a check that takes pictures or compares pixels: TRUE holds every flashing window in its lit
+     * half, FALSE in its dark half, null (the default) lets them flash.
+     */
+    public static Boolean flashOverride = Boolean.getBoolean("bwr.guiPerformancePixels") || Boolean.getBoolean("bwr.guiPerformanceCheck") ? Boolean.TRUE : null;
+
+    /** False if the player turned the flashing off (the client option alarmWindowFlash): an unacknowledged window is then marked instead. */
+    public static boolean flashes() {
+        return flashOverride != null || dev.bwr.mod.client.VisualEffectsConfig.alarmWindowFlash();
+    }
+
+    /** True in the lit half of a flash, false in the dark half; always true with the flashing turned off. */
+    public static boolean flashOn() {
+        if (flashOverride != null) {
+            return flashOverride;
+        }
+        return !flashes() || (net.minecraft.Util.getMillis() / FLASH_HALF_MS & 1L) == 0L;
+    }
+
+    /**
+     * An annunciator window that is in and not acknowledged. It flashes: lit like any window in one half, and in the
+     * other dark with its legend in the status colour ({@link #flashInk}), so what it says and how bad it is can be read
+     * in both halves. With the flashing turned off it stays lit and carries a black mark in each top corner instead.
+     */
+    public static void tileFlashing(GuiGraphics g, int x, int y, int w, int h, Status lit) {
+        if (!flashOn()) {
+            tile(g, x, y, w, h, Status.NONE);
+            return;
+        }
+        tile(g, x, y, w, h, lit);
+        if (!flashes()) {
+            q(g, x + 2, y + 2, x + 5, y + 5, BwrStyle.WINDOW_INK);
+            q(g, x + w - 5, y + 2, x + w - 2, y + 5, BwrStyle.WINDOW_INK);
+            done(g);
+        }
+    }
+
+    /** The legend colour of a flashing window ({@link #tileFlashing}) in the half it is in now. */
+    public static int flashInk(Status lit) {
+        return flashOn() ? windowInk(lit) : lit.colour;
+    }
+
     /**
      * A scroll bar in a trough {@code w} wide: the thumb is a raised cap. {@code more} draws the "more below" cue, a
      * small arrow under the thumb's end of the trough, while there is content below the view.

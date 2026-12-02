@@ -653,4 +653,59 @@ public final class TurbineAuxTests {
             h.assertTrue(first == f.gen.aux(), "an ungoverned train reuses one readout");
         });
     }
+
+    /**
+     * The alarm windows of the AUXILIARIES tab flash until acknowledged ({@link dev.bwr.mod.gui.AlarmSequence}): each section keeps
+     * its windows' state on the server, the screen's snapshot carries it, and one Acknowledge covers every section of the train.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwraux", timeoutTicks = 200)
+    public static void anAlarmWindowFlashesUntilAcknowledgedOnEverySectionOfTheTrain(GameTestHelper h) {
+        run(h, new BlockPos(81200, 245, 78000), f -> {
+            var hp = f.addHp();
+            int w = dev.bwr.mod.gui.TurbineAlarmWindows.OIL_PRESS;
+            var flashing = dev.bwr.mod.gui.AlarmSequence.Look.FLASHING;
+            var steady = dev.bwr.mod.gui.AlarmSequence.Look.STEADY;
+            f.gen.markAuxRequired();
+            f.gen.rpm = 1500;
+            hp.rpm = 1500;
+            f.tick(f.gen, 3);
+            h.assertTrue(PowerTrain.members(f.gen).contains(hp), "the HP section is on the generator's train");
+            h.assertTrue(f.gen.aux().oilPressureAlarm && hp.aux().oilPressureAlarm, "rolling with no oil: both sections alarm on oil pressure");
+            for (var m : List.of(f.gen, hp)) {
+                int shown = dev.bwr.mod.gui.TurbineAlarmWindows.level(w, m.auxAlarmBits());
+                h.assertTrue(shown == dev.bwr.mod.gui.AlarmSequence.ALARM && dev.bwr.mod.gui.AlarmSequence.look(m.alarmWindowState(), w, shown) == flashing,
+                        "the new alarm flashes on each section");
+            }
+            // the screen's snapshot carries the bits and the state
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(f.l);
+            player.setPos(f.root.getX() + 0.5, f.root.getY() + 0.5, f.root.getZ() + 0.5);
+            var menu = new dev.bwr.mod.gui.PowerModuleMenu(1, player.getInventory(), f.root, f.root);
+            menu.sample();
+            h.assertTrue((menu.alarms & 1) != 0 && menu.alarmState == f.gen.alarmWindowState(), "the menu samples the alarm bits and the windows' state");
+            // Acknowledge on the generator's screen, as the screen sends it
+            h.assertTrue(menu.stillValid(player), "the fixture's menu is valid for the player beside it");
+            menu.handleCommand(player, dev.bwr.mod.gui.PowerModuleMenu.CMD_ACKNOWLEDGE_ALARMS, 0, 0);
+            for (var m : List.of(f.gen, hp)) {
+                h.assertTrue(dev.bwr.mod.gui.AlarmSequence.look(m.alarmWindowState(), w, dev.bwr.mod.gui.AlarmSequence.ALARM) == steady,
+                        "one Acknowledge steadies the window on every section of the train");
+            }
+            f.tick(f.gen, 20);
+            h.assertTrue(dev.bwr.mod.gui.AlarmSequence.look(f.gen.alarmWindowState(), w, dev.bwr.mod.gui.AlarmSequence.ALARM) == steady, "it stays steady while the alarm is in");
+            h.assertTrue(f.gen.rpm > 0 && f.gen.aux().oilPressureAlarm, "Acknowledge changes lamps only: the shaft still turns and the alarm is still in");
+            // saved while a window is in
+            var saved = f.gen.saveWithoutMetadata(f.l.registryAccess());
+            h.assertTrue(saved.getLong("AlarmWindows") == f.gen.alarmWindowState() && f.gen.alarmWindowState() != 0L, "the windows' state is saved while one is in");
+            // the shaft stops: no oil pressure alarm at standstill, the window goes dark; rolling again it is a new alarm
+            f.gen.rpm = 0;
+            hp.rpm = 0;
+            f.tick(f.gen, 3);
+            h.assertTrue(!f.gen.aux().oilPressureAlarm, "at standstill the oil pressure alarm is out");
+            h.assertTrue(dev.bwr.mod.gui.AlarmSequence.level(f.gen.alarmWindowState(), w) == dev.bwr.mod.gui.AlarmSequence.DARK, "cleared: the window is dark and forgotten");
+            f.gen.rpm = 1500;
+            hp.rpm = 1500;
+            f.tick(f.gen, 3);
+            h.assertTrue(f.gen.aux().oilPressureAlarm && dev.bwr.mod.gui.AlarmSequence.look(f.gen.alarmWindowState(), w, dev.bwr.mod.gui.AlarmSequence.ALARM) == flashing,
+                    "in again, it flashes again");
+        });
+    }
 }

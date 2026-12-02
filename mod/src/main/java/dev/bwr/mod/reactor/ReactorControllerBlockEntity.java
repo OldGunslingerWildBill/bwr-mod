@@ -348,6 +348,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         severeEffects.afterStep(this);
         dev.bwr.mod.advancement.PlantMilestones.afterReactorStep(this);
         refreshHeadAccess();
+        stepAlarmWindows();
         dev.bwr.mod.TickProbe.stop("  Reactor.post", probe);
 
         if (++sinceSync >= SYNC_INTERVAL_TICKS) {
@@ -1189,6 +1190,53 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         return false;
     }
 
+    // -----------------------------------------------------------------
+    // The panel's annunciator windows: which are acknowledged
+    // -----------------------------------------------------------------
+
+    /**
+     * The reactor panel's annunciator windows as {@link dev.bwr.mod.gui.AlarmSequence} keeps them: a window that comes in
+     * flashes on every player's panel until one of them presses Acknowledge, and goes dark when its condition clears. It
+     * is the memory of a row of lamps. Nothing reads it but the panel, and nothing in the plant changes with it. Saved
+     * only when a window is in.
+     */
+    private long alarmWindows;
+
+    /** The annunciator windows' state, for the panel ({@link dev.bwr.mod.gui.AlarmSequence}). */
+    public long alarmWindowState() {
+        return alarmWindows;
+    }
+
+    /** The level each annunciator window is lit at now, from the readings the panel shows ({@link dev.bwr.mod.gui.ReactorAlarmWindows}). */
+    public int[] alarmWindowLevels() {
+        if (core == null) {
+            return new int[dev.bwr.mod.gui.ReactorAlarmWindows.COUNT];
+        }
+        return dev.bwr.mod.gui.ReactorAlarmWindows.levels(core.isScramActive(), manualScramA, manualScramB,
+                core.getTotalPowerFractionOfRated(), core.getPressurePsig(), core.getUncoveredFuelFraction(),
+                core.getSourceRangePeriodSeconds(0), core.getIntermediateRangePeriodSeconds(0), core.getReactivityDollars(),
+                core.getPeakCladTemperatureC(), core.getChargedAccumulatorCount(), core.getControlRodCount());
+    }
+
+    /** Lets the windows see their conditions: a new one starts flashing, a cleared one goes dark. Called every tick and before a snapshot. */
+    public void stepAlarmWindows() {
+        long next = dev.bwr.mod.gui.AlarmSequence.step(alarmWindows, alarmWindowLevels());
+        if (next != alarmWindows) {
+            alarmWindows = next;
+            setChanged();
+        }
+    }
+
+    /** The panel's Acknowledge button: every window that is in goes steady, for every player. */
+    public void acknowledgeAlarmWindows() {
+        stepAlarmWindows();
+        long next = dev.bwr.mod.gui.AlarmSequence.acknowledge(alarmWindows);
+        if (next != alarmWindows) {
+            alarmWindows = next;
+            setChanged();
+        }
+    }
+
     /**
      * The scram reset, and the one place every reset goes through: the reactor panel's Reset button, the
      * {@code reset_scram} command of a panel binding or a redstone input, and a computer's {@code resetScram()}
@@ -1884,6 +1932,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (manualScramB) {
             tag.putBoolean("ManualScramB", true);
         }
+        // the annunciator windows: written only while one is in
+        if (alarmWindows != 0L) {
+            tag.putLong("AlarmWindows", alarmWindows);
+        }
         tag.putInt("CoreLayoutVersion", coreLayoutVersion);
         tag.putInt("CoreInteriorWidth", savedInteriorWidth);
         tag.putInt("CoreInteriorDepth", savedInteriorDepth);
@@ -1975,6 +2027,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         vesselState = VesselState.byName(tag.getString("VesselState"));
         manualScramA = tag.getBoolean("ManualScramA");
         manualScramB = tag.getBoolean("ManualScramB");
+        alarmWindows = tag.getLong("AlarmWindows");
         studsOff = vesselState == VesselState.REFUELING ? 0 : Math.max(0, tag.getInt("StudsOff"));
         headAt = vesselState == VesselState.REFUELING && tag.contains("HeadAt") ? BlockPos.of(tag.getLong("HeadAt")) : null;
         internalsOut.clear();

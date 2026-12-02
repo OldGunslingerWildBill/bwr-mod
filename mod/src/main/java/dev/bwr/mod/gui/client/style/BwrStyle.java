@@ -282,6 +282,9 @@ public final class BwrStyle {
         pairs.add(new Pair("PLATE_INK on PLATE", PLATE_INK, PLATE));
         pairs.add(new Pair("INK on FACE", INK, FACE));
         pairs.add(new Pair("WINDOW_LEGEND on WINDOW_DARK", WINDOW_LEGEND, WINDOW_DARK));
+        // the dark half of a flashing (unacknowledged) window: its legend in the status colour
+        pairs.add(new Pair("CAUTION legend on WINDOW_DARK", Status.CAUTION.colour, WINDOW_DARK));
+        pairs.add(new Pair("ALARM legend on WINDOW_DARK", Status.ALARM.colour, WINDOW_DARK));
         for (Status status : new Status[]{Status.NORMAL, Status.CAUTION, Status.ALARM, Status.INFO}) {
             pairs.add(new Pair("WINDOW_INK on a lit " + status + " window", WINDOW_INK, status.colour));
         }

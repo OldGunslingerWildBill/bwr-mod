@@ -282,6 +282,23 @@ public final class GuiScreenCheck {
         return m;
     }
 
+    /**
+     * The alarm windows of a fabricated menu. There is no machine to keep their sequence, so they are shown acknowledged
+     * (steady), as every picture before the sequence existed; a scenario named "...-unacknowledged" shows them as new alarms
+     * in the lit half of their flash, and "...-unacknowledged-dark" in the dark half.
+     */
+    private static void alarmSequence(Screen screen, String name) {
+        boolean fresh = name.contains("-unacknowledged");
+        Ui.flashOverride = !name.endsWith("-unacknowledged-dark");
+        if (screen instanceof AbstractContainerScreen<?> s) {
+            if (s.getMenu() instanceof ReactorPanelMenu m) {
+                m.alarmState = fresh ? 0L : AlarmSequence.ALL_ACKNOWLEDGED;
+            } else if (s.getMenu() instanceof PowerModuleMenu m) {
+                m.alarmState = fresh ? 0L : AlarmSequence.ALL_ACKNOWLEDGED;
+            }
+        }
+    }
+
     private static void reactorLive(ReactorPanelMenu m, boolean alarms) {
         m.formed = true;
         m.vesselState = VesselState.SHUTDOWN;
@@ -1305,6 +1322,19 @@ public final class GuiScreenCheck {
             m.srmCountsPerSecond = 9.9e5;
             return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
         }));
+        // alarm windows that flash until acknowledged: the same alarm states as new alarms, in each half of the flash
+        s.add(new Scenario("reactor-alarms-unacknowledged", i -> {
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, true);
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
+        s.add(new Scenario("reactor-alarms-unacknowledged-dark", i -> {
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, true);
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
+        s.add(new Scenario("power-generator-aux-alarms-unacknowledged", i -> new PowerModuleScreen(powerAux(i, 2, true), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
+        s.add(new Scenario("power-generator-aux-alarms-unacknowledged-dark", i -> new PowerModuleScreen(powerAux(i, 2, true), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
         return s;
     }
 
@@ -2054,6 +2084,7 @@ public final class GuiScreenCheck {
             opened = true;
             wait = 0;
             mc.setScreen(sc.make().apply(mc.player.getInventory()));
+            alarmSequence(mc.screen, sc.name());
             pointerX = -1000;
             pointerY = -1000;
             resized = false;

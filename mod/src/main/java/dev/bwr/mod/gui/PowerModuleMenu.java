@@ -12,6 +12,10 @@ import net.minecraft.world.level.block.Block;
 /** Readouts for any part of a large shaft module. */
 public class PowerModuleMenu extends BwrMenu {
     public static final int CMD_TURNING_GEAR=1;
+    /** Acknowledge the alarm windows: those that are in stop flashing and stay lit, for every player. Lamps only. */
+    public static final int CMD_ACKNOWLEDGE_ALARMS=2;
+    /** The alarm windows as the section keeps them: which are in and which of those are acknowledged ({@link AlarmSequence}). */
+    public long alarmState;
     private final BlockPos anchor;private final Block expected;
     public boolean present,running,generator,hp;
     public double rpm,flow,shaftMW,electricMW,trainMW,inletP,outletP,inletC,outletC,water,energy;
@@ -55,7 +59,7 @@ public class PowerModuleMenu extends BwrMenu {
         gearFed=a.gearFed;
         oilPsig=a.oilPsig;oilC=a.oilC;oilLevel=a.oilLevel;oilFilm=a.oilFilm;bearingC=m.bearingC;vibration=m.vibration;bow=m.bow();rotorC=m.rotorC;
         windingC=m.windingC;statorFlow=a.statorFlow;h2Psig=a.h2Psig;coolantC=a.coolantC;
-        alarms=(a.oilPressureAlarm?1:0)|(a.oilLevelAlarm?2:0)|(a.oilTempAlarm?4:0)|(a.bearingAlarm?8:0)|(a.vibrationAlarm?16:0)|(a.windingAlarm?32:0)|(a.h2Alarm?64:0)|(a.filterAlarm?128:0)|(a.oilFlowLowAlarm?256:0)|(a.oilFlowVeryLowAlarm?512:0)|(a.oilFlowRestricted?1024:0)|(a.oilFlowGood?2048:0);
+        alarms=m.auxAlarmBits();m.stepAlarmWindows();alarmState=m.alarmWindowState();
         oilFlow=a.oilFlow;oilCleanliness=a.oilCleanliness;
         filterHousing=a.filterHousing;filterBypass=a.filterBypass;filterLife=a.filterLife;filterDp=a.filterDpPsi;
         lp=m.lp();coverOff=m.coverOff();motoring=m.motoring;hasClose=m.hasCloseShock();
@@ -78,6 +82,7 @@ public class PowerModuleMenu extends BwrMenu {
         b.writeByte(wreck);b.writeByte(fire);b.writeDouble(fireFuel);
         b.writeBoolean(filterHousing);b.writeBoolean(filterBypass);b.writeDouble(filterLife);b.writeDouble(filterDp);
         b.writeDouble(oilFlow);b.writeDouble(oilCleanliness);
+        b.writeLong(alarmState);
     }
     @Override protected void readSnapshot(FriendlyByteBuf b){
         present=b.readBoolean();if(!present)return;running=b.readBoolean();generator=b.readBoolean();hp=b.readBoolean();
@@ -94,6 +99,7 @@ public class PowerModuleMenu extends BwrMenu {
         wreck=b.readByte();fire=b.readByte();fireFuel=b.readDouble();
         filterHousing=b.readBoolean();filterBypass=b.readBoolean();filterLife=b.readDouble();filterDp=b.readDouble();
         oilFlow=b.readDouble();oilCleanliness=b.readDouble();
+        alarmState=b.readLong();
     }
     @Override public void handleCommand(ServerPlayer sender,int command,int a,int unused){
         // Turbine sections have no local steam actuator; use the upstream steam valve. The generator's turning gear is the one switch here.
@@ -101,6 +107,10 @@ public class PowerModuleMenu extends BwrMenu {
             if(!m.setTurningGear(a!=0))refuse(sender,net.minecraft.network.chat.Component.literal(m.block().generator()
                     ?"The turning gear cannot be engaged above "+(int)dev.bwr.core.turbine.TurbineAux.GEAR_MAX_RPM+" rpm."
                     :"Only the generator has a turning gear."));
+            markSnapshotDirty();
+        }
+        if(command==CMD_ACKNOWLEDGE_ALARMS&&stillValid(sender)&&level().getBlockEntity(pos) instanceof PowerModuleBlockEntity m){
+            m.acknowledgeAlarmWindows();
             markSnapshotDirty();
         }
     }

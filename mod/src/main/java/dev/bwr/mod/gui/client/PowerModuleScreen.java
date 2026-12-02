@@ -46,6 +46,11 @@ public class PowerModuleScreen extends BwrScreen<PowerModuleMenu> {
         return (menu.alarms & bits) != 0 ? status : Status.NONE;
     }
 
+    /** The status an alarm window is lit in, from the menu's alarm bits ({@link dev.bwr.mod.gui.TurbineAlarmWindows}). */
+    private Status window(int window) {
+        return alarmStatus(dev.bwr.mod.gui.TurbineAlarmWindows.level(window, menu.alarms));
+    }
+
     private String gearState() {
         return menu.gearRolling ? "rolling" : menu.gearOn ? (menu.gearFed ? "engaged" : "no power") : "off";
     }
@@ -144,15 +149,17 @@ public class PowerModuleScreen extends BwrScreen<PowerModuleMenu> {
                     });
         }
         var windows = Layout.tiles()
-                .add("Oil\npress", () -> lit(1, Status.ALARM), "Lube oil pressure low", () -> menu.lubeGov)
-                .add("Oil\nlevel", () -> lit(2, Status.ALARM), "Oil tank level low", () -> menu.lubeGov)
-                .add("Oil\ntemp", () -> lit(4, Status.CAUTION), "Lube oil temperature high", () -> menu.lubeGov)
-                .add("Oil\nflow", () -> (menu.alarms & 512) != 0 ? Status.ALARM : lit(256, Status.CAUTION), "Bearing oil flow low (red: very low)", () -> menu.lubeGov)
-                .add("Oil\nfilter", () -> lit(128, Status.CAUTION), "Oil filter cartridge due, or its bypass open", () -> menu.lubeGov && menu.filterHousing)
-                .add("Brg\ntemp", () -> lit(8, Status.CAUTION), "Bearing temperature high", () -> menu.lubeGov)
-                .add("Shaft\nvibr", () -> lit(16, Status.CAUTION), "Shaft vibration high", () -> menu.bowGov)
-                .add("Stator\ntemp", () -> lit(32, Status.CAUTION), "Generator winding temperature high", () -> menu.generator && menu.genGov)
-                .add("H2\npress", () -> lit(64, Status.CAUTION), "Generator hydrogen pressure low", () -> menu.generator && menu.genGov)
+                // a window that comes in flashes until Ack is pressed; the section keeps which are acknowledged, for every player
+                .acknowledge(() -> menu.alarmState, () -> menu.sendCommand(PowerModuleMenu.CMD_ACKNOWLEDGE_ALARMS))
+                .add("Oil\npress", () -> window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_PRESS), "Lube oil pressure low", () -> menu.lubeGov).window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_PRESS)
+                .add("Oil\nlevel", () -> window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_LEVEL), "Oil tank level low", () -> menu.lubeGov).window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_LEVEL)
+                .add("Oil\ntemp", () -> window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_TEMP), "Lube oil temperature high", () -> menu.lubeGov).window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_TEMP)
+                .add("Oil\nflow", () -> window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_FLOW), "Bearing oil flow low (red: very low)", () -> menu.lubeGov).window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_FLOW)
+                .add("Oil\nfilter", () -> window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_FILTER), "Oil filter cartridge due, or its bypass open", () -> menu.lubeGov && menu.filterHousing).window(dev.bwr.mod.gui.TurbineAlarmWindows.OIL_FILTER)
+                .add("Brg\ntemp", () -> window(dev.bwr.mod.gui.TurbineAlarmWindows.BRG_TEMP), "Bearing temperature high", () -> menu.lubeGov).window(dev.bwr.mod.gui.TurbineAlarmWindows.BRG_TEMP)
+                .add("Shaft\nvibr", () -> window(dev.bwr.mod.gui.TurbineAlarmWindows.SHAFT_VIBR), "Shaft vibration high", () -> menu.bowGov).window(dev.bwr.mod.gui.TurbineAlarmWindows.SHAFT_VIBR)
+                .add("Stator\ntemp", () -> window(dev.bwr.mod.gui.TurbineAlarmWindows.STATOR_TEMP), "Generator winding temperature high", () -> menu.generator && menu.genGov).window(dev.bwr.mod.gui.TurbineAlarmWindows.STATOR_TEMP)
+                .add("H2\npress", () -> window(dev.bwr.mod.gui.TurbineAlarmWindows.H2_PRESS), "Generator hydrogen pressure low", () -> menu.generator && menu.genGov).window(dev.bwr.mod.gui.TurbineAlarmWindows.H2_PRESS)
                 .add("Turning\ngear", () -> menu.gearRolling ? Status.NORMAL : menu.gearOn ? Status.INFO : Status.NONE,
                         "Turning gear (green: rolling the shaft; blue: engaged but not rolling)", () -> menu.generator)
                 .<Layout.Tiles>tip("Alarm windows are readings. Nothing trips the turbine.");
