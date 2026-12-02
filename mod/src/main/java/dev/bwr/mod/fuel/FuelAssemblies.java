@@ -58,11 +58,13 @@ public final class FuelAssemblies {
     /** Rebuilds the physics object from stored item data, exposure and all. */
     public static FuelAssembly toCore(FuelAssemblyData data) {
         FuelType type = FuelTypes.byNameOrFallback(data.fuelTypeName());
-        return FuelAssembly.restore(type,
+        FuelAssembly assembly = FuelAssembly.restore(type,
                 data.enrichmentWeightFraction(),
                 data.heavyMetalMassKg(),
                 data.burnupMwdPerTonne(),
                 data.gadoliniaRemainingFraction());
+        assembly.setLeaking(data.leaking());
+        return assembly;
     }
 
     /** Rebuilds the physics object straight off an itemstack. */

@@ -1,0 +1,196 @@
+{
+  "variants": {
+    "down=false,up=false,north=false,south=false,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_0"
+    },
+    "down=true,up=false,north=false,south=false,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_1"
+    },
+    "down=false,up=true,north=false,south=false,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_2"
+    },
+    "down=true,up=true,north=false,south=false,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_3"
+    },
+    "down=false,up=false,north=true,south=false,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_4"
+    },
+    "down=true,up=false,north=true,south=false,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_5"
+    },
+    "down=false,up=true,north=true,south=false,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_6"
+    },
+    "down=true,up=true,north=true,south=false,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_7"
+    },
+    "down=false,up=false,north=false,south=true,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_8"
+    },
+    "down=true,up=false,north=false,south=true,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_9"
+    },
+    "down=false,up=true,north=false,south=true,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_10"
+    },
+    "down=true,up=true,north=false,south=true,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_11"
+    },
+    "down=false,up=false,north=true,south=true,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_12"
+    },
+    "down=true,up=false,north=true,south=true,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_13"
+    },
+    "down=false,up=true,north=true,south=true,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_14"
+    },
+    "down=true,up=true,north=true,south=true,west=false,east=false": {
+      "model": "bwr:block/pipes/air/connection_15"
+    },
+    "down=false,up=false,north=false,south=false,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_16"
+    },
+    "down=true,up=false,north=false,south=false,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_17"
+    },
+    "down=false,up=true,north=false,south=false,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_18"
+    },
+    "down=true,up=true,north=false,south=false,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_19"
+    },
+    "down=false,up=false,north=true,south=false,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_20"
+    },
+    "down=true,up=false,north=true,south=false,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_21"
+    },
+    "down=false,up=true,north=true,south=false,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_22"
+    },
+    "down=true,up=true,north=true,south=false,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_23"
+    },
+    "down=false,up=false,north=false,south=true,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_24"
+    },
+    "down=true,up=false,north=false,south=true,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_25"
+    },
+    "down=false,up=true,north=false,south=true,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_26"
+    },
+    "down=true,up=true,north=false,south=true,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_27"
+    },
+    "down=false,up=false,north=true,south=true,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_28"
+    },
+    "down=true,up=false,north=true,south=true,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_29"
+    },
+    "down=false,up=true,north=true,south=true,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_30"
+    },
+    "down=true,up=true,north=true,south=true,west=true,east=false": {
+      "model": "bwr:block/pipes/air/connection_31"
+    },
+    "down=false,up=false,north=false,south=false,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_32"
+    },
+    "down=true,up=false,north=false,south=false,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_33"
+    },
+    "down=false,up=true,north=false,south=false,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_34"
+    },
+    "down=true,up=true,north=false,south=false,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_35"
+    },
+    "down=false,up=false,north=true,south=false,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_36"
+    },
+    "down=true,up=false,north=true,south=false,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_37"
+    },
+    "down=false,up=true,north=true,south=false,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_38"
+    },
+    "down=true,up=true,north=true,south=false,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_39"
+    },
+    "down=false,up=false,north=false,south=true,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_40"
+    },
+    "down=true,up=false,north=false,south=true,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_41"
+    },
+    "down=false,up=true,north=false,south=true,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_42"
+    },
+    "down=true,up=true,north=false,south=true,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_43"
+    },
+    "down=false,up=false,north=true,south=true,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_44"
+    },
+    "down=true,up=false,north=true,south=true,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_45"
+    },
+    "down=false,up=true,north=true,south=true,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_46"
+    },
+    "down=true,up=true,north=true,south=true,west=false,east=true": {
+      "model": "bwr:block/pipes/air/connection_47"
+    },
+    "down=false,up=false,north=false,south=false,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_48"
+    },
+    "down=true,up=false,north=false,south=false,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_49"
+    },
+    "down=false,up=true,north=false,south=false,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_50"
+    },
+    "down=true,up=true,north=false,south=false,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_51"
+    },
+    "down=false,up=false,north=true,south=false,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_52"
+    },
+    "down=true,up=false,north=true,south=false,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_53"
+    },
+    "down=false,up=true,north=true,south=false,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_54"
+    },
+    "down=true,up=true,north=true,south=false,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_55"
+    },
+    "down=false,up=false,north=false,south=true,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_56"
+    },
+    "down=true,up=false,north=false,south=true,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_57"
+    },
+    "down=false,up=true,north=false,south=true,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_58"
+    },
+    "down=true,up=true,north=false,south=true,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_59"
+    },
+    "down=false,up=false,north=true,south=true,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_60"
+    },
+    "down=true,up=false,north=true,south=true,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_61"
+    },
+    "down=false,up=true,north=true,south=true,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_62"
+    },
+    "down=true,up=true,north=true,south=true,west=true,east=true": {
+      "model": "bwr:block/pipes/air/connection_63"
+    }
+  }
+}

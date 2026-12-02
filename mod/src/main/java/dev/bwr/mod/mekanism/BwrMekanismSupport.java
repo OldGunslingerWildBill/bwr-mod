@@ -56,6 +56,11 @@ public final class BwrMekanismSupport {
         // Nitrogen gas into the containment nitrogen supply (not the vent valve, which shares the block entity).
         event.registerBlockEntity(MekanismSteam.CHEMICAL_HANDLER, BwrBlockEntities.CONTAINMENT_EQUIPMENT.get(),
                 (be, side) -> be.isVent() ? null : new NitrogenSupplyChemicalHandler(be));
+        // The off-gas bed's separated krypton, xenon, hydrogen and oxygen (its faces except the inlet).
+        event.registerBlockEntity(MekanismSteam.CHEMICAL_HANDLER, BwrBlockEntities.OFF_GAS.get(),
+                (be, side) -> side == null || side != be.getBlockState().getValue(dev.bwr.mod.offgas.OffGasBlock.FACING).getOpposite()
+                        ? new OffGasChemicalHandler(be) : null);
+        dev.bwr.mod.offgas.OffGasOutput.Hook.install(new OffGasChemicalPusher());
 
         SteamExport.install(new TurbineSteamOutletPusher());
         event.registerBlock(MekanismSteam.CHEMICAL_HANDLER,(level,pos,state,be,side)->

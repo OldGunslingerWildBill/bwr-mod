@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "mekanism"
+      }
+    }
+  ],
+  "category": "misc",
+  "key": {
+    "P": {
+      "item": "bwr:air_line"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "pattern": [
+    " P ",
+    "III",
+    " I "
+  ],
+  "result": {
+    "count": 1,
+    "id": "bwr:vacuum_port"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "category": "building",
+  "key": {
+    "N": {
+      "tag": "c:nuggets/steel"
+    },
+    "D": {
+      "item": "minecraft:light_gray_dye"
+    }
+  },
+  "pattern": [
+    "NNN",
+    " D ",
+    "NNN"
+  ],
+  "result": {
+    "count": 6,
+    "id": "bwr:air_line"
+  }
+}

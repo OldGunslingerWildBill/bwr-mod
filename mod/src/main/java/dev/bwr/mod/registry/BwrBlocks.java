@@ -245,6 +245,17 @@ public final class BwrBlocks {
     /** A quarter-turn ball valve for a lube oil line, with a limit switch box on top that shows its position. */
     public static final DeferredBlock<dev.bwr.mod.power.LubeOilValveBlock> LUBE_OIL_VALVE =
             BLOCKS.register("lube_oil_valve", () -> new dev.bwr.mod.power.LubeOilValveBlock(machine()));
+    /** Condenser vacuum and off-gas (A63-FUEL-OFFGAS-DESIGN.md). */
+    public static final DeferredBlock<dev.bwr.mod.offgas.AirLineBlock> AIR_LINE =
+            BLOCKS.register("air_line", () -> new dev.bwr.mod.offgas.AirLineBlock(machine()));
+    public static final DeferredBlock<dev.bwr.mod.offgas.VacuumPortBlock> VACUUM_PORT =
+            BLOCKS.register("vacuum_port", () -> new dev.bwr.mod.offgas.VacuumPortBlock(machine()));
+    public static final DeferredBlock<dev.bwr.mod.offgas.SjaeBlock> STEAM_JET_AIR_EJECTOR =
+            BLOCKS.register("steam_jet_air_ejector", () -> new dev.bwr.mod.offgas.SjaeBlock(machine()));
+    public static final DeferredBlock<dev.bwr.mod.offgas.CarPumpBlock> CAR_PUMP =
+            BLOCKS.register("car_pump", () -> new dev.bwr.mod.offgas.CarPumpBlock(machine()));
+    public static final DeferredBlock<dev.bwr.mod.offgas.OffGasBlock> OFF_GAS_HOLDUP_BED =
+            BLOCKS.register("off_gas_holdup_bed", () -> new dev.bwr.mod.offgas.OffGasBlock(machine()));
     public static final DeferredBlock<RpvWaterInjectionPortBlock> RPV_WATER_INJECTION_PORT =
             BLOCKS.register("rpv_water_injection_port", () -> new RpvWaterInjectionPortBlock(vesselSteel()));
 

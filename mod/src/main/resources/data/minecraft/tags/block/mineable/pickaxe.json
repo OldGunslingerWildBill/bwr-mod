@@ -161,6 +161,11 @@
     "bwr:cavity_fill_port",
     "bwr:canal_gate_plug",
     "bwr:gate_laydown_stand",
-    "bwr:turbine_shaft_wreck"
+    "bwr:turbine_shaft_wreck",
+    "bwr:air_line",
+    "bwr:vacuum_port",
+    "bwr:steam_jet_air_ejector",
+    "bwr:car_pump",
+    "bwr:off_gas_holdup_bed"
   ]
 }

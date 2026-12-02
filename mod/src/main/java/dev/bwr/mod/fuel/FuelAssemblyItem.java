@@ -80,6 +80,14 @@ public class FuelAssemblyItem extends Item {
                 String.format(java.util.Locale.ROOT, "%.2f", data.enrichmentWeightFraction() * 100.0),
                 String.format(java.util.Locale.ROOT, "%.0f", data.heavyMetalMassKg()))));
 
+        if (data.leaking()) tooltip.add(line(BwrText.tr(
+                "status.bwr.fuel_assembly_item.leaking",
+                "LEAKING: a rod in this bundle has a through-wall defect. It will release fission gas whenever it is in a core.")));
+        if (data.isIrradiated()) tooltip.add(line(BwrText.tr(
+                "status.bwr.fuel_assembly_item.rod_pressure",
+                "Rod internal pressure about %s MPa (fission gas released %s%%)",
+                String.format(java.util.Locale.ROOT, "%.2f", dev.bwr.core.fuel.FuelWear.rodPressurePa(data.burnupMwdPerTonne(), data.heavyMetalMassKg(), 800.0) / 1.0e6),
+                String.format(java.util.Locale.ROOT, "%.1f", dev.bwr.core.fuel.FuelWear.fissionGasReleaseFraction(data.burnupMwdPerTonne(), 800.0) * 100.0))));
         if (type.name().equals("natural_uranium")) tooltip.add(line(BwrText.tr(
                 "status.bwr.fuel_assembly_item.experimental_bwr_loading_cannot_sustain_a_chain_reaction",
                 "Experimental BWR loading; cannot sustain a chain reaction alone.")));

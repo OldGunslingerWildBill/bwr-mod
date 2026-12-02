@@ -50,6 +50,7 @@ public final class BatchCheck {
         put("rpv", "bwr.rpvRemodelCheck");
         put("vessel", "bwr.vesselModelCheck");
         put("machine", "bwr.machineRenderCheck");
+        put("vacuum", "bwr.vacuumShotsCheck");
         put("pipes", "bwr.pipeShots=a61");
         put("cooling", "bwr.coolingPanelCheck");
         put("aux", "bwr.turbineAuxCheck");

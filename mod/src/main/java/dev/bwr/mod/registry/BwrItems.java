@@ -404,6 +404,11 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> OIL_FILTER_HOUSING = ITEMS.registerSimpleBlockItem(BwrBlocks.OIL_FILTER_HOUSING);
     public static final DeferredItem<BlockItem> LUBE_OIL_PIPE = ITEMS.registerSimpleBlockItem(BwrBlocks.LUBE_OIL_PIPE);
     public static final DeferredItem<BlockItem> LUBE_OIL_CONDITIONER = ITEMS.registerSimpleBlockItem(BwrBlocks.LUBE_OIL_CONDITIONER);
+    public static final DeferredItem<BlockItem> AIR_LINE = ITEMS.registerSimpleBlockItem(BwrBlocks.AIR_LINE);
+    public static final DeferredItem<BlockItem> VACUUM_PORT = ITEMS.registerSimpleBlockItem(BwrBlocks.VACUUM_PORT);
+    public static final DeferredItem<BlockItem> STEAM_JET_AIR_EJECTOR = ITEMS.registerSimpleBlockItem(BwrBlocks.STEAM_JET_AIR_EJECTOR);
+    public static final DeferredItem<BlockItem> CAR_PUMP = ITEMS.registerSimpleBlockItem(BwrBlocks.CAR_PUMP);
+    public static final DeferredItem<BlockItem> OFF_GAS_HOLDUP_BED = ITEMS.registerSimpleBlockItem(BwrBlocks.OFF_GAS_HOLDUP_BED);
     public static final DeferredItem<BlockItem> LUBE_OIL_VALVE = ITEMS.registerSimpleBlockItem(BwrBlocks.LUBE_OIL_VALVE);
     /** Refills a Main Oil Tank: 1,000 L of turbine oil. */
     public static final DeferredItem<Item> TURBINE_OIL_DRUM = ITEMS.registerSimpleItem("turbine_oil_drum", new Item.Properties().stacksTo(16));
@@ -725,6 +730,11 @@ public final class BwrItems {
                         output.accept(PRESSURISED_TUBE.get());
                         output.accept(HIGH_PRESSURE_WATER_PIPE.get());
                         output.accept(LUBE_OIL_PIPE.get());
+                        output.accept(AIR_LINE.get());
+                        output.accept(VACUUM_PORT.get());
+                        output.accept(STEAM_JET_AIR_EJECTOR.get());
+                        output.accept(CAR_PUMP.get());
+                        output.accept(OFF_GAS_HOLDUP_BED.get());
                         output.accept(RPV_WATER_INJECTION_PORT.get());
                         output.accept(RECIRCULATION_OUTLET.get());
                         output.accept(RECIRCULATION_INLET.get());

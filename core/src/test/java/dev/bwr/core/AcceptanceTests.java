@@ -86,6 +86,7 @@ public final class AcceptanceTests {
             RumbleLawTest.class,
             GridArithmeticTest.class,
             SurfaceCondenserTest.class,
+            A63FuelOffGasTest.class,
             WaterSegmentTest.class,
             BoronSolutionTest.class,
             A62FixesTest.class,
