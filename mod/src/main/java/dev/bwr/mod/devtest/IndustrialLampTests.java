@@ -214,6 +214,10 @@ public final class IndustrialLampTests {
         ServerLevel level = h.getLevel();
         BlockPos high = h.absolutePos(new BlockPos(2, 2, 2));
         BlockState bay = BwrBlocks.HPS_HIGH_BAY.get().defaultBlockState();
+        // The template is 1x1x1, so the cells read below lie outside it: clear them so a neighbouring test's blocks
+        // cannot stand in for the missing ceiling or wall.
+        h.setBlock(new BlockPos(2, 3, 2), Blocks.AIR);
+        h.setBlock(new BlockPos(5, 2, 6), Blocks.AIR);
         check(h, !bay.canSurvive(level, high), "a high bay hung in the air");
         h.setBlock(new BlockPos(2, 3, 2), Blocks.STONE);
         check(h, bay.canSurvive(level, high), "a high bay did not hang from the ceiling");
