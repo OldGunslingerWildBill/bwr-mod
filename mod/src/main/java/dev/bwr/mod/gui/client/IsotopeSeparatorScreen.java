@@ -19,15 +19,26 @@ import java.util.Locale;
 
 /**
  * The isotope separator: the waste slot and the four product slots on the left (captions over the slots the menu placed),
- * and on the right what one waste item yields, what the machine holds in fractions, progress and stored energy.
+ * and on the right what one waste item yields, what the machine holds in fractions and its progress. The item-machine
+ * template of the fabricator: a progress arrow runs from the waste slot to the first capsule slot, and the stored energy
+ * is a full-height column beside the cards (a bar in the second card where the window is too narrow for it).
  */
 public class IsotopeSeparatorScreen extends BwrScreen<IsotopeSeparatorMenu> {
 
     private static final int LEFT_COLUMN = 164;
     private static final IsotopeExtraction.Split PER_ITEM = IsotopeExtraction.split(SpentFuel.GRAINS_PER_NINTH);
 
+    /** Width of the energy column's sub-panel, and the panel width from which there is room for it. */
+    private static final int ENERGY_COLUMN = 36;
+    private static final int WIDE_FROM = 360;
+
     public IsotopeSeparatorScreen(IsotopeSeparatorMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 336, 224);
+        // 40 px wider than the first version: the room the energy column takes
+        super(menu, inventory, title, 376, 224);
+    }
+
+    private boolean wide() {
+        return imageWidth >= WIDE_FROM;
     }
 
     @Override
@@ -69,11 +80,17 @@ public class IsotopeSeparatorScreen extends BwrScreen<IsotopeSeparatorMenu> {
                 Layout.meter("Progress", menu::progress, null, () -> String.format(Locale.ROOT, "%.1f%%", 100.0 * menu.progress())).label("Progress"),
                 Layout.meter("Stored energy", () -> menu.energyCapacity > 0 ? (double) menu.energyStored / menu.energyCapacity : 0.0,
                         () -> menu.energyStored > 0 ? Status.NONE : Status.CAUTION,
-                        () -> String.format(Locale.ROOT, "%,d FE", menu.energyStored)).label("Energy")).compact();
+                        () -> String.format(Locale.ROOT, "%,d FE", menu.energyStored)).label("Energy").showIf(() -> !wide())).compact();
+        var energyColumn = Layout.card("",
+                Layout.tank("Stored energy", "FE", () -> menu.energyCapacity > 0 ? (double) menu.energyStored / menu.energyCapacity : 0.0,
+                                BwrStyle.ENERGY, () -> FuelFabricatorScreen.shortEnergy(menu.energyStored))
+                        .status(() -> menu.energyStored > 0 ? Status.NONE : Status.CAUTION)
+                        .tip(() -> List.of(Component.literal(String.format(Locale.ROOT, "Stored energy: %,d of %,d FE", menu.energyStored, menu.energyCapacity))))).compact();
 
         var split = Layout.split(BwrStyle.SP1);
         split.fixed(left, LEFT_COLUMN);
         split.add(Layout.column(BwrStyle.SP1, perItem, holding), 1);
+        split.fixed(energyColumn.showIf(this::wide), ENERGY_COLUMN);
         return Layout.column(BwrStyle.SP2,
                 Layout.note("There is no isotope separator here.").body().status(() -> Status.ALARM).showIf(() -> !menu.present),
                 split.showIf(() -> menu.present));
@@ -102,6 +119,10 @@ public class IsotopeSeparatorScreen extends BwrScreen<IsotopeSeparatorMenu> {
             for (int i = 0; i < NAMES.length; i++) {
                 Ui.textCentred(g, NAMES[i], centre(i), y + 1, Type.CAPTION, BwrStyle.TEXT_SECONDARY);
             }
+            // the progress arrow, between the well of the waste slot and the well of the first capsule slot
+            int from = leftPos + menu.getSlot(IsotopeSeparatorMenu.SLOT_INPUT).x + 19;
+            int to = leftPos + menu.getSlot(IsotopeSeparatorMenu.SLOT_STRONTIUM).x - 3;
+            Ui.progressArrow(g, from, topPos + menu.getSlot(IsotopeSeparatorMenu.SLOT_INPUT).y + 4, to - from, menu.progress(), Status.NORMAL.colour);
         }
 
         @Override
@@ -119,7 +140,8 @@ public class IsotopeSeparatorScreen extends BwrScreen<IsotopeSeparatorMenu> {
 
         @Override
         public void narrate(List<String> out) {
-            out.add("Slots: waste in; strontium, caesium, americium capsules and stripped waste out");
+            out.add("Slots: waste in; strontium, caesium, americium capsules and stripped waste out. Progress "
+                    + String.format(Locale.ROOT, "%.0f", 100.0 * menu.progress()) + " percent");
         }
     }
 }

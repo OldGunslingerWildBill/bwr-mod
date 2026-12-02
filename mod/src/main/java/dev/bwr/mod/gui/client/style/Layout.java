@@ -1996,6 +1996,8 @@ public final class Layout {
 
         private java.util.function.LongSupplier sequence;
         private BwrButton ack;
+        /** False when the screen places the Acknowledge button itself ({@link #ackButton}). */
+        private boolean ackInRow = true;
 
         /**
          * Gives the row its Acknowledge button and the machine's alarm sequence state ({@code state}, from the menu's
@@ -2008,6 +2010,16 @@ public final class Layout {
                     "Acknowledge the alarm windows. A window flashes from when its alarm comes in until someone presses this; then it stays lit until the alarm clears. It changes the lamps for every player, and nothing in the plant.",
                     b -> send.run());
             return this;
+        }
+
+        /**
+         * The Acknowledge button, for a screen that places it itself (in a column of buttons beside the row) because the
+         * row has no room to give up. The row then keeps its whole width; it still enables the button only while a
+         * window flashes. Call after {@link #acknowledge}.
+         */
+        public BwrButton ackButton() {
+            this.ackInRow = false;
+            return ack;
         }
 
         /** Makes the window added last number {@code index} of the machine's alarm sequence: it flashes until it is acknowledged. */
@@ -2039,7 +2051,7 @@ public final class Layout {
 
         /** The width the windows share: all of it, less the Acknowledge button. */
         private int tilesWidth(int width) {
-            return ack == null ? width : Math.max(8, width - ACK_W - GAP);
+            return ack == null || !ackInRow ? width : Math.max(8, width - ACK_W - GAP);
         }
 
         private final List<Tile> tiles = new ArrayList<>();
@@ -2105,7 +2117,7 @@ public final class Layout {
 
         @Override
         protected void layout() {
-            if (ack != null) {
+            if (ack != null && ackInRow) {
                 Placeable.place(ack, x + w - ACK_W, y, ACK_W, h);
                 ack.visible = h > 0;
             }
@@ -2113,14 +2125,14 @@ public final class Layout {
 
         @Override
         protected void hide() {
-            if (ack != null) {
+            if (ack != null && ackInRow) {
                 ack.visible = false;
             }
         }
 
         @Override
         public void collectWidgets(Consumer<AbstractWidget> out) {
-            if (ack != null) {
+            if (ack != null && ackInRow) {
                 out.accept(ack);
             }
         }
@@ -2400,6 +2412,7 @@ public final class Layout {
         private final BooleanSupplier flowing;
         private final int colour;
         private boolean valve;
+        private boolean turbine;
         private BooleanSupplier running;
         private String inCaption = "";
         private String outCaption = "";
@@ -2420,6 +2433,12 @@ public final class Layout {
         /** Draws a valve (a bow tie) instead of the pump. */
         public Mimic valve() {
             this.valve = true;
+            return this;
+        }
+
+        /** Draws a turbine (a casing that widens toward its exhaust) instead of the pump: a steam line that drives something. */
+        public Mimic turbine() {
+            this.turbine = true;
             return this;
         }
 
@@ -2470,6 +2489,8 @@ public final class Layout {
             Ui.mimicPipe(g, symbol + 7, cy - 1, right - bw - (symbol + 7), pipe);
             if (valve) {
                 Ui.mimicValve(g, symbol, cy, on, colour);
+            } else if (turbine) {
+                Ui.mimicTurbine(g, symbol, cy, live && (running == null ? on : running.getAsBoolean()), Status.NORMAL.colour);
             } else {
                 Ui.mimicPump(g, symbol, cy, live && (running == null ? on : running.getAsBoolean()), Status.NORMAL.colour);
             }

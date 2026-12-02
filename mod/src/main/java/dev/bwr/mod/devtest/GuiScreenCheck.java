@@ -1335,6 +1335,8 @@ public final class GuiScreenCheck {
         }));
         s.add(new Scenario("power-generator-aux-alarms-unacknowledged", i -> new PowerModuleScreen(powerAux(i, 2, true), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
         s.add(new Scenario("power-generator-aux-alarms-unacknowledged-dark", i -> new PowerModuleScreen(powerAux(i, 2, true), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
+        // GUI makeover phase 3: a Terry turbine that has not reported (its instruments without readings, the controls locked)
+        s.add(new Scenario("terry-waiting", i -> new TerryTurbineScreen(new TerryTurbineMenu(99, i, P, P), i, t("HPCI Terry Turbine Pump"))));
         return s;
     }
 

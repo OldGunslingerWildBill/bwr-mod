@@ -23,16 +23,26 @@ import java.util.Locale;
  * The reprocessing plant: the spent assembly slot and the three product slots on the left, and on the right what the
  * assembly in the slot will yield, what the plant holds in fractions, progress and the stored energy.
  *
- * <p>Layout, as on the fabricator it is styled after: the left column holds the card whose slot wells are the menu's
- * own slots (the captions are laid out to sit over them) and, below it, the inventory tray; the right column is two
- * cards and the energy meter. The panel is as tall as the menu's slot positions make it, 224 px, which fits 320 x 240.
+ * <p>Layout, the item-machine template of the fabricator: the left column holds the card whose slot wells are the menu's
+ * own slots (the captions are laid out to sit over them, and a progress arrow runs from the spent assembly's slot to the
+ * first product slot) and, below it, the inventory tray; the right column is two cards, and beside them the stored
+ * energy as a full-height column. Where the window is too narrow for the column (the smallest GUI size) the energy is a
+ * bar in the second card, as it was. The panel is as tall as the menu's slot positions make it, 224 px, which fits 320 x 240.
  */
 public class ReprocessingPlantScreen extends BwrScreen<ReprocessingPlantMenu> {
 
     private static final int LEFT_COLUMN = 164;
+    /** Width of the energy column's sub-panel, and the panel width from which there is room for it. */
+    private static final int ENERGY_COLUMN = 36;
+    private static final int WIDE_FROM = 360;
 
     public ReprocessingPlantScreen(ReprocessingPlantMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 336, 224);
+        // 40 px wider than the first version: the room the energy column takes
+        super(menu, inventory, title, 376, 224);
+    }
+
+    private boolean wide() {
+        return imageWidth >= WIDE_FROM;
     }
 
     @Override
@@ -102,11 +112,17 @@ public class ReprocessingPlantScreen extends BwrScreen<ReprocessingPlantMenu> {
                 Layout.meter("Progress", menu::progress, null, () -> String.format(Locale.ROOT, "%.1f%%", 100.0 * menu.progress())).label("Progress"),
                 Layout.meter("Stored energy", () -> menu.energyCapacity > 0 ? (double) menu.energyStored / menu.energyCapacity : 0.0,
                         () -> menu.energyStored > 0 ? Status.NONE : Status.CAUTION,
-                        () -> String.format(Locale.ROOT, "%,d FE", menu.energyStored)).label("Energy")).compact();
+                        () -> String.format(Locale.ROOT, "%,d FE", menu.energyStored)).label("Energy").showIf(() -> !wide())).compact();
+        var energyColumn = Layout.card("",
+                Layout.tank("Stored energy", "FE", () -> menu.energyCapacity > 0 ? (double) menu.energyStored / menu.energyCapacity : 0.0,
+                                BwrStyle.ENERGY, () -> FuelFabricatorScreen.shortEnergy(menu.energyStored))
+                        .status(() -> menu.energyStored > 0 ? Status.NONE : Status.CAUTION)
+                        .tip(() -> List.of(Component.literal(String.format(Locale.ROOT, "Stored energy: %,d of %,d FE", menu.energyStored, menu.energyCapacity))))).compact();
 
         var split = Layout.split(BwrStyle.SP1);
         split.fixed(left, LEFT_COLUMN);
         split.add(Layout.column(BwrStyle.SP1, expected, holding), 1);
+        split.fixed(energyColumn.showIf(this::wide), ENERGY_COLUMN);
         return Layout.column(BwrStyle.SP2,
                 Layout.note("There is no reprocessing plant here.").body().status(() -> Status.ALARM).showIf(() -> !menu.present),
                 split.showIf(() -> menu.present));
@@ -137,6 +153,10 @@ public class ReprocessingPlantScreen extends BwrScreen<ReprocessingPlantMenu> {
             for (int i = 0; i < NAMES.length; i++) {
                 Ui.textCentred(g, NAMES[i], centre(i), y + 1, Type.CAPTION, BwrStyle.TEXT_SECONDARY);
             }
+            // the progress arrow, between the well of the spent assembly's slot and the well of the first product slot
+            int from = leftPos + menu.getSlot(ReprocessingPlantMenu.SLOT_INPUT).x + 19;
+            int to = leftPos + menu.getSlot(ReprocessingPlantMenu.SLOT_PLUTONIUM).x - 3;
+            Ui.progressArrow(g, from, topPos + menu.getSlot(ReprocessingPlantMenu.SLOT_INPUT).y + 4, to - from, menu.progress(), Status.NORMAL.colour);
         }
 
         @Override
@@ -154,7 +174,8 @@ public class ReprocessingPlantScreen extends BwrScreen<ReprocessingPlantMenu> {
 
         @Override
         public void narrate(List<String> out) {
-            out.add("Slots: spent assembly in, plutonium out, depleted uranium out, waste out");
+            out.add("Slots: spent assembly in, plutonium out, depleted uranium out, waste out. Progress "
+                    + String.format(Locale.ROOT, "%.0f", 100.0 * menu.progress()) + " percent");
         }
     }
 }

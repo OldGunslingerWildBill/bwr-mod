@@ -1,5 +1,7 @@
 package dev.bwr.mod.gui.client;
 
+import dev.bwr.core.display.DisplayUnits.Quantity;
+import dev.bwr.mod.client.DisplayUnitReadouts;
 import dev.bwr.mod.gui.TerryTurbineMenu;
 import dev.bwr.mod.gui.client.style.BwrButton;
 import dev.bwr.mod.gui.client.style.BwrSelector;
@@ -18,8 +20,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Terry RCIC/HPCI panel: live steam and water readouts, the speed, run and control buttons on the OPERATE tab, and the
- * flange map (where each pipe connects, in world coordinates, and whether it is linked) on the PORTS tab.
+ * Terry RCIC/HPCI panel, in the pattern of the pump panel. OPERATE: left, the machine as instruments (a RUNNING /
+ * STOPPED window, the actual and the target shaft speed as displays, one edgewise meter with the actual speed on its red
+ * pointer and the target on its blue bug, a mimic of the steam side and one of the water side, and the readings); right,
+ * the controls (the speed demand and a selector switch for run, who controls, and where the water comes from). PORTS:
+ * the flange map, one lamp a flange (where each pipe connects, in world coordinates, and whether it is linked).
  */
 public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
     private static final String[] PORT_NAMES = {"Steam admission", "Steam exhaust", "Water suction", "Water discharge"};
@@ -27,17 +32,19 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
             "Water pipe or Mekanism mechanical pipe", "High-pressure water pipe"};
     private static final String LOCKED = "This is locked because a computer is controlling the turbine. ";
     private static final String TAKE_BACK = "Use the control selector to take control back.";
+    private static final int CONTROLS_COLUMN = 176;
+    private static final int SELECTOR_HEIGHT = 18;
 
     private BwrEditBox speed;
     private BwrButton apply;
-    private BwrButton run;
+    private BwrSelector run;
     private BwrSelector control;
     private BwrSelector suction;
     private double displayedTarget = Double.NaN;
     private int tab;
 
     public TerryTurbineScreen(TerryTurbineMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 384, 216);
+        super(menu, inventory, title, 392, 224);
     }
 
     private boolean manual() {
@@ -48,41 +55,83 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
     protected UiElement buildUi() {
         if (speed == null) {
             speed = new BwrEditBox(font, Component.literal("Shaft speed demand in percent"),
-                    Component.literal("Type the shaft speed you want as a percentage from 0 to 100, with at most one decimal, then press Enter or Apply speed."),
+                    Component.literal("Type the shaft speed you want as a percentage from 0 to 100, with at most one decimal, then press Enter or Apply."),
                     5, PercentInput.FILTER, this::applySpeed);
-            apply = BwrButton.primary("Apply speed", "Send the typed shaft speed to the turbine.", b -> applySpeed());
-            run = BwrButton.secondary("Start turbine", "Start the turbine.",
-                    b -> menu.sendCommand(TerryTurbineMenu.RUN, menu.running ? 0 : 1));
+            apply = BwrButton.primary("Apply", "Send the typed shaft speed to the turbine.", b -> applySpeed());
+            run = new BwrSelector("Turbine", new String[]{"Stop", "Start"},
+                    new String[]{"Stop the turbine.", "Start the turbine."},
+                    () -> menu.running ? 1 : 0, p -> menu.sendCommand(TerryTurbineMenu.RUN, p));
             control = new BwrSelector("Control", new String[]{"Panel", "Redstone", "Computer"},
                     new String[]{"Control this turbine from this panel.", "Let a redstone signal start and stop this turbine.", "Hand control of this turbine to a computer."},
                     () -> menu.control, p -> menu.sendCommand(TerryTurbineMenu.CONTROL, p));
-            suction = new BwrSelector("Water from", new String[]{"Condensate tank or pipe", "Suppression pool"},
+            suction = new BwrSelector("Water from", new String[]{"Tank / pipe", "Pool"},
                     new String[]{"Take water from the condensate tank or piped supply.", "Take water from the suppression pool."},
                     () -> menu.poolSuction ? 1 : 0, p -> menu.sendCommand(TerryTurbineMenu.SUCTION, p));
         }
-        var steam = Layout.card("Steam",
-                Layout.row("Inlet pressure", () -> num(menu.inletPressure, 1), "psig"),
-                Layout.row("Exhaust pressure", () -> num(menu.exhaustPressure, 1), "psig"),
-                Layout.row("Steam used", () -> num(menu.steamFlow, 2), "kg/s"));
-        var water = Layout.card("Water",
-                Layout.row("Water delivered", () -> num(menu.flow, 1), "kg/s"),
-                Layout.row("Pressure rise", () -> num(menu.pressure, 1), "psi"),
-                Layout.row("Inlet temperature", () -> Double.isFinite(menu.temperature) ? num(menu.temperature, 1) : "Unavailable",
-                        () -> Double.isFinite(menu.temperature) ? "\u00B0C" : ""));
-        var operate = Layout.column(BwrStyle.SP1,
-                Layout.statusLine(() -> !menu.present ? Status.CAUTION : menu.running ? Status.NORMAL : Status.OFF,
-                        () -> !menu.present ? "Waiting for the turbine to report"
-                                : menu.running ? "Running on steam at " + Math.round(menu.actual * 100) + "% of its " + Math.round(menu.target * 100) + "% target"
-                                : "Stopped",
-                        () -> readyPorts() + " of 4 ports linked"),
-                Layout.column(0,
-                        Layout.row("Shaft speed and target", () -> pct(menu.actual) + " / " + pct(menu.target), "%"),
-                        Layout.meter("Shaft speed", () -> menu.actual, null, () -> "")).liveIf(() -> menu.present),
-                Layout.split(BwrStyle.SP2, steam.liveIf(() -> menu.present), water.liveIf(() -> menu.present)).stackBelow(340),
-                Layout.column(BwrStyle.SP1,
-                        Layout.controls(BwrStyle.SP1).label("Shaft speed demand (%)", 124).add(speed, 1).fixed(apply, 92),
-                        Layout.controls(BwrStyle.SP1).add(run, 1).add(control, 1),
-                        Layout.controls(BwrStyle.SP1).label("Water from", 60).add(suction, 1))).showIf(() -> tab == 0);
+        var speeds = Layout.split(BwrStyle.SP1);
+        speeds.fixed(Layout.display("State", () -> menu.running ? "Running" : "Stopped", () -> "")
+                .lit(() -> menu.running ? Status.NORMAL : Status.OFF), 56);
+        speeds.add(Layout.display("Actual", () -> pct(menu.actual), () -> "%").segments(), 1);
+        speeds.add(Layout.display("Target", () -> pct(menu.target), () -> "%").segments(), 1);
+        // 164 px of instruments, which is what the smallest 16:9 window (427 x 240) leaves a card with the compact padding;
+        // while the turbine has not reported, the waiting note takes the place of the last row
+        var machine = Layout.card("Turbine and pump",
+                Layout.note("Waiting for the turbine to report").status(() -> Status.CAUTION).showIf(() -> !menu.present),
+                speeds,
+                Layout.gap(1),
+                Layout.edgewise("terry-speed", PumpControlScreen.SPEED_SCALE, () -> menu.actual * 100.0, 18, "Shaft speed meter",
+                                () -> pct(menu.actual) + " percent, target " + pct(menu.target) + " percent")
+                        .demand(() -> menu.target * 100.0).aspect(12)
+                        .tip("The shaft speed in percent. The red pointer is the actual speed; the blue marker is the target it is running up or down to."),
+                Layout.gap(1),
+                // the steam side: from the reactor's steam, through the turbine, to its exhaust
+                Layout.mimic(() -> "Steam", () -> "Exhaust", () -> menu.steamFlow > 0.0, BwrStyle.STEAM).turbine()
+                        .running(() -> menu.running)
+                        .tip(() -> List.of(Component.literal("The steam side: steam comes in at the admission flange, drives the turbine and leaves at the exhaust flange. The pipe is lit while steam flows, the turbine while it runs."))),
+                Layout.gap(1),
+                // the water side: from the tank or the pool, through the pump the turbine drives, to the discharge
+                Layout.mimic(() -> menu.poolSuction ? "Pool" : "Tank / pipe", () -> "Reactor", () -> menu.flow > 0.0, BwrStyle.WATER)
+                        .running(() -> menu.running)
+                        .tip(() -> List.of(Component.literal("The water side: where the pump takes its water and where it sends it. The pipe is lit while water flows, the pump symbol while the turbine runs."))),
+                Layout.gap(1),
+                Layout.row("Steam inlet", () -> DisplayUnitReadouts.pressure(Quantity.PRESSURE_GAUGE, menu.inletPressure, 1, false),
+                        () -> DisplayUnitReadouts.pressureUnit(Quantity.PRESSURE_GAUGE, menu.inletPressure)).dense()
+                        .tip("The steam pressure at the admission flange."),
+                Layout.row("Steam exhaust", () -> DisplayUnitReadouts.pressure(Quantity.PRESSURE_GAUGE, menu.exhaustPressure, 1, false),
+                        () -> DisplayUnitReadouts.pressureUnit(Quantity.PRESSURE_GAUGE, menu.exhaustPressure)).dense()
+                        .tip("The steam pressure at the exhaust flange."),
+                Layout.row("Steam used", () -> num(DisplayUnitReadouts.value(Quantity.MASS_FLOW, menu.steamFlow), 2), () -> DisplayUnitReadouts.unit(Quantity.MASS_FLOW)).dense()
+                        .tip("How much steam the turbine is drawing."),
+                Layout.row("Water flow", () -> num(DisplayUnitReadouts.waterFlow(menu.flow, menu.temperature), 1),
+                        () -> DisplayUnitReadouts.unit(Quantity.WATER_FLOW)).dense()
+                        .tip("How much water the pump is delivering."),
+                Layout.row("Pressure rise", () -> DisplayUnitReadouts.pressure(Quantity.PRESSURE_DIFF, menu.pressure, 1, false),
+                        () -> DisplayUnitReadouts.pressureUnit(Quantity.PRESSURE_DIFF, menu.pressure)).dense()
+                        .tip("How much pressure the pump adds between its suction and its discharge."),
+                Layout.row("Water temperature",
+                        () -> Double.isFinite(menu.temperature) ? num(DisplayUnitReadouts.value(Quantity.TEMPERATURE, menu.temperature), 1) : "Unavailable",
+                        () -> Double.isFinite(menu.temperature) ? DisplayUnitReadouts.unit(Quantity.TEMPERATURE) : "").dense()
+                        .tip("The temperature of the water at the suction.").showIf(() -> menu.present)).compact().liveIf(() -> menu.present);
+        var controls = Layout.card("Controls",
+                Layout.line(() -> "Speed demand (%)", Type.CAPTION),
+                Layout.controls(BwrStyle.SP1).add(speed, 1).fixed(apply, 52),
+                Layout.gap(2),
+                Layout.note("Turbine"),
+                Layout.controls(0).height(SELECTOR_HEIGHT).add(run, 1),
+                Layout.gap(2),
+                Layout.note("Control from"),
+                Layout.controls(0).height(SELECTOR_HEIGHT).add(control, 1),
+                Layout.gap(2),
+                Layout.note("Water from"),
+                Layout.controls(0).height(SELECTOR_HEIGHT).add(suction, 1),
+                Layout.gap(2),
+                Layout.statusLine(() -> !menu.present ? Status.OFF : readyPorts() == 4 ? Status.NORMAL : Status.CAUTION,
+                        () -> readyPorts() + " of 4 ports linked", () -> "")
+                        .tip("How many of the four flanges have their pipe. The PORTS tab says which, and where each one is.")).compact();
+        var split = Layout.split(BwrStyle.SP2).stackBelow(360);
+        split.add(machine, 1);
+        split.fixed(controls, CONTROLS_COLUMN);
+        var operate = Layout.column(0, split).showIf(() -> tab == 0);
         var ports = Layout.column(BwrStyle.SP2,
                 Layout.card("Pipe connections and where they are",
                         new PortRow(0), new PortRow(1), new PortRow(2), new PortRow(3)),
@@ -139,8 +188,7 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
         apply.setTooltipText(!why.isEmpty() ? why + back : percent() == null
                 ? "The speed has to be a number from 0 to 100, with at most one decimal." : "Send the typed shaft speed to the turbine.");
         run.active = manual;
-        run.setMessage(Component.literal(menu.running ? "Stop turbine" : "Start turbine"));
-        run.setTooltipText(!why.isEmpty() ? why + back : menu.running ? "Stop the turbine." : "Start the turbine.");
+        run.setLockedReason(why + back);
         control.active = menu.present;
         control.setLockedReason(why);
         suction.active = manual;

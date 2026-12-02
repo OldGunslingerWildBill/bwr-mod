@@ -61,8 +61,10 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
     private static final int ACTION_COLUMN = 64;
     /** The panel width from which the level meter has room under its reading (the annunciator row is one line from there). */
     private static final int LEVEL_METER_FROM = 360;
-    /** Height of the buttons that have no guard frame. */
-    private static final int PLAIN_BUTTON = 18;
+    /** Height of the buttons that have no guard frame: nine of them and the Ack button fit the column. */
+    private static final int PLAIN_BUTTON = 16;
+    /** Height of the annunciator row, and so of the Ack button that ends it at the top of the button column. */
+    private static final int WINDOW_ROW = 12;
     private static final String SCRAM_HELP = "Manual scram, one button for each trip channel. A press trips this channel and it stays tripped (lamp lit) until Reset. "
             + "One channel alone is a half scram and moves nothing; when both are tripped the reactor scrams: power to the drives is cut and every rod goes in at once. Nothing is checked first.";
 
@@ -136,15 +138,19 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
         flux.add(mapColumn(), 1);
         flux.fixed(readouts(), READOUT_COLUMN);
 
+        Layout.Tiles windows = annunciators();
         var main = Layout.column(2,
                 Layout.column(BwrStyle.SP2, notFormed, notFormedLines).showIf(() -> !menu.formed),
-                annunciators().showIf(() -> menu.formed),
+                windows.showIf(() -> menu.formed),
                 flux.showIf(() -> menu.formed && overlay != Overlay.INFO),
                 info().showIf(() -> menu.formed && overlay == Overlay.INFO));
 
-        // three groups, with a demarcation line between them: scram and reset, the rods, the vessel
-        // The two scram buttons keep the full control height for their guard frames; the rest are 18 px so nine fit the column.
+        // Ack ends the annunciator row (the row has no width to give up, so the button heads the column beside it); then
+        // three groups, with a demarcation line between them: scram and reset, the rods, the vessel.
+        // The two scram buttons keep the full control height for their guard frames; the rest are 16 px so all fit the column.
         var actions = Layout.column(0,
+                Layout.controls(0).height(WINDOW_ROW).add(windows.ackButton(), 1, () -> menu.formed),
+                Layout.gap(2),
                 Layout.controls(0).add(scramA, 1),
                 Layout.gap(1),
                 Layout.controls(0).add(scramB, 1),
@@ -196,7 +202,7 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
     }
 
     /** The annunciator row: dark until a condition holds, then lit in the colour the reading it belongs to takes. */
-    private UiElement annunciators() {
+    private Layout.Tiles annunciators() {
         return Layout.tiles().compact()
                 // a window that comes in flashes until Ack is pressed; the controller keeps which are acknowledged, for every player
                 .acknowledge(() -> menu.alarmState, () -> menu.sendCommand(ReactorPanelMenu.CMD_ACKNOWLEDGE_ALARMS))

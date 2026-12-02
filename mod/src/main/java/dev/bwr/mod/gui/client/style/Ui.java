@@ -753,6 +753,24 @@ public final class Ui {
         done(g);
     }
 
+    /**
+     * The turbine symbol of a mimic line, centred on {@code (cx, cy)}: a casing that widens the way the steam goes (narrow
+     * at the inlet, wide at the exhaust). Filled in {@code colour} while it runs; an outline in grey while it is stopped.
+     */
+    public static void mimicTurbine(GuiGraphics g, int cx, int cy, boolean running, int colour) {
+        for (int i = 0; i <= 10; i++) {
+            int half = 2 + (i * 4 + 5) / 10;
+            int px = cx - 5 + i;
+            if (running || i == 0 || i == 10) {
+                q(g, px, cy - half, px + 1, cy + half + 1, running ? colour : BwrStyle.BORDER_STRONG);
+            } else {
+                q(g, px, cy - half, px + 1, cy - half + 1, BwrStyle.BORDER_STRONG);
+                q(g, px, cy + half, px + 1, cy + half + 1, BwrStyle.BORDER_STRONG);
+            }
+        }
+        done(g);
+    }
+
     /** The valve symbol of a mimic line, centred on {@code (cx, cy)}: a bow tie, filled in {@code colour} while open and an outline while shut. */
     public static void mimicValve(GuiGraphics g, int cx, int cy, boolean open, int colour) {
         for (int i = 0; i <= 5; i++) {

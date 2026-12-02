@@ -31,6 +31,26 @@
   by the screen and the machine alike). New GameTests `AlarmSequenceTests` (namespace `bwrgui`) and
   `TurbineAuxTests.anAlarmWindowFlashesUntilAcknowledgedOnEverySectionOfTheTrain`; screen check states
   `reactor-alarms-unacknowledged`, `...-dark`, `power-generator-aux-alarms-unacknowledged`, `...-dark`.
+  On the reactor panel the Ack button heads the button column, at the end of the window row (the row has no width to
+  give up); the plain buttons under it are 16 px high instead of 18, so the column is as tall as it was.
+- **Terry turbine** (item 31) in the pump panel's pattern. OPERATE: a RUNNING / STOPPED window and the actual and target
+  shaft speed as seven-segment displays; one edgewise meter with the actual speed on the red pointer and the target on
+  the blue bug; a **steam mimic** (steam, turbine, exhaust; `Mimic.turbine()` is a new symbol, a casing that widens
+  toward its exhaust) and a **water mimic** (tank / pipe or pool, pump, reactor), each lit while its fluid flows; the six
+  readings in window rows, now in the display units the player chose; on the right the speed demand and **selector
+  switches** for Stop / Start (it was a button whose label was what a press would do), Control from, and Water from; the
+  ports line became a lamp ("3 of 4 ports linked", amber until all four are). PORTS is the lamp list it was. The panel
+  is 392 x 224 (it was 384 x 216). New screen check state `terry-waiting`.
+- **Reprocessing plant and isotope separator** (item 33, the item-machine template of the fuel fabricator): a progress
+  arrow from the feed slot to the first product slot, and the stored energy as a full-height column beside the cards
+  (the bar stays where the window is too narrow for the column). Both panels are 40 px wider (376). Slots are where
+  they were. The RTG and the Large RTG are not done.
+- **Turbine valve** (item 37): the requested and the actual opening as seven-segment displays over one edgewise meter,
+  the stem on the red pointer and the requested opening on the blue bug, so a valve that is still travelling shows as a
+  gap between the two. The steam flow reads in the display units. A valve that has not reported shows "---".
+- Sheets: `docs/gui-makeover/after/sheets/14-alarm-windows-acknowledge.png`, `31-terry-turbine.png`,
+  `33-reprocessing-plant.png`, `33-isotope-separator.png`, `37-turbine-valve.png`, `00-phase3-smallest-window.png`
+  (built by `docs/gui-makeover/tools/phase3.py`).
 
 ## Unreleased: faster release gates (test harness only, no change to the mod)
 
