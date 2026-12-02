@@ -47,7 +47,9 @@ public final class MachineRenderCheck {
 
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void renderers(EntityRenderersEvent.RegisterRenderers event){
-        if(!enabled())return;
+        // Renderers are registered once, at startup. In a BatchCheck launch this check's property is only set when its
+        // turn comes, so the batch list decides here; the wrappers pass straight through while the check is not running.
+        if(!enabled()&&!java.util.Arrays.asList(System.getProperty("bwr.checkBatch","").split(",")).contains("machine"))return;
         event.registerBlockEntityRenderer(BwrBlockEntities.COOLING.get(),c->new Measured<>(new CoolingRenderer(c)));
         event.registerBlockEntityRenderer(BwrBlockEntities.CONDENSER.get(),c->new Measured<>(new CondenserRenderer(c)));
         event.registerBlockEntityRenderer(BwrBlockEntities.REACTOR_CONTROLLER.get(),c->new Measured<>(new ReactorVesselRenderer(c)));
