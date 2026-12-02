@@ -28,6 +28,7 @@ public final class GaugeTextures {
         GaugeArt.Canvas face;
         GaugeArt.Canvas work;
         double shown = Double.NaN;
+        double shownDemand = -1.0;
     }
 
     private static final Map<String, Face> FACES = new LinkedHashMap<>(8, 0.75f, true);
@@ -38,14 +39,23 @@ public final class GaugeTextures {
      * pixel size. {@code key} names the instrument (two with the same key, size and value share a texture).
      */
     public static void draw(GuiGraphics g, String key, GaugeArt.Scale scale, boolean dial, double value, int x, int y, int w, int h) {
+        draw(g, key, scale, dial ? null : GaugeArt.Edge.HORIZONTAL, value, Double.NaN, x, y, w, h);
+    }
+
+    /**
+     * Draws a dial ({@code edge} null) or an edgewise meter in the given form. {@code value} is where the red pointer
+     * stands (NaN: no pointer, the instrument has no reading) and {@code demand} where the blue bug stands (NaN: none).
+     */
+    public static void draw(GuiGraphics g, String key, GaugeArt.Scale scale, GaugeArt.Edge edge, double value, double demand, int x, int y, int w, int h) {
+        boolean dial = edge == null;
         double k = Minecraft.getInstance().getWindow().getGuiScale();
         int pw = Math.max(8, (int) Math.round(w * k));
         int ph = Math.max(8, (int) Math.round(h * k));
-        String name = key + (dial ? "/dial/" : "/edgewise/") + pw + "x" + ph;
+        String name = key + (dial ? "/dial/" : edge == GaugeArt.Edge.HORIZONTAL ? "/edgewise/" : "/" + edge + "/") + pw + "x" + ph;
         Face face = FACES.get(name);
         if (face == null) {
             face = new Face();
-            face.face = dial ? GaugeArt.dialFace(scale, pw) : GaugeArt.edgewiseFace(scale, pw, ph);
+            face.face = dial ? GaugeArt.dialFace(scale, pw) : GaugeArt.edgewiseFace(edge, scale, pw, ph);
             face.work = face.face.copy();
             face.texture = new DynamicTexture(new NativeImage(pw, ph, false));
             face.id = ResourceLocation.fromNamespaceAndPath("bwr", "dynamic/gauge_" + serial++);
@@ -53,16 +63,24 @@ public final class GaugeTextures {
             FACES.put(name, face);
             trim();
         }
-        // the pointer's travel in pixels: redraw when it has moved a quarter of one
-        double travel = dial ? pw * 0.5 * 0.7 * Math.toRadians(270.0) : pw * 0.8;
-        double f = scale.fraction(value);
-        if (Double.isNaN(face.shown) || Math.abs(f - face.shown) * travel >= 0.25) {
+        // the pointer's travel in pixels: redraw when it (or the bug) has moved a quarter of one
+        double travel = dial ? pw * 0.5 * 0.7 * Math.toRadians(270.0) : (edge == GaugeArt.Edge.VERTICAL ? ph : pw) * 0.8;
+        // -1 stands for "not drawn", so that a pointer or a bug that appears or goes is a change too
+        double f = Double.isNaN(value) && !dial ? -1.0 : scale.fraction(value);
+        double d = Double.isNaN(demand) ? -1.0 : scale.fraction(demand);
+        if (Double.isNaN(face.shown) || Math.abs(f - face.shown) * travel >= 0.25 || Math.abs(d - face.shownDemand) * travel >= 0.25) {
             face.shown = f;
+            face.shownDemand = d;
             face.work.set(face.face);
             if (dial) {
                 GaugeArt.dialPointer(face.work, scale, value);
             } else {
-                GaugeArt.edgewisePointer(face.work, scale, value);
+                if (d >= 0.0) {
+                    GaugeArt.edgewiseBug(edge, face.work, scale, demand);
+                }
+                if (f >= 0.0) {
+                    GaugeArt.edgewisePointer(edge, face.work, scale, value);
+                }
             }
             NativeImage image = face.texture.getPixels();
             int[] argb = face.work.argb;

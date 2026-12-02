@@ -112,4 +112,84 @@ public final class GaugeScaleTests {
         }
         helper.succeed();
     }
+
+    // ---------------------------------------------------------------
+    // GUI makeover phase 2: the edgewise meter's other forms, the demand bug, and the reactor's level scale
+    // ---------------------------------------------------------------
+
+    private static boolean blue(int argb) {
+        return (argb >>> 24) > 200 && (argb & 255) > 170 && (argb >> 16 & 255) < 90;
+    }
+
+    private static final GaugeArt.Scale PERCENT = new GaugeArt.Scale(0, 100, 20, 10, 2, 1, Double.NaN, java.util.List.of(), "", "%", "");
+
+    @GameTest(template = "empty")
+    public static void theLevelScaleCarriesTheCoresOwnFigures(GameTestHelper helper) {
+        GaugeArt.Scale level = dev.bwr.mod.gui.client.ReactorLevelScale.SCALE;
+        double zero = dev.bwr.core.PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN;
+        helper.assertTrue(level.bands().size() == 2, "two bands: the operating band and the uncovered range");
+        GaugeArt.Band band = level.bands().get(0);
+        helper.assertTrue(band.from() == dev.bwr.core.thermal.SteamSeparation.L3_VESSEL_IN - zero && band.to() == dev.bwr.core.thermal.SteamSeparation.L8_VESSEL_IN - zero,
+                "the green band runs from L3 to L8 on the instrument scale, got " + band.from() + " to " + band.to());
+        helper.assertTrue(band.colour() == BwrStyle.ZONE_NORMAL, "the operating band is the normal zone");
+        GaugeArt.Band low = level.bands().get(1);
+        helper.assertTrue(low.from() == level.min() && low.to() == dev.bwr.core.PhysicalConstants.TAF_ON_INSTRUMENT_SCALE_IN,
+                "the red band ends at the top of the active fuel, got " + low.to());
+        helper.assertTrue(low.colour() == BwrStyle.ZONE_LIMIT, "below the top of the fuel is the limit zone");
+        helper.assertTrue(level.min() < dev.bwr.core.PhysicalConstants.TAF_ON_INSTRUMENT_SCALE_IN && level.max() >= dev.bwr.core.thermal.PressureVessel.FLANGE_LEVEL_IN,
+                "the scale reaches from below the top of the fuel to the flange, got " + level.min() + " to " + level.max());
+        helper.assertTrue(dev.bwr.mod.gui.client.ReactorLevelScale.MARKS.contains("L3") && dev.bwr.mod.gui.client.ReactorLevelScale.MARKS.contains("-167"),
+                "the tooltip names the figures: " + dev.bwr.mod.gui.client.ReactorLevelScale.MARKS);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theVerticalMeterRunsFromTheBottomUp(GameTestHelper helper) {
+        int w = 84, h = 420;
+        GaugeArt.Canvas face = GaugeArt.edgewiseFace(GaugeArt.Edge.VERTICAL, PERCENT, w, h);
+        double[] span = GaugeArt.edgewiseSpan(GaugeArt.Edge.VERTICAL, w, h);
+        helper.assertTrue(span[0] > span[1], "the minimum of a vertical scale is at the bottom, got " + span[0] + " and " + span[1]);
+        helper.assertTrue(cream(face.argb[(int) ((span[0] + span[1]) / 2 + 7) * w + w * 2 / 3]) || cream(face.argb[(int) ((span[0] + span[1]) / 2 + 9) * w + w * 2 / 3]),
+                "the card is cream");
+        for (double value : new double[]{0, 35, 100}) {
+            GaugeArt.Canvas c = face.copy();
+            GaugeArt.edgewisePointer(GaugeArt.Edge.VERTICAL, c, PERCENT, value);
+            int y = (int) Math.floor(span[0] + (span[1] - span[0]) * PERCENT.fraction(value));
+            helper.assertTrue(red(c.argb[y * w + w * 3 / 5]), "at " + value + " % the pointer crosses the card at that graduation, got " + Integer.toHexString(c.argb[y * w + w * 3 / 5]));
+            int other = (int) Math.floor(span[0] + (span[1] - span[0]) * PERCENT.fraction(value < 50 ? value + 43 : value - 43));
+            helper.assertTrue(!red(c.argb[other * w + w * 3 / 5]), "at " + value + " % the pointer is not 43 % away");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theDemandBugIsBlueAndStandsAtTheTargetNotAtTheReading(GameTestHelper helper) {
+        for (GaugeArt.Edge edge : new GaugeArt.Edge[]{GaugeArt.Edge.HORIZONTAL, GaugeArt.Edge.SLIM}) {
+            int w = 528, h = edge == GaugeArt.Edge.SLIM ? 36 : 54;
+            GaugeArt.Canvas c = GaugeArt.edgewiseFace(edge, PERCENT, w, h);
+            double[] span = GaugeArt.edgewiseSpan(edge, w, h);
+            int target = (int) Math.floor(span[0] + (span[1] - span[0]) * 0.65);
+            int reading = (int) Math.floor(span[0] + (span[1] - span[0]) * 0.20);
+            // the bug rides on the band side of the scale: just under the top of the card
+            int row = (int) Math.round(h * 0.11) + 2;
+            helper.assertTrue(!blue(c.argb[row * w + target]), edge + ": a face has no bug until one is drawn");
+            GaugeArt.edgewiseBug(edge, c, PERCENT, 65);
+            GaugeArt.edgewisePointer(edge, c, PERCENT, 20);
+            helper.assertTrue(blue(c.argb[row * w + target]), edge + ": the bug is blue at the target, got " + Integer.toHexString(c.argb[row * w + target]));
+            helper.assertTrue(red(c.argb[(h / 2) * w + reading]), edge + ": the pointer is red at the reading, got " + Integer.toHexString(c.argb[(h / 2) * w + reading]));
+            helper.assertTrue(!blue(c.argb[row * w + reading]) && !red(c.argb[(h / 2) * w + target + 6]), edge + ": neither is drawn at the other's place");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theHorizontalMeterOfPhaseOneIsUnchanged(GameTestHelper helper) {
+        // the form given explicitly draws the very pixels the two-argument call of phase 1 draws
+        GaugeArt.Canvas a = GaugeArt.edgewiseFace(S, 450, 84);
+        GaugeArt.Canvas b = GaugeArt.edgewiseFace(GaugeArt.Edge.HORIZONTAL, S, 450, 84);
+        GaugeArt.edgewisePointer(a, S, 1500);
+        GaugeArt.edgewisePointer(GaugeArt.Edge.HORIZONTAL, b, S, 1500);
+        helper.assertTrue(java.util.Arrays.equals(a.argb, b.argb), "the horizontal form is the phase 1 meter");
+        helper.succeed();
+    }
 }

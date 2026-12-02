@@ -64,6 +64,11 @@ public class ReactorPanelMenu extends BwrMenu {
     public static final int CMD_ROD_NOTCH = 4;
     /** a = rod index or -1 for every rod, b = signed notch count to move. */
     public static final int CMD_ROD_STEP = 5;
+    /**
+     * a = manual scram channel (0 = A, 1 = B). Trips that channel, which seals in on the controller; when both are tripped
+     * the reactor scrams, through the same call as {@link #CMD_SCRAM}. One alone is a half scram: nothing moves.
+     */
+    public static final int CMD_SCRAM_CHANNEL = 6;
 
     /** The map is re-solved at 1 Hz, so there is nothing to gain from sending it faster. */
     private static final int MAP_EVERY_N_SYNCS = 4;
@@ -119,6 +124,8 @@ public class ReactorPanelMenu extends BwrMenu {
     public int assemblyCount;
     public int pumpCount;
     public boolean scramActive;
+    /** The manual scram channels that are tripped (sealed in until Reset). One of the two is a half scram. */
+    public boolean scramChannelA, scramChannelB;
 
     /** Full core display labels, 00..48, one per rod. */
     public int[] rodNotchLabels = new int[0];
@@ -185,6 +192,8 @@ public class ReactorPanelMenu extends BwrMenu {
 
         buf.writeBoolean(isFormed);
         buf.writeByte(be == null ? VesselState.SHUTDOWN.ordinal() : be.vesselState().ordinal());
+        buf.writeBoolean(be != null && be.manualScramChannelTripped(ReactorControllerBlockEntity.SCRAM_CHANNEL_A));
+        buf.writeBoolean(be != null && be.manualScramChannelTripped(ReactorControllerBlockEntity.SCRAM_CHANNEL_B));
 
         if (!isFormed) {
             List<Component> lines = be == null ? List.of(BwrText.tr("status.bwr.reactor_panel_menu.no_reactor_controller_here", "No reactor controller here.")) : be.statusComponents();
@@ -296,6 +305,8 @@ public class ReactorPanelMenu extends BwrMenu {
     protected void readSnapshot(FriendlyByteBuf buf) {
         formed = buf.readBoolean();
         vesselState = VesselState.values()[buf.readByte() % VesselState.values().length];
+        scramChannelA = buf.readBoolean();
+        scramChannelB = buf.readBoolean();
 
         if (!formed) {
             int lines = buf.readVarInt();
@@ -413,13 +424,9 @@ public class ReactorPanelMenu extends BwrMenu {
                     be.core().scram();
                 }
             }
-            case CMD_RESET_SCRAM -> {
-                if (be.rods() != null) {
-                    be.rods().resetScram();
-                } else if (be.core() != null) {
-                    be.core().resetScram();
-                }
-            }
+            // The reset also clears the two manual scram channels (the reset of the scram signal itself is what it was).
+            case CMD_RESET_SCRAM -> be.resetScram();
+            case CMD_SCRAM_CHANNEL -> be.tripManualScramChannel(a);
             case CMD_SET_VESSEL_STATE -> {
                 VesselState[] states = VesselState.values();
                 if (a >= 0 && a < states.length) {

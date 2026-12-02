@@ -20,8 +20,18 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The control room. The core map with two overlays on the left, the plant
- * readouts in the middle, and the actuators down the right.
+ * The control room. A row of annunciator windows over the core map with its two
+ * overlays on the left and the plant readouts in the middle (power and pressure
+ * as headline displays, the water level on an edgewise meter, the rest in
+ * window rows), and the actuators down the right, grouped: scram and reset, the
+ * rods, the vessel.
+ *
+ * <h2>The annunciator windows</h2>
+ * Each is lit from the same condition that colours the reading it belongs to
+ * (SCRAM from the scram signal and the manual channels, PERIOD from the two
+ * period indications and the reactivity: {@link ReactorPeriodAlarm}): they add
+ * no data and decide nothing. With
+ * the plant healthy the row is dark.
  *
  * <h2>The two overlays</h2>
  * <b>Flux</b> paints each bundle by its share of core power, which is the
@@ -32,8 +42,10 @@ import java.util.Locale;
  * estimates and the core's condition.
  *
  * <h2>The buttons</h2>
- * Scram fires immediately and unconditionally; it is a switch that de-energises
- * the drives, not a request that gets evaluated. Rod motion commands a notch
+ * Scram is two pushbuttons, one for each trip channel (A and B), as on a real
+ * BWR: a press trips its channel, which seals in on the server until Reset, and
+ * when both are tripped the scram fires immediately and unconditionally; it is
+ * a switch that de-energises the drives, not a request that gets evaluated. Rod motion commands a notch
  * demand and the drives index toward it at their own speed, on their own
  * accumulators, if they have power and water. The head buttons ask the vessel
  * to change state and print the physical reason when it cannot. Nothing on this
@@ -47,11 +59,23 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
 
     private static final int READOUT_COLUMN = 128;
     private static final int ACTION_COLUMN = 64;
+    /** The panel width from which the level meter has room under its reading (the annunciator row is one line from there). */
+    private static final int LEVEL_METER_FROM = 360;
+    /** Height of the buttons that have no guard frame. */
+    private static final int PLAIN_BUTTON = 18;
+    private static final String SCRAM_HELP = "Manual scram, one button for each trip channel. A press trips this channel and it stays tripped (lamp lit) until Reset. "
+            + "One channel alone is a half scram and moves nothing; when both are tripped the reactor scrams: power to the drives is cut and every rod goes in at once. Nothing is checked first.";
+
+    /** One manual scram channel tripped, the other not. */
+    private boolean halfScram() {
+        return menu.scramChannelA != menu.scramChannelB;
+    }
 
     private Overlay overlay = Overlay.FLUX;
 
     private LatticeGridWidget grid;
-    private BwrButton scram;
+    private BwrButton scramA;
+    private BwrButton scramB;
     private BwrButton resetScram;
     private BwrButton head;
     private BwrButton refuel;
@@ -75,9 +99,13 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
     protected UiElement buildUi() {
         if (grid == null) {
             grid = new LatticeGridWidget(0, 0, 100, 84, this::onCellClicked);
-            scram = BwrButton.danger("Scram", "Scram the reactor: this cuts power to the drives and inserts every rod at once. Nothing is checked first.",
-                    b -> menu.sendCommand(ReactorPanelMenu.CMD_SCRAM)).guarded();
-            resetScram = BwrButton.secondary("Reset", "Reset the scram signal, so the rods can be driven out again.",
+            // one pushbutton for each RPS trip channel, as on a real benchboard: a press trips its channel, which seals in on
+            // the server (lamp lit), and the reactor scrams when both are tripped. The lamp shows the channel, not the press.
+            scramA = BwrButton.danger("Scram A", SCRAM_HELP,
+                    b -> menu.sendCommand(ReactorPanelMenu.CMD_SCRAM_CHANNEL, 0)).guarded().lamp(() -> menu.scramChannelA ? Status.ALARM : Status.OFF);
+            scramB = BwrButton.danger("Scram B", SCRAM_HELP,
+                    b -> menu.sendCommand(ReactorPanelMenu.CMD_SCRAM_CHANNEL, 1)).guarded().lamp(() -> menu.scramChannelB ? Status.ALARM : Status.OFF);
+            resetScram = BwrButton.secondary("Reset", "Reset both scram channels and the scram signal, so the rods can be driven out again.",
                     b -> menu.sendCommand(ReactorPanelMenu.CMD_RESET_SCRAM));
             head = BwrButton.secondary("Lift head", "Ask the vessel to take its head off. Unless the server turns on instantHeadRemoval this explains the procedure: stud tensioner, then the reactor building crane.",
                     b -> toggleHead());
@@ -108,20 +136,32 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
         flux.add(mapColumn(), 1);
         flux.fixed(readouts(), READOUT_COLUMN);
 
-        var main = Layout.column(BwrStyle.SP2,
+        var main = Layout.column(2,
                 Layout.column(BwrStyle.SP2, notFormed, notFormedLines).showIf(() -> !menu.formed),
+                annunciators().showIf(() -> menu.formed),
                 flux.showIf(() -> menu.formed && overlay != Overlay.INFO),
                 info().showIf(() -> menu.formed && overlay == Overlay.INFO));
 
-        var actions = Layout.column(BwrStyle.SP1,
-                Layout.controls(0).add(scram, 1),
-                Layout.controls(0).add(resetScram, 1),
-                Layout.controls(0).add(head, 1),
-                Layout.controls(0).add(refuel, 1),
-                Layout.controls(0).add(rodIn, 1),
-                Layout.controls(0).add(rodOut, 1),
-                Layout.controls(0).add(allIn, 1),
-                Layout.controls(0).add(allOut, 1));
+        // three groups, with a demarcation line between them: scram and reset, the rods, the vessel
+        // The two scram buttons keep the full control height for their guard frames; the rest are 18 px so nine fit the column.
+        var actions = Layout.column(0,
+                Layout.controls(0).add(scramA, 1),
+                Layout.gap(1),
+                Layout.controls(0).add(scramB, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(resetScram, 1),
+                Layout.gap(2), Layout.rule(), Layout.gap(2),
+                Layout.controls(0).height(PLAIN_BUTTON).add(rodIn, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(rodOut, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(allIn, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(allOut, 1),
+                Layout.gap(2), Layout.rule(), Layout.gap(2),
+                Layout.controls(0).height(PLAIN_BUTTON).add(head, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(refuel, 1));
 
         var root = Layout.split(BwrStyle.SP1);
         root.add(main, 1);
@@ -131,7 +171,11 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
 
     @Override
     protected UiElement buildTitleItems() {
-        return Layout.titleItems(Layout.tabs(new String[]{"FLUX", "RODS", "INFO"},
+        return Layout.titleItems(
+                // the vessel's state: lit while refuelling, dark otherwise
+                Layout.chip(() -> menu.vesselState == VesselState.REFUELING ? Status.INFO : Status.NONE, () -> menu.vesselState.getSerializedName())
+                        .keepLegend().spoken(() -> "The vessel is in the " + menu.vesselState.getSerializedName() + " state.").showIf(() -> menu.formed),
+                Layout.tabs(new String[]{"FLUX", "RODS", "INFO"},
                 new String[]{"Colour each fuel bundle by its share of the core's power.",
                         "Show every control rod by how far in it is, from 00 fully in to 48 fully out. Click a rod to select it for the Insert rod and Pull rod buttons.",
                         "Planning estimates, recirculation sizing and the condition of the core."},
@@ -151,38 +195,53 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
                         Type.CAPTION).showIf(() -> overlay == Overlay.RODS));
     }
 
+    /** The annunciator row: dark until a condition holds, then lit in the colour the reading it belongs to takes. */
+    private UiElement annunciators() {
+        return Layout.tiles().compact()
+                // red for a scram, amber for a half scram (one manual channel tripped and sealed in, nothing moved yet)
+                .add("Scram", () -> menu.scramActive ? Status.ALARM : halfScram() ? Status.CAUTION : Status.NONE,
+                        () -> menu.scramActive ? "Scram: a scram is active, so the drives have no power"
+                                : halfScram() ? "Half scram: manual scram channel " + (menu.scramChannelA ? "A" : "B") + " is tripped. Nothing has moved; the other button scrams, Reset clears it"
+                                : "Scram: no scram is active and neither manual channel is tripped")
+                .add("Power", () -> fractionStatus(menu.powerFractionOfRated, 1.05, 1.20), "Power: at or over 105% of rated (red from 120%)")
+                .add("Press", () -> pressureStatus(menu.pressurePsig), "Pressure: the dome is at or over its design limit (red from the code limit)")
+                .add("Level", () -> menu.uncoveredFuelFraction > 0.0 ? Status.ALARM : Status.NONE, "Level: some of the fuel is uncovered")
+                // lit by a short positive period on either channel, or by prompt criticality: see ReactorPeriodAlarm
+                .add("Period", () -> ReactorPeriodAlarm.status(menu.srmPeriodSeconds, menu.irmPeriodSeconds, menu.reactivityDollars),
+                        () -> ReactorPeriodAlarm.meaning(menu.srmPeriodSeconds, menu.irmPeriodSeconds, menu.reactivityDollars))
+                .add("Clad T", () -> cladStatus(menu.peakCladTemperatureC), "Cladding temperature: the hottest cladding is past its caution or alarm figure")
+                .add("Accum", () -> menu.chargedAccumulators < menu.rodCount ? Status.CAUTION : Status.NONE, "Accumulators: not every control rod drive accumulator is charged");
+    }
+
     private UiElement readouts() {
         return Layout.column(0,
-                // two windows: the vessel's state (lit while refuelling) and the scram, dark until one is active
-                Layout.split(BwrStyle.SP1)
-                        .add(Layout.chip(() -> menu.vesselState == VesselState.REFUELING ? Status.INFO : Status.NONE,
-                                () -> menu.vesselState.getSerializedName())
-                                .spoken(() -> "The vessel is in the " + menu.vesselState.getSerializedName() + " state."), 1)
-                        .fixed(Layout.chip(() -> menu.scramActive ? Status.ALARM : Status.NONE, () -> "Scram")
-                                .spoken(() -> menu.scramActive ? "A scram is active, so the drives have no power." : "There is no scram active."), 44),
-                Layout.gap(BwrStyle.SP1),
-                // power
-                Layout.row("Power", () -> pct(menu.powerFractionOfRated), "%").dense()
-                        .status(() -> fractionStatus(menu.powerFractionOfRated, 1.05, 1.20))
-                        .tip("The reactor's total power as a share of its rated power. It turns amber from 105% and red from 120%. That is only a colour and a shape; nothing trips."),
+                // the two numbers that matter most, as headline displays
+                Layout.split(BwrStyle.SP1,
+                        Layout.display("Power", () -> pct(menu.powerFractionOfRated), () -> "%").segments()
+                                .status(() -> fractionStatus(menu.powerFractionOfRated, 1.05, 1.20))
+                                .tip("The reactor's total power as a share of its rated power. It turns amber from 105% and red from 120%. That is only a colour and a shape; nothing trips."),
+                        Layout.display("Press.", () -> DisplayUnitReadouts.pressure(Quantity.PRESSURE_GAUGE, menu.pressurePsig, 0, true),
+                                        () -> DisplayUnitReadouts.pressureUnit(Quantity.PRESSURE_GAUGE, menu.pressurePsig)).segments()
+                                .status(() -> pressureStatus(menu.pressurePsig))
+                                .tip(() -> List.of(Component.literal("The pressure in the steam dome. It turns amber from the " + DisplayUnitReadouts.withPressure(Quantity.PRESSURE_GAUGE, 1250.0)
+                                        + " design limit and red from the " + DisplayUnitReadouts.withPressure(Quantity.PRESSURE_GAUGE, 1375.0) + " code limit. That is only a colour and a shape.")))),
+                Layout.gap(1),
+                // the level: its number in a window, and under it the same reading on an edgewise meter (left out where the window is narrow)
+                Layout.row("Level", () -> num(DisplayUnitReadouts.value(Quantity.LEVEL, menu.indicatedLevelIn), 1), () -> DisplayUnitReadouts.unit(Quantity.LEVEL)).dense()
+                        .status(() -> menu.uncoveredFuelFraction > 0.0 ? Status.ALARM : Status.NONE)
+                        .tip("The water level the instruments show. It is red while any fuel is uncovered."),
+                Layout.edgewiseSlim("reactor-level", ReactorLevelScale.SCALE, () -> menu.indicatedLevelIn, 12, "Water level meter",
+                                () -> num(menu.indicatedLevelIn, 1) + " inches")
+                        .tip(ReactorLevelScale.MARKS).showIf(() -> imageWidth >= LEVEL_METER_FROM),
+                Layout.gap(1).showIf(() -> imageWidth >= LEVEL_METER_FROM),
                 Layout.row("Heat output", () -> big(menu.thermalMW), () -> DisplayUnitReadouts.unit(Quantity.POWER_THERMAL)).dense()
                         .tip("The heat the core is producing, in megawatts thermal."),
-                Layout.gap(BwrStyle.SP1),
-                // pressure and level
-                Layout.row("Pressure", () -> DisplayUnitReadouts.pressure(Quantity.PRESSURE_GAUGE, menu.pressurePsig, 0, true),
-                        () -> DisplayUnitReadouts.pressureUnit(Quantity.PRESSURE_GAUGE, menu.pressurePsig)).dense().status(() -> pressureStatus(menu.pressurePsig))
-                        .tip(() -> List.of(Component.literal("The pressure in the steam dome. It turns amber from the " + DisplayUnitReadouts.withPressure(Quantity.PRESSURE_GAUGE, 1250.0)
-                                + " design limit and red from the " + DisplayUnitReadouts.withPressure(Quantity.PRESSURE_GAUGE, 1375.0) + " code limit. That is only a colour and a shape."))),
                 Layout.row("dP/dt", () -> DisplayUnitReadouts.pressureRate(menu.pressureRatePsiPerS, 1), () -> DisplayUnitReadouts.unit(Quantity.PRESSURE_RATE)).dense()
                         .tip(() -> List.of(Component.literal(DisplayUnitReadouts.mode() == DisplayUnits.Mode.SI
                                 ? "How fast the dome pressure is rising or falling, in kilopascals per second."
                                 : "How fast the dome pressure is rising or falling, in psi per second."))),
-                Layout.row("Level", () -> num(DisplayUnitReadouts.value(Quantity.LEVEL, menu.indicatedLevelIn), 1), () -> DisplayUnitReadouts.unit(Quantity.LEVEL)).dense()
-                        .status(() -> menu.uncoveredFuelFraction > 0.0 ? Status.ALARM : Status.NONE)
-                        .tip("The water level the instruments show. It is red while any fuel is uncovered."),
                 Layout.row("Core flow", () -> pct(menu.coreFlowFraction), "%").dense().tip("The flow of water through the core as a share of its rated flow."),
                 Layout.row("Steam flow", () -> DisplayUnitReadouts.massFlow(menu.steamKgPerS), () -> DisplayUnitReadouts.unit(Quantity.MASS_FLOW)).dense().tip("How much steam the reactor is making."),
-                Layout.gap(BwrStyle.SP1),
                 // neutronics: the instrument ladder. The count rate is what reads anything at all on a shutdown core, and the
                 // two period indications are what the player cross-checks. Neither is coloured: deciding which channel to
                 // believe is the job this panel exists to hand them.
@@ -194,7 +253,6 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
                         .tip("The period on the source range monitor (SRM). A saturated channel can read a negative period while the core is climbing."),
                 Layout.row("IRM period", () -> periodValue(menu.irmPeriodSeconds), () -> periodUnit(menu.irmPeriodSeconds)).dense()
                         .tip("The period on the intermediate range monitor (IRM). Check it against the source range channel."),
-                Layout.gap(BwrStyle.SP1),
                 // fuel
                 Layout.row("Fuel temp", () -> big(DisplayUnitReadouts.value(Quantity.TEMPERATURE, menu.fuelTemperatureC)), () -> DisplayUnitReadouts.unit(Quantity.TEMPERATURE)).dense().tip("The average temperature of the fuel."),
                 Layout.row("Peak clad", () -> big(DisplayUnitReadouts.value(Quantity.TEMPERATURE, menu.peakCladTemperatureC)), () -> DisplayUnitReadouts.unit(Quantity.TEMPERATURE)).dense().status(() -> cladStatus(menu.peakCladTemperatureC))

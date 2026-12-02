@@ -1146,6 +1146,82 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         return rodNetwork;
     }
 
+    // -----------------------------------------------------------------
+    // Manual scram: one pushbutton for each RPS trip channel
+    // -----------------------------------------------------------------
+
+    /** The two manual scram channels, as on a real BWR's benchboard: one pushbutton each, and it takes both to scram. */
+    public static final int SCRAM_CHANNEL_A = 0, SCRAM_CHANNEL_B = 1;
+
+    /**
+     * Whether each manual scram channel is tripped. A press of the reactor panel's SCRAM A or SCRAM B button trips its
+     * channel and the trip seals in until a scram reset ({@link #resetScram}); one channel alone is a half scram and moves nothing. They
+     * are kept here, on the server, and saved, so two players can press one each and a half scram is still there after a
+     * reload. Nothing but those two buttons and a scram reset touches them: the scram command of a panel, of redstone and
+     * of a computer goes straight to the drives as it always did, and nothing in the plant trips a channel by itself.
+     */
+    private boolean manualScramA, manualScramB;
+
+    /** True while that manual scram channel is tripped (sealed in). */
+    public boolean manualScramChannelTripped(int channel) {
+        return channel == SCRAM_CHANNEL_A ? manualScramA : channel == SCRAM_CHANNEL_B && manualScramB;
+    }
+
+    /**
+     * Trips one manual scram channel. With the other one already tripped this scrams the reactor, through the same call
+     * the single button made ({@link #scramNow}); alone it only seals in. Returns true if the press scrammed.
+     */
+    public boolean tripManualScramChannel(int channel) {
+        if (channel != SCRAM_CHANNEL_A && channel != SCRAM_CHANNEL_B) {
+            return false;
+        }
+        boolean was = manualScramA && manualScramB;
+        if (channel == SCRAM_CHANNEL_A) {
+            manualScramA = true;
+        } else {
+            manualScramB = true;
+        }
+        setChanged();
+        if (!was && manualScramA && manualScramB) {
+            scramNow();
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * The scram reset, and the one place every reset goes through: the reactor panel's Reset button, the
+     * {@code reset_scram} command of a panel binding or a redstone input, and a computer's {@code resetScram()}
+     * ({@code DeviceCommands.reactorResetScram}). A plant has one RPS reset, so it always clears both manual scram
+     * channels, and then resets the scram signal as it always did: through the rod-drive network when there is one,
+     * otherwise the core. Returns false when there is neither (the reactor is not formed); the channels are cleared all the same.
+     */
+    public boolean resetScram() {
+        if (manualScramA || manualScramB) {
+            manualScramA = false;
+            manualScramB = false;
+            setChanged();
+        }
+        if (rodNetwork != null) {
+            rodNetwork.resetScram();
+            return true;
+        }
+        if (core != null) {
+            core.resetScram();
+            return true;
+        }
+        return false;
+    }
+
+    /** The scram itself: unconditional, nothing is checked. What the reactor panel's scram has always called. */
+    public void scramNow() {
+        if (rodNetwork != null) {
+            rodNetwork.scram();
+        } else if (core != null) {
+            core.scram();
+        }
+    }
+
     private ReactorStructure coreMapFor;
     private CoreRodMap coreMap;
 
@@ -1801,6 +1877,13 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         boundaryEffects.write(tag);
         severeEffects.write(tag);
         tag.putString("VesselState", vesselState.getSerializedName());
+        // written only while tripped, so a save without a half scram is what it always was
+        if (manualScramA) {
+            tag.putBoolean("ManualScramA", true);
+        }
+        if (manualScramB) {
+            tag.putBoolean("ManualScramB", true);
+        }
         tag.putInt("CoreLayoutVersion", coreLayoutVersion);
         tag.putInt("CoreInteriorWidth", savedInteriorWidth);
         tag.putInt("CoreInteriorDepth", savedInteriorDepth);
@@ -1890,6 +1973,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         boundaryEffects.read(tag);
         severeEffects.read(tag);
         vesselState = VesselState.byName(tag.getString("VesselState"));
+        manualScramA = tag.getBoolean("ManualScramA");
+        manualScramB = tag.getBoolean("ManualScramB");
         studsOff = vesselState == VesselState.REFUELING ? 0 : Math.max(0, tag.getInt("StudsOff"));
         headAt = vesselState == VesselState.REFUELING && tag.contains("HeadAt") ? BlockPos.of(tag.getLong("HeadAt")) : null;
         internalsOut.clear();

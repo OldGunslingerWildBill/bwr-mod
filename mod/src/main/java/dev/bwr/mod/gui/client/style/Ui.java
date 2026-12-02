@@ -532,6 +532,201 @@ public final class Ui {
     }
 
     // ---------------------------------------------------------------
+    // Seven-segment digits
+    // ---------------------------------------------------------------
+
+    /** Which of the segments a to g (bit 0 to bit 6) each digit lights. */
+    private static final int[] DIGIT_SEGMENTS = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+    /** A seven-segment digit is 8 x 16 px in strokes 2 px thick; digits stand 2 px apart. */
+    public static final int SEGMENT_DIGIT_W = 8;
+    public static final int SEGMENT_DIGIT_H = 16;
+    private static final int SEGMENT_STROKE = 2;
+    private static final int SEGMENT_GAP = 2;
+    private static final int SEGMENT_GHOST = mix(BwrStyle.INSET, BwrStyle.LED_OFF, 0.75);
+
+    /** Whether {@link #sevenSegment} can show {@code s}: digits, a minus sign, a decimal point, spaces and thousands separators only. */
+    public static boolean sevenSegmentShows(String s) {
+        if (s.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!(c >= '0' && c <= '9') && c != '-' && c != '.' && c != ' ' && c != ',') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int segmentAdvance(char c) {
+        return c == ',' ? 0 : c == '.' ? SEGMENT_STROKE + SEGMENT_GAP : SEGMENT_DIGIT_W + SEGMENT_GAP;
+    }
+
+    /** The width {@link #sevenSegment} draws {@code s} in. A thousands separator takes no room: a seven-segment display has none. */
+    public static int sevenSegmentWidth(String s) {
+        int total = 0;
+        for (int i = 0; i < s.length(); i++) {
+            total += segmentAdvance(s.charAt(i));
+        }
+        return Math.max(0, total - SEGMENT_GAP);
+    }
+
+    /**
+     * Draws {@code s} in seven-segment digits {@link #SEGMENT_DIGIT_H} px high, ending at {@code right}, lit in
+     * {@code colour}. The segments that are not lit show faintly, as on a real display. Plain fills: the text probe and
+     * a screen reader do not see them, so the element that calls this says its value itself.
+     */
+    public static void sevenSegment(GuiGraphics g, String s, int right, int y, int colour) {
+        int x = right - sevenSegmentWidth(s);
+        int t = SEGMENT_STROKE;
+        int w = SEGMENT_DIGIT_W;
+        int half = (SEGMENT_DIGIT_H - 3 * t) / 2;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == ',') {
+                continue;
+            }
+            if (c == '.') {
+                q(g, x, y + SEGMENT_DIGIT_H - t, x + t, y + SEGMENT_DIGIT_H, colour);
+                x += segmentAdvance(c);
+                continue;
+            }
+            int lit = c >= '0' && c <= '9' ? DIGIT_SEGMENTS[c - '0'] : c == '-' ? 0x40 : 0;
+            int upper = y + t;
+            int middle = y + t + half;
+            int lower = middle + t;
+            // a (top), b and c (right), d (bottom), e and f (left), g (middle)
+            q(g, x + t, y, x + w - t, y + t, (lit & 0x01) != 0 ? colour : SEGMENT_GHOST);
+            q(g, x + w - t, upper, x + w, upper + half, (lit & 0x02) != 0 ? colour : SEGMENT_GHOST);
+            q(g, x + w - t, lower, x + w, lower + half, (lit & 0x04) != 0 ? colour : SEGMENT_GHOST);
+            q(g, x + t, lower + half, x + w - t, lower + half + t, (lit & 0x08) != 0 ? colour : SEGMENT_GHOST);
+            q(g, x, lower, x + t, lower + half, (lit & 0x10) != 0 ? colour : SEGMENT_GHOST);
+            q(g, x, upper, x + t, upper + half, (lit & 0x20) != 0 ? colour : SEGMENT_GHOST);
+            q(g, x + t, middle, x + w - t, middle + t, (lit & 0x40) != 0 ? colour : SEGMENT_GHOST);
+            x += segmentAdvance(c);
+        }
+        done(g);
+    }
+
+    // ---------------------------------------------------------------
+    // Tank column, progress arrow, mimic line
+    // ---------------------------------------------------------------
+
+    /** Width of the graduation strip at the right of a tank column's sight glass. */
+    private static final int TANK_STRIP = 5;
+
+    /**
+     * A tank column: a sight glass let into the plate, filled from the bottom to {@code fraction} in {@code colour} (one
+     * of the fluid colours of {@link BwrStyle}), with graduations at every eighth (longer at the quarters) on a strip at
+     * its right.
+     */
+    public static void tankColumn(GuiGraphics g, int x, int y, int w, int h, double fraction, int colour) {
+        q(g, x, y, x + w, y + h, BwrStyle.INSET);
+        bevelQ(g, x, y, w, h, SEAM, BwrStyle.BEVEL_LIGHT);
+        int inner = h - 2;
+        int glassRight = x + w - 1 - TANK_STRIP;
+        double f = Double.isNaN(fraction) ? 0.0 : Math.max(0.0, Math.min(1.0, fraction));
+        int level = (int) Math.round(f * inner);
+        if (f > 0.0 && level < 1) {
+            level = 1;
+        }
+        int top = y + 1 + inner - level;
+        if (level > 0) {
+            q(g, x + 1, top, glassRight, y + 1 + inner, colour);
+            // the surface, and the shine of the glass down its left side
+            q(g, x + 1, top, glassRight, top + 1, mix(colour, 0xFFFFFFFF, 0.45));
+            q(g, x + 1, top + 1, x + 2, y + 1 + inner, mix(colour, 0xFFFFFFFF, 0.25));
+            q(g, glassRight - 1, top + 1, glassRight, y + 1 + inner, mix(colour, 0xFF000000, 0.3));
+        }
+        q(g, glassRight, y + 1, glassRight + 1, y + 1 + inner, BwrStyle.RULE);
+        for (int eighth = 1; eighth < 8; eighth++) {
+            int ty = y + 1 + inner - (int) Math.round(inner * eighth / 8.0);
+            int len = eighth % 2 == 0 ? TANK_STRIP - 1 : 2;
+            q(g, glassRight + 1, ty, glassRight + 1 + len, ty + 1, BwrStyle.BORDER_STRONG);
+        }
+        done(g);
+    }
+
+    /**
+     * A progress arrow {@code w} px long and 9 px high at {@code (x, y)}, pointing right: a shaft and a head, lit from
+     * the left to {@code fraction} in {@code colour} and plain steel grey beyond. It goes between the slots a machine takes from and
+     * the slot it gives to.
+     */
+    public static void progressArrow(GuiGraphics g, int x, int y, int w, double fraction, int colour) {
+        double f = Double.isNaN(fraction) ? 0.0 : Math.max(0.0, Math.min(1.0, fraction));
+        int lit = (int) Math.round(f * w);
+        if (f > 0.0 && lit < 1) {
+            lit = 1;
+        }
+        int centre = y + 4;
+        for (int i = 0; i < w; i++) {
+            int half = i < w - 5 ? 1 : w - 1 - i;
+            q(g, x + i, centre - half, x + i + 1, centre + half + 1, i < lit ? colour : BwrStyle.BORDER_STRONG);
+        }
+        done(g);
+    }
+
+    /** A pipe of a mimic line from {@code x} to {@code x + w} at {@code y} (2 px thick), with an arrow head in its middle pointing right. */
+    public static void mimicPipe(GuiGraphics g, int x, int y, int w, int colour) {
+        q(g, x, y, x + w, y + 2, colour);
+        if (w >= 12) {
+            int ax = x + w / 2 - 1;
+            q(g, ax, y - 2, ax + 1, y + 4, colour);
+            q(g, ax + 1, y - 1, ax + 2, y + 3, colour);
+        }
+        done(g);
+    }
+
+    private static final int[] DISC_6 = {2, 4, 5, 5, 6, 6, 6, 6, 6, 5, 5, 4, 2};
+    private static final int[] DISC_5 = {2, 3, 4, 4, 5, 5, 5, 4, 4, 3, 2};
+
+    /** Side of the box a mimic symbol takes. */
+    public static final int MIMIC_SYMBOL = 13;
+
+    /**
+     * The pump symbol of a mimic line, centred on {@code (cx, cy)}: a circle with a triangle that points the way the
+     * water goes. The triangle is lit in {@code colour} while the pump runs and is a dark outline's worth of grey while
+     * it is stopped, so the two differ by more than hue.
+     */
+    public static void mimicPump(GuiGraphics g, int cx, int cy, boolean running, int colour) {
+        for (int r = 0; r < DISC_6.length; r++) {
+            q(g, cx - DISC_6[r], cy - 6 + r, cx + DISC_6[r] + 1, cy - 5 + r, running ? BwrStyle.ACCENT : BwrStyle.BORDER_STRONG);
+        }
+        for (int r = 0; r < DISC_5.length; r++) {
+            q(g, cx - DISC_5[r], cy - 5 + r, cx + DISC_5[r] + 1, cy - 4 + r, BwrStyle.GLASS);
+        }
+        for (int dy = -3; dy <= 3; dy++) {
+            int reach = 4 - Math.abs(dy);
+            if (running) {
+                q(g, cx - 2, cy + dy, cx - 2 + reach + 1, cy + dy + 1, colour);
+            } else {
+                // stopped: the outline of the triangle only
+                q(g, cx - 2, cy + dy, cx - 1, cy + dy + 1, BwrStyle.BORDER_STRONG);
+                q(g, cx - 2 + reach, cy + dy, cx - 1 + reach, cy + dy + 1, BwrStyle.BORDER_STRONG);
+            }
+        }
+        done(g);
+    }
+
+    /** The valve symbol of a mimic line, centred on {@code (cx, cy)}: a bow tie, filled in {@code colour} while open and an outline while shut. */
+    public static void mimicValve(GuiGraphics g, int cx, int cy, boolean open, int colour) {
+        for (int i = 0; i <= 5; i++) {
+            int half = 5 - i;
+            int c = open ? colour : BwrStyle.BORDER_STRONG;
+            if (open || i == 0) {
+                q(g, cx - 5 + i, cy - half, cx - 4 + i, cy + half + 1, c);
+                q(g, cx + 5 - i, cy - half, cx + 6 - i, cy + half + 1, c);
+            } else {
+                q(g, cx - 5 + i, cy - half, cx - 4 + i, cy - half + 1, c);
+                q(g, cx - 5 + i, cy + half, cx - 4 + i, cy + half + 1, c);
+                q(g, cx + 5 - i, cy - half, cx + 6 - i, cy - half + 1, c);
+                q(g, cx + 5 - i, cy + half, cx + 6 - i, cy + half + 1, c);
+            }
+        }
+        done(g);
+    }
+
+    // ---------------------------------------------------------------
     // Lamps
     // ---------------------------------------------------------------
 

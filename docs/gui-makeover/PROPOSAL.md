@@ -3,8 +3,12 @@
 Status: **phase 1 is built** (palette A; items 1, 3 to 7, 9 to 11, 15, 16, 18, 19 tags, 22, 25, 27, 34 and the S items of
 section D). What it looks like now: `after/` (every screen) and `after/sheets/` (before and after, side by side); what
 changed: `CHANGELOG.md`, "GUI makeover (phase 1)". The rest of this document is the proposal as it was written, before
-any mod code changed. Phase 2 (items 12, 13, 14, 17, 20, 21, 24 and the flagship screens 28, 30, 32) is not started.
-Branch `gui-makeover` (off `e027acb4`). Pictures: `mockups/` (proposed) and `current/` (the screens before phase 1).
+any mod code changed. **Phase 2 is built too** (items 12, 13, 14, 17, 20, 21, 24 and the flagship screens 28, 30, 32;
+branch `gui-phase2` off `07369c76`): the changed states are in `after/` (the fifth annunciator is PERIOD; manual scram is two buttons, A and B; the turbine screens use the seven-segment displays), and `after/sheets/` has phase 1 beside phase 2
+(`28-`, `30-`, `32-`, `17-...other-screens`) and each new instrument on its own (`12-` to `24-`); what changed:
+`CHANGELOG.md`, "GUI makeover (phase 2)". Left out of phase 2: the flashing acknowledge of item 14, and a screen that
+uses the vertical meter of item 12. Not started: items 2, 8, 19 (ghost icons), 23, 26, 29, 31, 33, 35 to 42 and the M items of section D.
+Phase 1 was branch `gui-makeover` (off `e027acb4`). Pictures: `mockups/` (proposed) and `current/` (the screens before phase 1).
 
 ## 1. What exists today
 

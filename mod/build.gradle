@@ -211,6 +211,7 @@ neoForge {
             if (project.hasProperty('bwrThoriumClientCheck')) jvmArguments.add('-Dbwr.thoriumClientCheck=true')
             if (project.hasProperty('bwrGuiScreenCheck')) jvmArguments.add('-Dbwr.guiScreenCheck=true')
             if (project.hasProperty('bwrGuiCheckLenient')) jvmArguments.add('-Dbwr.guiCheckLenient=true')
+            if (project.hasProperty('bwrGuiScreenOnly')) jvmArguments.add('-Dbwr.guiScreenOnly=' + project.property('bwrGuiScreenOnly'))
         }
 
         // Builds a reactor, a suppression pool and a turbine outlet in a real

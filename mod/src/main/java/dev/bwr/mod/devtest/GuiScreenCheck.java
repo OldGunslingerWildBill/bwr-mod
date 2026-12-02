@@ -324,6 +324,8 @@ public final class GuiScreenCheck {
         m.assemblyCount = 764;
         m.pumpCount = 4;
         m.scramActive = alarms;
+        m.scramChannelA = alarms;
+        m.scramChannelB = alarms;
         m.map = map(31, 14, true);
         int rods = 45;
         m.rodNotchLabels = new int[rods];
@@ -1103,7 +1105,7 @@ public final class GuiScreenCheck {
         }, screen -> {
         }, screen -> focusGrid(screen, 3), true));
         s.add(new Scenario("pump-hover-and-focus", i -> new PumpControlScreen(pump(i, false, "rhr"), i, t("RHR / LPCI Pump")),
-                screen -> focusButton(screen, "Apply"), screen -> hoverButton(screen, "This panel"), true));
+                screen -> focusButton(screen, "Apply"), screen -> hoverSelector(screen, "Control", 1), true));
         s.add(new Scenario("pump-invalid-entry", i -> new PumpControlScreen(pump(i, false, "rhr"), i, t("RHR / LPCI Pump")),
                 screen -> typeInto(screen, "140"), screen -> {
         }, true));
@@ -1204,6 +1206,105 @@ public final class GuiScreenCheck {
             return new PowerModuleScreen(m, i, t("Turbine Generator"));
         }, screen -> click(screen, "AUXILIARIES")));
         s.add(new Scenario("power-hp-connections", i -> new PowerModuleScreen(power(i, 0), i, t("TX-10 Style HP Turbine")), screen -> click(screen, "?")));
+        // GUI makeover phase 2: the states its instruments have that the scenarios above do not show
+        s.add(new Scenario("pump-stopped", i -> {
+            var m = pump(i, false, "eccs");
+            m.running = false;
+            m.target = 0.65;
+            m.actual = 0;
+            m.flow = 0;
+            m.pressure = 0;
+            return new PumpControlScreen(m, i, t("LPCS Pump"));
+        }));
+        s.add(new Scenario("pump-rwcu", i -> {
+            var m = pump(i, false, "feed");
+            m.turbine = false;
+            m.drive = "Electric motor (RWCU)";
+            m.connection = "Cleanup loop connected";
+            m.control = 1;
+            m.buffer = 0;
+            return new PumpControlScreen(m, i, t("RWCU Pump"));
+        }));
+        s.add(new Scenario("pump-rhr-pool-cooling", i -> {
+            var m = pump(i, false, "rhr");
+            m.shutdownCooling = false;
+            m.poolCooling = true;
+            m.connection = "Pool connected";
+            return new PumpControlScreen(m, i, t("RHR / LPCI Pump"));
+        }, screen -> focusSelector(screen, "Mode"), screen -> hoverSelector(screen, "Mode", 2), true));
+        s.add(new Scenario("fabricator-no-energy", i -> {
+            var m = new FuelFabricatorMenu(99, i, P);
+            m.present = true;
+            m.batchTargetKg = 180;
+            m.energyStored = 0;
+            m.energyCapacity = 1_000_000;
+            m.targetIndex = 2;
+            m.hasCost = true;
+            m.costIngots = 29;
+            m.costSteel = 4;
+            m.costTails = 24;
+            m.costWorkTicks = 187;
+            return new FuelFabricatorScreen(m, i, t("Fuel Fabricator"));
+        }));
+        s.add(new Scenario("fabricator-full-energy", i -> {
+            var m = new FuelFabricatorMenu(99, i, P);
+            m.present = true;
+            m.batchHeavyMetalKg = 171.0;
+            m.batchTargetKg = 180;
+            m.batchEnrichmentWeightFraction = 0.0495;
+            m.energyStored = 1_000_000;
+            m.energyCapacity = 1_000_000;
+            m.wouldFabricate = "LEU 4.9% UO2 assembly";
+            m.targetIndex = 2;
+            m.hasCost = true;
+            m.costIngots = 29;
+            m.costSteel = 4;
+            m.costTails = 24;
+            m.costWorkTicks = 187;
+            m.uraniumHeldUnits = 58;
+            m.workTicks = 180;
+            m.getSlot(FuelFabricatorMenu.SLOT_STEEL).set(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT, 4));
+            return new FuelFabricatorScreen(m, i, t("Fuel Fabricator"));
+        }));
+        s.add(new Scenario("reactor-refuelling", i -> {
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, false);
+            m.vesselState = VesselState.REFUELING;
+            m.powerFractionOfRated = 0.0;
+            m.thermalMW = 21.4;
+            m.pressurePsig = 0;
+            m.pressureRatePsiPerS = 0;
+            m.indicatedLevelIn = 58.0;
+            m.steamKgPerS = 0;
+            m.coreFlowFraction = 0.05;
+            m.fuelTemperatureC = 48;
+            m.peakCladTemperatureC = 46;
+            m.voidFraction = 0;
+            m.reactivityDollars = -8.4;
+            m.irmPeriodSeconds = Double.POSITIVE_INFINITY;
+            m.scramActive = true;
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
+        s.add(new Scenario("reactor-half-scram", i -> {
+            // one manual scram channel tripped and sealed in: SCRAM A's lamp lit, the SCRAM window amber, nothing moved
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, false);
+            m.scramChannelA = true;
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
+        s.add(new Scenario("reactor-short-period", i -> {
+            // a startup with the flux rising on a 22 s period: the PERIOD window amber, nothing else lit
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, false);
+            m.powerFractionOfRated = 0.031;
+            m.thermalMW = 103.2;
+            m.aprmPercent = 3.1;
+            m.reactivityDollars = 0.21;
+            m.srmPeriodSeconds = -15.0;
+            m.irmPeriodSeconds = 22.0;
+            m.srmCountsPerSecond = 9.9e5;
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
         return s;
     }
 
@@ -1690,6 +1791,26 @@ public final class GuiScreenCheck {
         }
     }
 
+    private static void focusSelector(Screen screen, String name) {
+        for (GuiEventListener c : screen.children()) {
+            if (c instanceof dev.bwr.mod.gui.client.style.BwrSelector b && b.visible && b.getMessage().getString().startsWith(name + ":")) {
+                screen.setFocused(b);
+                return;
+            }
+        }
+    }
+
+    /** Puts the pointer on position {@code position} of the selector switch called {@code name}. */
+    private static void hoverSelector(Screen screen, String name, int position) {
+        for (GuiEventListener c : screen.children()) {
+            if (c instanceof dev.bwr.mod.gui.client.style.BwrSelector b && b.visible && b.getMessage().getString().startsWith(name + ":")) {
+                pointerX = b.positionCentre(position);
+                pointerY = b.getY() + b.getHeight() / 2;
+                return;
+            }
+        }
+    }
+
     private static void typeInto(Screen screen, String text) {
         for (GuiEventListener c : screen.children()) {
             if (c instanceof BwrEditBox box) {
@@ -1925,6 +2046,10 @@ public final class GuiScreenCheck {
             return;
         }
         Scenario sc = scenarios.get(stage);
+        if (!wanted(sc.name())) {
+            next();
+            return;
+        }
         if (!opened) {
             opened = true;
             wait = 0;
@@ -2000,6 +2125,24 @@ public final class GuiScreenCheck {
             violations.addAll(accessibility(label, mc.screen));
         }
         next();
+    }
+
+    /**
+     * For looking at a few screens while working on them: {@code -PbwrGuiScreenOnly=pump,fabricator} runs only the
+     * scenarios whose name contains one of the words. The pictures keep the numbers of the whole list. Unset (the
+     * check as the gates run it): every scenario.
+     */
+    private static boolean wanted(String name) {
+        String only = System.getProperty("bwr.guiScreenOnly", "");
+        if (only.isEmpty()) {
+            return true;
+        }
+        for (String word : only.split(",")) {
+            if (name.contains(word.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Removes the pictures of an earlier run, so a folder never mixes two runs. */

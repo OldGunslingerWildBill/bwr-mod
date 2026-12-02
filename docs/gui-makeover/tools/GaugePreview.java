@@ -38,6 +38,27 @@ public final class GaugePreview {
             GaugeArt.edgewisePointer(c, s, 1500);
             write(c, dir + "/edgewise-" + k + ".png");
         }
+        // phase 2: the slim and the vertical form, and the demand bug (the reactor's level scale and a 0 to 100 % scale)
+        GaugeArt.Scale level = new GaugeArt.Scale(-180, 60, 60, 20, 10, 1, Double.NaN,
+                List.of(new GaugeArt.Band(10.5, 52, BwrStyle.ZONE_NORMAL, false), new GaugeArt.Band(-180, -167, BwrStyle.ZONE_LIMIT, true)), "", "IN", "");
+        GaugeArt.Scale percent = new GaugeArt.Scale(0, 100, 20, 10, 2, 1, Double.NaN, List.of(), "", "%", "");
+        for (int k : new int[] {2, 3, 4}) {
+            GaugeArt.Canvas c = GaugeArt.edgewiseFace(GaugeArt.Edge.SLIM, level, 128 * k, 12 * k);
+            GaugeArt.edgewisePointer(GaugeArt.Edge.SLIM, c, level, 33.2);
+            write(c, dir + "/slim-level-" + k + ".png");
+            c = GaugeArt.edgewiseFace(GaugeArt.Edge.HORIZONTAL, percent, 176 * k, 18 * k);
+            GaugeArt.edgewiseBug(GaugeArt.Edge.HORIZONTAL, c, percent, 65);
+            GaugeArt.edgewisePointer(GaugeArt.Edge.HORIZONTAL, c, percent, 61.2);
+            write(c, dir + "/speed-bug-" + k + ".png");
+            c = GaugeArt.edgewiseFace(GaugeArt.Edge.VERTICAL, level, 30 * k, 150 * k);
+            GaugeArt.edgewiseBug(GaugeArt.Edge.VERTICAL, c, level, 33.5);
+            GaugeArt.edgewisePointer(GaugeArt.Edge.VERTICAL, c, level, -12.4);
+            write(c, dir + "/vertical-level-" + k + ".png");
+            c = GaugeArt.edgewiseFace(GaugeArt.Edge.VERTICAL, percent, 28 * k, 120 * k);
+            GaugeArt.edgewiseBug(GaugeArt.Edge.VERTICAL, c, percent, 65);
+            GaugeArt.edgewisePointer(GaugeArt.Edge.VERTICAL, c, percent, 61.2);
+            write(c, dir + "/vertical-percent-" + k + ".png");
+        }
     }
 
     private static void write(GaugeArt.Canvas c, String path) throws Exception {
