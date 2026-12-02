@@ -162,6 +162,10 @@ public final class ContainmentAtmosphere {
     public static final double DEPOSITION_TIME_CONSTANT_S = 7200.0;
 
     public static final double HYDROGEN_MOL_PER_KG = 1000.0 / 2.016;
+    /** Lower heating value of hydrogen (product water as vapour), J per mol H2. */
+    public static final double HYDROGEN_LOWER_HEATING_VALUE_J_PER_MOL = 241_800.0;
+    /** Numerical ceiling on the gas temperature after a burn, K. */
+    public static final double MAX_COMBUSTION_GAS_TEMPERATURE_K = 3000.0;
 
     /**
      * Half-life of the contamination hazard indices, seconds of simulated time.
@@ -507,6 +511,7 @@ public final class ContainmentAtmosphere {
             if (burned > 0.0) {
                 hydrogenMol -= burned;
                 oxygenMol -= burned / 2.0;
+                releaseCombustionHeat(false, burned);
                 hydrogenBurnedKg += burned / HYDROGEN_MOL_PER_KG;
                 lastBurnClockSeconds = clockSeconds;
             }
@@ -544,7 +549,9 @@ public final class ContainmentAtmosphere {
         lastPoolEvaporatedKgPerS = 0;
         lastDowncomerSteamKgPerS = 0;
         if (dry + wet + spray + wetSpray + steamKg + wetwellSteamKg <= 0
-                && in.poolSurfaceTemperatureK() <= 0) return;
+                && in.poolSurfaceTemperatureK() <= 0
+                && Math.abs(gasTemperatureK - wallTemperatureK) < 0.5
+                && Math.abs(wetwellGasTemperatureK - wetwellWallTemperatureK) < 0.5) return;
 
         double inletH = in.drywellEnthalpyKJPerKg() > 0 && Double.isFinite(in.drywellEnthalpyKJPerKg())
                 ? in.drywellEnthalpyKJPerKg() : STEAM_REFERENCE_ENTHALPY_KJ_PER_KG;
@@ -784,6 +791,7 @@ public final class ContainmentAtmosphere {
                     2 * wetwellOxygenMol);
             if (burned > 0) {
                 wetwellHydrogenMol -= burned; wetwellOxygenMol -= burned / 2;
+                releaseCombustionHeat(true, burned);
                 wetwellHydrogenBurnedKg += burned / HYDROGEN_MOL_PER_KG;
                 wetwellLastBurnClockSeconds = clockSeconds;
             }
@@ -797,6 +805,7 @@ public final class ContainmentAtmosphere {
             double peakPsia = wetwellPressurePa() / PA_PER_PSI * (1 + AICC_PRESSURE_SLOPE * xH2);
             double burned = Math.min(wetwellHydrogenMol, 2 * wetwellOxygenMol);
             wetwellHydrogenMol -= burned; wetwellOxygenMol -= burned / 2;
+            releaseCombustionHeat(true, burned);
             wetwellHydrogenBurnedKg += burned / HYDROGEN_MOL_PER_KG;
             wetwellBurnCount++;
             wetwellLastBurnClockSeconds = clockSeconds;
@@ -853,6 +862,35 @@ public final class ContainmentAtmosphere {
         }
     }
 
+    /**
+     * Burn products and heat: each mol of H2 burned makes one mol of water vapour and releases its lower
+     * heating value. The gas keeps the share that gives the model's own adiabatic peak (the same lean
+     * AICC slope {@link #AICC_PRESSURE_SLOPE} that sets the reported burn peak); the rest goes at once to
+     * the compartment's structure (radiation, convection, condensation), so the energy is conserved. The
+     * hot gas then cools toward the wall through the normal exchange in {@link #stepSteam}. Called after
+     * the H2 and O2 have been removed.
+     */
+    private void releaseCombustionHeat(boolean wet, double burnedMol) {
+        if (!(burnedMol > 0.0)) return;
+        double molBefore = (wet ? wetwellTotalMol() : totalMol()) + 1.5 * burnedMol;
+        if (wet) wetwellSteamKg += burnedMol / STEAM_MOL_PER_KG;
+        else steamKg += burnedMol / STEAM_MOL_PER_KG;
+        double heat = burnedMol * HYDROGEN_LOWER_HEATING_VALUE_J_PER_MOL;
+        double capacity = gasHeatCapacity(wet);
+        double gasK = wet ? wetwellGasTemperatureK : gasTemperatureK;
+        double riseK = Math.min(heat / capacity,
+                Math.min(MAX_COMBUSTION_GAS_TEMPERATURE_K - gasK, gasK * AICC_PRESSURE_SLOPE * burnedMol / molBefore));
+        riseK = Math.max(0.0, riseK);
+        double toWall = heat - riseK * capacity;
+        if (wet) {
+            wetwellGasTemperatureK += riseK;
+            wetwellWallTemperatureK += toWall / (WALL_HEAT_CAPACITY_J_PER_K_M3 * wetwellVolumeM3);
+        } else {
+            gasTemperatureK += riseK;
+            wallTemperatureK += toWall / (WALL_HEAT_CAPACITY_J_PER_K_M3 * drywellVolumeM3());
+        }
+    }
+
     private void burn(boolean detonation) {
         double before = drywellPressurePa() / PA_PER_PSI;
         double xH2 = drywellHydrogenFraction();
@@ -860,8 +898,8 @@ public final class ContainmentAtmosphere {
         double peakPsia = before * (1.0 + AICC_PRESSURE_SLOPE * xH2);
         hydrogenMol -= burned;
         oxygenMol -= burned / 2.0;
-        // The water formed condenses at containment temperature; the gas
-        // inventory falls by 1.5 mol per mol of hydrogen burned.
+        // The water formed leaves as steam and the combustion heat goes into the gas.
+        releaseCombustionHeat(false, burned);
         hydrogenBurnedKg += burned / HYDROGEN_MOL_PER_KG;
         burnCount++;
         lastBurnPeakPsig = peakPsia - ATMOSPHERIC_PA / PA_PER_PSI;

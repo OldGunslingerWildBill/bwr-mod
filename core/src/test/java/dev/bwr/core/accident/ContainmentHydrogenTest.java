@@ -196,4 +196,40 @@ public final class ContainmentHydrogenTest {
         Check.relative(4.0 * large.getHydrogenPercent(), small.getHydrogenPercent(), 0.05,
                 "the same hydrogen in a quarter of the volume");
     }
+    public static void test12_aBurnReleasesItsCombustionHeatAndMakesSteam() {
+        ContainmentAtmosphere ct = new ContainmentAtmosphere();
+        double wallBefore = 0, pBefore = 0, tBefore = 0, steamBefore = 0, burnedBefore = 0;
+        for (int i = 0; i < 4000 && ct.getBurnCount() == 0; i++) {
+            pBefore = ct.getDrywellPressurePsig();
+            tBefore = ct.getDrywellGasTemperatureC() + 273.15;
+            steamBefore = ct.getDrywellSteamKg();
+            wallBefore = ct.getWallTemperatureK();
+            burnedBefore = ct.getHydrogenBurnedKg();
+            ct.step(0.05, 0, 0, 1.0);
+        }
+        Check.exactly(1, ct.getBurnCount(), "one burn");
+        double burnedMol = (ct.getHydrogenBurnedKg() - burnedBefore) * ContainmentAtmosphere.HYDROGEN_MOL_PER_KG;
+        double tAfter = ct.getDrywellGasTemperatureC() + 273.15;
+        Check.greaterThan(pBefore, ct.getDrywellPressurePsig(), "pressure after the burn exceeds the pressure before it");
+        Check.greaterThan(tBefore + 100.0, tAfter, "gas temperature rises by over 100 K");
+        Check.relative(burnedMol / ContainmentAtmosphere.STEAM_MOL_PER_KG,
+                ct.getDrywellSteamKg() - steamBefore, 0.02, "one mol of steam per mol of hydrogen burned");
+        // Energy: gas (about 30 J/mol/K, a little more with the new steam) plus the structure took up the heating value.
+        double moles = (ct.getDrywellPressurePsig() * ContainmentAtmosphere.PA_PER_PSI
+                + ContainmentAtmosphere.ATMOSPHERIC_PA) * ct.getDrywellVolumeM3()
+                / (ContainmentAtmosphere.GAS_CONSTANT * tAfter);
+        double sensible = moles * 30.0 * (tAfter - tBefore)
+                + ContainmentAtmosphere.WALL_HEAT_CAPACITY_J_PER_K_M3 * ct.getDrywellVolumeM3()
+                * (ct.getWallTemperatureK() - wallBefore);
+        double released = burnedMol * ContainmentAtmosphere.HYDROGEN_LOWER_HEATING_VALUE_J_PER_MOL;
+        Check.relative(released, sensible, 0.15, "heat taken up by gas and structure matches the heat released");
+        // The standing flame keeps delivering heat as hydrogen arrives and burns.
+        double burnedAtBurn = ct.getHydrogenBurnedKg();
+        double wallAtBurn = ct.getWallTemperatureK();
+        run(ct, 2.0, 0, 100, 1.0);
+        Check.greaterThan(burnedAtBurn, ct.getHydrogenBurnedKg(), "the standing flame keeps burning hydrogen");
+        Check.greaterThan(wallAtBurn, ct.getWallTemperatureK(), "and keeps delivering its heat to the structure");
+        Check.note("burn %.0f mol H2: %.1f -> %.1f psig, %.0f -> %.0f K, released %.1f MJ, gas took %.1f MJ",
+                burnedMol, pBefore, ct.getDrywellPressurePsig(), tBefore, tAfter, released / 1e6, sensible / 1e6);
+    }
 }
