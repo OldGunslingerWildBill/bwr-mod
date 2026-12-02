@@ -34,6 +34,8 @@ public class OffGasBlockEntity extends BlockEntity {
         if (l.getGameTime() % 20 != 0) return;
         if (be.system.idle() && be.system.inletBqPerS() == 0 && be.system.stackBqPerS() == 0) { be.system.step(1); return; }
         be.system.step(1);
+        var out = OffGasOutput.Hook.get();
+        if (out != null) out.push(l, p, s, be.system);
         be.setChanged();
     }
 

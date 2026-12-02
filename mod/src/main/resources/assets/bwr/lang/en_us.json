@@ -2005,5 +2005,7 @@
   "status.bwr.on": "ON",
   "status.bwr.off": "OFF",
   "status.bwr.fuel_assembly_item.leaking": "LEAKING: a rod in this bundle has a through-wall defect. It will release fission gas whenever it is in a core.",
-  "status.bwr.fuel_assembly_item.rod_pressure": "Rod internal pressure about %s MPa (fission gas released %s%%)"
+  "status.bwr.fuel_assembly_item.rod_pressure": "Rod internal pressure about %s MPa (fission gas released %s%%)",
+  "chemical.bwr.krypton": "Krypton",
+  "chemical.bwr.xenon": "Xenon"
 }

@@ -153,6 +153,7 @@ public final class BwrMod {
             dev.bwr.mod.compat.cee.CeeCompat.register(modBus);
         }
         if (mekanismPresent) {
+            dev.bwr.mod.mekanism.OffGasChemicals.register(modBus);
             modBus.addListener(
                     net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent.class,
                     dev.bwr.mod.mekanism.BwrMekanismSupport::registerCapabilities);
