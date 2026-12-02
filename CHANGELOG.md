@@ -79,6 +79,63 @@ Pictures of every screen: `docs/gui-makeover/after/`; before and after, side by 
   `docs/gui-makeover/tools/after.py` uses to crop the pictures and build the sheets.
   `docs/gui-makeover/tools/GaugePreview.java` draws the dial outside the game.
 
+
+## Unreleased: GUI makeover (phase 2)
+
+The new instruments of `docs/gui-makeover/PROPOSAL.md` (items 12, 13, 14, 17, 20, 21, 24) and the three flagship screens
+built from them (28, 30, 32). Same look and widget kit as phase 1. No gameplay, menu, packet, slot or save format
+changed: every selector sends the command its button sent, with the position asked for instead of "the next one"
+(the menus already took a position). Pictures: `docs/gui-makeover/after/` (the changed states);
+phase 1 beside phase 2, and each instrument on its own: `docs/gui-makeover/after/sheets/` (the files that start with an item number).
+
+- **Edgewise meter** (item 12, `Layout.edgewise`, `edgewiseSlim`, `edgewiseVertical`, `Gauge.demand`). The meter of phase 1
+  gained a blue demand bug (what the instrument is asked for, against the red pointer that shows what it reads), a slim
+  form without numerals for under the readout that gives the number, and a vertical form whose scale runs bottom to
+  top. An instrument with no reading shows its card without pointer or bug. Drawn by `GaugeArt` as before (no texture
+  file); the horizontal meter of phase 1 is pixel for pixel what it was (`theHorizontalMeterOfPhaseOneIsUnchanged`).
+  The vertical form is built and tested but no screen uses it yet.
+- **Seven-segment displays** (item 13, `Display.segments()`, `Ui.sevenSegment`). A headline number in drawn digits
+  8 x 16 px, the unlit segments faintly visible, lit in the status colour with the lamp beside them. Anything that is not
+  a number falls back to the large type. The turbine screens of phase 1 keep the large type.
+- **Annunciator row** (item 14, `Tiles.compact()`). Windows 12 px high with a one-line legend, for a screen with no room
+  for the tall ones. Not built: the optional flash until acknowledged.
+- **Selector switches** (item 17, `BwrSelector`). Every position engraved side by side in a black collar, the current one
+  a raised cap with a cream bar under its legend; a click on a position asks for that one, Left and Right ask for the
+  neighbour, Enter and Space for the next. A locked switch is flat and its tooltip says why. Where the positions do not
+  fit side by side it draws as one cap with a pair of arrows, as the cycle buttons of phase 1 did. Used for every such
+  button: the pump panel (run, control, suction, mode), the Terry turbine (control, water source), the legacy
+  recirculation pump (control) and the suppression tank (inlet mode). The lamp buttons of phase 1 (AC pump, turning
+  gear, heat only, conditioner) are on / off buttons and stay.
+- **Progress arrow, tank column, mimic line** (items 20, 21, 24: `Ui.progressArrow`, `Layout.tank`, `Layout.mimic`). The
+  arrow fills from the feed slots to the product slot. The column is a sight glass with graduations at every eighth,
+  filled in a fluid colour, the amount under it. The mimic line is a source plate, a pipe with an arrow, a pump (or
+  valve) symbol, a second pipe and a destination plate; pipes are lit while fluid flows and grey otherwise, and a stopped
+  pump is an outline. Also `Layout.readout` (a full-width window for a value in words) and `Layout.rule` (a demarcation line).
+- **Reactor panel** (item 28). A row of seven annunciator windows over the map (SCRAM, POWER, PRESS, LEVEL, PROMPT,
+  CLAD T, ACCUM), each lit from the condition that already coloured its reading, so no new data and nothing decides
+  anything; power and pressure as seven-segment displays; the water level in its window with the same reading on a slim
+  edgewise meter under it (-180 to +60 in; green band from L3 to L8, red band below the top of the active fuel:
+  `ReactorLevelScale`, from the core's constants); the other twelve readings in window rows. The buttons are in three
+  groups with a demarcation line between them: scram and reset, the rods, the vessel. The vessel's state moved to a
+  window on the title rail. Same size (384 x 224). At the smallest GUI size the annunciator row wraps to two lines and
+  the level meter is left out, so the panel still does not scroll.
+  The fifth window reads PROMPT, not PERIOD as in the mockup: it is lit by reactivity at or above 1.00 $, the one
+  neutronics reading that was coloured; the period readings are deliberately left uncoloured.
+- **Pump panel** (item 30; RHR, LPCS, HPCS, SLC, feed, recirculation and cleanup pumps). A RUNNING / STOPPED window,
+  actual and target speed as displays, one speed meter with the actual speed on the pointer and the target on the bug,
+  a mimic of where the water comes from and goes (from fields the menu already had), the readings, and four selector
+  switches in place of the cycle buttons. The drive moved into the sub-panel's heading; the "A computer is in control"
+  note went (the title rail says it). The panel is 16 px taller (392 x 224).
+- **Fuel fabricator** (item 32). A progress arrow from the feed slots to the assembly slot, the product of the chemical
+  batch in a window of its own, the stored energy as a full-height column with a caution lamp when empty (its tooltip
+  gives the exact figures), and an ASSEMBLING window on the title rail while the item route works. Slot positions
+  unchanged. At the smallest GUI size the energy is a bar under the two sub-panels, as before.
+- **Tools and checks.** `GuiScreenCheck`: six more states (a stopped pump, the cleanup pump, pool cooling with a focused
+  and hovered selector, the fabricator empty and full, the reactor flooded for refuelling) and
+  `-PbwrGuiScreenOnly=word,word` to run only the scenarios whose name contains a word. `GaugeScaleTests`: the level
+  scale against the core's constants, the vertical meter, the demand bug, and phase 1's meter unchanged.
+  `docs/gui-makeover/tools/phase2.py` builds the sheets; `GaugePreview.java` also draws the new forms.
+
 ## Unreleased (alpha.61): the Grid Tie is a generator circuit breaker
 
 - **45 degree runs, built one piece at a time** (CONTROL-PANELS-SPEC.md section 14). Control desks and tall panels (a benchboard with its two vertical boards and the leaning header strip above it) can now turn through two 45 degree bends in a section you extend block by block: **bend A + any number of units + bend B**, 12 new pieces (`control_panel_desk_run_<inside|outside>_<bend_a|unit|bend_b>` and `control_panel_tall_run_...`; inside wraps around the operator, outside away). Placing a unit against any block of the run snaps it to the open end in line, with the facing and hand of what it meets (bends take them from the straight desk or bench they end; sneak mirrors a free-standing piece), the whole piece or nothing, breaking a block removes that piece alone. **Every unit carries parts on its own mountable faces** (desk: one 16 x 10 face; tall panel: four 16 x 16 faces, the bench at 45 degrees, two boards, the header leaning back 5 degrees, at the same angles as the straight panel, no crease, flat sides where it meets the straight run); each face is its own group. Built in Blender (`build_angled_runs.py`, 128 models); grid recipes with a Mekanism twin. The first cut's fixed corners `_2`, `_3`, `_4` are removed (unreleased): the 2 x 2 single corner `control_panel_desk_corner_inside` / `_outside` stays. The older `control_panel_corner_bench_*` blocks are unchanged. New `AngledRunTests` (namespace `bwrcorner`) and panel client check stages `angled-run-*`.

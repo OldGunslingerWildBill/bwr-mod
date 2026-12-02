@@ -793,6 +793,8 @@ screen (the game picks the largest scale that leaves at least 320 x 240). It ass
 * once per screen: every enabled control can be reached with Tab, has a tooltip and a narration title, and a focused tab is selected
   by Space; Escape closes a pump panel with its speed field focused or not.
 
+`-PbwrGuiScreenOnly=pump,fabricator` runs only the scenarios whose name contains one of the words (for looking at a few screens while
+working on them; the pictures keep the numbers of the whole list, and the gates never set it).
 `-PbwrGuiCheckLenient` only logs violations (that is how `GUI-AUDIT.md` measured the old screens: 39). The check needs no CC:Tweaked
 or Mekanism and runs the same with `-PbwrNoCC`.
 
