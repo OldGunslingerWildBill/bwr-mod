@@ -1,7 +1,7 @@
 package dev.bwr.mod.gui.client;
 
 import dev.bwr.mod.gui.RecirculationPumpMenu;
-import dev.bwr.mod.gui.client.style.BwrButton;
+import dev.bwr.mod.gui.client.style.BwrSelector;
 import dev.bwr.mod.gui.client.style.BwrStyle;
 import dev.bwr.mod.gui.client.style.BwrStyle.Status;
 import dev.bwr.mod.gui.client.style.Layout;
@@ -28,7 +28,7 @@ import java.util.Locale;
 public class RecirculationPumpScreen extends BwrScreen<RecirculationPumpMenu> {
 
     private FractionSlider slider;
-    private BwrButton controlToggle;
+    private BwrSelector controlToggle;
 
     public RecirculationPumpScreen(RecirculationPumpMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 376, 176);
@@ -40,8 +40,9 @@ public class RecirculationPumpScreen extends BwrScreen<RecirculationPumpMenu> {
             slider = new FractionSlider("Speed demand", "Drag, or use the arrow keys, to set the speed you want. The pump speeds up or slows down to reach it.",
                     menu.targetSpeedFraction,
                     f -> menu.sendCommand(RecirculationPumpMenu.CMD_SET_TARGET, toPerMille(f)));
-            controlToggle = BwrButton.secondary("Control: this panel", "Hand the speed demand to a computer, or take it back.",
-                    b -> menu.sendCommand(RecirculationPumpMenu.CMD_SET_COMPUTER_CONTROL, menu.computerControlled ? 0 : 1)).cycles();
+            controlToggle = new BwrSelector("Control", new String[]{"Panel", "Computer"},
+                    new String[]{"Take the speed demand back to this panel.", "Hand the speed demand to a computer."},
+                    () -> menu.computerControlled ? 1 : 0, p -> menu.sendCommand(RecirculationPumpMenu.CMD_SET_COMPUTER_CONTROL, p));
         }
         var pump = Layout.card("Pump",
                 Layout.row("Speed demanded", () -> pct(menu.targetSpeedFraction), "%"),
@@ -99,8 +100,5 @@ public class RecirculationPumpScreen extends BwrScreen<RecirculationPumpMenu> {
         if (menu.computerControlled || !slider.isFocused()) {
             slider.follow(menu.targetSpeedFraction);
         }
-        controlToggle.setMessage(Component.literal(menu.computerControlled ? "Control: computer" : "Control: this panel"));
-        controlToggle.setTooltipText(menu.computerControlled ? "A computer holds the speed demand. Click to take it back to this panel."
-                : "This panel holds the speed demand. Click to hand it to a computer.");
     }
 }

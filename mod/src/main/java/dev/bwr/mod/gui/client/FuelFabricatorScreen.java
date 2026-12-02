@@ -27,7 +27,9 @@ import java.util.Locale;
  * machine has accumulated so far, because the player's Mekanism plumbing <i>is</i> the dial there.
  *
  * <p>Layout: the left column holds the item route card, whose slot wells are the menu's own slots (the captions are
- * laid out to sit over them) and, below it, the inventory tray; the right column is two cards and the energy meter.
+ * laid out to sit over them, and a progress arrow runs from the feed slots to the assembly slot) and, below it, the
+ * inventory tray; the right column is two cards, and beside them the stored energy as a full-height column. Where the
+ * window is too narrow for the column (the smallest GUI size) the energy is a bar under the two cards, as it was.
  * The panel is as tall as the menu's slot positions make it, 224 px, which still fits the smallest GUI size.
  */
 public class FuelFabricatorScreen extends BwrScreen<FuelFabricatorMenu> {
@@ -40,6 +42,9 @@ public class FuelFabricatorScreen extends BwrScreen<FuelFabricatorMenu> {
     private static final int LEFT_COLUMN = 164;
     /** The room a line of the item route card has: the column less the card's padding on both sides. */
     private static final int LEFT_TEXT = LEFT_COLUMN - 2 * BwrStyle.SP2;
+    /** Width of the energy column's sub-panel, and the panel width from which there is room for it. */
+    private static final int ENERGY_COLUMN = 36;
+    private static final int WIDE_FROM = 400;
 
     private BwrButton previous;
     private BwrButton pick;
@@ -56,6 +61,31 @@ public class FuelFabricatorScreen extends BwrScreen<FuelFabricatorMenu> {
 
     private int count() {
         return FuelItemRoute.SELECTOR.size();
+    }
+
+    private boolean wide() {
+        return imageWidth >= WIDE_FROM;
+    }
+
+    private double itemProgress() {
+        return menu.costWorkTicks > 0 ? menu.workTicks / (double) menu.costWorkTicks : 0.0;
+    }
+
+    /** An amount of energy in the three or four characters a column has room for: 740k, 1.2M. */
+    static String shortEnergy(long fe) {
+        if (fe < 1000) {
+            return Long.toString(fe);
+        }
+        if (fe < 999_500) {
+            return String.format(Locale.ROOT, "%.0fk", fe / 1000.0);
+        }
+        return String.format(Locale.ROOT, fe < 9_950_000 ? "%.1fM" : "%.0fM", fe / 1_000_000.0);
+    }
+
+    @Override
+    protected UiElement buildTitleItems() {
+        return Layout.titleItems(Layout.chip(() -> Status.NORMAL, () -> "Assembling")
+                .spoken(() -> "The item route is assembling a fuel assembly.").showIf(() -> menu.present && menu.workTicks > 0 && menu.costWorkTicks > 0));
     }
 
     private void step(int direction) {
@@ -194,15 +224,18 @@ public class FuelFabricatorScreen extends BwrScreen<FuelFabricatorMenu> {
                 Layout.row("Steel in", () -> steelLoaded() + " / " + menu.costSteel, "ingots").dense(),
                 Layout.row("Depleted U held", () -> String.valueOf(menu.tailsHeld), "ingots").dense()
                         .tip("What did not become enriched product. It comes out of the depleted uranium slot, a stack at a time."),
-                Layout.meter("Item progress", () -> menu.costWorkTicks > 0 ? menu.workTicks / (double) menu.costWorkTicks : 0.0, null,
-                        () -> menu.costWorkTicks > 0 ? pct(menu.workTicks / (double) menu.costWorkTicks) + "%" : "0.0%").label("Progress")).compact();
+                Layout.meter("Item progress", this::itemProgress, null, () -> pct(itemProgress()) + "%").label("Progress")).compact();
 
         var batch = Layout.card("Chemical batch",
                 Layout.row("Heavy metal", () -> String.format(Locale.ROOT, "%.1f / %.0f", menu.batchHeavyMetalKg, menu.batchTargetKg), "kg HM").dense(),
                 Layout.row("Fissile", () -> pct(menu.batchEnrichmentWeightFraction), "%").dense()
                         .tip("This is measured from the heavy metal collected so far; it is not a setting. Feed in more fissile material to get a richer bundle."),
                 Layout.row("Would make", () -> menu.wouldFabricate.isEmpty() ? "-" : menu.wouldFabricate).dense()
-                        .status(() -> menu.wouldFabricate.isEmpty() ? Status.NONE : Status.INFO),
+                        .status(() -> menu.wouldFabricate.isEmpty() ? Status.NONE : Status.INFO).showIf(() -> !wide()),
+                // the product in a window of its own, where there is room: its name is longer than a row's window
+                Layout.note("Would make").showIf(this::wide),
+                Layout.readout("Would make", () -> menu.wouldFabricate.isEmpty() ? "-" : menu.wouldFabricate)
+                        .status(() -> menu.wouldFabricate.isEmpty() ? Status.NONE : Status.INFO).showIf(this::wide),
                 Layout.meter("Batch progress", menu::progress, null, () -> pct(menu.progress()) + "%").label("Progress"),
                 Layout.note(() -> menu.feedLines.isEmpty() ? "No chemical feed is attached." : menu.feedLines.get(0)).maxLines(2)).compact();
 
@@ -210,10 +243,16 @@ public class FuelFabricatorScreen extends BwrScreen<FuelFabricatorMenu> {
                 Layout.meter("Stored energy", () -> menu.energyCapacity > 0 ? (double) menu.energyStored / menu.energyCapacity : 0.0,
                         () -> menu.energyStored > 0 ? Status.NONE : Status.CAUTION,
                         () -> String.format(Locale.ROOT, "%,d FE", menu.energyStored)).label("Energy")).compact();
+        var energyColumn = Layout.card("",
+                Layout.tank("Stored energy", "FE", () -> menu.energyCapacity > 0 ? (double) menu.energyStored / menu.energyCapacity : 0.0,
+                                BwrStyle.ENERGY, () -> shortEnergy(menu.energyStored))
+                        .status(() -> menu.energyStored > 0 ? Status.NONE : Status.CAUTION)
+                        .tip(() -> List.of(Component.literal(String.format(Locale.ROOT, "Stored energy: %,d of %,d FE", menu.energyStored, menu.energyCapacity))))).compact();
 
         var split = Layout.split(BwrStyle.SP1);
         split.fixed(left, LEFT_COLUMN);
-        split.add(Layout.column(BwrStyle.SP1, assembly, batch, energy), 1);
+        split.add(Layout.column(BwrStyle.SP1, assembly, batch, energy.showIf(() -> !wide())), 1);
+        split.fixed(energyColumn.showIf(this::wide), ENERGY_COLUMN);
         return Layout.column(BwrStyle.SP2,
                 Layout.note("There is no fabricator here.").body().status(() -> Status.ALARM).showIf(() -> !menu.present),
                 split.showIf(() -> menu.present));
@@ -244,6 +283,10 @@ public class FuelFabricatorScreen extends BwrScreen<FuelFabricatorMenu> {
             for (int i = 0; i < NAMES.length; i++) {
                 Ui.textCentred(g, i == 0 && menu.moxTarget ? "Pu, DU" : i == 0 && menu.thoriumTarget ? "U, Th" : NAMES[i], centre(i), y + 1, Type.CAPTION, BwrStyle.TEXT_SECONDARY);
             }
+            // the progress arrow, between the well of the last feed slot and the well of the assembly slot
+            int from = leftPos + menu.getSlot(FuelFabricatorMenu.SLOT_STEEL).x + 19;
+            int to = leftPos + menu.getSlot(FuelFabricatorMenu.SLOT_ASSEMBLY).x - 3;
+            Ui.progressArrow(g, from, topPos + menu.getSlot(FuelFabricatorMenu.SLOT_STEEL).y + 4, to - from, itemProgress(), Status.NORMAL.colour);
         }
 
         @Override
@@ -265,7 +308,7 @@ public class FuelFabricatorScreen extends BwrScreen<FuelFabricatorMenu> {
 
         @Override
         public void narrate(List<String> out) {
-            out.add("Slots: uranium in, steel in, assembly out, depleted uranium out");
+            out.add("Slots: uranium in, steel in, assembly out, depleted uranium out. Item progress " + pct(itemProgress()) + " percent");
         }
     }
 }

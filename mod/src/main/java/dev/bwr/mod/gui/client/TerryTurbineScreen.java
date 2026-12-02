@@ -2,6 +2,7 @@ package dev.bwr.mod.gui.client;
 
 import dev.bwr.mod.gui.TerryTurbineMenu;
 import dev.bwr.mod.gui.client.style.BwrButton;
+import dev.bwr.mod.gui.client.style.BwrSelector;
 import dev.bwr.mod.gui.client.style.BwrEditBox;
 import dev.bwr.mod.gui.client.style.BwrStyle;
 import dev.bwr.mod.gui.client.style.BwrStyle.Status;
@@ -25,13 +26,13 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
     private static final String[] PORT_PIPES = {"High-pressure steam pipe", "High-pressure steam pipe",
             "Water pipe or Mekanism mechanical pipe", "High-pressure water pipe"};
     private static final String LOCKED = "This is locked because a computer is controlling the turbine. ";
-    private static final String TAKE_BACK = "Use the control button to take control back.";
+    private static final String TAKE_BACK = "Use the control selector to take control back.";
 
     private BwrEditBox speed;
     private BwrButton apply;
     private BwrButton run;
-    private BwrButton control;
-    private BwrButton suction;
+    private BwrSelector control;
+    private BwrSelector suction;
     private double displayedTarget = Double.NaN;
     private int tab;
 
@@ -52,10 +53,12 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
             apply = BwrButton.primary("Apply speed", "Send the typed shaft speed to the turbine.", b -> applySpeed());
             run = BwrButton.secondary("Start turbine", "Start the turbine.",
                     b -> menu.sendCommand(TerryTurbineMenu.RUN, menu.running ? 0 : 1));
-            control = BwrButton.secondary("Control: this panel", "Choose who controls this turbine.",
-                    b -> menu.sendCommand(TerryTurbineMenu.CONTROL, (menu.control + 1) % 3)).cycles();
-            suction = BwrButton.secondary("Water source", "Choose where the turbine pump takes its water from.",
-                    b -> menu.sendCommand(TerryTurbineMenu.SUCTION, menu.poolSuction ? 0 : 1)).cycles();
+            control = new BwrSelector("Control", new String[]{"Panel", "Redstone", "Computer"},
+                    new String[]{"Control this turbine from this panel.", "Let a redstone signal start and stop this turbine.", "Hand control of this turbine to a computer."},
+                    () -> menu.control, p -> menu.sendCommand(TerryTurbineMenu.CONTROL, p));
+            suction = new BwrSelector("Water from", new String[]{"Condensate tank or pipe", "Suppression pool"},
+                    new String[]{"Take water from the condensate tank or piped supply.", "Take water from the suppression pool."},
+                    () -> menu.poolSuction ? 1 : 0, p -> menu.sendCommand(TerryTurbineMenu.SUCTION, p));
         }
         var steam = Layout.card("Steam",
                 Layout.row("Inlet pressure", () -> num(menu.inletPressure, 1), "psig"),
@@ -79,7 +82,7 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
                 Layout.column(BwrStyle.SP1,
                         Layout.controls(BwrStyle.SP1).label("Shaft speed demand (%)", 124).add(speed, 1).fixed(apply, 92),
                         Layout.controls(BwrStyle.SP1).add(run, 1).add(control, 1),
-                        Layout.controls(BwrStyle.SP1).add(suction, 1))).showIf(() -> tab == 0);
+                        Layout.controls(BwrStyle.SP1).label("Water from", 60).add(suction, 1))).showIf(() -> tab == 0);
         var ports = Layout.column(BwrStyle.SP2,
                 Layout.card("Pipe connections and where they are",
                         new PortRow(0), new PortRow(1), new PortRow(2), new PortRow(3)),
@@ -139,22 +142,9 @@ public final class TerryTurbineScreen extends BwrScreen<TerryTurbineMenu> {
         run.setMessage(Component.literal(menu.running ? "Stop turbine" : "Start turbine"));
         run.setTooltipText(!why.isEmpty() ? why + back : menu.running ? "Stop the turbine." : "Start the turbine.");
         control.active = menu.present;
-        control.setMessage(Component.literal(switch (menu.control) {
-            case 1 -> "Control: redstone";
-            case 2 -> "Control: computer";
-            default -> "Control: this panel";
-        }));
-        control.setTooltipText(!menu.present ? why : switch (menu.control) {
-            case 1 -> "A redstone signal starts and stops this turbine. Click to hand control to a computer.";
-            case 2 -> "A computer controls this turbine. Click to take control back to this panel.";
-            default -> "This panel controls this turbine. Click to switch to redstone control.";
-        });
+        control.setLockedReason(why);
         suction.active = manual;
-        suction.setMessage(Component.literal(menu.poolSuction ? "Water from: suppression pool"
-                : "Water from: condensate tank or pipe"));
-        suction.setTooltipText(!why.isEmpty() ? why + back : menu.poolSuction
-                ? "The turbine pump is taking water from the suppression pool. Click to take it from the condensate tank or piped supply instead."
-                : "The turbine pump is taking water from the condensate tank or piped supply. Click to take it from the suppression pool instead.");
+        suction.setLockedReason(why + back);
     }
 
     /** One flange: its name, its world position (cut with a tooltip if it does not fit) and whether it is linked. */
