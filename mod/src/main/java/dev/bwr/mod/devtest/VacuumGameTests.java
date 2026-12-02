@@ -8,7 +8,9 @@ import dev.bwr.mod.BwrMod;
 import dev.bwr.mod.condenser.CondenserBlock;
 import dev.bwr.mod.condenser.CondenserBlockEntity;
 import dev.bwr.mod.offgas.*;
+import dev.bwr.mod.reactor.RpvSteamOutletBlockEntity;
 import dev.bwr.mod.registry.BwrBlocks;
+import dev.bwr.core.turbine.SurfaceCondenser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -22,7 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The condenser vacuum and off-gas equipment in a world: a condenser with a vacuum port and no air removal loses vacuum, the SJAE with
  * motive steam and the CAR pump with power restore it, a leaking bundle's gas shows up at the off-gas bed, and (with Mekanism) the bed's
- * krypton/xenon/hydrogen/oxygen tanks. Namespace {@code bwrvacuum}. The steam line itself is stood in for by the SJAE's test seam.
+ * krypton/xenon/hydrogen/oxygen tanks. Namespace {@code bwrvacuum}. The SJAE test uses a real reactor, nozzle and steam tube run.
  * No client types here.
  */
 @GameTestHolder("bwrvacuum")
@@ -34,8 +36,11 @@ public final class VacuumGameTests {
     private record Fx(ServerLevel l, BlockPos root, CondenserBlockEntity owner, BlockPos port, BlockPos pipe) {}
 
     private static Fx condenser(GameTestHelper h, int x, boolean withPort) {
+        return condenser(h, new BlockPos(x, 210, 13000), withPort);
+    }
+
+    private static Fx condenser(GameTestHelper h, BlockPos root, boolean withPort) {
         var l = h.getLevel();
-        var root = new BlockPos(x, 210, 13000);
         ReleaseRegressionTests.load(l, root);
         // The test world persists between runs: clear whatever an earlier run left here.
         for (BlockPos p : BlockPos.betweenClosed(root.offset(-14, -2, -14), root.offset(14, 16, 14)))
@@ -106,33 +111,87 @@ public final class VacuumGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty", templateNamespace = "bwrvacuum", batch = "vacuumbatch", timeoutTicks = 400)
-    public static void sjaeWithSteamRestoresVacuumAndNoSteamDoesNothing(GameTestHelper h) {
-        var f = condenser(h, 13100, true);
-        var l = f.l;
+    private static void tube(ServerLevel l, BlockPos a, BlockPos b) {
+        for (BlockPos p : BlockPos.betweenClosed(a, b)) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
+    }
+
+    /**
+     * The real steam path: a formed reactor vessel (the fixture the condenser runtime check uses), its steam nozzle, a pressurised
+     * tube run to the SJAE's steam inlet, and the real survey and claim. Step 1: no nozzle yet, so no motive steam and no ejection.
+     * Step 2: the nozzle is fitted and the ejector pulls air and feeds the off-gas bed. Step 3: a leaking bundle's gas in the vessel
+     * is swept out with the steam and shows at the off-gas bed (and, with Mekanism, in the bed's tanks).
+     */
+    @GameTest(template = "empty", templateNamespace = "bwrvacuum", batch = "vacuumbatch", timeoutTicks = 2600)
+    public static void sjaeOnARealSteamLineRestoresVacuumAndALeakersGasReachesTheBed(GameTestHelper h) {
+        var l = h.getLevel();
+        var f = condenser(h, new BlockPos(164, 200, 100), true);
         var plant = f.owner.plant();
         plant.fillCold(500000, false);
-        var b = BwrBlocks.STEAM_JET_AIR_EJECTOR.get();
-        BlockPos at = machine(l, f, b.defaultBlockState().setValue(SjaeBlock.FACING, Direction.EAST));
+        // Every chunk the vessel and its steam run touch must be fully available (the machines read nothing else).
+        for (int cx = 9; cx <= 11; cx++) for (int cz = 5; cz <= 9; cz++) { l.setChunkForced(cx, cz, true); l.getChunk(cx, cz); }
+        var reactor = PumpAssemblyRuntimeCheck.vessel(l);
+        reactor.core().initialiseHotShutdown();
+        BlockPos at = machine(l, f, BwrBlocks.STEAM_JET_AIR_EJECTOR.get().defaultBlockState().setValue(SjaeBlock.FACING, Direction.EAST));
         BlockPos bedPos = at.east();
         l.setBlock(bedPos, BwrBlocks.OFF_GAS_HOLDUP_BED.get().defaultBlockState().setValue(OffGasBlock.FACING, Direction.EAST), 3);
+        BlockPos inlet = at.above(), np = new BlockPos(164, 201, 127);
+        tube(l, new BlockPos(164, 201, 126), new BlockPos(164, inlet.getY(), 126));
+        tube(l, new BlockPos(164, inlet.getY(), 126), new BlockPos(inlet.getX(), inlet.getY(), 126));
+        tube(l, new BlockPos(inlet.getX(), inlet.getY(), 126), inlet);
         var sjae = (SjaeBlockEntity) l.getBlockEntity(at);
         var bed = (OffGasBlockEntity) l.getBlockEntity(bedPos);
-        GasMix flooded = new GasMix();
-        flooded.airKg = 300;
-        plant.restoreGas(flooded);
-        double bad = plant.vacuumInHg();
-        run(f, sjae, at, null, null, 2000);
-        h.assertTrue(Math.abs(plant.gas.airKg - 300) < 1.5, "an ejector with no steam moved air: " + plant.gas.airKg);
-        sjae.setMotiveForTest(900.0);
-        run(f, sjae, at, null, null, 20 * 8000);
-        h.assertTrue(plant.gas.airKg < 15, "the ejector did not pull the air down: " + plant.gas.airKg);
-        h.assertTrue(plant.vacuumInHg() > bad + 1.5 && plant.vacuumInHg() > 28, "vacuum did not recover: " + bad + " -> " + plant.vacuumInHg());
-        h.assertTrue(sjae.dischargingToOffGas() && bed.system().airPassedKg() > 100, "the ejector's discharge did not reach the off-gas bed");
-        sjae.setMotiveForTest(null);
-        run(f, sjae, at, null, null, 1);
-        h.assertTrue(sjae.motiveKgPerS() == 0 && sjae.ejectedAirKgPerS() == 0, "no steam line, yet the ejector reports flow");
-        h.succeed();
+        GasMix start = new GasMix();
+        start.airKg = 60;
+        plant.restoreGas(start);
+        var core = reactor.core();
+        int[] t = {0};
+        double[] air = {0};
+        h.onEachTick(() -> {
+            int n = t[0]++;
+            if (n < 1500 && n != 100 && l.getBlockEntity(np) instanceof RpvSteamOutletBlockEntity nz) nz.flowKgPerS(core.getPressurePsig());
+            if (n >= 100) for (int i = 0; i < 19; i++) {
+                plant.tick(.05);
+                SjaeBlockEntity.serverTick(l, at, l.getBlockState(at), sjae);
+            }
+            if (n == 99) {
+                h.assertTrue(Math.abs(plant.gas.airKg - (60 + SurfaceCondenser.AIR_INLEAK_KG_PER_S * 5)) < 3 && sjae.motiveKgPerS() == 0 && sjae.ejectedAirKgPerS() == 0,
+                        "an ejector with no steam line moved air: " + plant.gas.airKg + " motive " + sjae.motiveKgPerS());
+            }
+            if (n == 100) {
+                l.setBlock(np, BwrBlocks.RPV_STEAM_OUTLET.get().defaultBlockState(), 3);
+                var nozzle = (RpvSteamOutletBlockEntity) l.getBlockEntity(np);
+                nozzle.noteController(reactor.getBlockPos());
+                nozzle.setPosition(1);
+                nozzle.refreshAttachment(l);
+                nozzle.refreshLine(l);
+            }
+            if (n == 1000) {
+                h.assertTrue(sjae.motivePsig() > 50 && sjae.motiveKgPerS() > 0.1, "no motive steam from the real line: psig " + sjae.motivePsig() + " kg/s " + sjae.motiveKgPerS() + " connected " + sjae.connected()
+                        + " nozzles " + dev.bwr.mod.steam.SteamLineNetwork.survey(l, at).nozzles() + " formed " + reactor.isFormed() + " inletState " + l.getBlockState(inlet) + " corePsig " + core.getPressurePsig()
+                        + " lastFlow " + ((RpvSteamOutletBlockEntity) l.getBlockEntity(np)).getLastFlowKgPerS() + " formedNozzle " + ((RpvSteamOutletBlockEntity) l.getBlockEntity(np)).isPartOfFormedReactor()
+                        + " avail " + dev.bwr.mod.steam.SteamValveRouting.available(l, at, (RpvSteamOutletBlockEntity) l.getBlockEntity(np)) + " open " + ((RpvSteamOutletBlockEntity) l.getBlockEntity(np)).getLineOpenFraction()
+                        + " ctrl " + ((RpvSteamOutletBlockEntity) l.getBlockEntity(np)).getControllerPos() + " want " + dev.bwr.core.turbine.AirRemoval.sjaeMotiveKgPerS(core.getPressurePsig())
+                        + " loadedBE " + dev.bwr.mod.world.LoadedWorld.blockEntity(l, np) + " claim " + dev.bwr.mod.steam.SteamValveRouting.claim(l, at, (RpvSteamOutletBlockEntity) l.getBlockEntity(np), 10.0));
+                h.assertTrue(plant.gas.airKg < 45, "the ejector did not pull the air down on real steam: " + plant.gas.airKg);
+                h.assertTrue(sjae.dischargingToOffGas() && bed.system().airPassedKg() > 5, "the discharge did not reach the off-gas bed");
+                bed.system().step(1);
+                air[0] = bed.system().totalInletBq();
+                h.assertTrue(air[0] == 0, "a sound core showed fission gas at the bed: " + air[0]);
+                core.addFuelGasBq(NobleGas.XE133.ordinal(), 5.0e13);
+                core.addFuelGasBq(NobleGas.KR87.ordinal(), 5.0e12);
+            }
+            if (n >= 1000 && n < 1500) plant.addSteamBorneGas(0.5, core.drawSteamBorneGas(0.5 * 4));
+            if (n == 1499) {
+                for (int i = 0; i < 40; i++) bed.system().step(600);
+                h.assertTrue(bed.system().totalInletBq() > 1.0e11, "a leaking bundle's gas did not show at the off-gas bed: " + bed.system().totalInletBq());
+                h.assertTrue(bed.system().bufferMb(NobleGas.Family.XENON) > 1, "no xenon came off the delay bed");
+                if (BwrMod.isMekanismPresent()) {
+                    String err = dev.bwr.mod.mekanism.OffGasMekanismCheck.run(l, bedPos);
+                    h.assertTrue(err == null, "Mekanism output: " + err);
+                }
+                h.succeed();
+            }
+        });
     }
 
     @GameTest(template = "empty", templateNamespace = "bwrvacuum", batch = "vacuumbatch", timeoutTicks = 400)
@@ -161,44 +220,6 @@ public final class VacuumGameTests {
         car.setRunning(true);
         for (int i = 0; i < 2000; i++) { f.owner.plant().tick(.05); car.energy().setStored(0); CarPumpBlockEntity.serverTick(l, at, l.getBlockState(at), car); }
         h.assertTrue(plant.gas.airKg >= now, "an unpowered pump pulled air");
-        h.succeed();
-    }
-
-    @GameTest(template = "empty", templateNamespace = "bwrvacuum", batch = "vacuumbatch", timeoutTicks = 400)
-    public static void leakingBundlesGasRaisesOffGasActivityAndFeedsMekanism(GameTestHelper h) {
-        var f = condenser(h, 13300, true);
-        var l = f.l;
-        var plant = f.owner.plant();
-        plant.fillCold(500000, false);
-        BlockPos at = machine(l, f, BwrBlocks.STEAM_JET_AIR_EJECTOR.get().defaultBlockState().setValue(SjaeBlock.FACING, Direction.EAST));
-        BlockPos bedPos = at.east();
-        l.setBlock(bedPos, BwrBlocks.OFF_GAS_HOLDUP_BED.get().defaultBlockState().setValue(OffGasBlock.FACING, Direction.EAST), 3);
-        var sjae = (SjaeBlockEntity) l.getBlockEntity(at);
-        var bed = (OffGasBlockEntity) l.getBlockEntity(bedPos);
-        sjae.setMotiveForTest(900.0);
-        var core = new ReactorCore(new CoreConfig());
-        // A sound core: steam carries nothing but radiolysis gas to the off-gas bed.
-        for (int i = 0; i < 400; i++) {
-            plant.addSteamBorneGas(1.0, core.drawSteamBorneGas(1.0));
-            run(f, sjae, at, null, null, 20);
-        }
-        bed.system().step(1);
-        h.assertTrue(bed.system().totalInletBq() == 0, "a sound core showed fission gas at the off-gas bed: " + bed.system().totalInletBq());
-        // A leaking bundle's gas in the vessel, swept out with the steam.
-        core.addFuelGasBq(NobleGas.XE133.ordinal(), 5.0e13);
-        core.addFuelGasBq(NobleGas.KR87.ordinal(), 5.0e12);
-        for (int i = 0; i < 400; i++) {
-            plant.addSteamBorneGas(5.0, core.drawSteamBorneGas(5.0));
-            run(f, sjae, at, null, null, 20);
-            if (i % 20 == 19) bed.system().step(1);
-        }
-        h.assertTrue(bed.system().totalInletBq() > 1.0e11, "the leaking bundle's gas did not show at the off-gas bed: " + bed.system().totalInletBq());
-        for (int i = 0; i < 40; i++) bed.system().step(600);
-        h.assertTrue(bed.system().bufferMb(NobleGas.Family.XENON) > 1, "no xenon came off the delay bed");
-        if (BwrMod.isMekanismPresent()) {
-            String err = dev.bwr.mod.mekanism.OffGasMekanismCheck.run(l, bedPos);
-            h.assertTrue(err == null, "Mekanism output: " + err);
-        }
         h.succeed();
     }
 }

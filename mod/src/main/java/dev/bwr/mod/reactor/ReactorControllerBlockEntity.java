@@ -776,6 +776,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             // The steam space of the build is the dome the pressure responds to, the blowdown fills and the head missile is thrown by.
             core.setDomeFollowsBuild(true);
             core.seedRodColletFailures(getBlockPos().asLong() ^ 0x43ad3672b16f0e95L);
+            // Which bundles leak: the world seed mixed with this controller's position, so worlds differ and a world repeats.
+            core.seedFuelWear((level instanceof net.minecraft.server.level.ServerLevel sl ? sl.getSeed() : 0L) * 0x9E3779B97F4A7C15L ^ getBlockPos().asLong());
             // Before the fill and before any restore: the height of the vessel sets its water inventory, and a saved level is
             // restored (to the last bit) against the inventory it is read in. The save holds the level, not the mass, so
             // saves taken before this model existed keep their level in any vessel.

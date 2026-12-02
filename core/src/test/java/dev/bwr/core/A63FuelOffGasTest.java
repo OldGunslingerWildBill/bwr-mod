@@ -176,4 +176,17 @@ public final class A63FuelOffGasTest {
         check(g.bq[NobleGas.XE133.ordinal()] > 0 && g.bq[NobleGas.XE133.ordinal()] < 1e12, "steam sweeps a share out");
         near(g.bq[NobleGas.XE133.ordinal()] + core.getFuelGasInVesselBq(), 1e12, 1e-12, "conserved");
     }
+    public static void test15_gasInVesselRestoresAndWearSeedIsSettable() {
+        var core = new ReactorCore(new CoreConfig());
+        core.addFuelGasBq(NobleGas.XE133.ordinal(), 3e12);
+        core.addFuelGasBq(NobleGas.KR87.ordinal(), 1e12);
+        var saved = core.getFuelGasInVesselArray();
+        var other = new ReactorCore(new CoreConfig());
+        check(other.getFuelGasInVesselBq() == 0, "fresh core is clean");
+        other.restoreFuelGas(saved);
+        near(other.getFuelGasInVesselBq(), 4e12, 1e-12, "restored gas");
+        other.restoreFuelGas(new double[]{-1, 0, 0, 0, 0, 0, 0});
+        near(other.getFuelGasInVesselBq(), 4e12, 1e-12, "a bad record is ignored");
+        other.seedFuelWear(5L); core.seedFuelWear(5L); // settable, never throws
+    }
 }

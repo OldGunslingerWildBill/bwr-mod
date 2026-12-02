@@ -2778,7 +2778,20 @@ public final class ReactorCore {
     /** Number of loaded bundles that are leaking. */
     public int getLeakingBundleCount() { return loading.leakingCount(); }
 
-    /** Fission gas now in the vessel's steam space, Bq (not saved). */
+    /** Seeds the draw that decides which bundles start leaking (the mod mixes the world seed and the controller position; tests give their own). */
+    public void seedFuelWear(long seed) { wearRandom.setSeed(seed); }
+
+    /** The in-vessel fission gas per isotope, Bq (a copy), for saving. */
+    public double[] getFuelGasInVesselArray() { return fuelGasInVesselBq.clone(); }
+
+    /** Restores the in-vessel fission gas from a save; ignores a bad record. */
+    public void restoreFuelGas(double[] a) {
+        if (a == null || a.length < fuelGasInVesselBq.length) return;
+        for (int i = 0; i < fuelGasInVesselBq.length; i++) if (!Double.isFinite(a[i]) || a[i] < 0) return;
+        System.arraycopy(a, 0, fuelGasInVesselBq, 0, fuelGasInVesselBq.length);
+    }
+
+    /** Fission gas now in the vessel's steam space, Bq. */
     public double getFuelGasInVesselBq() { double t = 0; for (double b : fuelGasInVesselBq) t += b; return t; }
 
     /**
