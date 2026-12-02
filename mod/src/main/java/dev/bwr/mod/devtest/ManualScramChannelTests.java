@@ -189,32 +189,46 @@ public final class ManualScramChannelTests {
 
     @GameTest(template = "empty")
     public static void thePeriodWindowIsAmberUnderThirtySecondsRedUnderTenOrPromptCriticalAndDarkOtherwise(GameTestHelper helper) {
-        var none = dev.bwr.mod.gui.client.style.BwrStyle.Status.NONE;
-        var caution = dev.bwr.mod.gui.client.style.BwrStyle.Status.CAUTION;
-        var alarm = dev.bwr.mod.gui.client.style.BwrStyle.Status.ALARM;
-        double inf = Double.POSITIVE_INFINITY;
-        helper.assertTrue(dev.bwr.mod.gui.client.ReactorPeriodAlarm.CAUTION_SECONDS == 30.0 && dev.bwr.mod.gui.client.ReactorPeriodAlarm.ALARM_SECONDS == 10.0,
-                "the limits are 30 s and 10 s");
-        java.util.function.Function<double[], dev.bwr.mod.gui.client.style.BwrStyle.Status> lit =
-                v -> dev.bwr.mod.gui.client.ReactorPeriodAlarm.status(v[0], v[1], v[2]);
-        helper.assertTrue(lit.apply(new double[]{inf, 94.7, 0.0}) == none, "a 94.7 s period is dark");
-        helper.assertTrue(lit.apply(new double[]{inf, inf, 0.0}) == none, "a steady flux is dark");
-        helper.assertTrue(lit.apply(new double[]{inf, 30.0, 0.0}) == none, "exactly 30 s is not shorter than 30 s");
-        helper.assertTrue(lit.apply(new double[]{inf, 29.9, 0.0}) == caution, "under 30 s is amber");
-        helper.assertTrue(lit.apply(new double[]{inf, 10.0, 0.0}) == caution, "exactly 10 s is still amber");
-        helper.assertTrue(lit.apply(new double[]{inf, 9.9, 0.0}) == alarm, "under 10 s is red");
-        helper.assertTrue(lit.apply(new double[]{22.0, inf, 0.0}) == caution, "the source range channel lights it too");
-        helper.assertTrue(lit.apply(new double[]{-15.0, 8.0, 0.0}) == alarm, "a saturated channel's negative period does not hide the other's short one");
-        helper.assertTrue(lit.apply(new double[]{-38.2, -38.2, -8.0}) == none, "the negative period after a scram is dark");
-        helper.assertTrue(lit.apply(new double[]{Double.NaN, Double.NaN, 0.0}) == none, "no reading is dark");
-        helper.assertTrue(lit.apply(new double[]{inf, 94.7, 1.0}) == alarm, "prompt critical (1.00 $) is red whatever the channels show");
-        helper.assertTrue(lit.apply(new double[]{inf, 94.7, 0.99}) == none, "0.99 $ with a long period is dark");
-        String amber = dev.bwr.mod.gui.client.ReactorPeriodAlarm.meaning(inf, 22.04, 0.2);
-        helper.assertTrue(amber.contains("22.0 s") && amber.contains("30 s") && amber.contains("IRM"), "the tooltip gives the period and the limit it is past: " + amber);
-        String red = dev.bwr.mod.gui.client.ReactorPeriodAlarm.meaning(6.5, inf, 0.2);
-        helper.assertTrue(red.contains("6.5 s") && red.contains("10 s") && red.contains("SRM"), "and for the short-period limit: " + red);
-        String prompt = dev.bwr.mod.gui.client.ReactorPeriodAlarm.meaning(inf, -38.2, 1.04);
-        helper.assertTrue(prompt.contains("1.04 $") && prompt.contains("prompt critical"), "and says when it is prompt critical: " + prompt);
-        helper.succeed();
+        PeriodWindow.run(helper);
+    }
+
+    /**
+     * Kept in its own class: the test touches client-package types (its lambda's synthetic method returns
+     * {@code BwrStyle.Status}), and a dedicated server that registers this holder must not load them. A nested class is
+     * only loaded when the test runs (see ServerBootCheck).
+     */
+    private static final class PeriodWindow {
+        private PeriodWindow() {
+        }
+
+        static void run(GameTestHelper helper) {
+            var none = dev.bwr.mod.gui.client.style.BwrStyle.Status.NONE;
+            var caution = dev.bwr.mod.gui.client.style.BwrStyle.Status.CAUTION;
+            var alarm = dev.bwr.mod.gui.client.style.BwrStyle.Status.ALARM;
+            double inf = Double.POSITIVE_INFINITY;
+            helper.assertTrue(dev.bwr.mod.gui.client.ReactorPeriodAlarm.CAUTION_SECONDS == 30.0 && dev.bwr.mod.gui.client.ReactorPeriodAlarm.ALARM_SECONDS == 10.0,
+                    "the limits are 30 s and 10 s");
+            java.util.function.Function<double[], dev.bwr.mod.gui.client.style.BwrStyle.Status> lit =
+                    v -> dev.bwr.mod.gui.client.ReactorPeriodAlarm.status(v[0], v[1], v[2]);
+            helper.assertTrue(lit.apply(new double[]{inf, 94.7, 0.0}) == none, "a 94.7 s period is dark");
+            helper.assertTrue(lit.apply(new double[]{inf, inf, 0.0}) == none, "a steady flux is dark");
+            helper.assertTrue(lit.apply(new double[]{inf, 30.0, 0.0}) == none, "exactly 30 s is not shorter than 30 s");
+            helper.assertTrue(lit.apply(new double[]{inf, 29.9, 0.0}) == caution, "under 30 s is amber");
+            helper.assertTrue(lit.apply(new double[]{inf, 10.0, 0.0}) == caution, "exactly 10 s is still amber");
+            helper.assertTrue(lit.apply(new double[]{inf, 9.9, 0.0}) == alarm, "under 10 s is red");
+            helper.assertTrue(lit.apply(new double[]{22.0, inf, 0.0}) == caution, "the source range channel lights it too");
+            helper.assertTrue(lit.apply(new double[]{-15.0, 8.0, 0.0}) == alarm, "a saturated channel's negative period does not hide the other's short one");
+            helper.assertTrue(lit.apply(new double[]{-38.2, -38.2, -8.0}) == none, "the negative period after a scram is dark");
+            helper.assertTrue(lit.apply(new double[]{Double.NaN, Double.NaN, 0.0}) == none, "no reading is dark");
+            helper.assertTrue(lit.apply(new double[]{inf, 94.7, 1.0}) == alarm, "prompt critical (1.00 $) is red whatever the channels show");
+            helper.assertTrue(lit.apply(new double[]{inf, 94.7, 0.99}) == none, "0.99 $ with a long period is dark");
+            String amber = dev.bwr.mod.gui.client.ReactorPeriodAlarm.meaning(inf, 22.04, 0.2);
+            helper.assertTrue(amber.contains("22.0 s") && amber.contains("30 s") && amber.contains("IRM"), "the tooltip gives the period and the limit it is past: " + amber);
+            String red = dev.bwr.mod.gui.client.ReactorPeriodAlarm.meaning(6.5, inf, 0.2);
+            helper.assertTrue(red.contains("6.5 s") && red.contains("10 s") && red.contains("SRM"), "and for the short-period limit: " + red);
+            String prompt = dev.bwr.mod.gui.client.ReactorPeriodAlarm.meaning(inf, -38.2, 1.04);
+            helper.assertTrue(prompt.contains("1.04 $") && prompt.contains("prompt critical"), "and says when it is prompt critical: " + prompt);
+            helper.succeed();
+        }
     }
 }
