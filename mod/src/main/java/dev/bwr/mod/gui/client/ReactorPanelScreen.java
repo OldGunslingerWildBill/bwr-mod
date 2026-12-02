@@ -61,8 +61,10 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
     private static final int ACTION_COLUMN = 64;
     /** The panel width from which the level meter has room under its reading (the annunciator row is one line from there). */
     private static final int LEVEL_METER_FROM = 360;
-    /** Height of the buttons that have no guard frame. */
-    private static final int PLAIN_BUTTON = 18;
+    /** Height of the buttons that have no guard frame: nine of them and the Ack button fit the column. */
+    private static final int PLAIN_BUTTON = 16;
+    /** Height of the annunciator row, and so of the Ack button that ends it at the top of the button column. */
+    private static final int WINDOW_ROW = 12;
     private static final String SCRAM_HELP = "Manual scram, one button for each trip channel. A press trips this channel and it stays tripped (lamp lit) until Reset. "
             + "One channel alone is a half scram and moves nothing; when both are tripped the reactor scrams: power to the drives is cut and every rod goes in at once. Nothing is checked first.";
 
@@ -136,15 +138,19 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
         flux.add(mapColumn(), 1);
         flux.fixed(readouts(), READOUT_COLUMN);
 
+        Layout.Tiles windows = annunciators();
         var main = Layout.column(2,
                 Layout.column(BwrStyle.SP2, notFormed, notFormedLines).showIf(() -> !menu.formed),
-                annunciators().showIf(() -> menu.formed),
+                windows.showIf(() -> menu.formed),
                 flux.showIf(() -> menu.formed && overlay != Overlay.INFO),
                 info().showIf(() -> menu.formed && overlay == Overlay.INFO));
 
-        // three groups, with a demarcation line between them: scram and reset, the rods, the vessel
-        // The two scram buttons keep the full control height for their guard frames; the rest are 18 px so nine fit the column.
+        // Ack ends the annunciator row (the row has no width to give up, so the button heads the column beside it); then
+        // three groups, with a demarcation line between them: scram and reset, the rods, the vessel.
+        // The two scram buttons keep the full control height for their guard frames; the rest are 16 px so all fit the column.
         var actions = Layout.column(0,
+                Layout.controls(0).height(WINDOW_ROW).add(windows.ackButton(), 1, () -> menu.formed),
+                Layout.gap(2),
                 Layout.controls(0).add(scramA, 1),
                 Layout.gap(1),
                 Layout.controls(0).add(scramB, 1),
@@ -196,21 +202,23 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
     }
 
     /** The annunciator row: dark until a condition holds, then lit in the colour the reading it belongs to takes. */
-    private UiElement annunciators() {
+    private Layout.Tiles annunciators() {
         return Layout.tiles().compact()
+                // a window that comes in flashes until Ack is pressed; the controller keeps which are acknowledged, for every player
+                .acknowledge(() -> menu.alarmState, () -> menu.sendCommand(ReactorPanelMenu.CMD_ACKNOWLEDGE_ALARMS))
                 // red for a scram, amber for a half scram (one manual channel tripped and sealed in, nothing moved yet)
-                .add("Scram", () -> menu.scramActive ? Status.ALARM : halfScram() ? Status.CAUTION : Status.NONE,
+                .add("Scram", () -> alarmStatus(dev.bwr.mod.gui.ReactorAlarmWindows.scram(menu.scramActive, menu.scramChannelA, menu.scramChannelB)),
                         () -> menu.scramActive ? "Scram: a scram is active, so the drives have no power"
                                 : halfScram() ? "Half scram: manual scram channel " + (menu.scramChannelA ? "A" : "B") + " is tripped. Nothing has moved; the other button scrams, Reset clears it"
-                                : "Scram: no scram is active and neither manual channel is tripped")
-                .add("Power", () -> fractionStatus(menu.powerFractionOfRated, 1.05, 1.20), "Power: at or over 105% of rated (red from 120%)")
-                .add("Press", () -> pressureStatus(menu.pressurePsig), "Pressure: the dome is at or over its design limit (red from the code limit)")
-                .add("Level", () -> menu.uncoveredFuelFraction > 0.0 ? Status.ALARM : Status.NONE, "Level: some of the fuel is uncovered")
+                                : "Scram: no scram is active and neither manual channel is tripped").window(dev.bwr.mod.gui.ReactorAlarmWindows.SCRAM)
+                .add("Power", () -> alarmStatus(dev.bwr.mod.gui.ReactorAlarmWindows.power(menu.powerFractionOfRated)), "Power: at or over 105% of rated (red from 120%)").window(dev.bwr.mod.gui.ReactorAlarmWindows.POWER)
+                .add("Press", () -> pressureStatus(menu.pressurePsig), "Pressure: the dome is at or over its design limit (red from the code limit)").window(dev.bwr.mod.gui.ReactorAlarmWindows.PRESS)
+                .add("Level", () -> alarmStatus(dev.bwr.mod.gui.ReactorAlarmWindows.level(menu.uncoveredFuelFraction)), "Level: some of the fuel is uncovered").window(dev.bwr.mod.gui.ReactorAlarmWindows.LEVEL)
                 // lit by a short positive period on either channel, or by prompt criticality: see ReactorPeriodAlarm
                 .add("Period", () -> ReactorPeriodAlarm.status(menu.srmPeriodSeconds, menu.irmPeriodSeconds, menu.reactivityDollars),
-                        () -> ReactorPeriodAlarm.meaning(menu.srmPeriodSeconds, menu.irmPeriodSeconds, menu.reactivityDollars))
-                .add("Clad T", () -> cladStatus(menu.peakCladTemperatureC), "Cladding temperature: the hottest cladding is past its caution or alarm figure")
-                .add("Accum", () -> menu.chargedAccumulators < menu.rodCount ? Status.CAUTION : Status.NONE, "Accumulators: not every control rod drive accumulator is charged");
+                        () -> ReactorPeriodAlarm.meaning(menu.srmPeriodSeconds, menu.irmPeriodSeconds, menu.reactivityDollars)).window(dev.bwr.mod.gui.ReactorAlarmWindows.PERIOD)
+                .add("Clad T", () -> cladStatus(menu.peakCladTemperatureC), "Cladding temperature: the hottest cladding is past its caution or alarm figure").window(dev.bwr.mod.gui.ReactorAlarmWindows.CLAD)
+                .add("Accum", () -> alarmStatus(dev.bwr.mod.gui.ReactorAlarmWindows.accumulators(menu.chargedAccumulators, menu.rodCount)), "Accumulators: not every control rod drive accumulator is charged").window(dev.bwr.mod.gui.ReactorAlarmWindows.ACCUM);
     }
 
     private UiElement readouts() {
@@ -218,7 +226,7 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
                 // the two numbers that matter most, as headline displays
                 Layout.split(BwrStyle.SP1,
                         Layout.display("Power", () -> pct(menu.powerFractionOfRated), () -> "%").segments()
-                                .status(() -> fractionStatus(menu.powerFractionOfRated, 1.05, 1.20))
+                                .status(() -> alarmStatus(dev.bwr.mod.gui.ReactorAlarmWindows.power(menu.powerFractionOfRated)))
                                 .tip("The reactor's total power as a share of its rated power. It turns amber from 105% and red from 120%. That is only a colour and a shape; nothing trips."),
                         Layout.display("Press.", () -> DisplayUnitReadouts.pressure(Quantity.PRESSURE_GAUGE, menu.pressurePsig, 0, true),
                                         () -> DisplayUnitReadouts.pressureUnit(Quantity.PRESSURE_GAUGE, menu.pressurePsig)).segments()

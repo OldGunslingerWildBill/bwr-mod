@@ -371,11 +371,9 @@ def round_cap(m, side):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Annunciator panels: a full block of the upper board, leaning back 5 degrees, flush with the vertical board below it.
-# The face is a 128 x 128 picture (make_textures.py) mapped over the whole panel: board paint, screws, and a dark
-# recessed box with a 4 x 3 grid of big windows, the numbers 1-4 above and the letters A-C beside them, a caption
-# strip under them and a nameplate below. The box is real geometry set back 0.8 px from the board; a few lit
-# windows are separate bright quads (emissive, see the Ka lines of the mtl).
+# Header panels: a full block of the upper board, leaning back 5 degrees, flush with the vertical board below it.
+# The strip and the canopy are plain painted boards that take components (annunciator windows, mostly). The vent is a
+# 128 x 128 picture (make_textures.py) with a louvre in a recessed box, real geometry set back 0.8 px from the board.
 
 BOX = (6.0 / 128, 122.0 / 128, 1.0 - 99.0 / 128, 1.0 - 15.0 / 128)           # u0, u1, v0, v1 of the recessed box
 VENT_BOX = (36.0 / 128, 92.0 / 128, 1.0 - 111.0 / 128, 1.0 - 10.0 / 128)
@@ -407,15 +405,6 @@ def recessed_face(m, vmax, surround, floor, box):
     quad(floor, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], RECESS, n)
 
 
-def lit_window(m, x0, y0, x1, y1, tile):
-    """A bright quad over some of the box's windows (pixel box of the 128 picture); tile = (u0, u1) in the lit picture."""
-    u0, u1 = x0 / 128.0, x1 / 128.0
-    v0, v1 = 1.0 - y1 / 128.0, 1.0 - y0 / 128.0
-    off = RECESS - 0.003
-    pts = [fp(u0, v0, off), fp(u1, v0, off), fp(u1, v1, off), fp(u0, v1, off)]
-    m.add("annunciator_lit", pts, (0.0, TB, 1.0), [(tile[0], 0), (tile[1], 0), (tile[1], 1), (tile[0], 1)])
-
-
 def header(shape):
     m = Model("header_" + shape)
     canopy = shape == "canopy"
@@ -423,11 +412,11 @@ def header(shape):
     if shape == "vent":
         recessed_face(m, vmax, "vent", "vent", VENT_BOX)
     else:
-        recessed_face(m, vmax, "annunciator", "annunciator", BOX)
-        # lit windows: the white pair B1 B2, the amber C3 and the red A4 (make_textures.py has the pixel layout)
-        lit_window(m, 19, 47, 66, 64, (0.0, 47.0 / 91))
-        lit_window(m, 69, 67, 91, 84, (47.0 / 91, 69.0 / 91))
-        lit_window(m, 94, 27, 116, 44, (69.0 / 91, 1.0))
+        # The strip and the canopy are a plain painted board, the same paint as the vertical boards under them. They had a
+        # decorative recessed box of 4 x 3 windows, some lit (owner, 2026-11-11: they do nothing); the working annunciator
+        # windows a player mounts on this face take their place. The quad is the mounting grid of PanelType.HEADER_TILT
+        # (the whole 16 x 16 on the strip; under the hood on the canopy).
+        m.add("face", [fp(0, 0), fp(1, 0), fp(1, vmax), fp(0, vmax)], (0.0, TB, 1.0), [(0, 0), (1, 0), (1, vmax), (0, vmax)])
     profile = HEADER_CANOPY_PROFILE if canopy else HEADER_STRIP_PROFILE
     m.prism(profile, 0.0, 1.0, "bezel", "bezel")
     return m

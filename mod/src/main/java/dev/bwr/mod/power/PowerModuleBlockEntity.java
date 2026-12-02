@@ -284,7 +284,32 @@ public class PowerModuleBlockEntity extends BlockEntity {
     public boolean failed() { return damage()>=1; }
     // ---- auxiliaries
     public TurbineAuxTrain.Readout aux(){return aux;}
-    void setAux(TurbineAuxTrain.Readout r){aux=r;}
+    void setAux(TurbineAuxTrain.Readout r){aux=r;stepAlarmWindows();}
+    /** The alarm bits of this section's auxiliaries, as its screen's alarm windows read them ({@link dev.bwr.mod.gui.TurbineAlarmWindows}). */
+    public int auxAlarmBits(){
+        var a=aux;
+        return (a.oilPressureAlarm?1:0)|(a.oilLevelAlarm?2:0)|(a.oilTempAlarm?4:0)|(a.bearingAlarm?8:0)|(a.vibrationAlarm?16:0)|(a.windingAlarm?32:0)|(a.h2Alarm?64:0)|(a.filterAlarm?128:0)|(a.oilFlowLowAlarm?256:0)|(a.oilFlowVeryLowAlarm?512:0)|(a.oilFlowRestricted?1024:0)|(a.oilFlowGood?2048:0);
+    }
+    /**
+     * This section's alarm windows as {@link dev.bwr.mod.gui.AlarmSequence} keeps them: a window that comes in flashes on every player's
+     * screen until one presses Acknowledge, and goes dark when its condition clears. Lamp memory: nothing but the screen reads it.
+     * Saved only while a window is in.
+     */
+    private long alarmWindows;
+    public long alarmWindowState(){return alarmWindows;}
+    /** Lets the windows see the alarm bits: a new one starts flashing, a cleared one goes dark. */
+    public void stepAlarmWindows(){
+        long next=dev.bwr.mod.gui.AlarmSequence.step(alarmWindows,dev.bwr.mod.gui.TurbineAlarmWindows.levels(auxAlarmBits()));
+        if(next!=alarmWindows){alarmWindows=next;setChanged();}
+    }
+    /** The screen's Acknowledge button: the windows that are in go steady, on this section and on the others of its train (one board, one button). */
+    public void acknowledgeAlarmWindows(){
+        for(var m:PowerTrain.members(this)){
+            m.stepAlarmWindows();
+            long next=dev.bwr.mod.gui.AlarmSequence.acknowledge(m.alarmWindows);
+            if(next!=m.alarmWindows){m.alarmWindows=next;m.setChanged();}
+        }
+    }
     /** Whether the player placed this module new, so its train needs the auxiliaries from the start (the server option turbineAuxRequired). */
     public boolean auxRequired(){return auxRequired;}
     public void markAuxRequired(){if(!auxRequired){auxRequired=true;setChanged();}}
@@ -547,6 +572,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         if(!auxLinks.isEmpty())t.putLongArray("AuxLinks",auxLinks.stream().mapToLong(BlockPos::asLong).toArray());
         if(auxRequired)t.putBoolean("AuxRequired",true);
         if(turningGear)t.putBoolean("TurningGear",true);
+        if(alarmWindows!=0L)t.putLong("AlarmWindows",alarmWindows);
         if(bow>0)t.putDouble("Bow",bow);
         double ambient=dev.bwr.core.turbine.TurbineAux.AMBIENT_C;
         if(bearingC>ambient+.01)t.putDouble("BearingC",bearingC);
@@ -555,7 +581,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
     }
     private void loadAux(CompoundTag t){
         auxLinks.clear();for(long l:t.getLongArray("AuxLinks"))auxLinks.add(BlockPos.of(l));
-        auxRequired=t.getBoolean("AuxRequired");turningGear=t.getBoolean("TurningGear");
+        auxRequired=t.getBoolean("AuxRequired");turningGear=t.getBoolean("TurningGear");alarmWindows=t.getLong("AlarmWindows");
         double ambient=dev.bwr.core.turbine.TurbineAux.AMBIENT_C;
         bow=finite(t.getDouble("Bow"),1);
         bearingC=t.contains("BearingC")?Math.max(ambient,finite(t.getDouble("BearingC"),1000)):ambient;

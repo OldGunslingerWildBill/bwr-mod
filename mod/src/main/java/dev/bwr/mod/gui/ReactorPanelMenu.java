@@ -69,6 +69,11 @@ public class ReactorPanelMenu extends BwrMenu {
      * the reactor scrams, through the same call as {@link #CMD_SCRAM}. One alone is a half scram: nothing moves.
      */
     public static final int CMD_SCRAM_CHANNEL = 6;
+    /**
+     * Acknowledge the annunciator windows: those that are in stop flashing and stay lit, on every player's panel. It
+     * changes lamps and nothing else.
+     */
+    public static final int CMD_ACKNOWLEDGE_ALARMS = 7;
 
     /** The map is re-solved at 1 Hz, so there is nothing to gain from sending it faster. */
     private static final int MAP_EVERY_N_SYNCS = 4;
@@ -126,6 +131,8 @@ public class ReactorPanelMenu extends BwrMenu {
     public boolean scramActive;
     /** The manual scram channels that are tripped (sealed in until Reset). One of the two is a half scram. */
     public boolean scramChannelA, scramChannelB;
+    /** The annunciator windows as the controller keeps them: which are in and which of those are acknowledged ({@link AlarmSequence}). */
+    public long alarmState;
 
     /** Full core display labels, 00..48, one per rod. */
     public int[] rodNotchLabels = new int[0];
@@ -252,6 +259,9 @@ public class ReactorPanelMenu extends BwrMenu {
         buf.writeVarInt(be.assemblyCount());
         buf.writeVarInt(be.pumpCount());
         buf.writeBoolean(core.isScramActive());
+        // the windows see the same readings this snapshot carries, so a window never arrives lit and unknown to the sequence
+        be.stepAlarmWindows();
+        buf.writeLong(be.alarmWindowState());
 
         int n = core.getControlRodCount();
         buf.writeVarInt(n);
@@ -360,6 +370,7 @@ public class ReactorPanelMenu extends BwrMenu {
         assemblyCount = buf.readVarInt();
         pumpCount = buf.readVarInt();
         scramActive = buf.readBoolean();
+        alarmState = buf.readLong();
 
         int n = buf.readVarInt();
         rodsPerX = buf.readVarInt();
@@ -427,6 +438,7 @@ public class ReactorPanelMenu extends BwrMenu {
             // The reset also clears the two manual scram channels (the reset of the scram signal itself is what it was).
             case CMD_RESET_SCRAM -> be.resetScram();
             case CMD_SCRAM_CHANNEL -> be.tripManualScramChannel(a);
+            case CMD_ACKNOWLEDGE_ALARMS -> be.acknowledgeAlarmWindows();
             case CMD_SET_VESSEL_STATE -> {
                 VesselState[] states = VesselState.values();
                 if (a >= 0 && a < states.length) {

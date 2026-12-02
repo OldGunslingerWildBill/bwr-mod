@@ -1,5 +1,6 @@
 package dev.bwr.mod.gui.client;
 
+import dev.bwr.mod.gui.ReactorAlarmWindows;
 import dev.bwr.mod.gui.client.style.BwrStyle.Status;
 
 import java.util.Locale;
@@ -30,30 +31,31 @@ public final class ReactorPeriodAlarm {
      * Typical short-period alarm figures of a BWR's startup instrumentation: a period alarm in the region of 30 s, and a
      * short-period trip setting in the region of 10 s. Here they only colour a window.
      */
-    public static final double CAUTION_SECONDS = 30.0;
-    public static final double ALARM_SECONDS = 10.0;
+    public static final double CAUTION_SECONDS = ReactorAlarmWindows.PERIOD_CAUTION_SECONDS;
+    public static final double ALARM_SECONDS = ReactorAlarmWindows.PERIOD_ALARM_SECONDS;
     /** Reactivity at which the core is prompt critical, in dollars. */
-    public static final double PROMPT_CRITICAL_DOLLARS = 1.0;
+    public static final double PROMPT_CRITICAL_DOLLARS = ReactorAlarmWindows.PROMPT_CRITICAL_DOLLARS;
 
     /** A period indication counts when it is a positive, finite number of seconds. */
     private static boolean rising(double seconds) {
-        return Double.isFinite(seconds) && seconds > 0.0;
+        return ReactorAlarmWindows.rising(seconds);
     }
 
     /** The shorter positive period of the two channels, or NaN when neither shows the flux rising. */
     public static double shortestPositive(double srmSeconds, double irmSeconds) {
-        boolean srm = rising(srmSeconds);
-        boolean irm = rising(irmSeconds);
-        return srm && irm ? Math.min(srmSeconds, irmSeconds) : srm ? srmSeconds : irm ? irmSeconds : Double.NaN;
+        return ReactorAlarmWindows.shortestPositivePeriod(srmSeconds, irmSeconds);
     }
 
-    /** The status the PERIOD window is lit in; NONE for dark. */
+    /**
+     * The status the PERIOD window is lit in; NONE for dark. The figures are {@link ReactorAlarmWindows#period}'s, which
+     * the controller reads too (to remember which windows were acknowledged), so the two cannot drift apart.
+     */
     public static Status status(double srmSeconds, double irmSeconds, double reactivityDollars) {
-        double period = shortestPositive(srmSeconds, irmSeconds);
-        if (reactivityDollars >= PROMPT_CRITICAL_DOLLARS || period < ALARM_SECONDS) {
-            return Status.ALARM;
-        }
-        return period < CAUTION_SECONDS ? Status.CAUTION : Status.NONE;
+        return switch (ReactorAlarmWindows.period(srmSeconds, irmSeconds, reactivityDollars)) {
+            case dev.bwr.mod.gui.AlarmSequence.ALARM -> Status.ALARM;
+            case dev.bwr.mod.gui.AlarmSequence.CAUTION -> Status.CAUTION;
+            default -> Status.NONE;
+        };
     }
 
     /** The window's full wording: the period in seconds and which limit it is past. */

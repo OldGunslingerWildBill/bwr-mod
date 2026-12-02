@@ -6,6 +6,58 @@
 - **Passive Hydrogen Recombiner** (new containment block). Needs no power and no command. Inside a formed containment room (with a clear block above it) it starts above 2 vol% hydrogen and removes 1-5 kg/h of hydrogen each, rising with concentration and pressure, into steam and reaction heat; it needs oxygen, so in an inerted room (2% O2) it does about a tenth of that. Recipe pair (iron/steel, gold/osmium catalyst). No venting is involved.
 - **Ring-shaped suppression pool.** The concrete basin can be a hollow rectangle: an outer wall, an inner wall loop round a dry pit, water in the ring, floor under the ring, optional roof over the ring. Outer size up to 33 x 33 for a ring (solid boxes stay 5-25). Volume, surface and cooling areas are the ring's. Ports may face outward on the outer wall or into the pit from the inner wall. A gap in the inner wall is reported with its position. The controller's survey radius is now 32 (was 24). Solid boxes behave exactly as before.
 
+## Unreleased: control panels
+
+- **The header strip and the header canopy no longer carry the decorative box of alarm windows** (owner: they do
+  nothing). Both are now a plain painted board, in the same paint (and finish) as the vertical boards under them, leaning
+  back 5 degrees as before. The **working annunciator windows** take the box's place: the header was already a panel
+  face that takes components (style `HEADER_TILT`, the whole 16 x 16 grid on the strip, 16 x 15 under the canopy's hood;
+  CONTROL-PANELS.md, "Mounting on the angled trim"), so a player mounts Annunciator Windows there with the Panel
+  Wrench exactly as on a board, and nothing mounted on an existing header moves: the mounting plane is where it was.
+  The vent header keeps its louvre. The angled runs' header never had the box and is unchanged. Models rebuilt with
+  `art/models/control_panel_trim/build_trim.py` (only `header_strip.obj` and `header_canopy.obj` change). Same blocks,
+  ids, shapes, recipes and saves.
+
+## Unreleased: GUI makeover (phase 3)
+
+- **Alarm windows flash until acknowledged** (item 14's optional part; `AlarmSequence`, `Tiles.acknowledge`). On the
+  reactor panel and on a turbine section's AUXILIARIES tab a window whose alarm comes in **flashes** (a little over once
+  a second; in the dark half the window is dark with its legend in the alarm's colour, so it can be read in both halves),
+  the new **Ack** button at the end of the row makes every window that is in **steady**, and a window goes **dark** when
+  its alarm clears, acknowledged or not (ISA-18.1 sequence A without lock-in). A window that rises from amber to red is a
+  new alarm and flashes again. The state is kept on the machine, on the server (the reactor controller; each turbine
+  section, and one Ack covers every section of the train), saved with it only while a window is in, and sent in the
+  screen's snapshot, so every player sees the same windows flashing and one player's Ack steadies them for all. The
+  machine follows its windows with no screen open, so an alarm that cleared and came back is new when the screen is
+  opened again. It is lamp memory: nothing in the plant reads it and Ack changes no machine. No sound (the
+  `annunciator_horn` and `alarm_acknowledge` sound ids are silent placeholders that nothing plays yet). The turning gear window is a state, not an alarm, and never flashes. The client option
+  `alarmWindowFlash` (default on) turns the flashing off: a window that is not acknowledged is then steadily lit with a
+  small black mark in each top corner. The tooltip and the screen reader say "acknowledged" or "not acknowledged".
+  What lights each window moved to `ReactorAlarmWindows` and `TurbineAlarmWindows` (the same figures as before, now read
+  by the screen and the machine alike). New GameTests `AlarmSequenceTests` (namespace `bwrgui`) and
+  `TurbineAuxTests.anAlarmWindowFlashesUntilAcknowledgedOnEverySectionOfTheTrain`; screen check states
+  `reactor-alarms-unacknowledged`, `...-dark`, `power-generator-aux-alarms-unacknowledged`, `...-dark`.
+  On the reactor panel the Ack button heads the button column, at the end of the window row (the row has no width to
+  give up); the plain buttons under it are 16 px high instead of 18, so the column is as tall as it was.
+- **Terry turbine** (item 31) in the pump panel's pattern. OPERATE: a RUNNING / STOPPED window and the actual and target
+  shaft speed as seven-segment displays; one edgewise meter with the actual speed on the red pointer and the target on
+  the blue bug; a **steam mimic** (steam, turbine, exhaust; `Mimic.turbine()` is a new symbol, a casing that widens
+  toward its exhaust) and a **water mimic** (tank / pipe or pool, pump, reactor), each lit while its fluid flows; the six
+  readings in window rows, now in the display units the player chose; on the right the speed demand and **selector
+  switches** for Stop / Start (it was a button whose label was what a press would do), Control from, and Water from; the
+  ports line became a lamp ("3 of 4 ports linked", amber until all four are). PORTS is the lamp list it was. The panel
+  is 392 x 224 (it was 384 x 216). New screen check state `terry-waiting`.
+- **Reprocessing plant and isotope separator** (item 33, the item-machine template of the fuel fabricator): a progress
+  arrow from the feed slot to the first product slot, and the stored energy as a full-height column beside the cards
+  (the bar stays where the window is too narrow for the column). Both panels are 40 px wider (376). Slots are where
+  they were. The RTG and the Large RTG are not done.
+- **Turbine valve** (item 37): the requested and the actual opening as seven-segment displays over one edgewise meter,
+  the stem on the red pointer and the requested opening on the blue bug, so a valve that is still travelling shows as a
+  gap between the two. The steam flow reads in the display units. A valve that has not reported shows "---".
+- Sheets: `docs/gui-makeover/after/sheets/14-alarm-windows-acknowledge.png`, `31-terry-turbine.png`,
+  `33-reprocessing-plant.png`, `33-isotope-separator.png`, `37-turbine-valve.png`, `00-phase3-smallest-window.png`
+  (built by `docs/gui-makeover/tools/phase3.py`).
+
 ## Unreleased: faster release gates (test harness only, no change to the mod)
 
 - **`:core:acceptance` runs in parallel JVMs.** `AcceptanceTests --jobs N` (Gradle default 4, `-PacceptanceJobs=1` for the old single-JVM run) runs every registered test method exactly once, one child JVM per method (a class that keeps mutable static state runs whole in one child), and prints the same transcript in registration order. Serial 21 min, parallel about 6 min (the floor is the longest single test, 288 s). Scheduling hints are in `core/src/test/resources/acceptance-weights.txt`; they only set the order.

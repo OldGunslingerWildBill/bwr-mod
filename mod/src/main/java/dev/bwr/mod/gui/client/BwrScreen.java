@@ -504,18 +504,17 @@ public abstract class BwrScreen<T extends BwrMenu> extends AbstractContainerScre
 
     /** Dome pressure: 1250 psig is the design limit and 1375 the code limit from {@code REFERENCE-DATA.md}. */
     protected static Status pressureStatus(double psig) {
-        if (psig >= 1375.0) {
-            return Status.ALARM;
-        }
-        return psig >= 1250.0 ? Status.CAUTION : Status.NONE;
+        return alarmStatus(dev.bwr.mod.gui.ReactorAlarmWindows.pressure(psig));
     }
 
     /** Peak cladding temperature: 1200 C is the Zr-water onset, 1477 C the 10CFR50.46 limit. */
     protected static Status cladStatus(double celsius) {
-        if (celsius >= 1200.0) {
-            return Status.ALARM;
-        }
-        return celsius >= 1000.0 ? Status.CAUTION : Status.NONE;
+        return alarmStatus(dev.bwr.mod.gui.ReactorAlarmWindows.clad(celsius));
+    }
+
+    /** The status an annunciator window is lit in for an {@link dev.bwr.mod.gui.AlarmSequence} level: NONE (dark), CAUTION or ALARM. */
+    protected static Status alarmStatus(int level) {
+        return level >= dev.bwr.mod.gui.AlarmSequence.ALARM ? Status.ALARM : level == dev.bwr.mod.gui.AlarmSequence.CAUTION ? Status.CAUTION : Status.NONE;
     }
 
     protected static Status fractionStatus(double fraction, double cautionAbove, double alarmAbove) {

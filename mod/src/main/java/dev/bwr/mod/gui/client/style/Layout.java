@@ -1979,12 +1979,79 @@ public final class Layout {
      * Annunciator windows side by side: each a tile with an engraved legend of one or two lines, dark until its condition
      * holds and then lit in its status colour with a black legend. The windows share the width equally; where a legend
      * would not fit they wrap onto more rows. A window's tooltip gives its full wording and whether it is lit.
+     *
+     * <p>With {@link #acknowledge} the row follows the annunciator sequence the machine keeps
+     * ({@link dev.bwr.mod.gui.AlarmSequence}): an alarm window ({@link #window}) that comes in flashes until a player
+     * presses the Acknowledge button at the end of the row, is then steadily lit, and goes dark when its condition clears.
      */
     public static final class Tiles extends UiElement {
         private int tileH = 22;
         private static final int GAP = 1;
+        /** Width of the Acknowledge button at the end of the row. */
+        private static final int ACK_W = 28;
 
-        private record Tile(String[] legend, Supplier<Status> lit, Supplier<String> meaning, BooleanSupplier fitted) {
+        /** {@code window}: the window's number in the machine's alarm sequence, or -1 for one that shows a state and never flashes. */
+        private record Tile(String[] legend, Supplier<Status> lit, Supplier<String> meaning, BooleanSupplier fitted, int window) {
+        }
+
+        private java.util.function.LongSupplier sequence;
+        private BwrButton ack;
+        /** False when the screen places the Acknowledge button itself ({@link #ackButton}). */
+        private boolean ackInRow = true;
+
+        /**
+         * Gives the row its Acknowledge button and the machine's alarm sequence state ({@code state}, from the menu's
+         * snapshot). {@code send} sends the acknowledge command to the server; the windows go steady when the next
+         * snapshot says so, for every player with the screen open.
+         */
+        public Tiles acknowledge(java.util.function.LongSupplier state, Runnable send) {
+            this.sequence = state;
+            this.ack = BwrButton.secondary("Ack",
+                    "Acknowledge the alarm windows. A window flashes from when its alarm comes in until someone presses this; then it stays lit until the alarm clears. It changes the lamps for every player, and nothing in the plant.",
+                    b -> send.run());
+            return this;
+        }
+
+        /**
+         * The Acknowledge button, for a screen that places it itself (in a column of buttons beside the row) because the
+         * row has no room to give up. The row then keeps its whole width; it still enables the button only while a
+         * window flashes. Call after {@link #acknowledge}.
+         */
+        public BwrButton ackButton() {
+            this.ackInRow = false;
+            return ack;
+        }
+
+        /** Makes the window added last number {@code index} of the machine's alarm sequence: it flashes until it is acknowledged. */
+        public Tiles window(int index) {
+            Tile t = tiles.remove(tiles.size() - 1);
+            tiles.add(new Tile(t.legend, t.lit, t.meaning, t.fitted, index));
+            return this;
+        }
+
+        private static int level(Status st) {
+            return st == Status.ALARM ? dev.bwr.mod.gui.AlarmSequence.ALARM : st == Status.CAUTION ? dev.bwr.mod.gui.AlarmSequence.CAUTION
+                    : dev.bwr.mod.gui.AlarmSequence.DARK;
+        }
+
+        /** True while that window is in and the machine does not have it acknowledged. */
+        private boolean flashing(Tile t, Status st) {
+            return sequence != null && t.window >= 0
+                    && dev.bwr.mod.gui.AlarmSequence.look(sequence.getAsLong(), t.window, level(st)) == dev.bwr.mod.gui.AlarmSequence.Look.FLASHING;
+        }
+
+        private boolean anyFlashing() {
+            for (Tile t : tiles) {
+                if (t.fitted.getAsBoolean() && flashing(t, t.lit.get())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** The width the windows share: all of it, less the Acknowledge button. */
+        private int tilesWidth(int width) {
+            return ack == null || !ackInRow ? width : Math.max(8, width - ACK_W - GAP);
         }
 
         private final List<Tile> tiles = new ArrayList<>();
@@ -2002,13 +2069,13 @@ public final class Layout {
 
         /** Adds a window that is only there while {@code fitted} holds (the system it watches exists). */
         public Tiles add(String legend, Supplier<Status> lit, String meaning, BooleanSupplier fitted) {
-            tiles.add(new Tile(legend.toUpperCase(java.util.Locale.ROOT).split("\n"), lit, () -> meaning, fitted));
+            tiles.add(new Tile(legend.toUpperCase(java.util.Locale.ROOT).split("\n"), lit, () -> meaning, fitted, -1));
             return this;
         }
 
         /** Adds a window whose full wording depends on its state (a window that is amber for one thing and red for another). */
         public Tiles add(String legend, Supplier<Status> lit, Supplier<String> meaning) {
-            tiles.add(new Tile(legend.toUpperCase(java.util.Locale.ROOT).split("\n"), lit, meaning, () -> true));
+            tiles.add(new Tile(legend.toUpperCase(java.util.Locale.ROOT).split("\n"), lit, meaning, () -> true, -1));
             return this;
         }
 
@@ -2029,6 +2096,7 @@ public final class Layout {
                     }
                 }
             }
+            width = tilesWidth(width);
             int n = Math.max(1, shown.size());
             int need = widest + 6;
             perRow = Math.max(1, Math.min(n, (width + GAP) / (need + GAP)));
@@ -2044,12 +2112,38 @@ public final class Layout {
         }
 
         private int tileX(int column, int inRow) {
-            return x + (w + GAP) * column / inRow;
+            return x + (tilesWidth(w) + GAP) * column / inRow;
+        }
+
+        @Override
+        protected void layout() {
+            if (ack != null && ackInRow) {
+                Placeable.place(ack, x + w - ACK_W, y, ACK_W, h);
+                ack.visible = h > 0;
+            }
+        }
+
+        @Override
+        protected void hide() {
+            if (ack != null && ackInRow) {
+                ack.visible = false;
+            }
+        }
+
+        @Override
+        public void collectWidgets(Consumer<AbstractWidget> out) {
+            if (ack != null && ackInRow) {
+                out.accept(ack);
+            }
         }
 
         @Override
         public void render(GuiGraphics g, int mx, int my) {
             arrange(w);
+            if (ack != null) {
+                // there is something to acknowledge only while a window flashes
+                ack.active = anyFlashing();
+            }
             for (int i = 0; i < shown.size(); i++) {
                 Tile t = shown.get(i);
                 int row = i / perRow;
@@ -2059,8 +2153,13 @@ public final class Layout {
                 int tw = tileX(column + 1, inRow) - GAP - tx;
                 int ty = y + row * (tileH + GAP);
                 Status st = t.lit.get();
-                Ui.tile(g, tx, ty, tw, tileH, st);
-                int ink = Ui.windowInk(st);
+                boolean flashing = flashing(t, st);
+                if (flashing) {
+                    Ui.tileFlashing(g, tx, ty, tw, tileH, st);
+                } else {
+                    Ui.tile(g, tx, ty, tw, tileH, st);
+                }
+                int ink = flashing ? Ui.flashInk(st) : Ui.windowInk(st);
                 int top = ty + (tileH - (t.legend.length * 9 - 1)) / 2;
                 for (int l = 0; l < t.legend.length; l++) {
                     String line = Ui.fit(t.legend[l], Type.CAPTION, tw - 4);
@@ -2089,7 +2188,7 @@ public final class Layout {
                     Status st = t.lit.get();
                     List<Component> out = new ArrayList<>();
                     out.add(Component.literal(t.meaning.get()));
-                    out.add(lit(st) ? Component.literal(st.label).withStyle(Style.EMPTY.withColor(st.colour & 0xFFFFFF))
+                    out.add(lit(st) ? Component.literal(st.label + sequenceWord(t, st)).withStyle(Style.EMPTY.withColor(st.colour & 0xFFFFFF))
                             : Component.literal("Not lit").withStyle(Style.EMPTY.withColor(BwrStyle.TEXT_SECONDARY & 0xFFFFFF)));
                     return out;
                 }
@@ -2097,12 +2196,20 @@ public final class Layout {
             return List.of();
         }
 
+        /** ", not acknowledged" or ", acknowledged" for a lit alarm window of a row with an Acknowledge button; nothing otherwise. */
+        private String sequenceWord(Tile t, Status st) {
+            if (sequence == null || t.window < 0 || level(st) == dev.bwr.mod.gui.AlarmSequence.DARK) {
+                return "";
+            }
+            return flashing(t, st) ? ", not acknowledged" : ", acknowledged";
+        }
+
         @Override
         public void narrate(List<String> out) {
             for (Tile t : tiles) {
                 Status st = t.lit.get();
                 if (t.fitted.getAsBoolean() && lit(st)) {
-                    out.add(t.meaning.get() + ", " + st.label.toLowerCase(java.util.Locale.ROOT));
+                    out.add(t.meaning.get() + ", " + (st.label + sequenceWord(t, st)).toLowerCase(java.util.Locale.ROOT));
                 }
             }
         }
@@ -2305,6 +2412,7 @@ public final class Layout {
         private final BooleanSupplier flowing;
         private final int colour;
         private boolean valve;
+        private boolean turbine;
         private BooleanSupplier running;
         private String inCaption = "";
         private String outCaption = "";
@@ -2325,6 +2433,12 @@ public final class Layout {
         /** Draws a valve (a bow tie) instead of the pump. */
         public Mimic valve() {
             this.valve = true;
+            return this;
+        }
+
+        /** Draws a turbine (a casing that widens toward its exhaust) instead of the pump: a steam line that drives something. */
+        public Mimic turbine() {
+            this.turbine = true;
             return this;
         }
 
@@ -2375,6 +2489,8 @@ public final class Layout {
             Ui.mimicPipe(g, symbol + 7, cy - 1, right - bw - (symbol + 7), pipe);
             if (valve) {
                 Ui.mimicValve(g, symbol, cy, on, colour);
+            } else if (turbine) {
+                Ui.mimicTurbine(g, symbol, cy, live && (running == null ? on : running.getAsBoolean()), Status.NORMAL.colour);
             } else {
                 Ui.mimicPump(g, symbol, cy, live && (running == null ? on : running.getAsBoolean()), Status.NORMAL.colour);
             }

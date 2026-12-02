@@ -500,6 +500,51 @@ public final class Ui {
         return lit == Status.NONE || lit == Status.OFF ? BwrStyle.WINDOW_LEGEND : BwrStyle.WINDOW_INK;
     }
 
+    /** Half a flash of an unacknowledged annunciator window, ms: lit for this long, dark for this long (1.25 flashes a second). */
+    public static final int FLASH_HALF_MS = 400;
+
+    /**
+     * Fixes the flash for a check that takes pictures or compares pixels: TRUE holds every flashing window in its lit
+     * half, FALSE in its dark half, null (the default) lets them flash.
+     */
+    public static Boolean flashOverride = Boolean.getBoolean("bwr.guiPerformancePixels") || Boolean.getBoolean("bwr.guiPerformanceCheck") ? Boolean.TRUE : null;
+
+    /** False if the player turned the flashing off (the client option alarmWindowFlash): an unacknowledged window is then marked instead. */
+    public static boolean flashes() {
+        return flashOverride != null || dev.bwr.mod.client.VisualEffectsConfig.alarmWindowFlash();
+    }
+
+    /** True in the lit half of a flash, false in the dark half; always true with the flashing turned off. */
+    public static boolean flashOn() {
+        if (flashOverride != null) {
+            return flashOverride;
+        }
+        return !flashes() || (net.minecraft.Util.getMillis() / FLASH_HALF_MS & 1L) == 0L;
+    }
+
+    /**
+     * An annunciator window that is in and not acknowledged. It flashes: lit like any window in one half, and in the
+     * other dark with its legend in the status colour ({@link #flashInk}), so what it says and how bad it is can be read
+     * in both halves. With the flashing turned off it stays lit and carries a black mark in each top corner instead.
+     */
+    public static void tileFlashing(GuiGraphics g, int x, int y, int w, int h, Status lit) {
+        if (!flashOn()) {
+            tile(g, x, y, w, h, Status.NONE);
+            return;
+        }
+        tile(g, x, y, w, h, lit);
+        if (!flashes()) {
+            q(g, x + 2, y + 2, x + 5, y + 5, BwrStyle.WINDOW_INK);
+            q(g, x + w - 5, y + 2, x + w - 2, y + 5, BwrStyle.WINDOW_INK);
+            done(g);
+        }
+    }
+
+    /** The legend colour of a flashing window ({@link #tileFlashing}) in the half it is in now. */
+    public static int flashInk(Status lit) {
+        return flashOn() ? windowInk(lit) : lit.colour;
+    }
+
     /**
      * A scroll bar in a trough {@code w} wide: the thumb is a raised cap. {@code more} draws the "more below" cue, a
      * small arrow under the thumb's end of the trough, while there is content below the view.
@@ -703,6 +748,24 @@ public final class Ui {
                 // stopped: the outline of the triangle only
                 q(g, cx - 2, cy + dy, cx - 1, cy + dy + 1, BwrStyle.BORDER_STRONG);
                 q(g, cx - 2 + reach, cy + dy, cx - 1 + reach, cy + dy + 1, BwrStyle.BORDER_STRONG);
+            }
+        }
+        done(g);
+    }
+
+    /**
+     * The turbine symbol of a mimic line, centred on {@code (cx, cy)}: a casing that widens the way the steam goes (narrow
+     * at the inlet, wide at the exhaust). Filled in {@code colour} while it runs; an outline in grey while it is stopped.
+     */
+    public static void mimicTurbine(GuiGraphics g, int cx, int cy, boolean running, int colour) {
+        for (int i = 0; i <= 10; i++) {
+            int half = 2 + (i * 4 + 5) / 10;
+            int px = cx - 5 + i;
+            if (running || i == 0 || i == 10) {
+                q(g, px, cy - half, px + 1, cy + half + 1, running ? colour : BwrStyle.BORDER_STRONG);
+            } else {
+                q(g, px, cy - half, px + 1, cy - half + 1, BwrStyle.BORDER_STRONG);
+                q(g, px, cy + half, px + 1, cy + half + 1, BwrStyle.BORDER_STRONG);
             }
         }
         done(g);

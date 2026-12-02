@@ -7,7 +7,11 @@ any mod code changed. **Phase 2 is built too** (items 12, 13, 14, 17, 20, 21, 24
 branch `gui-phase2` off `07369c76`): the changed states are in `after/` (the fifth annunciator is PERIOD; manual scram is two buttons, A and B; the turbine screens use the seven-segment displays), and `after/sheets/` has phase 1 beside phase 2
 (`28-`, `30-`, `32-`, `17-...other-screens`) and each new instrument on its own (`12-` to `24-`); what changed:
 `CHANGELOG.md`, "GUI makeover (phase 2)". Left out of phase 2: the flashing acknowledge of item 14, and a screen that
-uses the vertical meter of item 12. Not started: items 2, 8, 19 (ghost icons), 23, 26, 29, 31, 33, 35 to 42 and the M items of section D.
+uses the vertical meter of item 12. **Phase 3** (branch `a63-gui` off `3b959014`): the flashing acknowledge of item 14 (reactor
+panel and turbine auxiliaries; the state is kept on the machine), items 31 (Terry turbine) and 37 (turbine valve), and item 33
+for the reprocessing plant and the isotope separator (not the RTGs); sheets `14-alarm-windows-acknowledge`, `31-`, `33-`, `37-`
+and `00-phase3-smallest-window`; what changed: `CHANGELOG.md`, "GUI makeover (phase 3)". Not started: items 2, 8, 19 (ghost
+icons), 23, 26, 29, 33 for the RTG and the Large RTG, 35, 36, 38 to 42, a screen for the vertical meter, and the M items of section D.
 Phase 1 was branch `gui-makeover` (off `e027acb4`). Pictures: `mockups/` (proposed) and `current/` (the screens before phase 1).
 
 ## 1. What exists today
