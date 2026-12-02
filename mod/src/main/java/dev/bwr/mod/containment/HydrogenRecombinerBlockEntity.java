@@ -19,6 +19,28 @@ public final class HydrogenRecombinerBlockEntity extends BlockEntity {
                 && BlockScan.clear(level.getBlockState(worldPosition.above()));
     }
 
+    /** What a computer reads: whether this unit counts, and the room's hydrogen and the recombiners' total work. */
+    public java.util.Map<String, Object> status() {
+        var out = new java.util.LinkedHashMap<String, Object>();
+        var room = level == null ? null : ContainmentControllerRegistry.roomAt(level, worldPosition);
+        boolean chimney = level != null && BlockScan.clear(level.getBlockState(worldPosition.above()));
+        out.put("inFormedRoom", room != null);
+        out.put("chimneyClear", chimney);
+        out.put("working", room != null && working(room));
+        out.put("startsAtHydrogenPercent", 100.0 * dev.bwr.core.accident.ContainmentAtmosphere.RECOMBINER_START_FRACTION);
+        if (room != null && level != null) for (BlockPos reactorPos : room.linkedReactors()) {
+            if (!level.isLoaded(reactorPos) || !(level.getBlockEntity(reactorPos)
+                    instanceof dev.bwr.mod.reactor.ReactorControllerBlockEntity reactor) || reactor.core() == null) continue;
+            var atmosphere = reactor.core().getContainment();
+            out.put("recombinersInRoom", atmosphere.getRecombinerCount());
+            out.put("roomRemovalKgPerHour", atmosphere.getRecombinerRateKgPerH());
+            out.put("drywellHydrogenPercent", atmosphere.getDrywellHydrogenPercent());
+            out.put("drywellOxygenPercent", atmosphere.getDrywellOxygenPercent());
+            break;
+        }
+        return out;
+    }
+
     @Override public void setLevel(net.minecraft.world.level.Level level) {
         super.setLevel(level);
         if (level instanceof ServerLevel) ContainmentEquipmentRegistry.registerRecombiner(this);

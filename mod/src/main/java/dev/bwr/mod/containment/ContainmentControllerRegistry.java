@@ -93,6 +93,21 @@ public final class ContainmentControllerRegistry {
         return null;
     }
 
+    /** The sealed room whose surveyed interior holds or touches this position, or null. */
+    public static ContainmentControllerBlockEntity roomAt(Level level, BlockPos pos) {
+        Map<Long, Set<BlockPos>> chunks = BY_CHUNK.get(level);
+        if (chunks == null) return null;
+        Set<BlockPos> candidates = chunks.get(ChunkPos.asLong(pos));
+        Set<BlockPos> active = ACTIVE.get(level);
+        if (candidates == null || active == null) return null;
+        for (BlockPos at : candidates) {
+            if (!active.contains(at) || !level.isLoaded(at)) continue;
+            if (level.getBlockEntity(at) instanceof ContainmentControllerBlockEntity room
+                    && !room.isRemoved() && room.isSealed() && room.encloses(pos)) return room;
+        }
+        return null;
+    }
+
     /** Retain the surveyed room's smaller aperture when its sole reported breach is a forced airlock. */
     public static ContainmentControllerBlockEntity forcedAirlockFor(Level level, BlockPos reactorPos) {
         Map<Long, Set<BlockPos>> chunks = BY_CHUNK.get(level);

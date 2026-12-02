@@ -72,6 +72,12 @@ public final class A63RecombinerTests {
                         + " removed=" + level.getBlockEntity(inside).isRemoved()
                         + " above=" + level.getBlockState(inside.above())
                         + " registered=" + ContainmentEquipmentRegistry.registeredRecombiners(level));
+        var insideStatus = ((HydrogenRecombinerBlockEntity) level.getBlockEntity(inside)).status();
+        var outsideStatus = ((HydrogenRecombinerBlockEntity) level.getBlockEntity(outside)).status();
+        helper.assertTrue(Boolean.TRUE.equals(insideStatus.get("inFormedRoom")) && Boolean.TRUE.equals(insideStatus.get("working")),
+                "the computer readout of a working recombiner: " + insideStatus);
+        helper.assertTrue(Boolean.FALSE.equals(outsideStatus.get("inFormedRoom")) && Boolean.FALSE.equals(outsideStatus.get("working")),
+                "the computer readout of a recombiner in the open: " + outsideStatus);
         level.setBlock(inside.above(), Blocks.STONE.defaultBlockState(), 3);
         helper.assertTrue(ContainmentEquipmentRegistry.recombinerCount(room) == 0, "a blocked chimney still counted");
         level.setBlock(inside.above(), Blocks.AIR.defaultBlockState(), 3);

@@ -67,6 +67,7 @@ public final class BwrPeripheralSupport {
     private static IPeripheral typed(BlockEntity be) {
         if(be instanceof dev.bwr.mod.panel.PanelBlockEntity b)return new PanelPeripheral(b);
         if(be instanceof ContainmentEquipmentBlockEntity b)return new ContainmentEquipmentPeripheral(b);
+        if(be instanceof dev.bwr.mod.containment.HydrogenRecombinerBlockEntity b)return new HardwarePeripheral("bwr_hydrogen_recombiner",b::status);
         if(be instanceof ContainmentSprayHeaderBlockEntity b)return new HardwarePeripheral("bwr_containment_spray_header",()->Map.of(
                 "waterKg",b.getWaterKg(),"waterTemperatureC",b.getWaterTemperatureC(),
                 "flowKgPerS",b.getLastFlowKgPerS(),"capacityKg",ContainmentSprayHeaderBlockEntity.CAPACITY_KG));
