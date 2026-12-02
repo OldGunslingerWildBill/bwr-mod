@@ -277,11 +277,21 @@ public class PumpAssemblyBlock extends BaseEntityBlock implements SteamLinePort,
             }
         } finally { REMOVING.set(false); }
     }
+    /** Redstone on any cell of the formed assembly counts; the controller cell is usually buried. */
+    private boolean anyCellPowered(Level level,BlockPos pos,BlockState s) {
+        if(!isFull(s)) return level.hasNeighborSignal(pos);
+        BlockPos root=origin(pos,s);
+        for(int i=0;i<cellCount(s);i++) {
+            BlockPos p=root.offset(TurbineAssemblyBlock.turn(cellOffset(s,i),s.getValue(FACING)));
+            if(level.isLoaded(p) && owned(level.getBlockState(p),s,i) && level.hasNeighborSignal(p)) return true;
+        }
+        return false;
+    }
     @Override protected void neighborChanged(BlockState s,Level level,BlockPos pos,Block block,BlockPos changed,boolean moving) {
         if(level.isClientSide()) return;
         BlockEntity be=controller(level,pos,s);
-        if(be instanceof EccsPumpBlockEntity p) { p.markBindingDirty(); if(!p.isComputerControlled() && !p.isPanelControlled()) p.setRunning(level.hasNeighborSignal(be.getBlockPos())); }
-        if(be instanceof FeedwaterPumpBlockEntity p) { p.markBindingDirty(); if(!p.isComputerControlled() && !p.isPanelControlled()) p.setRunning(level.hasNeighborSignal(be.getBlockPos())); }
+        if(be instanceof EccsPumpBlockEntity p) { p.markBindingDirty(); if(!p.isComputerControlled() && !p.isPanelControlled()) p.setRunning(anyCellPowered(level,pos,s)); }
+        if(be instanceof FeedwaterPumpBlockEntity p) { p.markBindingDirty(); if(!p.isComputerControlled() && !p.isPanelControlled()) p.setRunning(anyCellPowered(level,pos,s)); }
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level level,BlockPos pos,Player player,BlockHitResult hit) {
         if(level.isClientSide()) return InteractionResult.SUCCESS;

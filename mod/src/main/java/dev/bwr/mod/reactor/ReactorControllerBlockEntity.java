@@ -1626,12 +1626,42 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         }
     }
 
+    /**
+     * Which bundles have melted. The core tracks one melted fraction for the whole core, so the hottest
+     * bundles (highest power weight) are taken as the ones that melted, until that fraction of the heavy
+     * metal is covered; a bundle counts as melted when at least half of it falls inside the fraction.
+     */
+    boolean[] meltedBundles(dev.bwr.core.fuel.CoreLoading loading) {
+        int n=loading.positionCount();
+        boolean[] melted=new boolean[n];
+        double fraction=core==null?0.0:core.getSevereAccident().getMeltedFraction();
+        if(!(fraction>0.0)) return melted;
+        java.util.List<Integer> order=new ArrayList<>();
+        double total=0.0;
+        for(int i=0;i<n;i++) if(loading.assemblyAt(i)!=null) { order.add(i); total+=loading.assemblyAt(i).heavyMetalMassKg(); }
+        order.sort((a,b)->Double.compare(loading.powerWeight(b),loading.powerWeight(a)));
+        double melting=fraction*total, before=0.0;
+        for(int i:order) {
+            double mass=loading.assemblyAt(i).heavyMetalMassKg();
+            if(before+0.5*mass<=melting+1e-9) melted[i]=true;
+            before+=mass;
+        }
+        return melted;
+    }
+
     /** Consume the inventory once, before block-entity removal. Works before first formation too. */
     public List<ItemStack> takeFuelForRemoval() {
         List<ItemStack> result=new ArrayList<>();
         if(core!=null) {
             var loading=core.getCoreLoading();
-            for(int i=0;i<loading.positionCount();i++) if(loading.isOccupied(i)) result.add(unloadAssembly(i));
+            boolean[] melted=meltedBundles(loading);
+            for(int i=0;i<loading.positionCount();i++) if(loading.isOccupied(i)) {
+                if(melted[i] && loading.assemblyAt(i)!=null) {
+                    // Melted fuel is slag, not a bundle: no intact fuel and no uranium come back from it.
+                    loading.unload(i);
+                    result.add(new ItemStack(dev.bwr.mod.registry.BwrItems.CORIUM.get()));
+                } else result.add(unloadAssembly(i));
+            }
         } else if(pendingFuelRestore!=null) {
             for(int i=0;i<pendingFuelRestore.size();i++) {
                 var entry=pendingFuelRestore.getCompound(i);
