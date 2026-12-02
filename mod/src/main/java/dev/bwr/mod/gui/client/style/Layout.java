@@ -1984,7 +1984,7 @@ public final class Layout {
         private int tileH = 22;
         private static final int GAP = 1;
 
-        private record Tile(String[] legend, Supplier<Status> lit, String meaning, BooleanSupplier fitted) {
+        private record Tile(String[] legend, Supplier<Status> lit, Supplier<String> meaning, BooleanSupplier fitted) {
         }
 
         private final List<Tile> tiles = new ArrayList<>();
@@ -2002,7 +2002,13 @@ public final class Layout {
 
         /** Adds a window that is only there while {@code fitted} holds (the system it watches exists). */
         public Tiles add(String legend, Supplier<Status> lit, String meaning, BooleanSupplier fitted) {
-            tiles.add(new Tile(legend.toUpperCase(java.util.Locale.ROOT).split("\n"), lit, meaning, fitted));
+            tiles.add(new Tile(legend.toUpperCase(java.util.Locale.ROOT).split("\n"), lit, () -> meaning, fitted));
+            return this;
+        }
+
+        /** Adds a window whose full wording depends on its state (a window that is amber for one thing and red for another). */
+        public Tiles add(String legend, Supplier<Status> lit, Supplier<String> meaning) {
+            tiles.add(new Tile(legend.toUpperCase(java.util.Locale.ROOT).split("\n"), lit, meaning, () -> true));
             return this;
         }
 
@@ -2082,7 +2088,7 @@ public final class Layout {
                     Tile t = shown.get(i);
                     Status st = t.lit.get();
                     List<Component> out = new ArrayList<>();
-                    out.add(Component.literal(t.meaning));
+                    out.add(Component.literal(t.meaning.get()));
                     out.add(lit(st) ? Component.literal(st.label).withStyle(Style.EMPTY.withColor(st.colour & 0xFFFFFF))
                             : Component.literal("Not lit").withStyle(Style.EMPTY.withColor(BwrStyle.TEXT_SECONDARY & 0xFFFFFF)));
                     return out;
@@ -2096,7 +2102,7 @@ public final class Layout {
             for (Tile t : tiles) {
                 Status st = t.lit.get();
                 if (t.fitted.getAsBoolean() && lit(st)) {
-                    out.add(t.meaning + ", " + st.label.toLowerCase(java.util.Locale.ROOT));
+                    out.add(t.meaning.get() + ", " + st.label.toLowerCase(java.util.Locale.ROOT));
                 }
             }
         }

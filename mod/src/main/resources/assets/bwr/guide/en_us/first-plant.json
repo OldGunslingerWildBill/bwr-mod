@@ -153,7 +153,7 @@
       "text": [
         "Emergency cooling pumps, relief valves, SLC boron injection and a suppression pool exist, but they do nothing until you wire them to switches or write the logic. Before you run at power, build and test at least a scram you can reach, relief valves piped to a suppression pool, and an emergency pump that can reach the core.",
         "",
-        "The Scram button on the reactor screen inserts every rod at once and checks nothing first. Chapter 5 lists the systems and chapter 3 shows how to put a scram on a panel."
+        "The two Scram buttons on the reactor screen, A and B, pressed both, insert every rod at once and check nothing first. Chapter 5 lists the systems and chapter 3 shows how to put a scram on a panel."
       ]
     },
     {

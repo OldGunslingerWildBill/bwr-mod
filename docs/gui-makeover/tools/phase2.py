@@ -28,7 +28,7 @@ INK = (220, 220, 210)
 # every state whose picture changed in phase 2, or is new
 CHANGED = [
     'reactor-flux', 'reactor-rods', 'reactor-info', 'reactor-info-breaks', 'reactor-info-flood-checklist', 'reactor-unformed',
-    'reactor-flux-alarms', 'reactor-map-focus', 'reactor-info-scrolled', 'reactor-info-steam', 'reactor-refuelling',
+    'reactor-flux-alarms', 'reactor-map-focus', 'reactor-info-scrolled', 'reactor-info-steam', 'reactor-refuelling', 'reactor-half-scram',
     'pump-rhr', 'pump-rhr-computer', 'pump-hpcs', 'pump-slc', 'pump-recirc', 'pump-feed', 'pump-absent', 'pump-hover-and-focus',
     'pump-invalid-entry', 'pump-stopped', 'pump-rwcu', 'pump-rhr-pool-cooling',
     'fabricator', 'fabricator-hot', 'fabricator-feed', 'fabricator-absent', 'fabricator-mox', 'fabricator-thorium',
@@ -38,7 +38,7 @@ CHANGED = [
 
 # whole-panel sheets: phase 1 beside phase 2
 PANEL_SHEETS = [
-    ('28-reactor-panel', ['reactor-flux', 'reactor-flux-alarms', 'reactor-rods', 'reactor-info', 'reactor-refuelling']),
+    ('28-reactor-panel', ['reactor-flux', 'reactor-half-scram', 'reactor-flux-alarms', 'reactor-rods', 'reactor-info', 'reactor-refuelling']),
     ('30-pump-panel', ['pump-rhr', 'pump-rhr-computer', 'pump-stopped', 'pump-absent', 'pump-hover-and-focus', 'pump-rhr-pool-cooling']),
     ('30-pump-panel-other-kinds', ['pump-hpcs', 'pump-slc', 'pump-recirc', 'pump-feed', 'pump-rwcu']),
     ('32-fuel-fabricator', ['fabricator', 'fabricator-hot', 'fabricator-mox', 'fabricator-thorium', 'fabricator-no-energy',
@@ -68,6 +68,7 @@ DETAILS = [
     ('14-annunciator-windows', 'Item 14: annunciator windows (dark until lit)', [
         ('reactor-flux', 'all dark: nothing needs attention', (4, 24, 308, 20)),
         ('reactor-flux-alarms', 'the alarm state of the check', (4, 24, 308, 20)),
+        ('reactor-half-scram', 'half scram (one manual channel tripped): SCRAM amber', (4, 24, 308, 20)),
         ('reactor-refuelling', 'shut down for refuelling: only SCRAM', (4, 24, 308, 20)),
     ]),
     ('17-selector-switch', 'Item 17: selector switches (every position shown, the current one raised)', [

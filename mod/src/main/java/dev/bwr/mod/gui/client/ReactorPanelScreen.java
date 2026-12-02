@@ -40,8 +40,10 @@ import java.util.Locale;
  * estimates and the core's condition.
  *
  * <h2>The buttons</h2>
- * Scram fires immediately and unconditionally; it is a switch that de-energises
- * the drives, not a request that gets evaluated. Rod motion commands a notch
+ * Scram is two pushbuttons, one for each trip channel (A and B), as on a real
+ * BWR: a press trips its channel, which seals in on the server until Reset, and
+ * when both are tripped the scram fires immediately and unconditionally; it is
+ * a switch that de-energises the drives, not a request that gets evaluated. Rod motion commands a notch
  * demand and the drives index toward it at their own speed, on their own
  * accumulators, if they have power and water. The head buttons ask the vessel
  * to change state and print the physical reason when it cannot. Nothing on this
@@ -57,11 +59,21 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
     private static final int ACTION_COLUMN = 64;
     /** The panel width from which the level meter has room under its reading (the annunciator row is one line from there). */
     private static final int LEVEL_METER_FROM = 360;
+    /** Height of the buttons that have no guard frame. */
+    private static final int PLAIN_BUTTON = 18;
+    private static final String SCRAM_HELP = "Manual scram, one button for each trip channel. A press trips this channel and it stays tripped (lamp lit) until Reset. "
+            + "One channel alone is a half scram and moves nothing; when both are tripped the reactor scrams: power to the drives is cut and every rod goes in at once. Nothing is checked first.";
+
+    /** One manual scram channel tripped, the other not. */
+    private boolean halfScram() {
+        return menu.scramChannelA != menu.scramChannelB;
+    }
 
     private Overlay overlay = Overlay.FLUX;
 
     private LatticeGridWidget grid;
-    private BwrButton scram;
+    private BwrButton scramA;
+    private BwrButton scramB;
     private BwrButton resetScram;
     private BwrButton head;
     private BwrButton refuel;
@@ -85,9 +97,13 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
     protected UiElement buildUi() {
         if (grid == null) {
             grid = new LatticeGridWidget(0, 0, 100, 84, this::onCellClicked);
-            scram = BwrButton.danger("Scram", "Scram the reactor: this cuts power to the drives and inserts every rod at once. Nothing is checked first.",
-                    b -> menu.sendCommand(ReactorPanelMenu.CMD_SCRAM)).guarded();
-            resetScram = BwrButton.secondary("Reset", "Reset the scram signal, so the rods can be driven out again.",
+            // one pushbutton for each RPS trip channel, as on a real benchboard: a press trips its channel, which seals in on
+            // the server (lamp lit), and the reactor scrams when both are tripped. The lamp shows the channel, not the press.
+            scramA = BwrButton.danger("Scram A", SCRAM_HELP,
+                    b -> menu.sendCommand(ReactorPanelMenu.CMD_SCRAM_CHANNEL, 0)).guarded().lamp(() -> menu.scramChannelA ? Status.ALARM : Status.OFF);
+            scramB = BwrButton.danger("Scram B", SCRAM_HELP,
+                    b -> menu.sendCommand(ReactorPanelMenu.CMD_SCRAM_CHANNEL, 1)).guarded().lamp(() -> menu.scramChannelB ? Status.ALARM : Status.OFF);
+            resetScram = BwrButton.secondary("Reset", "Reset both scram channels and the scram signal, so the rods can be driven out again.",
                     b -> menu.sendCommand(ReactorPanelMenu.CMD_RESET_SCRAM));
             head = BwrButton.secondary("Lift head", "Ask the vessel to take its head off. Unless the server turns on instantHeadRemoval this explains the procedure: stud tensioner, then the reactor building crane.",
                     b -> toggleHead());
@@ -125,22 +141,25 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
                 info().showIf(() -> menu.formed && overlay == Overlay.INFO));
 
         // three groups, with a demarcation line between them: scram and reset, the rods, the vessel
+        // The two scram buttons keep the full control height for their guard frames; the rest are 18 px so nine fit the column.
         var actions = Layout.column(0,
-                Layout.controls(0).add(scram, 1),
-                Layout.gap(2),
-                Layout.controls(0).add(resetScram, 1),
-                Layout.gap(3), Layout.rule(), Layout.gap(3),
-                Layout.controls(0).add(rodIn, 1),
-                Layout.gap(2),
-                Layout.controls(0).add(rodOut, 1),
-                Layout.gap(2),
-                Layout.controls(0).add(allIn, 1),
-                Layout.gap(2),
-                Layout.controls(0).add(allOut, 1),
-                Layout.gap(3), Layout.rule(), Layout.gap(3),
-                Layout.controls(0).add(head, 1),
-                Layout.gap(2),
-                Layout.controls(0).add(refuel, 1));
+                Layout.controls(0).add(scramA, 1),
+                Layout.gap(1),
+                Layout.controls(0).add(scramB, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(resetScram, 1),
+                Layout.gap(2), Layout.rule(), Layout.gap(2),
+                Layout.controls(0).height(PLAIN_BUTTON).add(rodIn, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(rodOut, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(allIn, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(allOut, 1),
+                Layout.gap(2), Layout.rule(), Layout.gap(2),
+                Layout.controls(0).height(PLAIN_BUTTON).add(head, 1),
+                Layout.gap(1),
+                Layout.controls(0).height(PLAIN_BUTTON).add(refuel, 1));
 
         var root = Layout.split(BwrStyle.SP1);
         root.add(main, 1);
@@ -177,7 +196,11 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
     /** The annunciator row: dark until a condition holds, then lit in the colour the reading it belongs to takes. */
     private UiElement annunciators() {
         return Layout.tiles().compact()
-                .add("Scram", () -> menu.scramActive ? Status.ALARM : Status.NONE, "Scram: a scram is active, so the drives have no power")
+                // red for a scram, amber for a half scram (one manual channel tripped and sealed in, nothing moved yet)
+                .add("Scram", () -> menu.scramActive ? Status.ALARM : halfScram() ? Status.CAUTION : Status.NONE,
+                        () -> menu.scramActive ? "Scram: a scram is active, so the drives have no power"
+                                : halfScram() ? "Half scram: manual scram channel " + (menu.scramChannelA ? "A" : "B") + " is tripped. Nothing has moved; the other button scrams, Reset clears it"
+                                : "Scram: no scram is active and neither manual channel is tripped")
                 .add("Power", () -> fractionStatus(menu.powerFractionOfRated, 1.05, 1.20), "Power: at or over 105% of rated (red from 120%)")
                 .add("Press", () -> pressureStatus(menu.pressurePsig), "Pressure: the dome is at or over its design limit (red from the code limit)")
                 .add("Level", () -> menu.uncoveredFuelFraction > 0.0 ? Status.ALARM : Status.NONE, "Level: some of the fuel is uncovered")

@@ -324,6 +324,8 @@ public final class GuiScreenCheck {
         m.assemblyCount = 764;
         m.pumpCount = 4;
         m.scramActive = alarms;
+        m.scramChannelA = alarms;
+        m.scramChannelB = alarms;
         m.map = map(31, 14, true);
         int rods = 45;
         m.rodNotchLabels = new int[rods];
@@ -1281,6 +1283,13 @@ public final class GuiScreenCheck {
             m.reactivityDollars = -8.4;
             m.irmPeriodSeconds = Double.POSITIVE_INFINITY;
             m.scramActive = true;
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
+        s.add(new Scenario("reactor-half-scram", i -> {
+            // one manual scram channel tripped and sealed in: SCRAM A's lamp lit, the SCRAM window amber, nothing moved
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, false);
+            m.scramChannelA = true;
             return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
         }));
         return s;

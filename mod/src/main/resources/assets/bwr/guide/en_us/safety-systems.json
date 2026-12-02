@@ -12,7 +12,7 @@
     {
       "title": "Scram",
       "text": [
-        "A scram inserts every rod at once. The Scram button on the reactor screen does it, and it checks nothing first. Reset clears the signal so the rods can be driven out again. Each drive's accumulator charge and condition still matter, so keep the drives supplied.",
+        "A scram inserts every rod at once. Scram A and Scram B on the reactor screen do it once both are pressed (one alone is a half scram and moves nothing), and they check nothing first. Reset clears both and the signal so the rods can be driven out again. Each drive's accumulator charge and condition still matter, so keep the drives supplied.",
         "",
         "On a panel, wire a pushbutton to the reactor's scram command, or build the guarded RPS trip. A CC program can call scram() on the reactor peripheral (chapter 7). Test any scram you build before you rely on it."
       ],
