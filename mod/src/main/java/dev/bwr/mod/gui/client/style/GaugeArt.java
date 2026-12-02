@@ -333,6 +333,7 @@ public final class GaugeArt {
     private static final int INK = BwrStyle.INK;
     private static final int BEZEL = 0xFF16191B;
     private static final int POINTER = BwrStyle.POINTER;
+    private static final int DEMAND = BwrStyle.DEMAND;
 
     // ---------------------------------------------------------------
     // The round dial
@@ -441,35 +442,83 @@ public final class GaugeArt {
     }
 
     // ---------------------------------------------------------------
-    // The edgewise meter (horizontal)
+    // The edgewise meter
     // ---------------------------------------------------------------
+
+    /**
+     * The three forms of the edgewise meter. {@link #HORIZONTAL}: the scale runs left to right, numerals under the
+     * graduations. {@link #SLIM}: the same without numerals, for a meter a dozen GUI pixels high that sits under the
+     * number it shows. {@link #VERTICAL}: the scale runs bottom to top, numerals to the right of the graduations.
+     */
+    public enum Edge {
+        HORIZONTAL, SLIM, VERTICAL
+    }
+
+    /** The proportions of one form: the length {@code t} they are taken from is the face's short side. */
+    private record Form(double frame, double inset, double base, double major, double mid, double minor, double band, double heavyBand) {
+    }
+
+    private static Form form(Edge edge, double t) {
+        return switch (edge) {
+            case HORIZONTAL -> new Form(Math.max(2.0, t * 0.11), t * 0.34, 0.30, 0.30, 0.20, 0.12, 0.12, 0.20);
+            case SLIM -> new Form(Math.max(2.0, t * 0.13), Math.max(3.0, t * 0.26), 0.46, 0.46, 0.34, 0.22, 0.26, 0.36);
+            case VERTICAL -> new Form(Math.max(2.0, t * 0.11), t * 0.24, 0.26, 0.22, 0.15, 0.09, 0.12, 0.18);
+        };
+    }
 
     /** The pixel columns of an edgewise face {@code w} wide that the scale runs between: {@code {x of min, x of max}}. */
     public static double[] edgewiseSpan(int w, int h) {
-        double frame = Math.max(2.0, h * 0.11);
-        double inset = h * 0.34;
-        return new double[] {frame + inset, w - frame - inset};
+        return edgewiseSpan(Edge.HORIZONTAL, w, h);
+    }
+
+    /**
+     * Where the scale of an edgewise face runs: {@code {position of min, position of max}}, along x for the horizontal
+     * forms and along y for the vertical one (whose minimum is at the bottom, so the first number is the larger).
+     */
+    public static double[] edgewiseSpan(Edge edge, int w, int h) {
+        if (edge == Edge.VERTICAL) {
+            Form f = form(edge, w);
+            return new double[] {h - f.frame() - f.inset(), f.frame() + f.inset()};
+        }
+        Form f = form(edge, h);
+        return new double[] {f.frame() + f.inset(), w - f.frame() - f.inset()};
     }
 
     /** The edgewise meter without its pointer: the same card, graduations, numerals and bands as the dial, laid out straight. */
     public static Canvas edgewiseFace(Scale s, int w, int h) {
-        Canvas c = new Canvas(w, h);
-        double frame = Math.max(2.0, h * 0.11);
+        return edgewiseFace(Edge.HORIZONTAL, s, w, h);
+    }
+
+    /** The face of an edgewise meter in the given form, without pointer or bug. */
+    public static Canvas edgewiseFace(Edge edge, Scale s, int w, int h) {
+        return edge == Edge.VERTICAL ? verticalFace(s, w, h) : horizontalFace(edge, s, w, h);
+    }
+
+    private static void edgewiseCard(Canvas c, int w, int h, double frame, boolean shadeTop) {
         c.roundRect(0, 0, w, h, frame * 1.2, 0xFF050606);
         c.roundRect(0.75, 0.75, w - 1.5, h - 1.5, frame * 1.1, BEZEL);
         c.roundRect(frame - 1.0, frame - 1.0, w - 2 * frame + 2.0, h - 2 * frame + 2.0, 2.0, 0xFF08090A);
         c.roundRect(frame, frame, w - 2 * frame, h - 2 * frame, 1.5, FACE);
         // the shadow of the bezel along the top of the card
-        c.roundRect(frame, frame, w - 2 * frame, Math.max(1.0, h * 0.045), 0.5, mix(FACE, 0xFF000000, 0.16));
-        double[] span = edgewiseSpan(w, h);
+        if (shadeTop) {
+            c.roundRect(frame, frame, w - 2 * frame, Math.max(1.0, Math.min(w, h) * 0.045), 0.5, mix(FACE, 0xFF000000, 0.16));
+        }
+    }
+
+    private static Canvas horizontalFace(Edge edge, Scale s, int w, int h) {
+        Canvas c = new Canvas(w, h);
+        Form f = form(edge, h);
+        double frame = f.frame();
+        edgewiseCard(c, w, h, frame, true);
+        double[] span = edgewiseSpan(edge, w, h);
         double x0 = span[0], x1 = span[1];
         double inner = h - 2 * frame;
-        double base = frame + inner * 0.30;
+        double base = frame + inner * f.base();
         double thin = Math.max(1.0, h * 0.022);
         double thick = Math.max(1.5, h * 0.045);
         for (Band b : s.bands()) {
             double from = x0 + (x1 - x0) * s.fraction(b.from()), to = x0 + (x1 - x0) * s.fraction(b.to());
-            double depth = inner * (b.heavy() ? 0.20 : 0.12);
+            double depth = inner * (b.heavy() ? f.heavyBand() : f.band());
             c.roundRect(from, base - thin / 2.0 - depth, to - from, depth, 0.0, b.colour());
         }
         c.bar(x0 - thin / 2.0, base, x1 + thin / 2.0, base, thin, INK);
@@ -479,38 +528,130 @@ public final class GaugeArt {
             boolean major = multiple(value - s.min(), s.major());
             boolean mid = !major && multiple(value - s.min(), s.mid());
             double x = x0 + (x1 - x0) * s.fraction(value);
-            c.bar(x, base - thin / 2.0, x, base + inner * (major ? 0.30 : mid ? 0.20 : 0.12), major ? thick : thin, INK);
+            c.bar(x, base - thin / 2.0, x, base + inner * (major ? f.major() : mid ? f.mid() : f.minor()), major ? thick : thin, INK);
         }
-        double digit = inner * 0.26;
-        int majors = (int) Math.round((s.max() - s.min()) / s.major());
-        // every numeral where there is room for it, every second one where there is not
-        double widest = textWidth(number(s.max() / s.divisor()), digit);
-        int every = (x1 - x0) / majors < widest * 1.5 ? 2 : 1;
-        for (int i = 0; i <= majors; i += every) {
-            double value = s.min() + i * s.major();
-            c.engrave(number(value / s.divisor()), x0 + (x1 - x0) * s.fraction(value), frame + inner * 0.80, digit, Math.max(1.0, h * 0.036), INK);
+        if (edge == Edge.HORIZONTAL) {
+            double digit = inner * 0.26;
+            int majors = (int) Math.round((s.max() - s.min()) / s.major());
+            // every numeral where there is room for it, every second one where there is not
+            double widest = textWidth(number(s.max() / s.divisor()), digit);
+            int every = (x1 - x0) / majors < widest * 1.5 ? 2 : 1;
+            for (int i = 0; i <= majors; i += every) {
+                double value = s.min() + i * s.major();
+                c.engrave(number(value / s.divisor()), x0 + (x1 - x0) * s.fraction(value), frame + inner * 0.80, digit, Math.max(1.0, h * 0.036), INK);
+            }
         }
         if (!Double.isNaN(s.index())) {
             double x = x0 + (x1 - x0) * s.fraction(s.index());
-            double top = base - thin / 2.0 - inner * 0.22, half = inner * 0.085;
+            double top = base - thin / 2.0 - inner * (edge == Edge.SLIM ? 0.34 : 0.22), half = inner * (edge == Edge.SLIM ? 0.13 : 0.085);
             c.triangle(x, base - thin / 2.0, x - half, top, x + half, top, INK);
+        }
+        return c;
+    }
+
+    private static Canvas verticalFace(Scale s, int w, int h) {
+        Canvas c = new Canvas(w, h);
+        Form f = form(Edge.VERTICAL, w);
+        double frame = f.frame();
+        edgewiseCard(c, w, h, frame, true);
+        double[] span = edgewiseSpan(Edge.VERTICAL, w, h);
+        double y0 = span[0], y1 = span[1];
+        double inner = w - 2 * frame;
+        double base = frame + inner * f.base();
+        double thin = Math.max(1.0, w * 0.022);
+        double thick = Math.max(1.5, w * 0.045);
+        // bands to the left of the base line, graduations and numerals to the right
+        for (Band b : s.bands()) {
+            double from = y0 + (y1 - y0) * s.fraction(b.from()), to = y0 + (y1 - y0) * s.fraction(b.to());
+            double depth = inner * (b.heavy() ? f.heavyBand() : f.band());
+            c.roundRect(base - thin / 2.0 - depth, Math.min(from, to), depth, Math.abs(to - from), 0.0, b.colour());
+        }
+        c.bar(base, y0 + thin / 2.0, base, y1 - thin / 2.0, thin, INK);
+        int steps = (int) Math.round((s.max() - s.min()) / s.minor());
+        for (int i = 0; i <= steps; i++) {
+            double value = s.min() + i * s.minor();
+            boolean major = multiple(value - s.min(), s.major());
+            boolean mid = !major && multiple(value - s.min(), s.mid());
+            double y = y0 + (y1 - y0) * s.fraction(value);
+            c.bar(base - thin / 2.0, y, base + inner * (major ? f.major() : mid ? f.mid() : f.minor()), y, major ? thick : thin, INK);
+        }
+        int majors = (int) Math.round((s.max() - s.min()) / s.major());
+        // the numerals are as tall as the widest of them allows in the room right of the graduations
+        double room = inner * (1.0 - f.base() - f.major() - 0.10);
+        double widestUnits = 1.0;
+        for (int i = 0; i <= majors; i++) {
+            widestUnits = Math.max(widestUnits, textWidth(number((s.min() + i * s.major()) / s.divisor()), 6.0));
+        }
+        double digit = Math.min(inner * 0.30, room * 6.0 / widestUnits);
+        int every = Math.abs(y1 - y0) / majors < digit * 1.5 ? 2 : 1;
+        double middle = frame + inner * (f.base() + f.major() + 0.05) + room / 2.0;
+        for (int i = 0; i <= majors; i += every) {
+            double value = s.min() + i * s.major();
+            c.engrave(number(value / s.divisor()), middle, y0 + (y1 - y0) * s.fraction(value), digit, Math.max(1.0, w * 0.03), INK);
+        }
+        if (!Double.isNaN(s.index())) {
+            double y = y0 + (y1 - y0) * s.fraction(s.index());
+            double left = base - thin / 2.0 - inner * 0.20, half = inner * 0.08;
+            c.triangle(base - thin / 2.0, y, left, y - half, left, y + half, INK);
         }
         return c;
     }
 
     /** The pointer of an edgewise meter at {@code value}: a red line across the card with a broad head at the top. */
     public static void edgewisePointer(Canvas c, Scale s, double value) {
-        double frame = Math.max(2.0, c.h * 0.11);
-        double[] span = edgewiseSpan(c.w, c.h);
-        double x = span[0] + (span[1] - span[0]) * s.fraction(value);
+        edgewisePointer(Edge.HORIZONTAL, c, s, value);
+    }
+
+    /** The pointer of an edgewise meter in the given form: a red line across the card with a broad head at each end. */
+    public static void edgewisePointer(Edge edge, Canvas c, Scale s, double value) {
+        double[] span = edgewiseSpan(edge, c.w, c.h);
+        double at = span[0] + (span[1] - span[0]) * s.fraction(value);
+        if (edge == Edge.VERTICAL) {
+            double frame = form(edge, c.w).frame();
+            double inner = c.w - 2 * frame;
+            double weight = Math.max(1.2, c.w * 0.04);
+            double off = Math.max(1.0, c.w * 0.03);
+            c.bar(frame + off, at + off, c.w - frame, at + off, weight, 0x30000000);
+            c.bar(frame, at, c.w - frame, at, weight, POINTER);
+            double head = inner * 0.10;
+            c.triangle(frame, at - head, frame, at + head, frame + head * 1.8, at, POINTER);
+            c.triangle(c.w - frame, at - head, c.w - frame, at + head, c.w - frame - head * 1.8, at, POINTER);
+            return;
+        }
+        double frame = form(edge, c.h).frame();
         double inner = c.h - 2 * frame;
         double weight = Math.max(1.2, c.h * 0.04);
         double off = Math.max(1.0, c.h * 0.03);
-        c.bar(x + off, frame + off, x + off, c.h - frame, weight, 0x30000000);
-        c.bar(x, frame, x, c.h - frame, weight, POINTER);
-        double head = inner * 0.10;
-        c.triangle(x - head, frame, x + head, frame, x, frame + head * 1.8, POINTER);
-        c.triangle(x - head, c.h - frame, x + head, c.h - frame, x, c.h - frame - head * 1.8, POINTER);
+        c.bar(at + off, frame + off, at + off, c.h - frame, weight, 0x30000000);
+        c.bar(at, frame, at, c.h - frame, weight, POINTER);
+        double head = inner * (edge == Edge.SLIM ? 0.14 : 0.10);
+        c.triangle(at - head, frame, at + head, frame, at, frame + head * 1.8, POINTER);
+        c.triangle(at - head, c.h - frame, at + head, c.h - frame, at, c.h - frame - head * 1.8, POINTER);
+    }
+
+    /**
+     * The demand bug of an edgewise meter at {@code value}: a blue marker that rides on the band side of the scale, its
+     * point on the base line, with a stem across the graduations. It is what the instrument is asked for; the red pointer
+     * is what it reads. Draw it before the pointer, which lies over it.
+     */
+    public static void edgewiseBug(Edge edge, Canvas c, Scale s, double value) {
+        double[] span = edgewiseSpan(edge, c.w, c.h);
+        double at = span[0] + (span[1] - span[0]) * s.fraction(value);
+        Form f = form(edge, edge == Edge.VERTICAL ? c.w : c.h);
+        double frame = f.frame();
+        if (edge == Edge.VERTICAL) {
+            double inner = c.w - 2 * frame;
+            double base = frame + inner * f.base();
+            double half = inner * 0.11;
+            c.triangle(base, at, frame, at - half, frame, at + half, DEMAND);
+            c.bar(base, at, base + inner * f.major(), at, Math.max(1.5, c.w * 0.05), DEMAND);
+            return;
+        }
+        double inner = c.h - 2 * frame;
+        double base = frame + inner * f.base();
+        double half = inner * (edge == Edge.SLIM ? 0.20 : 0.13);
+        c.triangle(at, base, at - half, frame, at + half, frame, DEMAND);
+        c.bar(at, base, at, base + inner * f.major(), Math.max(1.5, c.h * 0.05), DEMAND);
     }
 
     private static boolean multiple(double value, double step) {

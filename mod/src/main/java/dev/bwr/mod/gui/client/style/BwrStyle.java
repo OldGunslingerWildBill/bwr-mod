@@ -313,6 +313,13 @@ public final class BwrStyle {
         pairs.add(new Pair("SLOT_IN tag on SURFACE", SLOT_IN, SURFACE));
         pairs.add(new Pair("SLOT_OUT tag on SURFACE", SLOT_OUT, SURFACE));
         pairs.add(new Pair("lit LED on LED_OFF", ACCENT, LED_OFF));
+        // phase 2: the fluid of a tank column and the pipes of a mimic line in their dark windows, the selector's pointer bar
+        pairs.add(new Pair("WATER on INSET", WATER, INSET));
+        pairs.add(new Pair("STEAM on INSET", STEAM, INSET));
+        pairs.add(new Pair("OIL on INSET", OIL, INSET));
+        pairs.add(new Pair("ENERGY on INSET", ENERGY, INSET));
+        pairs.add(new Pair("idle pipe BORDER_STRONG on INSET", BORDER_STRONG, INSET));
+        pairs.add(new Pair("selector bar ACCENT on RAISED", ACCENT, RAISED));
         return pairs;
     }
 

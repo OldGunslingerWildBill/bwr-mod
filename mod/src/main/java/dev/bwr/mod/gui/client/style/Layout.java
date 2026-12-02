@@ -157,12 +157,25 @@ public final class Layout {
      * {@code scale}. {@code key} names the instrument; {@code name} and {@code spoken} are what a screen reader says.
      */
     public static Gauge dial(String key, GaugeArt.Scale scale, DoubleSupplier value, int diameter, String name, Supplier<String> spoken) {
-        return new Gauge(key, scale, value, true, diameter, name, spoken);
+        return new Gauge(key, scale, value, null, diameter, 0, name, spoken);
     }
 
     /** The same instrument as an edgewise meter {@code height} px high across the width it is given: for where a dial does not fit. */
     public static Gauge edgewise(String key, GaugeArt.Scale scale, DoubleSupplier value, int height, String name, Supplier<String> spoken) {
-        return new Gauge(key, scale, value, false, height, name, spoken);
+        return new Gauge(key, scale, value, GaugeArt.Edge.HORIZONTAL, height, 0, name, spoken);
+    }
+
+    /**
+     * A slim edgewise meter {@code height} px high across all the width it is given: the scale, its bands and the pointer
+     * without numerals, for under the readout that gives the number.
+     */
+    public static Gauge edgewiseSlim(String key, GaugeArt.Scale scale, DoubleSupplier value, int height, String name, Supplier<String> spoken) {
+        return new Gauge(key, scale, value, GaugeArt.Edge.SLIM, height, 0, name, spoken).aspect(Integer.MAX_VALUE);
+    }
+
+    /** A vertical edgewise meter {@code width} px wide and {@code height} px high (the scale runs bottom to top), centred in the width it is given. */
+    public static Gauge edgewiseVertical(String key, GaugeArt.Scale scale, DoubleSupplier value, int width, int height, String name, Supplier<String> spoken) {
+        return new Gauge(key, scale, value, GaugeArt.Edge.VERTICAL, height, width, name, spoken);
     }
 
     /** A row of annunciator windows: dark until lit. Add the windows with {@link Tiles#add}. */
@@ -173,6 +186,33 @@ public final class Layout {
     /** A headline number: caption and unit engraved above a readout window with the value in the large type. */
     public static Display display(String caption, Supplier<String> value, Supplier<String> unit) {
         return new Display(caption, value, unit);
+    }
+
+    /**
+     * A tank column: a caption, a sight glass filled to {@code fraction} in {@code colour} (a fluid colour of
+     * {@link BwrStyle}) with graduations, and {@code text} under it. Takes the height it is given. {@code name} is what a
+     * screen reader calls it.
+     */
+    public static Tank tank(String name, String caption, DoubleSupplier fraction, int colour, Supplier<String> text) {
+        return new Tank(name, caption, fraction, colour, text);
+    }
+
+    /**
+     * A mimic line: where the fluid comes from, a pipe, a pump (or a valve, {@link Mimic#valve}), a pipe, and where it
+     * goes. The pipes and the symbol are lit in {@code colour} while {@code flowing} holds and grey otherwise.
+     */
+    public static Mimic mimic(Supplier<String> from, Supplier<String> to, BooleanSupplier flowing, int colour) {
+        return new Mimic(from, to, flowing, colour);
+    }
+
+    /** A readout window across the whole width with {@code value} centred in it: for a value in words that a row's window would cut. */
+    public static Readout readout(String name, Supplier<String> value) {
+        return new Readout(name, value);
+    }
+
+    /** An engraved demarcation line across the width, 1 px high: it separates two groups of controls. */
+    public static Rule rule() {
+        return new Rule();
     }
 
     // ---------------------------------------------------------------
@@ -1418,8 +1458,16 @@ public final class Layout {
         private Supplier<String> label;
         private int labelWidth;
 
+        private int height = BwrStyle.CONTROL;
+
         Controls(int gap) {
             this.gap = gap;
+        }
+
+        /** A row {@code px} high instead of the usual control height (a row of selector switches is 18). */
+        public Controls height(int px) {
+            this.height = px;
+            return this;
         }
 
         /** A text label before the widgets, {@code px} wide. */
@@ -1455,7 +1503,7 @@ public final class Layout {
 
         @Override
         protected int measure(int width) {
-            return BwrStyle.CONTROL;
+            return height;
         }
 
         /** Fixed-width items only (a row of small buttons in the title bar): their widths and gaps; otherwise all the room. */
@@ -1512,7 +1560,7 @@ public final class Layout {
                     width = lastWeighted ? free - used : free * it.weight / Math.max(1, weights);
                     used += width;
                 }
-                Placeable.place(it.widget, cx, y, Math.max(8, width), Math.min(BwrStyle.CONTROL, Math.max(BwrStyle.TAB, h)));
+                Placeable.place(it.widget, cx, y, Math.max(8, width), Math.min(height, Math.max(BwrStyle.TAB, h)));
                 it.widget.visible = true;
                 cx += width + gap;
             }
@@ -1526,7 +1574,7 @@ public final class Layout {
         @Override
         public void render(GuiGraphics g, int mx, int my) {
             if (label != null) {
-                Ui.text(g, Ui.fit(label.get(), Type.BODY, labelWidth), x, y + (BwrStyle.CONTROL - 8) / 2, Type.BODY, BwrStyle.TEXT_SECONDARY);
+                Ui.text(g, Ui.fit(label.get(), Type.BODY, labelWidth), x, y + (height - 8) / 2, Type.BODY, BwrStyle.TEXT_SECONDARY);
             }
         }
 
@@ -1693,6 +1741,14 @@ public final class Layout {
             return this;
         }
 
+        private boolean keepLegend;
+
+        /** Keeps the legend where the rail is short of room (the other items still take their narrow form): for a state that a lamp alone would not name. */
+        public Chip keepLegend() {
+            this.keepLegend = true;
+            return this;
+        }
+
         private String legend() {
             return text.get().toUpperCase(java.util.Locale.ROOT);
         }
@@ -1704,7 +1760,7 @@ public final class Layout {
 
         @Override
         public void compact(boolean on) {
-            compact = on;
+            compact = on && !keepLegend;
         }
 
         @Override
@@ -1852,45 +1908,70 @@ public final class Layout {
      * what a row beside it also gives as a number, so it adds nothing a screen reader needs beyond its one sentence.
      */
     public static final class Gauge extends UiElement {
-        /** An edgewise meter is at most this many times as wide as it is high. */
-        private static final int MAX_ASPECT = 7;
         private final String key;
         private final GaugeArt.Scale scale;
         private final DoubleSupplier value;
-        private final boolean dial;
+        /** Null for the round dial. */
+        private final GaugeArt.Edge edge;
         private final int size;
+        private final int across;
         private final String name;
         private final Supplier<String> spoken;
+        private DoubleSupplier demand;
+        /** A horizontal edgewise meter is at most this many times as wide as it is high. */
+        private int aspect = 7;
 
-        Gauge(String key, GaugeArt.Scale scale, DoubleSupplier value, boolean dial, int size, String name, Supplier<String> spoken) {
+        Gauge(String key, GaugeArt.Scale scale, DoubleSupplier value, GaugeArt.Edge edge, int size, int across, String name, Supplier<String> spoken) {
             this.key = key;
             this.scale = scale;
             this.value = value;
-            this.dial = dial;
+            this.edge = edge;
             this.size = size;
+            this.across = across;
             this.name = name;
             this.spoken = spoken;
         }
 
+        /** Shows a blue demand bug at {@code demand}: what the instrument is asked for, against the red pointer that shows what it reads. Edgewise meters only. */
+        public Gauge demand(DoubleSupplier demand) {
+            this.demand = demand;
+            return this;
+        }
+
+        /** Lets a horizontal edgewise meter be up to {@code times} as wide as it is high (7 unless told). */
+        public Gauge aspect(int times) {
+            this.aspect = times;
+            return this;
+        }
+
         @Override
         protected int measure(int width) {
-            return dial ? Math.min(size, width) : size;
+            return edge == null ? Math.min(size, width) : size;
         }
 
         @Override
         public void render(GuiGraphics g, int mx, int my) {
-            if (dial) {
+            if (edge == null) {
                 int d = Math.min(Math.min(w, h), size);
                 GaugeTextures.draw(g, key, scale, true, value.getAsDouble(), x + (w - d) / 2, y + (h - d) / 2, d, d);
+                return;
+            }
+            // an instrument without a reading shows its card, with neither pointer nor bug
+            boolean live = Ui.live();
+            double shown = live ? value.getAsDouble() : Double.NaN;
+            double bug = live && demand != null ? demand.getAsDouble() : Double.NaN;
+            if (edge == GaugeArt.Edge.VERTICAL) {
+                int gw = Math.min(w, across);
+                GaugeTextures.draw(g, key, scale, edge, shown, bug, x + (w - gw) / 2, y, gw, Math.min(h, size));
             } else {
-                int gw = Math.min(w, size * MAX_ASPECT);
-                GaugeTextures.draw(g, key, scale, false, value.getAsDouble(), x + (w - gw) / 2, y, gw, Math.min(h, size));
+                int gw = (int) Math.min(w, (long) size * aspect);
+                GaugeTextures.draw(g, key, scale, edge, shown, bug, x + (w - gw) / 2, y, gw, Math.min(h, size));
             }
         }
 
         @Override
         public void narrate(List<String> out) {
-            out.add(name + ", " + spoken.get());
+            out.add(name + ", " + (Ui.live() ? spoken.get() : "no reading"));
         }
     }
 
@@ -1900,7 +1981,7 @@ public final class Layout {
      * would not fit they wrap onto more rows. A window's tooltip gives its full wording and whether it is lit.
      */
     public static final class Tiles extends UiElement {
-        private static final int TILE_H = 22;
+        private int tileH = 22;
         private static final int GAP = 1;
 
         private record Tile(String[] legend, Supplier<Status> lit, String meaning, BooleanSupplier fitted) {
@@ -1922,6 +2003,12 @@ public final class Layout {
         /** Adds a window that is only there while {@code fitted} holds (the system it watches exists). */
         public Tiles add(String legend, Supplier<Status> lit, String meaning, BooleanSupplier fitted) {
             tiles.add(new Tile(legend.toUpperCase(java.util.Locale.ROOT).split("\n"), lit, meaning, fitted));
+            return this;
+        }
+
+        /** Windows 12 px high with a one-line legend: a row of them fits over a screen that has no room for the tall ones. */
+        public Tiles compact() {
+            this.tileH = 12;
             return this;
         }
 
@@ -1947,7 +2034,7 @@ public final class Layout {
         @Override
         protected int measure(int width) {
             arrange(width);
-            return shown.isEmpty() ? 0 : rows * TILE_H + (rows - 1) * GAP;
+            return shown.isEmpty() ? 0 : rows * tileH + (rows - 1) * GAP;
         }
 
         private int tileX(int column, int inRow) {
@@ -1964,11 +2051,11 @@ public final class Layout {
                 int column = i - row * perRow;
                 int tx = tileX(column, inRow);
                 int tw = tileX(column + 1, inRow) - GAP - tx;
-                int ty = y + row * (TILE_H + GAP);
+                int ty = y + row * (tileH + GAP);
                 Status st = t.lit.get();
-                Ui.tile(g, tx, ty, tw, TILE_H, st);
+                Ui.tile(g, tx, ty, tw, tileH, st);
                 int ink = Ui.windowInk(st);
-                int top = ty + (TILE_H - (t.legend.length * 9 - 1)) / 2;
+                int top = ty + (tileH - (t.legend.length * 9 - 1)) / 2;
                 for (int l = 0; l < t.legend.length; l++) {
                     String line = Ui.fit(t.legend[l], Type.CAPTION, tw - 4);
                     Ui.text(g, line, tx + (tw - Ui.width(line, Type.CAPTION) + 1) / 2, top + l * 9, Type.CAPTION, ink);
@@ -1990,8 +2077,8 @@ public final class Layout {
                 int inRow = Math.min(perRow, shown.size() - row * perRow);
                 int column = i - row * perRow;
                 int tx = tileX(column, inRow);
-                int ty = y + row * (TILE_H + GAP);
-                if (mx >= tx && mx < tileX(column + 1, inRow) - GAP && my >= ty && my < ty + TILE_H) {
+                int ty = y + row * (tileH + GAP);
+                if (mx >= tx && mx < tileX(column + 1, inRow) - GAP && my >= ty && my < ty + tileH) {
                     Tile t = shown.get(i);
                     Status st = t.lit.get();
                     List<Component> out = new ArrayList<>();
@@ -2039,6 +2126,23 @@ public final class Layout {
         private final Supplier<String> unit;
         private Supplier<Status> status = () -> Status.NONE;
         private BooleanSupplier dimWhen = () -> false;
+        private boolean segments;
+        private Supplier<Status> lit;
+
+        /** Shows the value in seven-segment digits (a number; anything else falls back to the large type). */
+        public Display segments() {
+            this.segments = true;
+            return this;
+        }
+
+        /**
+         * Makes the window an annunciator window for a state in words (RUNNING, STOPPED): lit in the status {@code lit}
+         * gives with the value as its black legend, dark with a dim legend for NONE or OFF.
+         */
+        public Display lit(Supplier<Status> lit) {
+            this.lit = lit;
+            return this;
+        }
 
         Display(String caption, Supplier<String> value, Supplier<String> unit) {
             this.caption = caption;
@@ -2071,6 +2175,14 @@ public final class Layout {
             }
             Ui.text(g, Ui.fit(caption, Type.CAPTION, w - uw - (uw > 0 ? BwrStyle.SP1 : 0) - 1), x + 1, y + 1, Type.CAPTION);
             int wy = y + CAPTION_H;
+            if (lit != null) {
+                boolean on = Ui.live();
+                Status state = on ? lit.get() : Status.NONE;
+                Ui.tile(g, x, wy, w, WINDOW_H, state);
+                String word = Ui.fit((on ? value.get() : Ui.NO_READING).toUpperCase(java.util.Locale.ROOT), Type.BODY, w - 6);
+                Ui.text(g, word, x + (w - Ui.width(word, Type.BODY) + 1) / 2, wy + (WINDOW_H - 8) / 2, Type.BODY, Ui.windowInk(state));
+                return;
+            }
             Ui.well(g, x, wy, w, WINDOW_H);
             Status st = status.get();
             int lamp = st == Status.NONE ? 0 : BwrStyle.ICON + BwrStyle.SP1;
@@ -2084,7 +2196,9 @@ public final class Layout {
             }
             int ink = st != Status.NONE ? st.colour : !live || dimWhen.getAsBoolean() ? BwrStyle.TEXT_DISABLED : BwrStyle.TEXT_PRIMARY;
             int room = w - 8 - lamp;
-            if (Ui.width(v, Type.DISPLAY) <= room) {
+            if (segments && Ui.sevenSegmentShows(v) && Ui.sevenSegmentWidth(v) <= room) {
+                Ui.sevenSegment(g, v, x + w - 4, wy + (WINDOW_H - Ui.SEGMENT_DIGIT_H) / 2, ink);
+            } else if (Ui.width(v, Type.DISPLAY) <= room) {
                 Ui.textRight(g, v, x + w - 3, wy + (WINDOW_H - 16) / 2 + 1, Type.DISPLAY, ink);
             } else {
                 Ui.textRight(g, Ui.fit(v, Type.BODY, room), x + w - 4, wy + (WINDOW_H - 8) / 2, Type.BODY, ink);
@@ -2100,7 +2214,266 @@ public final class Layout {
 
         @Override
         public Status summary() {
+            return lit != null ? Status.NONE : status.get();
+        }
+    }
+
+    /**
+     * A tank column: the caption engraved above a sight glass with graduations, the amount under it. The glass takes all
+     * the height the element is given, so a column beside a stack of sub-panels is as tall as they are.
+     */
+    public static final class Tank extends UiElement {
+        private static final int CAPTION_H = 10;
+        private static final int TEXT_H = 10;
+        private final String name;
+        private final String caption;
+        private final DoubleSupplier fraction;
+        private final int colour;
+        private final Supplier<String> text;
+        private Supplier<Status> status = () -> Status.NONE;
+        private int minHeight = 48;
+
+        Tank(String name, String caption, DoubleSupplier fraction, int colour, Supplier<String> text) {
+            this.name = name;
+            this.caption = caption;
+            this.fraction = fraction;
+            this.colour = colour;
+            this.text = text;
+        }
+
+        /** Gives the amount a status: its colour on the text and its lamp beside the caption. */
+        public Tank status(Supplier<Status> status) {
+            this.status = status;
+            return this;
+        }
+
+        @Override
+        protected int measure(int width) {
+            return minHeight;
+        }
+
+        @Override
+        public boolean flexible() {
+            return true;
+        }
+
+        @Override
+        public void render(GuiGraphics g, int mx, int my) {
+            boolean live = Ui.live();
+            Status st = live ? status.get() : Status.NONE;
+            int lamp = st == Status.NONE ? 0 : BwrStyle.ICON + 2;
+            String cap = Ui.fit(caption, Type.CAPTION, w - lamp);
+            int cw = Ui.width(cap, Type.CAPTION);
+            int cx = x + (w - cw - lamp) / 2;
+            if (lamp > 0) {
+                Ui.statusIcon(g, cx, y + 1, st);
+            }
+            Ui.text(g, cap, cx + lamp, y + 1, Type.CAPTION);
+            Ui.tankColumn(g, x, y + CAPTION_H, w, Math.max(8, h - CAPTION_H - TEXT_H), live ? fraction.getAsDouble() : 0.0, colour);
+            String t = Ui.fit(live ? text.get() : Ui.NO_READING, Type.CAPTION, w);
+            Ui.text(g, t, x + (w - Ui.width(t, Type.CAPTION) + 1) / 2, y + h - TEXT_H + 2, Type.CAPTION,
+                    st != Status.NONE ? st.colour : live ? BwrStyle.TEXT_PRIMARY : BwrStyle.TEXT_DISABLED);
+        }
+
+        @Override
+        public void narrate(List<String> out) {
+            Status st = status.get();
+            out.add(name + ", " + (Ui.live() ? text.get() : "no reading") + (st == Status.NONE ? "" : ", " + st.label.toLowerCase(java.util.Locale.ROOT)));
+        }
+
+        @Override
+        public Status summary() {
             return status.get();
+        }
+    }
+
+    /**
+     * A mimic line in a dark window: an engraved plate for where the fluid comes from, a pipe with an arrow, the pump or
+     * valve symbol, a second pipe and the plate for where it goes. A short caption can sit over each pipe. While nothing
+     * flows the pipes are grey and the symbol is an outline, so the state does not rest on colour. 26 px high.
+     */
+    public static final class Mimic extends UiElement {
+        private static final int HEIGHT = 26;
+        private final Supplier<String> from;
+        private final Supplier<String> to;
+        private final BooleanSupplier flowing;
+        private final int colour;
+        private boolean valve;
+        private BooleanSupplier running;
+        private String inCaption = "";
+        private String outCaption = "";
+
+        Mimic(Supplier<String> from, Supplier<String> to, BooleanSupplier flowing, int colour) {
+            this.from = from;
+            this.to = to;
+            this.flowing = flowing;
+            this.colour = colour;
+        }
+
+        /** When the pump symbol is lit, where that is not the same as water flowing (a pump that runs against a shut line). */
+        public Mimic running(BooleanSupplier running) {
+            this.running = running;
+            return this;
+        }
+
+        /** Draws a valve (a bow tie) instead of the pump. */
+        public Mimic valve() {
+            this.valve = true;
+            return this;
+        }
+
+        /** Captions over the pipe before the symbol and the pipe after it ("Suction", "Discharge"). */
+        public Mimic captions(String in, String out) {
+            this.inCaption = in;
+            this.outCaption = out;
+            return this;
+        }
+
+        @Override
+        protected int measure(int width) {
+            return HEIGHT;
+        }
+
+        private static String legend(String s) {
+            return s.toUpperCase(java.util.Locale.ROOT);
+        }
+
+        @Override
+        public void render(GuiGraphics g, int mx, int my) {
+            Ui.well(g, x, y, w, h);
+            boolean live = Ui.live();
+            boolean on = live && flowing.getAsBoolean();
+            int pipe = on ? colour : BwrStyle.BORDER_STRONG;
+            int cy = y + 15;
+            // the plates take what their legends need, as long as each pipe keeps 12 px; past that the longer legend is cut
+            String a = legend(live ? from.get() : Ui.NO_READING);
+            String b = legend(live ? to.get() : Ui.NO_READING);
+            int room = Math.max(24, w - 8 - Ui.MIMIC_SYMBOL - 2 * 12 - 12);
+            int wantA = Ui.width(a, Type.CAPTION);
+            int wantB = Ui.width(b, Type.CAPTION);
+            if (wantA + wantB > room) {
+                if (wantA >= wantB) {
+                    a = Ui.fit(a, Type.CAPTION, Math.max(room / 2, room - wantB));
+                    b = Ui.fit(b, Type.CAPTION, room - Ui.width(a, Type.CAPTION));
+                } else {
+                    b = Ui.fit(b, Type.CAPTION, Math.max(room / 2, room - wantA));
+                    a = Ui.fit(a, Type.CAPTION, room - Ui.width(b, Type.CAPTION));
+                }
+            }
+            int aw = Ui.width(a, Type.CAPTION) + 6;
+            int bw = Ui.width(b, Type.CAPTION) + 6;
+            int left = x + 4;
+            int right = x + w - 4;
+            int symbol = (left + aw + right - bw) / 2;
+            Ui.mimicPipe(g, left + aw, cy - 1, symbol - 6 - (left + aw), pipe);
+            Ui.mimicPipe(g, symbol + 7, cy - 1, right - bw - (symbol + 7), pipe);
+            if (valve) {
+                Ui.mimicValve(g, symbol, cy, on, colour);
+            } else {
+                Ui.mimicPump(g, symbol, cy, live && (running == null ? on : running.getAsBoolean()), Status.NORMAL.colour);
+            }
+            Ui.nameplate(g, left, cy - 6, aw, 12);
+            Ui.nameplate(g, right - bw, cy - 6, bw, 12);
+            Ui.text(g, a, left + 3, cy - 4, Type.CAPTION, BwrStyle.PLATE_INK);
+            Ui.text(g, b, right - bw + 3, cy - 4, Type.CAPTION, BwrStyle.PLATE_INK);
+            // the captions over the pipes: both or neither, so the line never reads lopsided
+            if (fits(inCaption, left + aw, symbol - 6) && fits(outCaption, symbol + 7, right - bw)) {
+                caption(g, inCaption, left + aw, symbol - 6);
+                caption(g, outCaption, symbol + 7, right - bw);
+            }
+        }
+
+        private static boolean fits(String text, int from, int to) {
+            return text.isEmpty() || Ui.width(text, Type.CAPTION) <= to - from - 2;
+        }
+
+        private void caption(GuiGraphics g, String text, int from, int to) {
+            if (!text.isEmpty()) {
+                Ui.text(g, text, from + (to - from - Ui.width(text, Type.CAPTION) + 1) / 2, y + 2, Type.CAPTION);
+            }
+        }
+
+        @Override
+        public void narrate(List<String> out) {
+            if (!Ui.live()) {
+                return;
+            }
+            out.add("From " + from.get() + " to " + to.get() + ", " + (flowing.getAsBoolean() ? "flowing" : "no flow"));
+        }
+    }
+
+    /**
+     * A readout window as wide as the element, its value centred (cut with an ellipsis and a tooltip where even that is
+     * too narrow). With a status the value takes its colour and the window its lamp. 12 px high.
+     */
+    public static final class Readout extends UiElement {
+        private final String name;
+        private final Supplier<String> value;
+        private Supplier<Status> status = () -> Status.NONE;
+        private String last = "";
+        private boolean cut;
+
+        Readout(String name, Supplier<String> value) {
+            this.name = name;
+            this.value = value;
+        }
+
+        public Readout status(Supplier<Status> status) {
+            this.status = status;
+            return this;
+        }
+
+        @Override
+        protected int measure(int width) {
+            return BwrStyle.ROW;
+        }
+
+        @Override
+        public void render(GuiGraphics g, int mx, int my) {
+            boolean live = Ui.live();
+            Status st = live ? status.get() : Status.NONE;
+            last = live ? value.get() : Ui.NO_READING;
+            int lamp = st == Status.NONE ? 0 : BwrStyle.ICON + BwrStyle.SP1;
+            String shown = Ui.fit(last, Type.BODY, w - 6 - lamp);
+            cut = !shown.equals(last);
+            Ui.window(g, x, y, w, BwrStyle.ROW - 1);
+            if (lamp > 0) {
+                Ui.statusIcon(g, x + 3, y + (BwrStyle.ROW - 1 - BwrStyle.ICON) / 2, st);
+            }
+            Ui.text(g, shown, x + lamp + (w - lamp - Ui.width(shown, Type.BODY) + 1) / 2, y + (BwrStyle.ROW - 8) / 2, Type.BODY,
+                    st != Status.NONE ? st.colour : live ? BwrStyle.TEXT_PRIMARY : BwrStyle.TEXT_DISABLED);
+        }
+
+        @Override
+        public List<Component> tooltipAt(int mx, int my) {
+            if (!contains(mx, my)) {
+                return List.of();
+            }
+            List<Component> explicit = super.tooltipAt(mx, my);
+            return !explicit.isEmpty() ? explicit : cut ? List.of(Component.literal(last)) : List.of();
+        }
+
+        @Override
+        public void narrate(List<String> out) {
+            out.add(name + ", " + (Ui.live() ? value.get() : "no reading"));
+        }
+
+        @Override
+        public Status summary() {
+            return status.get();
+        }
+    }
+
+    /** An engraved demarcation line between two groups. */
+    public static final class Rule extends UiElement {
+        @Override
+        protected int measure(int width) {
+            return 1;
+        }
+
+        @Override
+        public void render(GuiGraphics g, int mx, int my) {
+            Ui.demarcation(g, x, y, w);
         }
     }
 
