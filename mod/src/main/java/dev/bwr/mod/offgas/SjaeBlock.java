@@ -15,6 +15,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -49,6 +50,9 @@ public class SjaeBlock extends BaseEntityBlock implements SteamLinePort, AirPort
         Direction f = s.getValue(FACING);
         return face == f ? AirLineNetwork.Role.SJAE_DISCHARGE : face == f.getOpposite() ? AirLineNetwork.Role.SJAE_SUCTION : null;
     }
+
+    /** A block entity block is invisible unless it says it has a model. */
+    @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
 
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new SjaeBlockEntity(p, s); }
 

@@ -78,6 +78,7 @@ public final class VacuumShotsCheck {
                     var owner = (CondenserBlockEntity) l.getBlockEntity(ROOT);
                     owner.plant().gas.airKg = 150;
                     owner.plant().gas.h2Kg = 0.4;
+                    player.connection.teleport(ROOT.getX() + .5, ROOT.getY() + 1, ROOT.getZ() - 4, 0, 0);
                     dev.bwr.mod.gui.CondenserMenu.open(player, ROOT, ROOT);
                 }
             });
@@ -110,8 +111,8 @@ public final class VacuumShotsCheck {
     /** {@code look}: where the camera stands (offset from the focus) and what it looks at. */
     private static void camera(Minecraft mc, int stage, BlockPos[] f) {
         BlockPos focusPos = switch (stage) { case 0 -> f[0]; case 1 -> f[1].west(); case 2 -> f[1]; case 3 -> f[2]; default -> f[3]; };
-        double[] off = switch (stage) { case 0 -> new double[]{4, 3, -6}; case 1 -> new double[]{6, 3, -9}; case 2 -> new double[]{3.5, 2, -5};
-            case 3 -> new double[]{-3.5, 2, -5}; default -> new double[]{4, 2, -5}; };
+        double[] off = switch (stage) { case 0 -> new double[]{2.5, 2, -3.5}; case 1 -> new double[]{1, 3, -7}; case 2 -> new double[]{2, 1.5, -3.5};
+            case 3 -> new double[]{-2, 1.5, -3.5}; default -> new double[]{2.5, 1.5, -3.5}; };
         Vec3 cam = Vec3.atCenterOf(focusPos).add(off[0], off[1], off[2]);
         Vec3 look = Vec3.atCenterOf(focusPos).subtract(cam);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
@@ -153,9 +154,9 @@ public final class VacuumShotsCheck {
         l.setBlock(car, BwrBlocks.CAR_PUMP.get().defaultBlockState().setValue(CarPumpBlock.FACING, Direction.WEST), 3);
         for (int i = 1; i <= 3; i++) { var at = sjae.above(i); l.setBlock(at, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, at), 3); }
         // Walkways, so the scale figures stand level with the equipment.
-        for (var p : BlockPos.betweenClosed(sjae.offset(-1, -1, -3), sjae.offset(4, -1, 3))) if (l.getBlockState(p).isAir()) l.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 3);
-        for (var p : BlockPos.betweenClosed(car.offset(-4, -1, -3), car.offset(1, -1, 3))) if (l.getBlockState(p).isAir()) l.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 3);
-        for (var at : new BlockPos[]{sjae.offset(2, 0, -2), car.offset(-2, 0, -2), port1.offset(0, 0, 0)}) {
+        for (var p : BlockPos.betweenClosed(sjae.offset(-1, -1, -2), sjae.offset(3, -1, 2))) if (l.getBlockState(p).isAir()) l.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 3);
+        for (var p : BlockPos.betweenClosed(car.offset(-3, -1, -2), car.offset(1, -1, 2))) if (l.getBlockState(p).isAir()) l.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 3);
+        for (var at : new BlockPos[]{sjae.offset(3, 0, -1), car.offset(-2, 0, -1), port1.offset(0, 0, 0)}) {
             if (at.equals(port1)) continue;
             var stand = EntityType.ARMOR_STAND.create(l);
             stand.setPos(at.getX() + .5, at.getY(), at.getZ() + .5);

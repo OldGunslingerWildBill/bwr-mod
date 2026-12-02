@@ -1,8 +1,8 @@
 {
   "textures": {
-    "c": "bwr:block/machine_casing",
+    "c": "bwr:block/pipes/cladding",
     "f": "bwr:block/pipes/flange_steel",
-    "particle": "bwr:block/machine_casing"
+    "particle": "bwr:block/pipes/cladding"
   },
   "elements": [
     {
@@ -421,7 +421,11 @@
         225,
         0
       ],
-      "scale": 0.7
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
     }
   }
 }
