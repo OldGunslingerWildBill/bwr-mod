@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: control panels
+
+- **The header strip and the header canopy no longer carry the decorative box of alarm windows** (owner: they do
+  nothing). Both are now a plain painted board, in the same paint (and finish) as the vertical boards under them, leaning
+  back 5 degrees as before. The **working annunciator windows** take the box's place: the header was already a panel
+  face that takes components (style `HEADER_TILT`, the whole 16 x 16 grid on the strip, 16 x 15 under the canopy's hood;
+  CONTROL-PANELS.md, "Mounting on the angled trim"), so a player mounts Annunciator Windows there with the Panel
+  Wrench exactly as on a board, and nothing mounted on an existing header moves: the mounting plane is where it was.
+  The vent header keeps its louvre. The angled runs' header never had the box and is unchanged. Models rebuilt with
+  `art/models/control_panel_trim/build_trim.py` (only `header_strip.obj` and `header_canopy.obj` change). Same blocks,
+  ids, shapes, recipes and saves.
+
 ## Unreleased: GUI makeover (phase 3)
 
 - **Alarm windows flash until acknowledged** (item 14's optional part; `AlarmSequence`, `Tiles.acknowledge`). On the

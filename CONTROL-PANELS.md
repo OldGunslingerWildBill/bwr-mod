@@ -217,8 +217,8 @@ window beside a gap or another part keeps its own frame on that side, and an L o
 by itself looks like a bezelled tile as before. Lit colour and flash are unchanged: the tile is full-bright when lit (a
 dim version of its colour when off), the lettering is a dark tone of the colour on a white or amber tile and light on a
 red one, and dim when off. The legend is up to **four lines** (Engraved line 1 to 4 in the wrench screen; lines 3 and 4
-are saved only when used), each centred, one scale for all (`AnnunciatorLayout`). Not done: the row and column labels
-of the decorative header strip.
+are saved only when used), each centred, one scale for all (`AnnunciatorLayout`). (The header strip no longer has
+decorative windows to label: it is a plain board that takes these.)
 
 **Annunciator control module** (`annunciator_control`; 24x6, 16x4 and 32x8, the default; 2x1 and 4x2 are retired): ACK, RESET, SILENCE and TEST
 pushbuttons in one part. Each output (`ack`, `reset`, `silence`, `test`) is 1 while held, like a pushbutton, and only
@@ -408,7 +408,7 @@ faces you when you place it). Crafted from panels and iron; see the recipes.
 | Block | Use |
 | --- | --- |
 | End cap (flat, benchboard, console, rounded) | A 2 px cheek with the exact cross-section of its panel, closing the open end of a run. It goes in the block beside the last panel and takes its side from the panel it is placed against (sneak flips it) |
-| Annunciator header strip, and with a canopy | A full block on top of a vertical board, flush with its face at the foot and leaning back 5 degrees, with a grid of window tiles. **Takes components** on the leaning face. The canopy has a projecting top hood over the top row of cells |
+| Annunciator header strip, and with a canopy | A full block on top of a vertical board, flush with its face at the foot and leaning back 5 degrees: a plain painted board. **Takes components** on the leaning face: this is where the annunciator windows go (until alpha.63 it carried a painted box of windows that did nothing, hidden under whatever was mounted on it). The canopy has a projecting top hood over the top row of cells |
 | Panel base cabinet | One block high, under a vertical board (or as a counter), with a dark recessed toe-kick |
 | Panel foot apron | A low non-slip plate on the floor in front of benchboards and consoles |
 | Panel toe-kick strip | A low dark skirting strip along a wall |
