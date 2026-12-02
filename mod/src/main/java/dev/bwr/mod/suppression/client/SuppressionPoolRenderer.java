@@ -30,7 +30,18 @@ public final class SuppressionPoolRenderer implements BlockEntityRenderer<Suppre
         light=LevelRenderer.getLightColor(level,new BlockPos(root.getX(),max.getY()+1,root.getZ()));
         pose.pushPose();pose.translate(-root.getX(),-root.getY(),-root.getZ());
         double depth=(max.getY()-min.getY()-1)*Math.min(1,be.pool().getLevelFraction());
-        if(depth>0)part("water_surface",pose,buffers,light,overlay,min.getX()+1,min.getY()+1+depth,min.getZ()+1,max.getX()-min.getX()-1,depth,max.getZ()-min.getZ()-1);
+        double y=min.getY()+1+depth;
+        var in0=be.visualInnerMin;var in1=be.visualInnerMax;
+        if(depth>0&&in0==null)part("water_surface",pose,buffers,light,overlay,min.getX()+1,y,min.getZ()+1,max.getX()-min.getX()-1,depth,max.getZ()-min.getZ()-1);
+        else if(depth>0&&in1!=null) {
+            // Ring pool: four strips of water around the inner wall and its dry pit; nothing over the pit.
+            int x0=min.getX()+1,z0=min.getZ()+1,w=max.getX()-min.getX()-1;
+            part("water_surface",pose,buffers,light,overlay,x0,y,z0,w,depth,in0.getZ()-z0);                           // north strip
+            part("water_surface",pose,buffers,light,overlay,x0,y,in1.getZ()+1,w,depth,max.getZ()-in1.getZ()-1);       // south strip
+            int rz=in1.getZ()-in0.getZ()+1;
+            part("water_surface",pose,buffers,light,overlay,x0,y,in0.getZ(),in0.getX()-x0,depth,rz);                   // west strip
+            part("water_surface",pose,buffers,light,overlay,in1.getX()+1,y,in0.getZ(),max.getX()-in1.getX()-1,depth,rz); // east strip
+        }
         // A pipe inlet feeds its own riser and rail; multiple return ports support independent headers.
         for(long packed:be.visualReturns) {
             var p=BlockPos.of(packed);var state=level.getBlockState(p);

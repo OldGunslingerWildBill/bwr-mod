@@ -73,7 +73,7 @@ import java.util.Set;
 public class SuppressionPoolBlockEntity extends BlockEntity {
 
     /** How far out the controller looks for its water volume and its valves. */
-    private static final int SEARCH_RADIUS = 24;
+    private static final int SEARCH_RADIUS = 32;
     /** Litres of pool water represented by one water block. */
     private static final double KG_PER_WATER_BLOCK = 1000.0;
     /**
@@ -207,11 +207,10 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
         double surface = legacySurfaceAreaM2;
         double shell = legacyShellAreaM2 * Math.min(1, pool.getLevelFraction());
         if (concreteLayout != null) {
-            double width = concreteLayout.max().getX() - concreteLayout.min().getX() - 1;
-            double depth = concreteLayout.max().getZ() - concreteLayout.min().getZ() - 1;
-            surface = width * depth;
+            // A ring pool's surface is the ring only, and its walls are the outer walls plus the inner wall's outside.
+            surface = concreteLayout.surfaceArea();
             double waterDepth = Math.max(0, surfaceY() - concreteLayout.min().getY() - 1);
-            shell = surface + 2 * (width + depth) * waterDepth;
+            shell = surface + concreteLayout.wettedPerimeter() * waterDepth;
             if(closedTank){shell+=surface;surface=0;} // Roof/walls reject heat; no exposed free surface.
         }
         passiveCoolingMW = pool.coolPassively(SuppressionPool.AMBIENT_TEMPERATURE_C,
@@ -261,10 +260,9 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
     public boolean isWetwellSprayHeader(BlockPos header) {
         if (!formed || header == null) return false;
         if (concreteLayout != null) {
-            var min = concreteLayout.min(); var max = concreteLayout.max();
-            return header.getX() > min.getX() && header.getX() < max.getX()
-                    && header.getZ() > min.getZ() && header.getZ() < max.getZ()
-                    && header.getY() > surfaceY() && header.getY() < max.getY();
+            // Over a ring pool only the ring is wetwell airspace; a header above the dry pit serves the drywell.
+            return concreteLayout.overWater(header.getX(), header.getZ())
+                    && header.getY() > surfaceY() && header.getY() < concreteLayout.max().getY();
         }
         for (int below = 1; below <= 8; below++)
             if (basinWater.contains(header.below(below).asLong())) return true;
@@ -353,7 +351,7 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
         }
     }
     private boolean inventoryRestored;
-    public BlockPos visualMin, visualMax;
+    public BlockPos visualMin, visualMax, visualInnerMin, visualInnerMax;
     public boolean visualFormed;
     public double visualSpray;
     public long[] visualReturns=new long[0];
@@ -1581,6 +1579,8 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
         visualFormed=tag.getBoolean("VisualFormed");
         visualMin=tag.contains("VisualMin")?BlockPos.of(tag.getLong("VisualMin")):null;
         visualMax=tag.contains("VisualMax")?BlockPos.of(tag.getLong("VisualMax")):null;
+        visualInnerMin=tag.contains("VisualInnerMin")?BlockPos.of(tag.getLong("VisualInnerMin")):null;
+        visualInnerMax=tag.contains("VisualInnerMax")?BlockPos.of(tag.getLong("VisualInnerMax")):null;
         visualSpray=tag.getDouble("VisualSpray");
         visualReturns=tag.getLongArray("VisualReturns");
     }
@@ -1589,6 +1589,7 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
         tag.putBoolean("VisualFormed",isFormed()&&concreteMode);
         if(concreteLayout!=null) {
             tag.putLong("VisualMin",concreteLayout.min().asLong());tag.putLong("VisualMax",concreteLayout.max().asLong());
+            if(concreteLayout.isRing()){tag.putLong("VisualInnerMin",concreteLayout.innerMin().asLong());tag.putLong("VisualInnerMax",concreteLayout.innerMax().asLong());}
             tag.putLongArray("VisualReturns",concreteLayout.ports().stream().filter(p->level.getBlockState(p).is(BwrBlocks.SUPPRESSION_POOL_RETURN.get())).mapToLong(BlockPos::asLong).toArray());
         }
         tag.putDouble("VisualSpray",pool.getSprayKgPerS());return tag;
