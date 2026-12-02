@@ -86,10 +86,10 @@ public class PowerModuleScreen extends BwrScreen<PowerModuleMenu> {
                         .tip(ShaftSpeedGauge.MARKS)).compact();
         var readouts = Layout.card("Readings",
                 Layout.split(BwrStyle.SP2,
-                        Layout.display("Train shaft power", () -> grouped(menu.trainMW, 2), () -> "MW"),
-                        Layout.display("Electrical output", () -> grouped(menu.electricMW, 2), () -> DisplayUnitReadouts.unit(Quantity.POWER_ELECTRIC))
+                        Layout.display("Train shaft power", () -> grouped(menu.trainMW, 2), () -> "MW").segments(),
+                        Layout.display("Electrical output", () -> grouped(menu.electricMW, 2), () -> DisplayUnitReadouts.unit(Quantity.POWER_ELECTRIC)).segments()
                                 .showIf(() -> menu.generator),
-                        Layout.display("This section", () -> grouped(menu.shaftMW, 2), () -> "MW").showIf(() -> !menu.generator)),
+                        Layout.display("This section", () -> grouped(menu.shaftMW, 2), () -> "MW").segments().showIf(() -> !menu.generator)),
                 Layout.gap(BwrStyle.SP1),
                 Layout.row("Train", () -> menu.hpCount + " HP / " + menu.lpCount + " LP / " + menu.generatorCount + " gen")
                         .tip(() -> java.util.List.of(Component.literal(menu.hpCount + " high-pressure (HP) sections, " + menu.lpCount + " low-pressure (LP) sections and "

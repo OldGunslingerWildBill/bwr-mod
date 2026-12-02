@@ -72,13 +72,12 @@ public final class DeviceCommands {
         return true;
     }
 
+    /**
+     * The one RPS reset: the controller resets the scram signal (through the rod-drive network when it exists, otherwise the
+     * core, as before) and clears the two manual scram channels of the reactor panel. False if not formed.
+     */
     public static boolean reactorResetScram(ReactorControllerBlockEntity be) {
-        var rods = be.rods();
-        if (rods != null) { rods.resetScram(); return true; }
-        var core = be.core();
-        if (core == null) return false;
-        core.resetScram();
-        return true;
+        return be.resetScram();
     }
 
     public static boolean reactorRecirculationFlow(ReactorControllerBlockEntity be, double fraction) {

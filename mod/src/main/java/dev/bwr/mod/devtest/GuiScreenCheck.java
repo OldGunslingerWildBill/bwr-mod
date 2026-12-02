@@ -1292,6 +1292,19 @@ public final class GuiScreenCheck {
             m.scramChannelA = true;
             return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
         }));
+        s.add(new Scenario("reactor-short-period", i -> {
+            // a startup with the flux rising on a 22 s period: the PERIOD window amber, nothing else lit
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, false);
+            m.powerFractionOfRated = 0.031;
+            m.thermalMW = 103.2;
+            m.aprmPercent = 3.1;
+            m.reactivityDollars = 0.21;
+            m.srmPeriodSeconds = -15.0;
+            m.irmPeriodSeconds = 22.0;
+            m.srmCountsPerSecond = 9.9e5;
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
         return s;
     }
 

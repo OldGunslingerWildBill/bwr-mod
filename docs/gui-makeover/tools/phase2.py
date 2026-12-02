@@ -10,7 +10,8 @@ Sheets, in after/sheets/, named by the item of PROPOSAL.md section 5 they show:
   * 28-, 30-, 32- and 17-...png: whole panels, phase 1 on the left (the picture phase 1 committed, read with
     "git show PHASE1:..."), phase 2 on the right;
   * 12-, 13-, 14-, 20-, 21-, 24-...png: the new instrument alone, cut out of the GUI-scale-4 pictures and enlarged;
-  * 00-phase2-smallest-window.png: the three flagship screens laid out for 320 x 240, the smallest GUI size.
+  * 00-phase2-smallest-window.png: the flagship screens and a turbine screen laid out for 320 x 240, the smallest GUI size;
+  * turbine-hp, turbine-lp, turbine-generator.png: the phase 1 sheets (before the makeover / now), rebuilt.
 """
 import io
 import os
@@ -28,7 +29,8 @@ INK = (220, 220, 210)
 # every state whose picture changed in phase 2, or is new
 CHANGED = [
     'reactor-flux', 'reactor-rods', 'reactor-info', 'reactor-info-breaks', 'reactor-info-flood-checklist', 'reactor-unformed',
-    'reactor-flux-alarms', 'reactor-map-focus', 'reactor-info-scrolled', 'reactor-info-steam', 'reactor-refuelling', 'reactor-half-scram',
+    'reactor-flux-alarms', 'reactor-map-focus', 'reactor-info-scrolled', 'reactor-info-steam', 'reactor-refuelling', 'reactor-half-scram', 'reactor-short-period',
+    'power-hp', 'power-lp', 'power-generator', 'power-hp-overspeed', 'power-lp-running-up', 'power-generator-turning-gear',
     'pump-rhr', 'pump-rhr-computer', 'pump-hpcs', 'pump-slc', 'pump-recirc', 'pump-feed', 'pump-absent', 'pump-hover-and-focus',
     'pump-invalid-entry', 'pump-stopped', 'pump-rwcu', 'pump-rhr-pool-cooling',
     'fabricator', 'fabricator-hot', 'fabricator-feed', 'fabricator-absent', 'fabricator-mox', 'fabricator-thorium',
@@ -38,7 +40,8 @@ CHANGED = [
 
 # whole-panel sheets: phase 1 beside phase 2
 PANEL_SHEETS = [
-    ('28-reactor-panel', ['reactor-flux', 'reactor-half-scram', 'reactor-flux-alarms', 'reactor-rods', 'reactor-info', 'reactor-refuelling']),
+    ('28-reactor-panel', ['reactor-flux', 'reactor-half-scram', 'reactor-short-period', 'reactor-flux-alarms', 'reactor-rods', 'reactor-info', 'reactor-refuelling']),
+    ('13-turbine-displays', ['power-hp', 'power-lp', 'power-generator', 'power-hp-overspeed', 'power-generator-turning-gear']),
     ('30-pump-panel', ['pump-rhr', 'pump-rhr-computer', 'pump-stopped', 'pump-absent', 'pump-hover-and-focus', 'pump-rhr-pool-cooling']),
     ('30-pump-panel-other-kinds', ['pump-hpcs', 'pump-slc', 'pump-recirc', 'pump-feed', 'pump-rwcu']),
     ('32-fuel-fabricator', ['fabricator', 'fabricator-hot', 'fabricator-mox', 'fabricator-thorium', 'fabricator-no-energy',
@@ -69,6 +72,7 @@ DETAILS = [
         ('reactor-flux', 'all dark: nothing needs attention', (4, 24, 308, 20)),
         ('reactor-flux-alarms', 'the alarm state of the check', (4, 24, 308, 20)),
         ('reactor-half-scram', 'half scram (one manual channel tripped): SCRAM amber', (4, 24, 308, 20)),
+        ('reactor-short-period', 'flux rising on a 22 s period: PERIOD amber', (4, 24, 308, 20)),
         ('reactor-refuelling', 'shut down for refuelling: only SCRAM', (4, 24, 308, 20)),
     ]),
     ('17-selector-switch', 'Item 17: selector switches (every position shown, the current one raised)', [
@@ -95,7 +99,15 @@ DETAILS = [
     ]),
 ]
 
-FLOOR = ['reactor-flux', 'pump-rhr', 'fabricator']
+FLOOR = ['reactor-flux', 'pump-rhr', 'fabricator', 'power-hp']
+
+# the turbine sheets of phase 1 (the screens before the makeover beside the screens now), rebuilt from after/
+TURBINE_SHEETS = [
+    ('turbine-hp', ['power-hp', 'power-hp-aux', 'power-hp-overspeed', 'power-hp-connections']),
+    ('turbine-lp', ['power-lp', 'power-lp-blades', 'power-lp-blades-motoring', 'power-lp-running-up']),
+    ('turbine-generator', ['power-generator', 'power-generator-aux', 'power-generator-aux-alarms', 'power-generator-legacy-aux-tab',
+                           'power-generator-turning-gear', 'power-generator-turning-gear-aux']),
+]
 
 
 def panels(check, scale):
@@ -140,6 +152,23 @@ def pair(before, after, title):
     return sheet
 
 
+def original_pair(before, after, title):
+    """As pair, for a sheet whose left side is the screen before the makeover."""
+    gap, head = 24, 22
+    w = (before.width if before else 0) + after.width + gap * 3
+    h = max(before.height if before else 0, after.height) + head + gap
+    sheet = Image.new('RGB', (w, h), BG)
+    d = ImageDraw.Draw(sheet)
+    x = gap
+    if before:
+        d.text((x, 5), 'BEFORE  ' + title, fill=INK)
+        sheet.paste(before, (x, head))
+        x += before.width + gap
+    d.text((x, 5), 'AFTER  ' + title, fill=INK)
+    sheet.paste(after, (x, head))
+    return sheet
+
+
 def stack(images, title=None):
     w = max(i.width for i in images)
     head = 26 if title else 0
@@ -174,6 +203,19 @@ def main():
 
     for sheet, names in PANEL_SHEETS:
         rows = [pair(old.get(n), new[n], n) for n in names if n in new]
+        if rows:
+            stack(rows).save(os.path.join(sheet_dir, sheet + '.png'), optimize=True)
+            print('sheet', sheet, len(rows))
+
+    # the turbine sheets: the screens before the makeover (current/) beside the pictures now in after/
+    def by_bare(folder):
+        return {bare(n): os.path.join(folder, n) for n in os.listdir(folder) if n.endswith('.png')}
+    before, now = by_bare(os.path.join(docs, 'current')), by_bare(after_dir)
+    for sheet, names in TURBINE_SHEETS:
+        rows = []
+        for n in names:
+            if n in now:
+                rows.append(original_pair(Image.open(before[n]).convert('RGB') if n in before else None, Image.open(now[n]).convert('RGB'), n))
         if rows:
             stack(rows).save(os.path.join(sheet_dir, sheet + '.png'), optimize=True)
             print('sheet', sheet, len(rows))

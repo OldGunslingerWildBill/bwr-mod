@@ -28,7 +28,9 @@ import java.util.Locale;
  *
  * <h2>The annunciator windows</h2>
  * Each is lit from the same condition that colours the reading it belongs to
- * (and SCRAM from the scram signal): they add no data and decide nothing. With
+ * (SCRAM from the scram signal and the manual channels, PERIOD from the two
+ * period indications and the reactivity: {@link ReactorPeriodAlarm}): they add
+ * no data and decide nothing. With
  * the plant healthy the row is dark.
  *
  * <h2>The two overlays</h2>
@@ -204,7 +206,9 @@ public class ReactorPanelScreen extends BwrScreen<ReactorPanelMenu> {
                 .add("Power", () -> fractionStatus(menu.powerFractionOfRated, 1.05, 1.20), "Power: at or over 105% of rated (red from 120%)")
                 .add("Press", () -> pressureStatus(menu.pressurePsig), "Pressure: the dome is at or over its design limit (red from the code limit)")
                 .add("Level", () -> menu.uncoveredFuelFraction > 0.0 ? Status.ALARM : Status.NONE, "Level: some of the fuel is uncovered")
-                .add("Prompt", () -> menu.reactivityDollars >= 1.0 ? Status.ALARM : Status.NONE, "Prompt critical: the reactivity is at or above 1.00 $")
+                // lit by a short positive period on either channel, or by prompt criticality: see ReactorPeriodAlarm
+                .add("Period", () -> ReactorPeriodAlarm.status(menu.srmPeriodSeconds, menu.irmPeriodSeconds, menu.reactivityDollars),
+                        () -> ReactorPeriodAlarm.meaning(menu.srmPeriodSeconds, menu.irmPeriodSeconds, menu.reactivityDollars))
                 .add("Clad T", () -> cladStatus(menu.peakCladTemperatureC), "Cladding temperature: the hottest cladding is past its caution or alarm figure")
                 .add("Accum", () -> menu.chargedAccumulators < menu.rodCount ? Status.CAUTION : Status.NONE, "Accumulators: not every control rod drive accumulator is charged");
     }

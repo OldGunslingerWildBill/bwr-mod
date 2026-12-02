@@ -425,7 +425,7 @@ public class ReactorPanelMenu extends BwrMenu {
                 }
             }
             // The reset also clears the two manual scram channels (the reset of the scram signal itself is what it was).
-            case CMD_RESET_SCRAM -> be.resetManualScram();
+            case CMD_RESET_SCRAM -> be.resetScram();
             case CMD_SCRAM_CHANNEL -> be.tripManualScramChannel(a);
             case CMD_SET_VESSEL_STATE -> {
                 VesselState[] states = VesselState.values();

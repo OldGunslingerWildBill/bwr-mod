@@ -96,7 +96,8 @@ phase 1 beside phase 2, and each instrument on its own: `docs/gui-makeover/after
   The vertical form is built and tested but no screen uses it yet.
 - **Seven-segment displays** (item 13, `Display.segments()`, `Ui.sevenSegment`). A headline number in drawn digits
   8 x 16 px, the unlit segments faintly visible, lit in the status colour with the lamp beside them. Anything that is not
-  a number falls back to the large type. The turbine screens of phase 1 keep the large type.
+  a number falls back to the large type. The turbine module screens show their power displays (train shaft power,
+  electrical output, this section) the same way.
 - **Annunciator row** (item 14, `Tiles.compact()`). Windows 12 px high with a one-line legend, for a screen with no room
   for the tall ones. Not built: the optional flash until acknowledged.
 - **Selector switches** (item 17, `BwrSelector`). Every position engraved side by side in a black collar, the current one
@@ -119,12 +120,18 @@ phase 1 beside phase 2, and each instrument on its own: `docs/gui-makeover/after
   groups with a demarcation line between them: scram and reset, the rods, the vessel. The vessel's state moved to a
   window on the title rail. Same size (384 x 224). At the smallest GUI size the annunciator row wraps to two lines and
   the level meter is left out, so the panel still does not scroll.
-  The fifth window reads PROMPT, not PERIOD as in the mockup: it is lit by reactivity at or above 1.00 $, the one
-  neutronics reading that was coloured; the period readings are deliberately left uncoloured.
+  The fifth window, PERIOD, is lit from the two period indications the panel already shows and the reactivity
+  (`ReactorPeriodAlarm`): amber when the shorter positive period of the SRM and IRM channels is under 30 s, red when it
+  is under 10 s or the reactivity is at or above 1.00 $ (prompt critical), dark otherwise, including the negative
+  periods after a scram. Its tooltip gives the period, the channel and the limit it is past. The 30 s and 10 s are
+  typical short-period alarm figures; like every window they colour a lamp and trip nothing. The two period rows stay
+  uncoloured.
 - **Manual scram is two buttons, SCRAM A and SCRAM B** (reactor panel; the owner's request). One pushbutton for each RPS
   trip channel, as on a real BWR. A press trips its channel, which seals in (the lamp in the button stays lit, the SCRAM
   window turns amber: a half scram) and moves nothing; when both channels are tripped the reactor scrams, through the
-  call the single button made. Reset clears both channels and resets the scram signal as before. The channel trips are
+  call the single button made. A scram reset clears both channels and resets the scram signal as before, whichever way
+  it comes: the panel's Reset, the `reset_scram` command of a panel binding or a redstone input, and a computer's
+  `resetScram()` all go through `ReactorControllerBlockEntity.resetScram()` (a plant has one RPS reset). The channel trips are
   kept on the reactor controller, on the server, and saved (`ManualScramA` / `ManualScramB`, written only while tripped,
   so old saves load and an untripped reactor saves what it did), so two players can press one each and a half scram
   survives a reload. New menu command `CMD_SCRAM_CHANNEL` (6) and two booleans at the front of the panel's snapshot.
@@ -132,7 +139,8 @@ phase 1 beside phase 2, and each instrument on its own: `docs/gui-makeover/after
   CC:Tweaked scram at once and trip no channel, and nothing trips a channel by itself. To fit nine buttons the seven
   without a guard frame are 18 px high. The guide's two mentions of the Scram button say so. Tests:
   `ManualScramChannelTests` (one press does not scram; both do, whoever presses; Reset clears a half and a full
-  scram; a half scram survives save and load; the old command unchanged).
+  scram; so do the `reset_scram` command and a computer's reset; a half scram survives save and load; the old command
+  unchanged; the PERIOD window's limits).
 - **Pump panel** (item 30; RHR, LPCS, HPCS, SLC, feed, recirculation and cleanup pumps). A RUNNING / STOPPED window,
   actual and target speed as displays, one speed meter with the actual speed on the pointer and the target on the bug,
   a mimic of where the water comes from and goes (from fields the menu already had), the readings, and four selector
@@ -142,8 +150,8 @@ phase 1 beside phase 2, and each instrument on its own: `docs/gui-makeover/after
   batch in a window of its own, the stored energy as a full-height column with a caution lamp when empty (its tooltip
   gives the exact figures), and an ASSEMBLING window on the title rail while the item route works. Slot positions
   unchanged. At the smallest GUI size the energy is a bar under the two sub-panels, as before.
-- **Tools and checks.** `GuiScreenCheck`: seven more states (a stopped pump, the cleanup pump, pool cooling with a focused
-  and hovered selector, the fabricator empty and full, the reactor flooded for refuelling, a half scram) and
+- **Tools and checks.** `GuiScreenCheck`: eight more states (a stopped pump, the cleanup pump, pool cooling with a focused
+  and hovered selector, the fabricator empty and full, the reactor flooded for refuelling, a half scram, a short period) and
   `-PbwrGuiScreenOnly=word,word` to run only the scenarios whose name contains a word. `GaugeScaleTests`: the level
   scale against the core's constants, the vertical meter, the demand bug, and phase 1's meter unchanged.
   `docs/gui-makeover/tools/phase2.py` builds the sheets; `GaugePreview.java` also draws the new forms.
