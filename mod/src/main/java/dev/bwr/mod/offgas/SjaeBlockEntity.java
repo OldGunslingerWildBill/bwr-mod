@@ -25,6 +25,10 @@ public class SjaeBlockEntity extends BlockEntity {
     private long surveyAt = Long.MIN_VALUE;
     private double motivePsig, motiveKgPerS, ejectedAirKgPerS, releasedBq, releasedAirKg;
     private boolean connected, discharging;
+    /** GameTest seam only: stands in for a steam line at this pressure (null in play, where the motive steam is claimed from the line). */
+    private Double testMotivePsig;
+
+    public void setMotiveForTest(Double psig) { this.testMotivePsig = psig; }
 
     public SjaeBlockEntity(BlockPos p, BlockState s) { super(BwrBlockEntities.SJAE.get(), p, s); }
 
@@ -54,6 +58,11 @@ public class SjaeBlockEntity extends BlockEntity {
         be.connected = !condensers.isEmpty();
         if (condensers.isEmpty() || be.steamSurvey == null) return;
         double psig = 0, wantedTick = 0, gotTick = 0;
+        if (be.testMotivePsig != null) {
+            psig = be.testMotivePsig;
+            wantedTick = AirRemoval.sjaeMotiveKgPerS(psig) * .05;
+            gotTick = wantedTick;
+        } else {
         for (BlockPos source : be.steamSurvey.nozzles()) {
             if (!(LoadedWorld.blockEntity(l, source) instanceof RpvSteamOutletBlockEntity nozzle)) continue;
             var controller = nozzle.getControllerPos();
@@ -64,6 +73,7 @@ public class SjaeBlockEntity extends BlockEntity {
             psig = ps; wantedTick = want;
             gotTick = SteamValveRouting.claim(l, p, nozzle, want * 20) / 20;
             break;
+        }
         }
         be.motivePsig = psig;
         if (!(gotTick > 0) || !(wantedTick > 0)) return;

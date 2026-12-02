@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: fuel wear, condenser vacuum and off-gas (alpha.63)
+
+Design note: `docs/A63-FUEL-OFFGAS-DESIGN.md`. Nothing here acts on the plant: a low vacuum is a readout and a screen line, never a trip.
+
+- **Fuel rod wear.** A bundle's fission gas release rises with burnup and fuel temperature (rod internal pressure on its tooltip), and its leak chance with burnup past the 60 GWd/tU licence and with the coolant's `claddingWear`. A seeded draw each slow-loop step decides who leaks. A leaking bundle stays leaking (new item key `leaking`, written only when true; the tooltip says LEAKING) and puts Kr, Xe and a little I-131 into the coolant; the steam carries it to a condenser that has a vacuum port.
+- **Condenser vacuum.** A new Condenser Vacuum Port block, fixed against a condenser, switches its vacuum model on: air in-leakage, radiolytic H2/O2 and fission gas then build up in the shell and raise the backpressure (the turbine already reads it). **Existing and new condensers without a port behave exactly as before.** The screen and the CC peripheral show the air and gas and the air removal.
+- **New blocks:** Air Line (pipe, 500 psi and full vacuum, own network), Steam Jet Air Ejector (needs motive steam from a steam line), CAR Pump (FE, start-up hogging; right-click to start), Off-Gas Holdup Bed (recombiner and charcoal delay beds; reads the off-gas activity). Recipes in both Mekanism tiers, ComputerCraft peripherals.
+- **Mekanism (only when loaded):** `bwr:krypton` and `bwr:xenon` chemicals, plus Mekanism's hydrogen and oxygen, are pushed from the bed into adjacent tanks and can be pulled by pipes. Without Mekanism the gas is held and counted.
+- Tests: `A63FuelOffGasTest` (core), GameTests `VacuumGameTests` (namespace `bwrvacuum`).
+
 ## Unreleased: faster release gates (test harness only, no change to the mod)
 
 - **`:core:acceptance` runs in parallel JVMs.** `AcceptanceTests --jobs N` (Gradle default 4, `-PacceptanceJobs=1` for the old single-JVM run) runs every registered test method exactly once, one child JVM per method (a class that keeps mutable static state runs whole in one child), and prints the same transcript in registration order. Serial 21 min, parallel about 6 min (the floor is the longest single test, 288 s). Scheduling hints are in `core/src/test/resources/acceptance-weights.txt`; they only set the order.
