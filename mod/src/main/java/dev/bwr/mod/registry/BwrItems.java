@@ -47,6 +47,8 @@ public final class BwrItems {
             ITEMS.registerSimpleBlockItem(BwrBlocks.CONTAINMENT_AIRLOCK);
     public static final DeferredItem<BlockItem> CONTAINMENT_NITROGEN_SUPPLY =
             ITEMS.registerSimpleBlockItem(BwrBlocks.CONTAINMENT_NITROGEN_SUPPLY);
+    public static final DeferredItem<BlockItem> HYDROGEN_RECOMBINER =
+            ITEMS.registerSimpleBlockItem(BwrBlocks.HYDROGEN_RECOMBINER);
     public static final DeferredItem<BlockItem> CONTAINMENT_VENT_VALVE =
             ITEMS.registerSimpleBlockItem(BwrBlocks.CONTAINMENT_VENT_VALVE);
     public static final DeferredItem<BlockItem> CONTAINMENT_SPRAY_HEADER =
@@ -673,6 +675,7 @@ public final class BwrItems {
                         output.accept(CONTAINMENT_AIRLOCK.get());
                         output.accept(CONTAINMENT_NITROGEN_SUPPLY.get());
                         output.accept(CONTAINMENT_VENT_VALVE.get());
+                        output.accept(HYDROGEN_RECOMBINER.get());
                         output.accept(CONTAINMENT_SPRAY_HEADER.get());
                         output.accept(NITROGEN_CANISTER.get());
                         output.accept(CONTAINMENT_STEAM_PENETRATION.get());

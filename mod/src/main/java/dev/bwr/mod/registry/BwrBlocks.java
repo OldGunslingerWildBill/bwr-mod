@@ -191,6 +191,8 @@ public final class BwrBlocks {
             BLOCKS.register("containment_airlock", () -> new ContainmentAirlockBlock(vesselSteel()));
     public static final DeferredBlock<ContainmentEquipmentBlock> CONTAINMENT_NITROGEN_SUPPLY =
             BLOCKS.register("containment_nitrogen_supply", () -> new ContainmentEquipmentBlock(machine(), false));
+    public static final DeferredBlock<dev.bwr.mod.containment.HydrogenRecombinerBlock> HYDROGEN_RECOMBINER =
+            BLOCKS.register("hydrogen_recombiner", () -> new dev.bwr.mod.containment.HydrogenRecombinerBlock(machine().noOcclusion()));
     public static final DeferredBlock<ContainmentEquipmentBlock> CONTAINMENT_VENT_VALVE =
             BLOCKS.register("containment_vent_valve", () -> new ContainmentEquipmentBlock(machine(), true));
     public static final DeferredBlock<ContainmentPenetrationBlock> CONTAINMENT_STEAM_PENETRATION =

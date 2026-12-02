@@ -35,11 +35,12 @@
       "text": [
         "Hot cladding makes hydrogen, and containment is not inerted unless you inert it. Hydrogen at 4.1 % or more with oxygen at 5 % or more is flammable; at 8 % it burns (a deflagration). If the mixture is above 13 % hydrogen when oxygen reaches 5 %, it detonates and always fails containment. Pressure above 140 psig also fails it.",
         "",
-        "Inert in advance with the Containment Nitrogen Supply, which purges oxygen toward 2 %. Never de-inert with hydrogen inside. Venting through the suppression pool lowers pressure and scrubs fission products by a factor of 100."
+        "Inert in advance with the Containment Nitrogen Supply, which purges oxygen toward 2 %. Never de-inert with hydrogen inside. Unpowered Hydrogen Recombiners remove hydrogen above 2 % but need oxygen. Venting through the pool scrubs fission products by 100."
       ],
       "icons": [
         "bwr:containment_nitrogen_supply",
         "bwr:nitrogen_canister",
+        "bwr:hydrogen_recombiner",
         "bwr:containment_vent_valve"
       ]
     },

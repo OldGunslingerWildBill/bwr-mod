@@ -16,6 +16,7 @@
     "bwr:containment_pass_through",
     "bwr:containment_nitrogen_supply",
     "bwr:containment_vent_valve",
+    "bwr:hydrogen_recombiner",
     "bwr:containment_spray_header",
     "bwr:suppression_pool_quencher",
     "bwr:crane_anchor",
