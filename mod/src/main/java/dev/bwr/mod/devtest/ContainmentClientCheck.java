@@ -76,7 +76,7 @@ public final class ContainmentClientCheck {
             case 3 -> { camera = at(ROOFED, -9, 15, -9); target = at(ROOFED, 7.5, 2, 7.5); }
             case 4 -> { camera = at(ROOFED, 7.5, 24, -10); target = at(ROOFED, 7.5, 3, 5); }
             case 5 -> { camera = at(PAR, 1.5, 3.2, -3.5); target = at(PAR, 2.2, 1.8, 1.5); }
-            default -> { camera = at(PAR, 4.5, 2.4, 3.5); target = at(PAR, 2.5, 1.5, 1.5); }
+            default -> { camera = at(PAR, 5.8, 2.3, 4.2); target = at(PAR, 3.0, 0.6, 1.5); }
         }
         var delta = target.subtract(camera);
         float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
@@ -106,10 +106,6 @@ public final class ContainmentClientCheck {
                         l.setBlock(PAR.offset(2, 0, 1), BwrBlocks.HYDROGEN_RECOMBINER.get().defaultBlockState(), 3);
                         l.setBlock(PAR.offset(3, 0, 1), BwrBlocks.HYDROGEN_RECOMBINER.get().defaultBlockState(), 3);
                     }
-                    if (selected == 4) {
-                        // Take a strip of roof off: the water shows until the pool next revalidates.
-                        for (int x = 1; x <= 13; x++) for (int z = 1; z <= 3; z++) l.setBlock(ROOFED.offset(x, 5, z), Blocks.AIR.defaultBlockState(), 2);
-                    }
                     player.closeContainer();
                     if (selected == 5) player.connection.teleport(playerPos.x, playerPos.y, playerPos.z, 0f, 5f);
                     else player.connection.teleport(camera.x, camera.y, camera.z, yaw, pitch);
@@ -118,9 +114,25 @@ public final class ContainmentClientCheck {
             });
         }
         ++shown;
+        if (stage == 4 && shown == 2) {
+            // Cut a strip of roof away on the CLIENT only (breaking it on the server would un-form the pool, as it should).
+            for (int x = 1; x <= 13; x++) for (int z = 1; z <= 3; z++)
+                mc.level.setBlock(ROOFED.offset(x, 5, z), Blocks.AIR.defaultBlockState(), 2);
+        }
+        if (stage != 4 && shown == 30) {
+            // The fixtures are built in bulk just before the camera moves; send the chunks again once their light has settled.
+            var server = mc.getSingleplayerServer(); var uuid = mc.player.getUUID();
+            server.execute(() -> {
+                var player = server.getPlayerList().getPlayer(uuid); var l = player.serverLevel();
+                for (int x = 9; x <= 14; x++) for (int z = 9; z <= 15; z++) {
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket(
+                            l.getChunk(x, z), l.getChunkSource().getLightEngine(), null, null));
+                }
+            });
+        }
         if (stage == 5) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         else mc.options.setCameraType(CameraType.FIRST_PERSON);
-        if (shown < (stage == 4 ? 30 : 90)) return;
+        if (shown < (stage == 4 ? 12 : 90)) return;
         if (stage <= 3) {
             var origin = stage < 2 ? OPEN : ROOFED;
             var pool = (SuppressionPoolBlockEntity) mc.level.getBlockEntity(origin.offset(7, 2, 0));
@@ -140,7 +152,7 @@ public final class ContainmentClientCheck {
         if (stage != 5) { mc.player.setPos(camera.x, camera.y, camera.z); mc.player.setYRot(yaw); mc.player.setXRot(pitch); }
         mc.player.setDeltaMovement(Vec3.ZERO); mc.options.hideGui = true; mc.getToasts().clear();
         if (stage == 5) { mc.player.setYRot(0f); mc.player.setXRot(5f); }
-        if (shown < (stage == 4 ? 40 : 100)) return;
+        if (shown < (stage == 4 ? 16 : 100)) return;
         try {
             var dir = mc.gameDirectory.toPath().resolve("containment-check");
             java.nio.file.Files.createDirectories(dir);
