@@ -127,7 +127,7 @@ public final class VacuumGameTests {
         sjae.setMotiveForTest(900.0);
         run(f, sjae, at, null, null, 20 * 8000);
         h.assertTrue(plant.gas.airKg < 15, "the ejector did not pull the air down: " + plant.gas.airKg);
-        h.assertTrue(plant.vacuumInHg() > bad + 3, "vacuum did not recover: " + bad + " -> " + plant.vacuumInHg());
+        h.assertTrue(plant.vacuumInHg() > bad + 1.5 && plant.vacuumInHg() > 28, "vacuum did not recover: " + bad + " -> " + plant.vacuumInHg());
         h.assertTrue(sjae.dischargingToOffGas() && bed.system().airPassedKg() > 100, "the ejector's discharge did not reach the off-gas bed");
         sjae.setMotiveForTest(null);
         run(f, sjae, at, null, null, 1);
