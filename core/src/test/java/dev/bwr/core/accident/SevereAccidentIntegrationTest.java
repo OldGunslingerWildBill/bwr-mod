@@ -108,6 +108,7 @@ public final class SevereAccidentIntegrationTest {
         ReactorCore core = scrammedIsolated();
         double before = core.getHydrogenGeneratedKg();
         double containmentBefore = core.getContainment().getHydrogenKg();
+        double burnedBefore = core.getContainment().getHydrogenBurnedKg();
         // Hold the clad at an oxidising temperature with the vessel still boiling,
         // so there is steam for the reaction.
         for (int i = 0; i < 40; i++) {
@@ -116,7 +117,10 @@ public final class SevereAccidentIntegrationTest {
         }
         double generated = core.getHydrogenGeneratedKg() - before;
         double arrived = core.getContainment().getHydrogenKg() - containmentBefore;
+        // At the real Baker-Just rate this much hydrogen reaches the ignition limit and burns inside the
+        // 10 s, so what arrived is what is still there plus what burned (exact conservation, same 1% bound).
+        double burned = core.getContainment().getHydrogenBurnedKg() - burnedBefore;
         Check.greaterThan(0.0, generated, "fuel generated hydrogen");
-        Check.relative(generated, arrived, 0.01, "every kilogram generated arrives in containment");
+        Check.relative(generated, arrived + burned, 0.01, "every kilogram generated arrives in containment");
     }
 }
