@@ -711,6 +711,44 @@ public final class CoreLoading {
         }
     }
 
+    /**
+     * Fuel wear for one slow-loop step: each sound bundle may start leaking (a seeded draw against
+     * {@link FuelWear#leakProbability}), and every leaking bundle adds its fission gas to {@code gasBqPerS}.
+     *
+     * @return how many bundles started leaking in this step
+     */
+    public int advanceWear(java.util.Random random, double coreThermalMW, double seconds, double claddingWear,
+                           double fuelTempC, double[] gasBqPerS) {
+        java.util.Arrays.fill(gasBqPerS, 0.0);
+        if (!(coreThermalMW > 0.0) || !(seconds > 0.0) || loadedAssemblyCount() == 0) {
+            return 0;
+        }
+        double[] weights = powerWeights();
+        double[] one = new double[gasBqPerS.length];
+        int fresh = 0;
+        for (int i = 0; i < positions.length; i++) {
+            FuelAssembly a = positions[i];
+            if (a == null || !(weights[i] > 0.0)) continue;
+            if (!a.leaking() && random.nextDouble() < FuelWear.leakProbability(a.burnupMwdPerTonne(), claddingWear, seconds)) {
+                a.setLeaking(true);
+                fresh++;
+            }
+            if (a.leaking()) {
+                double fissions = weights[i] * coreThermalMW * 1.0e6 / (a.fuelType().heatPerFissionJoules());
+                FuelWear.releaseBqPerS(fissions, a.burnupMwdPerTonne(), fuelTempC, one);
+                for (int k = 0; k < one.length; k++) gasBqPerS[k] += one[k];
+            }
+        }
+        return fresh;
+    }
+
+    /** Number of loaded bundles that are leaking. */
+    public int leakingCount() {
+        int n = 0;
+        for (FuelAssembly a : positions) if (a != null && a.leaking()) n++;
+        return n;
+    }
+
     // ---------------------------------------------------------------
     // Criticality and end of cycle
     // ---------------------------------------------------------------

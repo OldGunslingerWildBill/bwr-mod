@@ -149,6 +149,16 @@ public final class BwrBlockEntities {
             BLOCK_ENTITIES.register("cavity_fill_port", () -> BlockEntityType.Builder.of(dev.bwr.mod.reactor.CavityFillPortBlockEntity::new,
                     BwrBlocks.CAVITY_FILL_PORT.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.offgas.SjaeBlockEntity>> SJAE =
+            BLOCK_ENTITIES.register("steam_jet_air_ejector", () -> BlockEntityType.Builder.of(dev.bwr.mod.offgas.SjaeBlockEntity::new,
+                    BwrBlocks.STEAM_JET_AIR_EJECTOR.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.offgas.CarPumpBlockEntity>> CAR_PUMP =
+            BLOCK_ENTITIES.register("car_pump", () -> BlockEntityType.Builder.of(dev.bwr.mod.offgas.CarPumpBlockEntity::new,
+                    BwrBlocks.CAR_PUMP.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.offgas.OffGasBlockEntity>> OFF_GAS =
+            BLOCK_ENTITIES.register("off_gas_holdup_bed", () -> BlockEntityType.Builder.of(dev.bwr.mod.offgas.OffGasBlockEntity::new,
+                    BwrBlocks.OFF_GAS_HOLDUP_BED.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.condenser.CondenserBlockEntity>> CONDENSER =
             BLOCK_ENTITIES.register("condenser", () -> BlockEntityType.Builder.of(dev.bwr.mod.condenser.CondenserBlockEntity::new,
                     BwrBlocks.ARABELLE_CONDENSER.get()).build(null));

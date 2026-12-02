@@ -116,7 +116,7 @@ public class CondenserBlockEntity extends BlockEntity {
                 double heat=Math.max(1,h-Saturation.subcooledLiquidEnthalpyKJPerKg(SurfaceCondenser.CONDENSATE_C));
                 double wanted=Math.min(plant.steam.space(),budget/heat);if(wanted<=0)continue;
                 double kg=SteamValveRouting.claim(level,at,nozzle,wanted*20)/20;
-                if(kg>0){plant.steam.offer(new SteamInventory.Packet(kg,h,pressure));budget=Math.max(0,budget-kg*heat);setChanged();}
+                if(kg>0){plant.steam.offer(new SteamInventory.Packet(kg,h,pressure));if(plant.airModelled())plant.addSteamBorneGas(kg,reactor.core().drawSteamBorneGas(kg));budget=Math.max(0,budget-kg*heat);setChanged();}
             }
         }
     }
@@ -135,7 +135,9 @@ public class CondenserBlockEntity extends BlockEntity {
     @Override protected void saveAdditional(CompoundTag t,HolderLookup.Provider r){
         super.saveAdditional(t,r);t.putLong("Root",root.asLong());t.putUUID("Assembly",assembly);t.putInt("Cell",cell);t.putInt("LayoutVersion",layoutVersion);
         if(plant!=null){t.putDouble("ColdH",plant.coldH());t.putDouble("HotH",plant.hotH());t.putDouble("CondensateH",plant.condensateH());t.putDouble("Cold",plant.cold());t.putDouble("Hot",plant.hot());t.putDouble("Condensate",plant.condensate());
-            t.putDouble("SteamMass",plant.steam.mass());t.putDouble("SteamEnthalpy",plant.steam.enthalpy());t.putDouble("SteamPressure",plant.steam.pressure());}
+            t.putDouble("SteamMass",plant.steam.mass());t.putDouble("SteamEnthalpy",plant.steam.enthalpy());t.putDouble("SteamPressure",plant.steam.pressure());
+            if(plant.airModelled()){t.putBoolean("AirModel",true);t.putDouble("AirKg",plant.gas.airKg);t.putDouble("H2Kg",plant.gas.h2Kg);t.putDouble("O2Kg",plant.gas.o2Kg);
+                var bq=new net.minecraft.nbt.ListTag();for(double d:plant.gas.bq)bq.add(net.minecraft.nbt.DoubleTag.valueOf(d));t.put("GasBq",bq);}}
     }
     @Override protected void loadAdditional(CompoundTag t,HolderLookup.Provider r){
         super.loadAdditional(t,r);root=t.contains("Root")?BlockPos.of(t.getLong("Root")):worldPosition;
@@ -145,7 +147,10 @@ public class CondenserBlockEntity extends BlockEntity {
                 t.contains("ColdH")?t.getDouble("ColdH"):Saturation.subcooledLiquidEnthalpyKJPerKg(SurfaceCondenser.COLD_C),
                 t.contains("HotH")?t.getDouble("HotH"):Saturation.subcooledLiquidEnthalpyKJPerKg(SurfaceCondenser.HOT_C),
                 t.contains("CondensateH")?t.getDouble("CondensateH"):Saturation.subcooledLiquidEnthalpyKJPerKg(SurfaceCondenser.CONDENSATE_C));
-            plant.steam.restore(t.getDouble("SteamMass"),t.getDouble("SteamEnthalpy"),t.getDouble("SteamPressure"));}
+            plant.steam.restore(t.getDouble("SteamMass"),t.getDouble("SteamEnthalpy"),t.getDouble("SteamPressure"));
+            if(t.getBoolean("AirModel")){var g=new dev.bwr.core.offgas.GasMix();g.airKg=Math.max(0,t.getDouble("AirKg"));g.h2Kg=Math.max(0,t.getDouble("H2Kg"));g.o2Kg=Math.max(0,t.getDouble("O2Kg"));
+                var bq=t.getList("GasBq",net.minecraft.nbt.Tag.TAG_DOUBLE);for(int i=0;i<bq.size()&&i<g.bq.length;i++)g.bq[i]=Math.max(0,bq.getDouble(i));
+                plant.enableAirModel();plant.restoreGas(g);}}
         structureDirty=true;checkedAt=Long.MIN_VALUE;
     }
 }

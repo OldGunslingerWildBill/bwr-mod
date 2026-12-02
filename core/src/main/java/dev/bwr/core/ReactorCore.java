@@ -343,6 +343,11 @@ public final class ReactorCore {
     private double elapsedSeconds;
     private long tickCount;
     private double secondsSinceAggregateRefresh;
+    /** Fuel wear: the seeded draw for leaking bundles, the gas they put in the coolant now, and what is in the vessel. */
+    private final java.util.Random wearRandom = new java.util.Random(63L);
+    private final double[] fuelGasBqPerS = new double[dev.bwr.core.offgas.NobleGas.COUNT];
+    private final double[] fuelGasInVesselBq = new double[dev.bwr.core.offgas.NobleGas.COUNT];
+    private int bundlesLeakedThisSession;
     private boolean burnupEnabled = true;
 
     /**
@@ -1095,6 +1100,10 @@ public final class ReactorCore {
         chemistry.step(vessel.getLiquidMassKg(), getDeliveredFeedwaterFlowKgPerS(),
                 turbineSteamFlowKgPerS + bypassSteamFlowKgPerS, fissionHeatFraction, dtSeconds);
         boundary.addCorrosionStress(chemistry.lastStructuralWearIncrement());
+        for (dev.bwr.core.offgas.NobleGas g : dev.bwr.core.offgas.NobleGas.ALL) {
+            int gi = g.ordinal();
+            fuelGasInVesselBq[gi] = fuelGasInVesselBq[gi] * Math.exp(-g.lambda() * dtSeconds) + fuelGasBqPerS[gi] * dtSeconds;
+        }
 
         // --- 7. Slow states and instruments. Both take the RAW fission rate:
         //        xenon is bred per fission and a fission chamber measures flux, so
@@ -1501,6 +1510,8 @@ public final class ReactorCore {
         // answer the apply installs as the weights.
         boolean deferred = nodalRefresh != NodalRefresh.IMMEDIATE && loading.powerWeightSource() == nodalFlux;
         if (burnupEnabled) {
+            bundlesLeakedThisSession += loading.advanceWear(wearRandom, totalPowerFraction * config.ratedThermalMW,
+                    secondsSinceAggregateRefresh, chemistry.getCladdingWear(), fuelThermal.getFuelTemperatureC(), fuelGasBqPerS);
             // A deferred refresh keeps the weights this burnup step used until its
             // apply installs the next ones, so nothing in between re-solves.
             loading.advanceBurnup(totalPowerFraction * config.ratedThermalMW,
@@ -2757,6 +2768,35 @@ public final class ReactorCore {
 
     public double getCleanupBlowdownKgPerS() { return lastCleanupBlowdownKgPerS; }
     public double getCleanupHeatLossMW() { return lastCleanupHeatMW; }
+
+    /** Fission gas a leaking bundle is putting into the coolant now, Bq/s per isotope (a copy). */
+    public double[] getFuelGasSourceBqPerS() { return fuelGasBqPerS.clone(); }
+
+    /** Bundles that started leaking since this core object was made (a seeded draw). */
+    public int getBundlesLeaked() { return bundlesLeakedThisSession; }
+
+    /** Number of loaded bundles that are leaking. */
+    public int getLeakingBundleCount() { return loading.leakingCount(); }
+
+    /** Fission gas now in the vessel's steam space, Bq (not saved). */
+    public double getFuelGasInVesselBq() { double t = 0; for (double b : fuelGasInVesselBq) t += b; return t; }
+
+    /**
+     * The condenser took {@code steamKg} of steam: it carries away its share of the gas in the steam space. The share
+     * is {@code 1 - exp(-steamKg / steam mass in the dome)}. Returns the gas, which is no longer in the vessel.
+     */
+    public dev.bwr.core.offgas.GasMix drawSteamBorneGas(double steamKg) {
+        var out = new dev.bwr.core.offgas.GasMix();
+        if (!(steamKg > 0) || !Double.isFinite(steamKg)) return out;
+        double f = 1.0 - Math.exp(-steamKg / Math.max(100.0, vessel.getSteamMassKg()));
+        for (int i = 0; i < fuelGasInVesselBq.length; i++) { out.bq[i] = fuelGasInVesselBq[i] * f; fuelGasInVesselBq[i] -= out.bq[i]; }
+        return out;
+    }
+
+    /** Puts fission gas straight into the vessel (a test, or an operator-side tool). */
+    public void addFuelGasBq(int isotope, double bq) {
+        if (isotope >= 0 && isotope < fuelGasInVesselBq.length && Double.isFinite(bq) && bq > 0) fuelGasInVesselBq[isotope] += bq;
+    }
 
     /** Coolant chemistry: conductivity, crud and the corrosion wear they cause. */
     public dev.bwr.core.chemistry.CoolantChemistry getChemistry() { return chemistry; }

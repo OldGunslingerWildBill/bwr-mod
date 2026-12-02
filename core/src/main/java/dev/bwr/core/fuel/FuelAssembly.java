@@ -86,6 +86,7 @@ public final class FuelAssembly {
 
     private double burnupMwdPerTonne;
     private double gadoliniaRemainingFraction;
+    private boolean leaking;
 
     /** A fresh assembly of this fuel at its nominal enrichment and standard mass. */
     public FuelAssembly(FuelType fuelType) {
@@ -155,6 +156,11 @@ public final class FuelAssembly {
     public double gadoliniaRemainingFraction() {
         return gadoliniaRemainingFraction;
     }
+
+    /** A leaking bundle stays leaking: its cladding has a through-wall defect and releases fission gas while in the core. */
+    public boolean leaking() { return leaking; }
+
+    public void setLeaking(boolean value) { this.leaking = value; }
 
     public void setBurnupMwdPerTonne(double value) {
         if (Double.isNaN(value) || value < 0.0) {
@@ -325,8 +331,10 @@ public final class FuelAssembly {
 
     /** An independent copy with the same exposure. Snapshot, not a shuffle. */
     public FuelAssembly copy() {
-        return restore(fuelType, enrichmentWeightFraction, heavyMetalMassKg,
+        FuelAssembly c = restore(fuelType, enrichmentWeightFraction, heavyMetalMassKg,
                 burnupMwdPerTonne, gadoliniaRemainingFraction);
+        c.leaking = leaking;
+        return c;
     }
 
     private static double thermalUtilisation(double fissileWeightFraction) {
