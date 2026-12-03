@@ -899,7 +899,13 @@ public final class TurbineMaintenanceTests {
                 // a new close below the window arms a new destruct speed, drawn from the level's random between this speed and the window
                 double rpm = f.gen.rpm;
                 f.setPhase(0);
-                h.assertTrue(f.tie.closeBreaker(), "closed again");
+                // the second draw is pinned (the level's random could put it a few rpm above the shaft, which then shakes apart in the next ticks)
+                GridTieBlockEntity.testDestructDraw = 0.5;
+                try {
+                    h.assertTrue(f.tie.closeBreaker(), "closed again");
+                } finally {
+                    GridTieBlockEntity.testDestructDraw = Double.NaN;
+                }
                 double second = f.gen.destructRpm();
                 h.assertTrue(second >= rpm && second <= ShaftDynamics.RATED_RPM - TurbineBlades.SYNC_HOLD_RPM && second != first, "a new destruct speed between " + rpm + " and the window: " + second);
                 f.tick(40);

@@ -78,7 +78,10 @@ public final class GridLoadScenarioTests {
                             stageTicks=0;sumFlow=sumMW=0;samples=0;integral=0;
                         }
                     }else if(stage==2&&stageTicks==200){
-                        h.assertTrue(gen.rpm>rejectRpm+10&&Math.abs(dev.bwr.core.grid.EnergyUnits.mw(tie.ledger().lastTickFE())-35)<.01&&lp.flowKgPerS>fullFlow*.95,"fixed-valve rejection did not reduce delivery and accelerate: rpm="+gen.rpm);
+                        // The breaker is closed on the Grid Tie, so the shaft is locked at rated speed (an infinite bus): with the valve frozen and the demand cut,
+                        // the surplus steam does not accelerate it. The tie still draws only its 35 MW demand through the FE buffer (the rest of the
+                        // generator's extra output is not delivered), so the delivery check keeps its meaning.
+                        h.assertTrue(Math.abs(gen.rpm-dev.bwr.core.turbine.ShaftDynamics.RATED_RPM)<.5&&gen.rpm<=rejectRpm+1&&Math.abs(dev.bwr.core.grid.EnergyUnits.mw(tie.ledger().lastTickFE())-35)<.01&&lp.flowKgPerS>fullFlow*.95,"fixed-valve rejection on a closed breaker did not hold the shaft at rated speed with steam flowing and 35 MW delivered: rpm="+gen.rpm);
                         com.mojang.logging.LogUtils.getLogger().info("GRID LOAD fixed valve rejection: {} -> {} rpm, steam={} kg/s",rejectRpm,gen.rpm,lp.flowKgPerS);
                         stage=3;stageTicks=0;integral=0;
                     }else if(stage==5&&gen.rpm>dev.bwr.core.turbine.ShaftDynamics.RATED_RPM*1.13){
