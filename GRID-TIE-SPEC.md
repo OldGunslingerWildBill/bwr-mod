@@ -782,8 +782,11 @@ damage and the coupled long transient, are recorded in `PHASE-M7-REVIEW.md`.
   published as the `frequency_hz` signal (and the tie's `shaft_frequency_hz`). Nothing in the mod reacts to it.
 - The breaker opens only on `tripBreaker()` / the `trip_breaker` command, which a panel sink, an Interlock Relay or a computer sends.
   There is no automatic trip: the protective action is the player's.
-- With a Grid Tie closed the generator follows its FE demand through its buffer, as before (the shaft is held at synchronous speed by the
-  grid's motoring only inside the +/- 1 Hz window). With the breaker open and steam still admitted the shaft runs up into the overspeed model.
+- Infinite bus: while the breaker is closed on the Grid Tie (not islanded) and the shaft is inside the +/- 1 Hz window, the shaft is locked at
+  1800 rpm / 60 Hz. Steam above the train's windage and friction becomes electrical output up to the generator's limit (the rest goes into
+  the grid, not the shaft); a steam deficit is motored as reverse power; the turbine cannot overspeed on line. A close below the window
+  (the stalled-motor case, with its destruct speed and bad-close damage) is not locked until the shaft reaches the window. Opening the breaker
+  (hand, relay, CC, `trip_breaker`) unlocks it: with steam still admitted it runs up into the overspeed model.
 - A consumer reporting its load through the `bwr:grid_source` capability (docs/GRID-SOURCE-API.md) islands the generator: its load is the
   reported watts instead of this tie's demand, its FE output is off, the shaft is not held, and about four ticks after the last report the
   unit returns to the tie's demand and the FE path.
