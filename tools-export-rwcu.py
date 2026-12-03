@@ -19,7 +19,7 @@ SIX = {'facing=north': {}, 'facing=east': {'y': 90}, 'facing=south': {'y': 180},
        'facing=up': {'x': 270}, 'facing=down': {'x': 90}}
 
 
-def block(id, variants, recipe):
+def block(id, variants, recipe, states=True):
     s = m.read(id + '.json')
     folder = m.RES / f'assets/bwr/models/block/rwcu/{id}'
     points = [p for f in s['faces'] for p in f['vertices']]
@@ -29,12 +29,14 @@ def block(id, variants, recipe):
     m.put(folder / 'body.obj', m.obj(s['faces'], mats))
     m.put(folder / 'body.json', m.model(f'bwr:models/block/rwcu/{id}/body.obj'))
     model = f'bwr:block/rwcu/{id}/body'
-    m.put(m.RES / f'assets/bwr/blockstates/{id}.json', {'variants': {k: dict(v, model=model) if v else {'model': model} for k, v in variants.items()}})
-    m.put(m.RES / f'assets/bwr/models/item/{id}.json',
-          {'parent': model, 'display': {'gui': {'rotation': [25, 225, 0], 'scale': [.85, .85, .85]}}})
-    m.put(m.RES / f'data/bwr/loot_table/blocks/{id}.json',
-          {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'bwr:' + id}],
-                                                  'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+    if states:
+        m.put(m.RES / f'assets/bwr/blockstates/{id}.json', {'variants': {k: dict(v, model=model) if v else {'model': model} for k, v in variants.items()}})
+    if states:  # the pump's blockstate, item model and loot table come from tools-export-rwcu-pump.py (a full-size machine with a compact old unit)
+        m.put(m.RES / f'assets/bwr/models/item/{id}.json',
+              {'parent': model, 'display': {'gui': {'rotation': [25, 225, 0], 'scale': [.85, .85, .85]}}})
+        m.put(m.RES / f'data/bwr/loot_table/blocks/{id}.json',
+              {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'bwr:' + id}],
+                                                      'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
     m.put(m.RES / f'data/bwr/recipe/{id}.json', dict(recipe, result={'id': 'bwr:' + id, 'count': 1}))
 
 
@@ -45,7 +47,7 @@ def shaped(pattern, **key):
 
 PIPE = 'bwr:high_pressure_water_pipe'
 block('rwcu_pump', {k: dict(v) for k, v in HORIZONTAL.items()},
-      shaped([' P ', 'CRC', 'III'], P=PIPE, C='minecraft:copper_ingot', R='minecraft:redstone', I='minecraft:iron_ingot'))
+      shaped([' P ', 'CRC', 'III'], P=PIPE, C='minecraft:copper_ingot', R='minecraft:redstone', I='minecraft:iron_ingot'), states=False)
 block('rwcu_regenerative_heat_exchanger', {k: dict(v) for k, v in HORIZONTAL.items()},
       shaped(['PCP', 'CIC', 'PCP'], P=PIPE, C='minecraft:copper_ingot', I='minecraft:iron_ingot'))
 block('rwcu_nonregenerative_heat_exchanger', {k: dict(v) for k, v in HORIZONTAL.items()},

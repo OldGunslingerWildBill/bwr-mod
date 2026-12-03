@@ -85,7 +85,7 @@ public final class RwcuCircuit {
             return c;
         }
         // 1. Suction: only vessel ports that belong to one formed reactor.
-        var suction = ends(level, pumpPos, pump.faceOf(pumpState, RwcuUnitBlock.Role.PUMP_SUCTION));
+        var suction = ends(level, pump.flangePos(pumpPos, pumpState, RwcuUnitBlock.Role.PUMP_SUCTION), pump.flangeFace(pumpState, RwcuUnitBlock.Role.PUMP_SUCTION));
         if (suction == null || suction.isEmpty()) {
             c.status = "Suction has no vessel port: pipe it to a recirculation outlet or the bottom drain port";
             return c;
@@ -120,7 +120,7 @@ public final class RwcuCircuit {
         }
         // 2. The process line from the pump's discharge to the nanofilter: an optional regenerative exchanger (hot side), an
         //    optional non-regenerative exchanger, then the nanofilter. A reject sink may hang off any hop.
-        var cursor = ends(level, pumpPos, pump.faceOf(pumpState, RwcuUnitBlock.Role.PUMP_DISCHARGE));
+        var cursor = ends(level, pump.flangePos(pumpPos, pumpState, RwcuUnitBlock.Role.PUMP_DISCHARGE), pump.flangeFace(pumpState, RwcuUnitBlock.Role.PUMP_DISCHARGE));
         List<Double> hops = new ArrayList<>();
         int tee = -1;
         BlockPos regenPos = null;

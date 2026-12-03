@@ -29,7 +29,8 @@ public final class BigLayout {
     public record Port(String role, int ordinal, Direction face) {}
 
     private static final Map<String, BigLayout> CACHE = new HashMap<>();
-    public static final BigLayout SJAE = of("sjae"), CAR = of("car_pump"), BED = of("off_gas_bed"), STATION = of("fission_gas_station");
+    public static final BigLayout SJAE = of("sjae"), CAR = of("car_pump"), BED = of("off_gas_bed"), STATION = of("fission_gas_station"),
+            RWCU_PUMP = of("rwcu_pump");
 
     public final BlockPos size, controller;
     public final List<Cell> cells = new ArrayList<>();

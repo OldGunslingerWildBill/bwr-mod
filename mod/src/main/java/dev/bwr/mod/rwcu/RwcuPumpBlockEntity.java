@@ -88,7 +88,15 @@ public class RwcuPumpBlockEntity extends BlockEntity {
         heatLossMW = coolerDutyMW = regenDutyMW = filterDropPsi = 0;
     }
 
+    /** The running lamp on the model follows the pump's run state (no neighbour update: only the picture changes). */
+    private void showRunning(Level level) {
+        var state = getBlockState();
+        if (state.hasProperty(RwcuPumpBlock.RUNNING) && state.getValue(RwcuPumpBlock.RUNNING) != pump.isRunning())
+            level.setBlock(worldPosition, state.setValue(RwcuPumpBlock.RUNNING, pump.isRunning()), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+    }
+
     private void tick(Level level) {
+        showRunning(level);
         tickCounter++;
         boolean running = pump.isRunning() || pump.getSpeedFraction() > 1e-6;
         if (!running && tickCounter % 20 != 0) return;
