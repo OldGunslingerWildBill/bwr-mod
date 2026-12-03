@@ -29,24 +29,23 @@ sweep model (linear rise, harmonics 1-10) jointly to both cycles, against random
 | --- | --- |
 | Repetition period (drop to drop) | **2.50-2.55 s** (best fits 2.525); two drops in the clip, so only 2 cycles seen |
 | Pitch at the drop (top of the sweep) | **775-825 Hz** (fundamental) |
-| Pitch at the start | **450-650 Hz** (best fits 450-475 at 0.9-1.0 s long, 600-650 at 0.3-0.5 s long) |
+| Pitch at the start | about **520-580 Hz** at 0.0-0.3 s and 580 Hz at 2.95 s (read off the whitened spectrogram); extrapolated to the drop, about 300 Hz |
 | Sweep rate | roughly **200-400 Hz/s** (a linear rise; the span fits gave 330-400 Hz/s for the harmonic series); a rise of a factor 1.4-1.75 in the fundamental |
-| Rise duration | **not resolved: 0.3-1.2 s**; the longer the model, the lower its score (0.3 s: 4.7, 0.5 s: 3.9, 1.0 s: 2.6 against random placements: mean 1.1, sd 0.45, max 2.8), but the short ones lock onto bright chunks. I chose 1.0 s. |
+| Rise duration | **the whole period**: the integrated ridge score cannot separate 0.3 s from 2.5 s rises (see below); the point readings below fit the full-period rise |
 | Drop | abrupt, within one analysis frame (under 20 ms) |
-| Pause between sweeps | not seen: the stretch 1.6-2.85 s is under the voice. A sweep that fills the cycle would have to be non-linear; I chose a pause (below) |
+| Pause between sweeps | none. Ridge read from `spectrogram-whitened.png`: 520-560 Hz at t = 0, 580 Hz at 0.3 s, 790 Hz at the 1.55 s drop, 580 Hz at 2.95 s, 800 Hz at the 4.05 s drop. One 200 Hz/s linear rise from 300 to 800 Hz over 2.525 s (drops at 1.55 and 4.075 s) predicts 493, 552, 790, 577 and 795 Hz: within 50 Hz everywhere, and 2.95 s is 1.4 s after the 1.55 s drop. I use it: no pause. |
 | Repeats | 2 drops (about 1.5 s and 4.05 s) in 5.2 s |
 | Waveform | harmonic-rich (square/saw-like buzzer), not a pure tone |
 | Level vs speech | well below the voice formants; not separable by level, so no level is taken from it |
 
 **Confidence.** The period (2.5 s), the top pitch (about 800 Hz), the abrupt drop and the harmonic, rising character are supported (score
-2.8-4.7 against a random-placement mean of 1.1). The rise duration, the start pitch, the pause and the level are **not** determined by
-this clip: a cleaner recording of the alarm alone would fix them. They are constants at the top of the script (`HORN_*`).
+2.8-4.7 against a random-placement mean of 1.1). The level and the start pitch under 500 Hz (hidden by the voice) are **not** determined by this clip, and the full-period rise comes from reading the spectrogram: the numeric ridge score (summed harmonics along the line) puts it at the level of random placements (0.7 against mean 0.9, sd 0.26), so it does not confirm it. A cleaner recording of the alarm alone would. They are constants at the top of the script (`HORN_*`).
 
 ## The sounds (all mono, 48 kHz, Ogg Vorbis 96 kbit/s, fixed seeds)
 
 | Event | Length | What it is |
 | --- | --- | --- |
-| `annunciator_horn` | 2.50 s loop | The rising-sweep alarm: a buzzy sawtooth-like tone (harmonics 1/k up to 9 kHz, a bell bump near 1.6 kHz, 3 % noise) whose pitch climbs linearly from 450 to 800 Hz in 1.0 s and then drops abruptly (6 ms release, 10 ms attack), followed by 1.5 s of silence. The loop is exactly one 2.5 s cycle, so it repeats seamlessly (the seam is in the silence). |
+| `annunciator_horn` | 2.525 s loop | The rising-sweep alarm as one continuous sawtooth: a buzzy tone (harmonics 1/k up to 9 kHz, the 2nd as strong as the fundamental, a bell bump near 1.6 kHz, 3 % noise) whose pitch climbs linearly from 300 to 800 Hz (200 Hz/s) over the whole 2.525 s period, drops at once and rises again with no pause. 10 ms attack and 6 ms release make the drop click-free; the loop is exactly one cycle, so it repeats seamlessly. |
 | `alarm_acknowledge` | 0.40 s | A relay click (the Acknowledge pushbutton's contact) then a soft falling blip, 720 Hz down to 540 Hz (time constant 50 ms) with a 25 % second harmonic, decaying with 70 ms. |
 | `scram_buzzer` | 3.00 s | Twelve beeps at 4 Hz (125 ms on, 125 ms off) of a 1.1 kHz square wave (odd harmonics, 1/k), 4 ms attack, 6 ms release: faster, higher and drier than the horn, so a scram is never mistaken for an ordinary alarm. **Not in the reference; invented.** |
 | `relay_click` | 0.25 s | A small relay armature: 0.9 ms noise burst at 1.8-9 kHz, the frame ringing at 2.25, 3.1 and 4.7 kHz (decay 4-9 ms), a 260 to 140 Hz thud, and one bounce 1.9 ms later. |

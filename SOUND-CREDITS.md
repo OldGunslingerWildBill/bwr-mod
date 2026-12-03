@@ -49,7 +49,7 @@ harmonic series and a square wave, the clicks and thumps from simple physical mo
 a falling-pitch thump). The parameters (pitch, pulse rate, on/off ratio) were chosen by analysing a short reference clip of a real control
 room (Columbia Generating Station), **as a reference only: nothing of that recording, or any piece of it, is in this repository or the jar**.
 The analysis is in [docs/ALARM-SOUNDS.md](docs/ALARM-SOUNDS.md); the horn's period, top pitch and rising-sweep shape come from that clip (a
-repeating upward sweep, 2.5 s period, up to about 800 Hz, partly hidden under speech); the buzzer and the clicks are design choices, not
+repeating upward sweep, 2.525 s period, rising to about 800 Hz, partly hidden under speech); the buzzer and the clicks are design choices, not
 measurements. They are encoded to mono 48 kHz Ogg Vorbis (96 kbit/s) with the same Blender 5.2.2
 Audaspace/FFmpeg path as above, with a fixed stream serial, so a regeneration is byte for byte the same. They are supplied under the
 repository's `LICENSE`, like the other project-authored sounds. The silent-placeholder text in this file now applies to the **eight

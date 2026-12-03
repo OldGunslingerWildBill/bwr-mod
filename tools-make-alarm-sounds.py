@@ -9,7 +9,7 @@ them is a reference only and nothing of it is copied. Encoding is done by a sepa
 FFmpeg), the way tools-make-turbine-sounds.py and tools-make-rumble-sounds.py do; the script never touches a scene or a running Blender.
 All files are mono, 48 kHz, 96 kbit/s Vorbis. Every run writes byte-identical files (seeded noise, no clock, a fixed Ogg stream serial).
 
-  annunciator_horn.ogg        2.5 s  a seamless loop, one whole sweep cycle: a buzzy tone rising 450 to 800 Hz in 1.0 s, dropping abruptly, 1.5 s pause.
+  annunciator_horn.ogg        2.525 s a seamless loop, one whole sweep cycle: a buzzy tone rising 300 to 800 Hz over the whole cycle, dropping abruptly and rising again at once (no pause).
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: a relay click and a short falling blip.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
@@ -37,7 +37,7 @@ BITRATE = 96_000
 PEAK_LIMIT, PEAK_TARGET = 0.98, 0.93
 
 # ---- the numbers of docs/ALARM-SOUNDS.md
-HORN_F_START, HORN_F_END, HORN_SWEEP_S, HORN_CYCLE_S = 450.0, 800.0, 1.0, 2.5
+HORN_F_START, HORN_F_END, HORN_SWEEP_S, HORN_CYCLE_S = 300.0, 800.0, 2.525, 2.525
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 ACK_BLIP_HZ = (720.0, 540.0)
 
@@ -123,7 +123,7 @@ def fade_end(x, fade_s):
 
 def horn_sweep(length_s, f_start, f_end, seed):
     """The annunciator alarm: a rising sweep (a whoop), a buzzy harmonic tone whose pitch climbs linearly from f_start to f_end and then drops
-    abruptly (the envelope ends at once). Sawtooth-like: harmonics at 1/k up to 9 kHz, with the bell resonance of a horn bump near 1.6 kHz,
+    abruptly (the envelope ends at once). Sawtooth-like: harmonics at 1/k (the 2nd as strong as the 1st) up to 9 kHz, with the bell resonance of a horn bump near 1.6 kHz,
     a little noise. 10 ms attack, 6 ms release at the drop."""
     t = tt(length_s)
     freq = f_start + (f_end - f_start) * t / length_s
@@ -134,7 +134,7 @@ def horn_sweep(length_s, f_start, f_end, seed):
             break
         fk = k * freq
         bell = 1.0 + 1.2 * np.exp(-0.5 * (np.log2(np.maximum(fk, 1.0) / 1600.0) / 0.6) ** 2)
-        x += bell / k * np.sin(k * phase + 0.7 * k)
+        x += bell * (1.0 if k == 2 else 1.0 / k) * np.sin(k * phase + 0.7 * k)  # a clear 2nd harmonic: as strong as the fundamental
     x += 0.03 * np.max(np.abs(x)) * rng(seed).standard_normal(len(t))
     env = np.minimum(1.0, t / 0.010) * np.minimum(1.0, (length_s - t) / 0.006)
     return x * env
@@ -143,7 +143,7 @@ def horn_sweep(length_s, f_start, f_end, seed):
 def annunciator_horn():
     out = np.zeros(int(round(HORN_CYCLE_S * SAMPLE_RATE)))
     place(out, 0.0, horn_sweep(HORN_SWEEP_S, HORN_F_START, HORN_F_END, 11))
-    return out  # the rest of the cycle is silence: the loop seam, and a whole number of sweep cycles
+    return out  # one sweep fills the cycle; the seam is the drop itself, between a 6 ms fade-out and a 10 ms fade-in
 
 
 def scram_buzzer():
