@@ -80,6 +80,10 @@ public class FuelAssemblyItem extends Item {
                 String.format(java.util.Locale.ROOT, "%.2f", data.enrichmentWeightFraction() * 100.0),
                 String.format(java.util.Locale.ROOT, "%.0f", data.heavyMetalMassKg()))));
 
+        if (data.valved() && data.degassed()) tooltip.add(line(BwrText.tr(
+                "status.bwr.fuel_assembly_item.valved_degassed", "Plenum valve fitted; the plenum gas has been drawn off.")));
+        else if (data.valved()) tooltip.add(line(BwrText.tr(
+                "status.bwr.fuel_assembly_item.valved", "Plenum valve fitted: a Fission Gas Recovery Station can draw its gas off once it is spent.")));
         if (data.leaking()) tooltip.add(line(BwrText.tr(
                 "status.bwr.fuel_assembly_item.leaking",
                 "LEAKING: a rod in this bundle has a through-wall defect. It will release fission gas whenever it is in a core.")));

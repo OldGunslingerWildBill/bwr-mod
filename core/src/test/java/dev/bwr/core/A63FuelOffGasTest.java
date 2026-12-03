@@ -161,7 +161,7 @@ public final class A63FuelOffGasTest {
         var og = new OffGasSystem(); og.setRecombiner(false);
         var in = new GasMix(); in.h2Kg = 1; in.o2Kg = 8;
         og.accept(in); near(og.hydrogenKg(), 1, 1e-12, "hydrogen kept"); near(og.oxygenKg(), 8, 1e-12, "oxygen kept");
-        var big = new GasMix(); big.bq[NobleGas.XE133.ordinal()] = 1e15; og.accept(big);
+        var big = new GasMix(); big.bq[NobleGas.XE133.ordinal()] = 1e19; og.accept(big);
         for (int i = 0; i < 200; i++) og.step(600);
         check(og.bufferMb(NobleGas.Family.XENON) <= OffGasSystem.NOBLE_BUFFER_MB * 1.0001, "buffer is bounded");
         check(og.totalStackBq() > 0, "excess goes to the stack and is counted");
@@ -188,5 +188,36 @@ public final class A63FuelOffGasTest {
         other.restoreFuelGas(new double[]{-1, 0, 0, 0, 0, 0, 0});
         near(other.getFuelGasInVesselBq(), 4e12, 1e-12, "a bad record is ignored");
         other.seedFuelWear(5L); core.seedFuelWear(5L); // settable, never throws
+    }
+
+    public static void test16_damageLeavesLeakingBundlesHottestFirst() {
+        var l = loading(10, 30000);
+        l.assemblyAt(0).setBurnupMwdPerTonne(30000);
+        check(l.markFailedCladding(0) == 0 && l.leakingCount() == 0, "no damage, no leakers");
+        check(l.markFailedCladding(0.3) == 3 && l.leakingCount() == 3, "30 percent failed cladding leaves 3 of 10 bundles leaking");
+        check(l.markFailedCladding(0.3) == 0, "marking again changes nothing");
+        check(l.markFailedCladding(1.0) == 7 && l.leakingCount() == 10, "total damage leaves every bundle leaking");
+    }
+
+    public static void test17_recoveredGasScaleIsRareButMeaningful() {
+        var a = new FuelAssembly(FuelType.LEU);
+        a.setBurnupMwdPerTonne(60000);
+        a.noteGasRelease(800);
+        double mb = a.recoverableGasMol() * OffGasSystem.MB_PER_MOL_NOBLE;
+        check(mb > 3000 && mb < 12000, "a 60 GWd/tU bundle gives a few to ten buckets: " + mb);
+        a.setLeaking(true);
+        double leaker = a.recoverableGasMol() * OffGasSystem.MB_PER_MOL_NOBLE;
+        near(leaker, mb * FuelWear.LEAKER_RETENTION, 1e-9, "a leaker keeps only a little of its plenum gas");
+        a.setLeaking(false);
+        a.setDegassed(true);
+        check(a.recoverableGasMol() == 0, "a degassed bundle has nothing left");
+        check(a.copy().degassed(), "copy keeps degassed");
+        var young = new FuelAssembly(FuelType.LEU);
+        young.setBurnupMwdPerTonne(15000);
+        young.noteGasRelease(800);
+        check(young.recoverableGasMol() * OffGasSystem.MB_PER_MOL_NOBLE < 800, "low burnup gives little");
+        double perHour = 1.4e10 / NobleGas.XE133.lambda() / NobleGas.AVOGADRO * OffGasSystem.MB_PER_MOL_NOBLE * 3600;
+        check(perHour < 5, "one leaker's off-gas is a trickle at the bed (about a millibucket an hour at most): " + perHour + " mB/h");
+        Check.note("60 GWd/tU bundle: %.0f mB; its leaker: %.0f mB; a leaker's off-gas %.2f mB/h", mb, leaker, perHour);
     }
 }

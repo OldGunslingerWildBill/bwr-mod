@@ -87,6 +87,9 @@ public final class FuelAssembly {
     private double burnupMwdPerTonne;
     private double gadoliniaRemainingFraction;
     private boolean leaking;
+    private boolean valved;
+    private boolean degassed;
+    private double gasReleasedFraction;
 
     /** A fresh assembly of this fuel at its nominal enrichment and standard mass. */
     public FuelAssembly(FuelType fuelType) {
@@ -161,6 +164,32 @@ public final class FuelAssembly {
     public boolean leaking() { return leaking; }
 
     public void setLeaking(boolean value) { this.leaking = value; }
+
+    /** A plenum valve fitting on the top tie plate: only a valved bundle can be degassed. It changes nothing in the physics. */
+    public boolean valved() { return valved; }
+
+    public void setValved(boolean value) { this.valved = value; }
+
+    /** True once the plenum gas has been drawn off (a bundle is degassed once). */
+    public boolean degassed() { return degassed; }
+
+    public void setDegassed(boolean value) { this.degassed = value; }
+
+    /** Largest fraction of the fission gas released to the plenum so far (the release only ever grows; see {@link FuelWear}). */
+    public double gasReleasedFraction() { return gasReleasedFraction; }
+
+    public void setGasReleasedFraction(double value) { this.gasReleasedFraction = Double.isFinite(value) ? Math.max(0, Math.min(0.4, value)) : 0; }
+
+    /** Folds in what the release would be at this burnup and fuel temperature. */
+    public void noteGasRelease(double fuelTempC) {
+        gasReleasedFraction = Math.max(gasReleasedFraction, FuelWear.fissionGasReleaseFraction(burnupMwdPerTonne, fuelTempC));
+    }
+
+    /** Plenum gas a recovery station could draw off now, mol (a leaking bundle has lost most of it to the coolant). */
+    public double recoverableGasMol() {
+        if (degassed) return 0;
+        return FuelWear.recoverableGasMol(burnupMwdPerTonne, heavyMetalMassKg, gasReleasedFraction, leaking);
+    }
 
     public void setBurnupMwdPerTonne(double value) {
         if (Double.isNaN(value) || value < 0.0) {
@@ -334,6 +363,9 @@ public final class FuelAssembly {
         FuelAssembly c = restore(fuelType, enrichmentWeightFraction, heavyMetalMassKg,
                 burnupMwdPerTonne, gadoliniaRemainingFraction);
         c.leaking = leaking;
+        c.valved = valved;
+        c.degassed = degassed;
+        c.gasReleasedFraction = gasReleasedFraction;
         return c;
     }
 

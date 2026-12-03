@@ -7,12 +7,13 @@ package dev.bwr.core.offgas;
  * everything that is not drawn, goes to the stack and is counted. Nothing here acts on the plant.
  *
  * <p>Hold-up times are game-scaled (real: krypton about 1.7 days, xenon about 40 days; here 20 min and 2 h). Separated krypton and
- * xenon are counted in game-scaled millibuckets: {@link #MB_PER_MOL_NOBLE} per mole, because a real leaking bundle makes
- * nanomoles per second. Hydrogen and oxygen use {@link #MB_PER_MOL_PERMANENT}.
+ * xenon are counted in game-scaled millibuckets: {@link #MB_PER_MOL_NOBLE} per mole, one figure for the off-gas bed and the
+ * fission gas recovery station. It makes a high-burnup spent bundle worth about 8 buckets, while a leaking bundle's off-gas is a
+ * trickle of about a millibucket an hour. Hydrogen and oxygen use {@link #MB_PER_MOL_PERMANENT}.
  */
 public final class OffGasSystem {
     public static final double KRYPTON_HOLDUP_S = 1200, XENON_HOLDUP_S = 7200;
-    public static final double MB_PER_MOL_NOBLE = 1.0e9, MB_PER_MOL_PERMANENT = 1000.0;
+    public static final double MB_PER_MOL_NOBLE = 2.0e4, MB_PER_MOL_PERMANENT = 1000.0;
     public static final double RECOMBINER_EFFICIENCY = 0.99, O2_PER_H2_KG = 15.999 / 2.016;
     public static final double NOBLE_BUFFER_MB = 10_000, PERMANENT_BUFFER_KG = 50;
     public static final double BCI_PER_BQ = 1.0 / 3.7e10;

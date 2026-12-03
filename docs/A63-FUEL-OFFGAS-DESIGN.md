@@ -69,3 +69,21 @@ Nothing here acts on the plant by itself. A low vacuum is a readout and an alarm
 ## 6. Stages
 A core physics + tests; B blocks, recipes, lang, loot, tab, peripherals; C Mekanism chemicals; D condenser screen readouts (3 rows only);
 E GameTests. Each stage is committed on its own.
+
+## 7. Damage leaks, valved bundles and the fission gas recovery station (second round)
+- **Damage leaks.** `ReactorCore` marks bundles `leaking` from the severe accident model too: the larger of the failed-cladding fraction and the
+  melted fraction is applied each slow-loop step (`CoreLoading.markFailedCladding`), hottest (highest power) bundles first, until at least that share of
+  the loaded bundles leaks. The wear hazard is unchanged and the two add up.
+- **What is on the item.** `FuelAssemblyData` gained `valved`, `degassed` and `gas_released` (the largest FGR fraction the bundle has seen, which
+  only grows with burnup and fuel temperature; recorded each slow-loop step). All three keys are written only when set.
+- **Valved bundle (my choice).** A **Plenum Valve Kit** item: hold it in one hand and any fuel assembly in the other, right-click, and one assembly gets
+  the `valved` flag (a stack is split). It shows on the tooltip; the valve changes nothing in the physics. (There is no 3D model for the fitting:
+  fuel assemblies are flat icons here, so the tooltip is the mark.)
+- **Station.** One slot (right-click with a bundle, or a hopper), 50 kW, 600 ticks. Only a valved, irradiated, not yet degassed bundle is accepted.
+  At the end it adds krypton and xenon to two 20 bucket buffers (88 % xenon, 12 % krypton, the fission yield ratio; the gas is mostly stable
+  isotopes) and sets `degassed`. A hopper may take the bundle out when it is not mid-draw. Mekanism tanks and pipes beside it take the gas (output only, any
+  face). Without Mekanism it does nothing and says so.
+- **Yield.** Plenum gas = gas produced (0.30 atoms per fission, 1.35 mmol per kg U per GWd/t) x `gas_released`. A leaking bundle keeps 5 % of it.
+- **One scale.** `OffGasSystem.MB_PER_MOL_NOBLE = 2.0e4` mB per mole for krypton and xenon, in the bed and in the station. A 60 GWd/tU bundle at
+  800 C gives about 0.39 mol, **7.9 buckets**; its leaking twin 0.4 bucket; a 15 GWd/tU bundle under 1 bucket. One leaker's off-gas at the bed is about
+  **1 mB per hour** (it was 53 buckets per hour at 1e9 mB/mol). Hydrogen and oxygen stay at 1000 mB per mole.

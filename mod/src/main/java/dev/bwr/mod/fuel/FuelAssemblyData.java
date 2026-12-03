@@ -56,13 +56,22 @@ public record FuelAssemblyData(
         double heavyMetalMassKg,
         double burnupMwdPerTonne,
         double gadoliniaRemainingFraction,
-        boolean leaking
+        boolean leaking,
+        boolean valved,
+        boolean degassed,
+        double gasReleasedFraction
 ) {
+
+    /** A bundle that has not been valved or degassed, with no plenum gas history. */
+    public FuelAssemblyData(String fuelTypeName, double enrichmentWeightFraction, double heavyMetalMassKg,
+                            double burnupMwdPerTonne, double gadoliniaRemainingFraction, boolean leaking) {
+        this(fuelTypeName, enrichmentWeightFraction, heavyMetalMassKg, burnupMwdPerTonne, gadoliniaRemainingFraction, leaking, false, false, 0.0);
+    }
 
     /** A sound bundle: every older call site and every old save has exactly these five numbers. */
     public FuelAssemblyData(String fuelTypeName, double enrichmentWeightFraction, double heavyMetalMassKg,
                             double burnupMwdPerTonne, double gadoliniaRemainingFraction) {
-        this(fuelTypeName, enrichmentWeightFraction, heavyMetalMassKg, burnupMwdPerTonne, gadoliniaRemainingFraction, false);
+        this(fuelTypeName, enrichmentWeightFraction, heavyMetalMassKg, burnupMwdPerTonne, gadoliniaRemainingFraction, false, false, false, 0.0);
     }
 
     /**
@@ -86,6 +95,7 @@ public record FuelAssemblyData(
                 FuelAssembly.REFERENCE_HEAVY_METAL_MASS_KG);
         burnupMwdPerTonne = clamp(burnupMwdPerTonne, 0.0, 1.0e9, 0.0);
         gadoliniaRemainingFraction = clamp(gadoliniaRemainingFraction, 0.0, 1.0, 1.0);
+        gasReleasedFraction = clamp(gasReleasedFraction, 0.0, 0.4, 0.0);
     }
 
     public static final Codec<FuelAssemblyData> CODEC = RecordCodecBuilder.create(instance ->
@@ -96,18 +106,28 @@ public record FuelAssemblyData(
                     Codec.DOUBLE.fieldOf("burnup_mwd_per_tonne").forGetter(FuelAssemblyData::burnupMwdPerTonne),
                     Codec.DOUBLE.fieldOf("gadolinia_remaining").forGetter(FuelAssemblyData::gadoliniaRemainingFraction),
                     // A leaking bundle stays leaking; the key is written only when true.
-                    Codec.BOOL.optionalFieldOf("leaking", false).forGetter(FuelAssemblyData::leaking)
+                    Codec.BOOL.optionalFieldOf("leaking", false).forGetter(FuelAssemblyData::leaking),
+                    // Plenum valve (an upgrade), degassed (drawn off once) and the fission gas released to the plenum: written only when set.
+                    Codec.BOOL.optionalFieldOf("valved", false).forGetter(FuelAssemblyData::valved),
+                    Codec.BOOL.optionalFieldOf("degassed", false).forGetter(FuelAssemblyData::degassed),
+                    Codec.DOUBLE.optionalFieldOf("gas_released", 0.0).forGetter(FuelAssemblyData::gasReleasedFraction)
             ).apply(instance, FuelAssemblyData::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FuelAssemblyData> STREAM_CODEC =
-            StreamCodec.composite(
-                    ByteBufCodecs.STRING_UTF8, FuelAssemblyData::fuelTypeName,
-                    ByteBufCodecs.DOUBLE, FuelAssemblyData::enrichmentWeightFraction,
-                    ByteBufCodecs.DOUBLE, FuelAssemblyData::heavyMetalMassKg,
-                    ByteBufCodecs.DOUBLE, FuelAssemblyData::burnupMwdPerTonne,
-                    ByteBufCodecs.DOUBLE, FuelAssemblyData::gadoliniaRemainingFraction,
-                    ByteBufCodecs.BOOL, FuelAssemblyData::leaking,
-                    FuelAssemblyData::new);
+            StreamCodec.of(
+                    (buf, d) -> {
+                        ByteBufCodecs.STRING_UTF8.encode(buf, d.fuelTypeName());
+                        buf.writeDouble(d.enrichmentWeightFraction());
+                        buf.writeDouble(d.heavyMetalMassKg());
+                        buf.writeDouble(d.burnupMwdPerTonne());
+                        buf.writeDouble(d.gadoliniaRemainingFraction());
+                        buf.writeBoolean(d.leaking());
+                        buf.writeBoolean(d.valved());
+                        buf.writeBoolean(d.degassed());
+                        buf.writeDouble(d.gasReleasedFraction());
+                    },
+                    buf -> new FuelAssemblyData(ByteBufCodecs.STRING_UTF8.decode(buf), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                            buf.readDouble(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readDouble()));
 
     /** A never-irradiated bundle of the given fuel at its nominal enrichment and standard mass. */
     public static FuelAssemblyData fresh(FuelType type) {
@@ -128,13 +148,13 @@ public record FuelAssemblyData(
                 assembly.heavyMetalMassKg(),
                 assembly.burnupMwdPerTonne(),
                 assembly.gadoliniaRemainingFraction(),
-                assembly.leaking());
+                assembly.leaking(), assembly.valved(), assembly.degassed(), assembly.gasReleasedFraction());
     }
 
     /** This bundle with a different exposure. Records are immutable; the itemstack is rewritten. */
     public FuelAssemblyData withExposure(double newBurnupMwdPerTonne, double newGadoliniaRemaining) {
         return new FuelAssemblyData(fuelTypeName, enrichmentWeightFraction, heavyMetalMassKg,
-                newBurnupMwdPerTonne, newGadoliniaRemaining, leaking);
+                newBurnupMwdPerTonne, newGadoliniaRemaining, leaking, valved, degassed, gasReleasedFraction);
     }
 
     /** True once this bundle has seen any flux at all. Purely descriptive. */

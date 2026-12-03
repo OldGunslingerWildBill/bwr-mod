@@ -166,6 +166,7 @@
     "bwr:vacuum_port",
     "bwr:steam_jet_air_ejector",
     "bwr:car_pump",
-    "bwr:off_gas_holdup_bed"
+    "bwr:off_gas_holdup_bed",
+    "bwr:fission_gas_station"
   ]
 }

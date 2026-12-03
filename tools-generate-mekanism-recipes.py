@@ -144,6 +144,8 @@ e("vacuum_port")
 e("steam_jet_air_ejector")
 e("car_pump", sub={RS: C1})  # the motor controller takes a signal
 e("off_gas_holdup_bed")
+e("fission_gas_station", sub={RS: C1})
+e("plenum_valve_kit")
 e("lube_oil_valve", sub={RS: C1})  # the limit switch takes a signal, as the other valves do
 e("lube_oil_conditioner", sub={RS: C1})  # the skid's control takes a signal; the hopper and the glass stay
 e("ads_relief_valve", sub={RS: C1})

@@ -723,6 +723,7 @@ public final class CoreLoading {
         if (!(coreThermalMW > 0.0) || !(seconds > 0.0) || loadedAssemblyCount() == 0) {
             return 0;
         }
+        for (FuelAssembly a : positions) if (a != null) a.noteGasRelease(fuelTempC);
         double[] weights = powerWeights();
         double[] one = new double[gasBqPerS.length];
         int fresh = 0;
@@ -740,6 +741,30 @@ public final class CoreLoading {
             }
         }
         return fresh;
+    }
+
+    /**
+     * Cladding damage from overheating, oxidation, burst or melt (the severe accident model's failed fraction): the hottest
+     * (highest power) bundles become leaking until at least {@code fraction} of the loaded bundles leak.
+     *
+     * @return how many bundles started leaking
+     */
+    public int markFailedCladding(double fraction) {
+        int loaded = loadedAssemblyCount();
+        if (!(fraction > 0.0) || loaded == 0) return 0;
+        int want = (int) Math.min(loaded, Math.ceil(Math.min(1.0, fraction) * loaded - 1e-9));
+        int have = leakingCount();
+        if (have >= want) return 0;
+        double[] weights = powerWeights();
+        Integer[] order = new Integer[positions.length];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        java.util.Arrays.sort(order, (a, b) -> Double.compare(weights[b], weights[a]));
+        int made = 0;
+        for (int k = 0; k < order.length && have + made < want; k++) {
+            FuelAssembly a = positions[order[k]];
+            if (a != null && !a.leaking()) { a.setLeaking(true); made++; }
+        }
+        return made;
     }
 
     /** Number of loaded bundles that are leaking. */
