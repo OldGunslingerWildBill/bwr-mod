@@ -174,7 +174,8 @@ final class PanelHardwareShowcase {
         relay(level, block(RELAY_WALL, 2, 0), 0, 0, Footprint.of(16, 12), "RPS B", 3, false, 0, true);
         BlockPos small = block(RELAY_WALL, 0, 1);
         relay(level, small, 0, 0, Footprint.of(8, 6), "", 1, false, 0, false);
-        relay(level, small, 8, 0, Footprint.of(12, 9), "MSIV", 2, true, 0b01, false);
+        relay(level, small, 8, 0, Footprint.of(8, 6), "", 1, true, 0b1, false);
+        relay(level, small, 0, 6, Footprint.of(12, 9), "MSIV", 2, true, 0b01, false);
         relay(level, block(RELAY_WALL, 1, 1), 0, 0, Footprint.of(24, 18), "OVERSPEED", 4, true, 0b1000, false);
     }
 
