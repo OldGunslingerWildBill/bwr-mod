@@ -41,11 +41,13 @@ sweep model (linear rise, harmonics 1-10) jointly to both cycles, against random
 **Confidence.** The period (2.5 s), the top pitch (about 800 Hz), the abrupt drop and the harmonic, rising character are supported (score
 2.8-4.7 against a random-placement mean of 1.1). The level and the start pitch under 500 Hz (hidden by the voice) are **not** determined by this clip, and the full-period rise comes from reading the spectrogram: the numeric ridge score (summed harmonics along the line) puts it at the level of random placements (0.7 against mean 0.9, sd 0.26), so it does not confirm it. A cleaner recording of the alarm alone would. They are constants at the top of the script (`HORN_*`).
 
+The measured sweep above (about 300-800 Hz, 2.5 s period) is **not** what the horn plays any more: after listening, the owner asked for a softer, higher and faster horn, so the shipped horn is 700-1,200 Hz at 1.2 s per cycle. Its shape (a rising tone that drops and rises again) is the clip's.
+
 ## The sounds (all mono, 48 kHz, Ogg Vorbis 96 kbit/s, fixed seeds)
 
 | Event | Length | What it is |
 | --- | --- | --- |
-| `annunciator_horn` | 2.525 s loop | The rising-sweep alarm as one continuous sawtooth: a buzzy tone (harmonics 1/k up to 9 kHz, the 2nd as strong as the fundamental, a bell bump near 1.6 kHz, 3 % noise) whose pitch climbs linearly from 300 to 800 Hz (200 Hz/s) over the whole 2.525 s period, drops at once and rises again with no pause. 10 ms attack and 6 ms release make the drop click-free; the loop is exactly one cycle, so it repeats seamlessly. |
+| `annunciator_horn` | 2.40 s loop | **Tuned to the owner's ear, not measured** (the owner found the first, measured-style version, a 300-800 Hz sawtooth, too low, harsh and slow). A soft, nearly pure tone: a sine rising linearly from 700 to 1,200 Hz in 1.165 s, then a smooth 35 ms glide back down (raised-cosine in frequency) with a sine-squared fade through the boundary so cycles join without a click. Faint harmonics only: 2nd at -15 dB, 3rd at -25 dB, both rolled off above 3 kHz; no buzz, no ripple, no bell boost. Two whole 1.2 s cycles, so the loop is seamless. RMS is 5 dB below the other sustained sounds (0.145). The constants `HORN_F_START`, `HORN_F_END`, `HORN_CYCLE_S`, `HORN_CYCLES`, `HORN_DROP_S`, `HORN_H2_DB`, `HORN_H3_DB`, `HORN_LOWPASS_HZ` and `HORN_LEVEL_DB` are at the top of the script. |
 | `alarm_acknowledge` | 0.40 s | A relay click (the Acknowledge pushbutton's contact) then a soft falling blip, 720 Hz down to 540 Hz (time constant 50 ms) with a 25 % second harmonic, decaying with 70 ms. |
 | `scram_buzzer` | 3.00 s | Twelve beeps at 4 Hz (125 ms on, 125 ms off) of a 1.1 kHz square wave (odd harmonics, 1/k), 4 ms attack, 6 ms release: faster, higher and drier than the horn, so a scram is never mistaken for an ordinary alarm. **Not in the reference; invented.** |
 | `relay_click` | 0.25 s | A small relay armature: 0.9 ms noise burst at 1.8-9 kHz, the frame ringing at 2.25, 3.1 and 4.7 kHz (decay 4-9 ms), a 260 to 140 Hz thud, and one bounce 1.9 ms later. |
@@ -54,7 +56,7 @@ sweep model (linear rise, harmonics 1-10) jointly to both cycles, against random
 | `breaker_close` | 0.60 s | The latch clack, then 26 ms later the main contacts meeting: a burst, the cabinet's modes at 330, 610, 1150 and 1980 Hz (decay 90 to 16 ms) and a 150 to 58 Hz thump. |
 | `breaker_trip` | 0.70 s | A sharp crack, the cabinet ringing at 360, 690, 1240, 2250 and 3400 Hz (decay 110 to 14 ms), a 170 to 62 Hz thump and four decreasing rattles at 42, 78, 131 and 190 ms. |
 
-**Loudness.** The horn and the scram buzzer are scaled so the RMS of their sounding part equals the mean RMS of the turbine pseudo-loops
+**Loudness.** The scram buzzer is scaled so the RMS of its sounding part equals the mean RMS of the turbine pseudo-loops
 (`turbine_overspeed_whine`, `turbine_fire_oil`, `turbine_fire_hydrogen`: 0.259), computed from the generator functions of
 `tools-make-turbine-sounds.py` at run time. The impulsive sounds are peak-normalised: clicks 0.80, thumps 0.90 (the encoder's overshoot guard
 keeps every decoded peak under 0.98 as in the turbine sounds). `py tools-make-alarm-sounds.py --report` prints each sound's length, peak,
