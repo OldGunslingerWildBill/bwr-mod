@@ -1,7 +1,7 @@
 {
   "annunciator_horn": {
     "subtitle": "subtitle.bwr.annunciator_horn",
-    "sounds": [{"name": "bwr:annunciator_horn", "stream": false}]
+    "sounds": [{"name": "bwr:annunciator_horn", "stream": false, "attenuation_distance": 24}]
   },
   "alarm_acknowledge": {
     "subtitle": "subtitle.bwr.alarm_acknowledge",

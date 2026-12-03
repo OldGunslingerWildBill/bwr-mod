@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit L4 sound resources without third-party packages or repository writes.
+"""Audit L4 sound resources (the silent placeholders and, apart, the synthesised sounds) without third-party packages or repository writes.
 
 Run: py -3.13 tools-audit-sounds.py --self-test
 Ogg structure/header checks complement SoundClientCheck's actual Minecraft decoder.
@@ -12,9 +12,7 @@ import struct
 import sys
 
 EXPECTED = frozenset((
-    "annunciator_horn", "alarm_acknowledge", "relay_click", "contactor_click",
-    "control_switch_detent", "breaker_close", "breaker_trip", "pump_motor",
-    "turbine_whine", "steam_flow", "srv_lift", "msiv_slam", "scram_buzzer",
+    "pump_motor", "turbine_whine", "steam_flow", "srv_lift", "msiv_slam",
     "edg_start", "edg_run", "geiger_click",
 ))
 # Real (not silent) looping sounds, made by tools-make-rumble-sounds.py (RUMBLE.md; the pool loop is the owner's recording). They are audited apart from the silent
@@ -36,6 +34,16 @@ SYNTHESISED = {
     "turbine_overspeed_whine": (("turbine_overspeed_whine",), 1.5, 1.7, 60_000),
     "turbine_fire_oil": (("turbine_fire_oil_a", "turbine_fire_oil_b"), 1.5, 1.7, 60_000),
     "turbine_fire_hydrogen": (("turbine_fire_hydrogen_a", "turbine_fire_hydrogen_b"), 1.5, 1.7, 60_000),
+    # The control-room alarm and panel sounds (tools-make-alarm-sounds.py, docs/ALARM-SOUNDS.md). They were silent placeholders until alpha.64; the fifth
+    # figure is their own smallest size: a 4 kB file is a silent placeholder (3,981 bytes), a real click of a quarter second is 4.9 kB or more.
+    "annunciator_horn": (("annunciator_horn",), 0.95, 1.05, 20_000, 8_000),
+    "alarm_acknowledge": (("alarm_acknowledge",), 0.35, 0.45, 12_000, 4_600),
+    "scram_buzzer": (("scram_buzzer",), 2.9, 3.1, 40_000, 8_000),
+    "relay_click": (("relay_click",), 0.2, 0.3, 10_000, 4_600),
+    "contactor_click": (("contactor_click",), 0.4, 0.5, 14_000, 4_600),
+    "control_switch_detent": (("control_switch_detent",), 0.15, 0.25, 10_000, 4_600),
+    "breaker_close": (("breaker_close",), 0.55, 0.65, 16_000, 4_600),
+    "breaker_trip": (("breaker_trip",), 0.65, 0.75, 18_000, 4_600),
 }
 #: A synthesised file smaller than this cannot hold audible audio of its length (the silent placeholders are 4 kB); a cheap guard against a silent file.
 MIN_SYNTH_BYTES = 8_000
@@ -209,7 +217,8 @@ def validate(definitions, language, files, credits):
 def check_synthesised(name, definitions, language, files):
     """Problems with one synthesised event: its definition (one entry per file, in order, each a distinct file), its subtitle, and each
     file (a well-formed mono 48 kHz Vorbis stream of the right length and size, not too small to be audible)."""
-    names, shortest, longest, largest = SYNTHESISED[name]
+    names, shortest, longest, largest, *floor = SYNTHESISED[name]
+    floor = floor[0] if floor else MIN_SYNTH_BYTES
     problems = []
     entry = definitions.get(name)
     subtitle = "subtitle.bwr." + name.removesuffix("_distant").removesuffix("_muffled")  # the variants of a blast share its subtitle
@@ -226,8 +235,8 @@ def check_synthesised(name, definitions, language, files):
             continue
         try:
             info = inspect_ogg(data)
-            if info["channels"] != 1 or info["sample_rate"] != SAMPLE_RATE or not shortest * SAMPLE_RATE <= info["frames"] <= longest * SAMPLE_RATE                     or not MIN_SYNTH_BYTES <= len(data) <= largest:
-                problems.append(f"{file}.ogg: expected a mono 48 kHz stream of {shortest} to {longest} s, {MIN_SYNTH_BYTES} to {largest} bytes, got {info}, {len(data)} bytes")
+            if info["channels"] != 1 or info["sample_rate"] != SAMPLE_RATE or not shortest * SAMPLE_RATE <= info["frames"] <= longest * SAMPLE_RATE                     or not floor <= len(data) <= largest:
+                problems.append(f"{file}.ogg: expected a mono 48 kHz stream of {shortest} to {longest} s, {floor} to {largest} bytes, got {info}, {len(data)} bytes")
         except (ValueError, struct.error, UnicodeError) as error:
             problems.append(f"{file}.ogg: {error}")
     return problems
@@ -265,6 +274,8 @@ def synthesised_negative_checks(definitions, language, files):
     # a one-shot where a pseudo-loop belongs: the wrong length
     must_fail("a wrong length", fls=dict(files, **{"turbine_fire_oil_a.ogg": files["turbine_excursion.ogg"]}))
     must_fail("a silent placeholder in place of a sound", name="turbine_overspeed_whine", fls=dict(files, **{"turbine_overspeed_whine.ogg": files["turbine_whine.ogg"]}))
+    must_fail("a silent placeholder in place of the alarm horn", name="annunciator_horn", fls=dict(files, **{"annunciator_horn.ogg": files["turbine_whine.ogg"]}))
+    must_fail("a silent-sized file in place of a click", name="relay_click", fls=dict(files, **{"relay_click.ogg": files["turbine_whine.ogg"]}))
     return cases
 
 

@@ -708,4 +708,65 @@ public final class TurbineAuxTests {
                     "in again, it flashes again");
         });
     }
+    /**
+     * The annunciator horn of a turbine train (docs/ALARM-SOUNDS.md): one horn for the whole train, started by a new alarm window on any
+     * section, stopped by Acknowledge and when the alarm clears, and never started by a state that was already there.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwraux", batch = "alarm_horn_d", timeoutTicks = 200)
+    public static void aTrainHasOneAnnunciatorHornThatStopsOnAcknowledgeAndOnClear(GameTestHelper h) {
+        run(h, new BlockPos(81500, 245, 78000), f -> {
+            var hp = f.addHp();
+            var sent = new java.util.ArrayList<dev.bwr.mod.alarm.AlarmHornPayload>();
+            var acks = new java.util.ArrayList<BlockPos>();
+            var anchor = PowerTrain.members(f.gen).get(0).getBlockPos();
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> { if (payload.key() == anchor.asLong()) sent.add(payload); });
+            dev.bwr.mod.alarm.AlarmSounds.setObserver((sound, pos) -> { if (sound == dev.bwr.mod.registry.BwrSounds.ALARM_ACKNOWLEDGE.get() && PowerTrain.members(f.gen).stream().anyMatch(m -> m.getBlockPos().equals(pos))) acks.add(pos); });
+            try {
+                f.gen.markAuxRequired();
+                f.gen.rpm = 0;
+                hp.rpm = 0;
+                f.tick(f.gen, 3);
+                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor) && sent.isEmpty(), "a standing train with no alarm sounds no horn");
+                f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+                hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+                f.tick(f.gen, 3);
+                h.assertTrue(f.gen.aux().oilPressureAlarm && hp.aux().oilPressureAlarm, "rolling with no oil: both sections alarm");
+                h.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor),
+                        "a new alarm on the train sounds exactly one horn, not one per section or window");
+                h.assertTrue(sent.size() == 1 && sent.get(0).on() && sent.get(0).key() == anchor.asLong(), "and tells the clients once, keyed by the train's first section");
+                // Acknowledge on one section's screen steadies both and stops the horn
+                f.gen.acknowledgeAlarmWindows();
+                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor) && !sent.get(sent.size() - 1).on(), "Acknowledge stops the horn and tells the clients");
+                h.assertTrue(acks.size() == 1, "and plays the acknowledge sound once");
+                f.tick(f.gen, 20);
+                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor), "the acknowledged alarm, still in, does not sound again");
+                // the alarm clears unacknowledged: nothing left to sound
+                f.gen.rpm = 0;
+                hp.rpm = 0;
+                f.tick(f.gen, 3);
+                f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+                hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+                f.tick(f.gen, 3);
+                h.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor), "in again, it is a new alarm and sounds the horn again");
+                f.gen.rpm = 0;
+                hp.rpm = 0;
+                f.tick(f.gen, 3);
+                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor) && !sent.get(sent.size() - 1).on(), "cleared unacknowledged, the windows go dark and the horn stops");
+                // a saved alarm that was already in does not sound by itself
+                f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+                hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+                f.tick(f.gen, 3);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+                sent.clear();
+                f.gen.stepAlarmWindows();
+                hp.stepAlarmWindows();
+                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor) && sent.isEmpty(), "an alarm that is already in (as after a load) starts no horn: only a new one does");
+            } finally {
+                dev.bwr.mod.alarm.AlarmSounds.setObserver(null);
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
 }

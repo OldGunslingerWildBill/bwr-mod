@@ -673,6 +673,92 @@ public final class PanelInputTests {
         });
     }
 
+    // ---- annunciator horn (docs/ALARM-SOUNDS.md)
+
+    @GameTest(template = "empty", batch = "alarm_horn_e", timeoutTicks = 300)
+    public static void aPanelGroupHasOneAnnunciatorHornThatStopsOnAckAndSilenceAndSoundsNothingOnLoad(GameTestHelper helper) {
+        Stage.run(helper, 30, s -> {
+            s.wall(2, 2);
+            BlockPos left = s.at(0, 0);
+            BlockPos right = s.at(1, 0);
+            PanelBlockEntity leftBe = s.be(left);
+            PanelBlockEntity rightBe = s.be(right);
+            PanelComponent a1 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 0, left, 0, 0);
+            PanelComponent a2 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 0, right, 4, 0);
+            PanelComponent ack = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 12, 0);
+            PanelComponent module = s.put(helper, BwrItems.ANNUNCIATOR_CONTROL.get(), 3, left, 0, 8);
+            helper.assertTrue(s.configure(left, ack, config("Role", PushbuttonData.ROLE_ACK, "AnnGroup", 1)), "ack button");
+            AnnunciatorData d1 = (AnnunciatorData) a1.data();
+            AnnunciatorData d2 = (AnnunciatorData) a2.data();
+            BlockPos key = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(leftBe);
+            helper.assertTrue(key.equals(dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(rightBe)), "both blocks of the wall share one horn key");
+
+            var sent = new java.util.ArrayList<dev.bwr.mod.alarm.AlarmHornPayload>();
+            var acks = new int[1];
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> {
+                if (payload.key() == key.asLong()) {
+                    sent.add(payload);
+                }
+            });
+            dev.bwr.mod.alarm.AlarmSounds.setObserver((sound, pos) -> {
+                if (sound == dev.bwr.mod.registry.BwrSounds.ALARM_ACKNOWLEDGE.get() && pos.equals(left)) {
+                    acks[0]++;
+                }
+            });
+            try {
+                leftBe.setInput(a1, 0, 0.0);
+                rightBe.setInput(a2, 0, 0.0);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && sent.isEmpty(), "no alarm: no horn");
+
+                leftBe.setInput(a1, 0, 1.0);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && sent.size() == 1 && sent.get(0).on(), "a window going into alarm sounds the group's horn");
+                rightBe.setInput(a2, 0, 1.0);
+                leftBe.setInput(a1, 0, 2.0);
+                helper.assertTrue(sent.size() == 1, "a second window, in the other block of the group, and a changed reading are the same horn");
+
+                // SILENCE on the annunciator module: the horn stops, nothing is acknowledged
+                helper.assertTrue(s.operate(left, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.SILENCE), "press SILENCE");
+                s.operate(left, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && !sent.get(sent.size() - 1).on(), "SILENCE stops the horn");
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.FLASH && d2.logic.display() == AnnunciatorLogic.Display.FLASH,
+                        "and acknowledges nothing: both windows still flash");
+                leftBe.setInput(a1, 0, 3.0);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "a changed reading of an alarm already in does not sound it again");
+                a1.type().inputsChanged(s.level, leftBe, a1, false);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "neither does a load or a re-read of a panel whose alarm is in");
+
+                // ACK: both windows steady, nothing to sound, the acknowledge sound once
+                helper.assertTrue(s.operate(left, ack, OperateAction.PRESS, 0), "press ACK");
+                s.operate(left, ack, OperateAction.RELEASE, 0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.STEADY && acks[0] == 1, "ACK steadies the group and plays the acknowledge sound once");
+
+                // a new alarm after the acknowledge sounds again; clearing it unacknowledged keeps the horn until it is acknowledged
+                leftBe.setInput(a1, 0, 0.0);
+                rightBe.setInput(a2, 0, 0.0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.OFF && !dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "acknowledged and cleared: dark, quiet");
+                leftBe.setInput(a1, 0, 1.0);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && sent.get(sent.size() - 1).on(), "in again: a new alarm, the horn sounds again");
+                leftBe.setInput(a1, 0, 0.0);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "cleared before anyone acknowledged it the window keeps flashing, so the horn keeps sounding");
+                s.operate(left, ack, OperateAction.PRESS, 0);
+                s.operate(left, ack, OperateAction.RELEASE, 0);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && acks[0] == 2, "acknowledging it puts the window out and stops the horn");
+
+                // a horn whose panel is broken stops at the next repeat
+                leftBe.setInput(a1, 0, 1.0);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "sounding again");
+                s.level.setBlock(left, Blocks.AIR.defaultBlockState(), 3);
+                dev.bwr.mod.alarm.AlarmHorns.step();
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && !sent.get(sent.size() - 1).on(), "breaking the panel stops its horn within a repeat");
+            } finally {
+                dev.bwr.mod.alarm.AlarmSounds.setObserver(null);
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
+
     // ---- bar graph and indicators
 
     @GameTest(template = "empty", timeoutTicks = 200)

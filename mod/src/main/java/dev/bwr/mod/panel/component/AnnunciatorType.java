@@ -93,10 +93,22 @@ public final class AnnunciatorType extends ComponentType {
         evaluate(component);
     }
 
-    /** A config edit may have moved the setpoint: judge the current input again. */
+    /** A config edit may have moved the setpoint: judge the current input again. A load never sounds the horn. */
     @Override
     public void onLoaded(PanelComponent component) {
         evaluate(component);
+        ((AnnunciatorData) component.data()).alarmEdge = false;
+    }
+
+    /** An input just stored (server): a window that went into alarm because of it starts the group's horn, unless this is a re-read (a load, a rebind). */
+    @Override
+    public void inputsChanged(net.minecraft.server.level.ServerLevel level, dev.bwr.mod.panel.PanelBlockEntity owner, PanelComponent component, boolean quiet) {
+        AnnunciatorData data = (AnnunciatorData) component.data();
+        boolean edge = data.alarmEdge;
+        data.alarmEdge = false;
+        if (edge && !quiet) {
+            AnnunciatorGroups.newAlarm(level, owner);
+        }
     }
 
     private static void evaluate(PanelComponent component) {
@@ -107,6 +119,7 @@ public final class AnnunciatorType extends ComponentType {
         AnnunciatorData data = (AnnunciatorData) component.data();
         if (data.logic.update(data.alarming(input))) {
             data.latchedChanged();
+            data.alarmEdge = data.logic.state() == AnnunciatorLogic.State.ALARM;
         }
     }
 }

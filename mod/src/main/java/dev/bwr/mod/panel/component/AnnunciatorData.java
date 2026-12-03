@@ -32,6 +32,8 @@ public final class AnnunciatorData extends ComponentData {
     public int group = MIN_GROUP;
     public String resetMode = RESET_AUTO;
     public final AnnunciatorLogic logic = new AnnunciatorLogic();
+    /** Not saved: set when an input has just put this window into alarm; {@link AnnunciatorType#inputsChanged} takes it and sounds the group's horn. */
+    public boolean alarmEdge;
 
     /** The legend's non-empty lines, top to bottom (at most four); allocates, so call it once per revision. */
     public String[] legend() {

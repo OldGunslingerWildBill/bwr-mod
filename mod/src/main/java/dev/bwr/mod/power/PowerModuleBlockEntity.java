@@ -301,15 +301,35 @@ public class PowerModuleBlockEntity extends BlockEntity {
     public long alarmWindowState(){return alarmWindows;}
     /** Lets the windows see the alarm bits: a new one starts flashing, a cleared one goes dark. */
     public void stepAlarmWindows(){
-        long next=dev.bwr.mod.gui.AlarmSequence.step(alarmWindows,dev.bwr.mod.gui.TurbineAlarmWindows.levels(auxAlarmBits()));
-        if(next!=alarmWindows){alarmWindows=next;setChanged();}
+        long before=alarmWindows;
+        long next=dev.bwr.mod.gui.AlarmSequence.step(before,dev.bwr.mod.gui.TurbineAlarmWindows.levels(auxAlarmBits()));
+        if(next!=before){
+            alarmWindows=next;setChanged();
+            if(level instanceof net.minecraft.server.level.ServerLevel server){
+                // One horn for the whole train, at its first section: it starts when a window comes in on any section and stops when none is left unacknowledged on all of them.
+                var found=PowerTrain.members(this);var train=found.isEmpty()?List.of(this):found;var anchor=train.get(0).getBlockPos();
+                if(!trainUnacknowledged(train))dev.bwr.mod.alarm.AlarmHorns.stop(server,anchor);
+                else if((dev.bwr.mod.gui.AlarmSequence.unacknowledgedMask(next)&~dev.bwr.mod.gui.AlarmSequence.unacknowledgedMask(before))!=0)
+                    dev.bwr.mod.alarm.AlarmHorns.start(server,anchor,()->trainUnacknowledged(train));
+            }
+        }
+    }
+    /** Whether any of these sections is loaded and has an alarm window in that nobody acknowledged: what keeps the train's horn going. */
+    private static boolean trainUnacknowledged(List<PowerModuleBlockEntity> train){
+        for(var m:train)if(!m.isRemoved()&&dev.bwr.mod.gui.AlarmSequence.anyUnacknowledged(m.alarmWindows))return true;
+        return false;
     }
     /** The screen's Acknowledge button: the windows that are in go steady, on this section and on the others of its train (one board, one button). */
     public void acknowledgeAlarmWindows(){
-        for(var m:PowerTrain.members(this)){
+        boolean any=false;var train=PowerTrain.members(this);
+        for(var m:train){
             m.stepAlarmWindows();
             long next=dev.bwr.mod.gui.AlarmSequence.acknowledge(m.alarmWindows);
-            if(next!=m.alarmWindows){m.alarmWindows=next;m.setChanged();}
+            if(next!=m.alarmWindows){m.alarmWindows=next;m.setChanged();any=true;}
+        }
+        if(any&&level instanceof net.minecraft.server.level.ServerLevel server){
+            dev.bwr.mod.alarm.AlarmHorns.stop(server,train.get(0).getBlockPos());
+            dev.bwr.mod.alarm.AlarmSounds.acknowledge(server,worldPosition);
         }
     }
     /** Whether the player placed this module new, so its train needs the auxiliaries from the start (the server option turbineAuxRequired). */

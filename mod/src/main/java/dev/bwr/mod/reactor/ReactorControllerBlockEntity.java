@@ -1236,22 +1236,45 @@ public class ReactorControllerBlockEntity extends BlockEntity {
                 core.getPeakCladTemperatureC(), core.getChargedAccumulatorCount(), core.getControlRodCount());
     }
 
+    /** Whether the scram window was lit at the last step; null until the first step, so a scram that is already in progress when the world loads makes no sound. */
+    private Boolean scramSeen;
+
     /** Lets the windows see their conditions: a new one starts flashing, a cleared one goes dark. Called every tick and before a snapshot. */
     public void stepAlarmWindows() {
-        long next = dev.bwr.mod.gui.AlarmSequence.step(alarmWindows, alarmWindowLevels());
-        if (next != alarmWindows) {
+        int[] levels = alarmWindowLevels();
+        long before = alarmWindows;
+        long next = dev.bwr.mod.gui.AlarmSequence.step(before, levels);
+        if (next != before) {
             alarmWindows = next;
             setChanged();
         }
+        boolean scram = levels[dev.bwr.mod.gui.ReactorAlarmWindows.SCRAM] == dev.bwr.mod.gui.AlarmSequence.ALARM;
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            dev.bwr.mod.alarm.AlarmHorns.windows(server, worldPosition, before, next, this::hornStillWanted);
+            if (scramSeen != null && scram && !scramSeen) {
+                dev.bwr.mod.alarm.AlarmSounds.scram(server, worldPosition); // the scram buzzer, once, when the scram comes in
+            }
+        }
+        scramSeen = scram;
+    }
+
+    /** The horn's repeat asks: is an alarm here still unacknowledged (and is this still the controller)? */
+    private boolean hornStillWanted() {
+        return !isRemoved() && dev.bwr.mod.gui.AlarmSequence.anyUnacknowledged(alarmWindows);
     }
 
     /** The panel's Acknowledge button: every window that is in goes steady, for every player. */
     public void acknowledgeAlarmWindows() {
         stepAlarmWindows();
-        long next = dev.bwr.mod.gui.AlarmSequence.acknowledge(alarmWindows);
-        if (next != alarmWindows) {
+        long before = alarmWindows;
+        long next = dev.bwr.mod.gui.AlarmSequence.acknowledge(before);
+        if (next != before) {
             alarmWindows = next;
             setChanged();
+            if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                dev.bwr.mod.alarm.AlarmHorns.windows(server, worldPosition, before, next, this::hornStillWanted);
+                dev.bwr.mod.alarm.AlarmSounds.acknowledge(server, worldPosition);
+            }
         }
     }
 

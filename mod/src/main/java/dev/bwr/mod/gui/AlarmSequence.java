@@ -111,6 +111,17 @@ public final class AlarmSequence {
         return false;
     }
 
+    /** One bit per window (bit w is window w): set while that window is in and not acknowledged. The horn starts when this gains a bit and stops when it is 0. */
+    public static int unacknowledgedMask(long state) {
+        int mask = 0;
+        for (int w = 0; w < MAX_WINDOWS; w++) {
+            if (level(state, w) != DARK && !acknowledged(state, w)) {
+                mask |= 1 << w;
+            }
+        }
+        return mask;
+    }
+
     /**
      * How a window that the screen lights at {@code shownLevel} looks: dark when it is not lit, steady when the machine
      * has it acknowledged at that level or a higher one, flashing otherwise (so a window the machine has not seen yet
