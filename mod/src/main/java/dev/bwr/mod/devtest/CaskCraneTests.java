@@ -129,7 +129,20 @@ public final class CaskCraneTests {
             h.assertTrue(t.parked() && !t.hasCask(), "a parked empty transporter under the shaft");
             Component why = s.crane.queueCask(null, null);
             h.assertTrue(why == null, "the lift is queued: " + english(why));
-            int ticks = s.run();
+            int ticks = 0;
+            double nearest = 1e9, farthest = 0;
+            boolean lowered = false;
+            while (s.crane.busy() && ticks < 60_000) {
+                s.crane.scheduledTick(s.l);
+                ticks++;
+                var tip = s.crane.tip();
+                if (tip != null && s.crane.phase() == dev.bwr.core.refuelling.BridgeMotion.Phase.LOWER_LOADED) {
+                    lowered = true;
+                    nearest = Math.min(nearest, Math.hypot(tip.x() - t.getX(), tip.z() - t.getZ()));
+                    farthest = Math.max(farthest, Math.hypot(tip.x() - t.getX(), tip.z() - t.getZ()));
+                }
+            }
+            h.assertTrue(lowered && farthest < 0.3, "the hook lowers the cask over the transporter's middle, not elsewhere: off by up to " + farthest + " m");
             h.assertTrue(!s.crane.busy() && ticks > 400, "the lift took real time (" + ticks + " ticks) and finished: " + s.crane.haltMessage());
             h.assertTrue(s.caskOnPad() == null && !s.l.getBlockState(s.pad.above()).is(BwrBlocks.CASK.get()), "the pad is clear");
             h.assertTrue(t.hasCask() && t.cask().count() == 5 && t.cask().sealed(), "the cask is on the transporter with its five sealed assemblies");

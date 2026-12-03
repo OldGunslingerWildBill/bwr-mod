@@ -50,7 +50,7 @@ public final class CaskClientCheck {
             "cask-on-storage-pad", "cask-screen", "cask-screen-blocked"};
     /** x, y, z, yaw, pitch */
     private static final double[][] CAMERAS = {
-            {147.4, 208.8, 147.6, 138, 36}, {150, 219, 131, 38, 48}, {HALL.getX() + 0.5, HALL.getY() + 6, HALL.getZ() + 22.5, 180, 0},
+            {147.6, 215.2, 148.6, 140, 50}, {150, 219, 131, 38, 48}, {HALL.getX() + 0.5, HALL.getY() + 6, HALL.getZ() + 22.5, 180, 0},
             {YARD.getX() - 8, YARD.getY() + 5, YARD.getZ() - 9, -50, 12}, {YARD.getX() + 2, YARD.getY() + 3.5, YARD.getZ() - 12, 10, 4},
             {YARD.getX() + 8.5 + 6.5, YARD.getY() + 3.2, YARD.getZ() + 8.5 + 7.5, 139, 8}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}};
     private static boolean started;
@@ -114,8 +114,13 @@ public final class CaskClientCheck {
                         throw new AssertionError("the crane refused: " + dev.bwr.mod.text.BwrText.english(why));
                     }
                     int n = 0;
+                    Phase last = null;
                     while (crane.busy() && n++ < 80_000) {
                         crane.scheduledTick(l);
+                        if (crane.phase() != last) {
+                            last = crane.phase();
+                            LogUtils.getLogger().info("CASK CLIENT CHECK server: phase {} at step {} tip {} move {}", last, n, crane.tip(), crane.currentMove());
+                        }
                         if (crane.phase() == Phase.LOWER_LOADED && crane.progress() >= 0.5) {
                             break;
                         }
@@ -123,6 +128,8 @@ public final class CaskClientCheck {
                             LogUtils.getLogger().info("CASK CLIENT CHECK server: step {} phase {} tip {}", n, crane.phase(), crane.tip());
                         }
                     }
+                    // send the hook's real state to the client now: it draws it from the synced leg and the clock
+                    l.sendBlockUpdated(crane.getBlockPos(), crane.getBlockState(), crane.getBlockState(), 2);
                     LogUtils.getLogger().info("CASK CLIENT CHECK server: hook at {} in {}", crane.tip(), crane.phase());
                 }
                 if (selected == 6 || selected == 7) {

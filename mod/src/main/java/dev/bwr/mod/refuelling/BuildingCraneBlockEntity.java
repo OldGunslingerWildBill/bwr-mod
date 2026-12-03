@@ -963,7 +963,7 @@ public class BuildingCraneBlockEntity extends BlockEntity {
             case PLUG -> {
                 return plan == null ? null : new Point(loc.at().getX() + plan.px(), 0, loc.at().getZ() + plan.pz());
             }
-            case TURBINE_COVER, CASING_STAND, TURBINE_BLADES, BLADE_STAND, SHAFT_WRECK -> {
+            case TURBINE_COVER, CASING_STAND, TURBINE_BLADES, BLADE_STAND, SHAFT_WRECK, CASK_PAD, CASK_TRANSPORTER -> {
                 return TurbineHallLifts.column(this, loc);
             }
             case GATE -> {
