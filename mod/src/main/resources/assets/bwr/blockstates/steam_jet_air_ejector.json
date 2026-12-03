@@ -1,19 +1,22 @@
 {
   "variants": {
-    "facing=north": {
+    "formed=false,facing=north": {
       "model": "bwr:block/steam_jet_air_ejector"
     },
-    "facing=east": {
+    "formed=false,facing=east": {
       "model": "bwr:block/steam_jet_air_ejector",
       "y": 90
     },
-    "facing=south": {
+    "formed=false,facing=south": {
       "model": "bwr:block/steam_jet_air_ejector",
       "y": 180
     },
-    "facing=west": {
+    "formed=false,facing=west": {
       "model": "bwr:block/steam_jet_air_ejector",
       "y": 270
+    },
+    "formed=true": {
+      "model": "bwr:block/vacuum/empty"
     }
   }
 }

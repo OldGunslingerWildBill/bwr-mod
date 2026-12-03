@@ -33,6 +33,7 @@ public class CarPumpBlockEntity extends BlockEntity {
     public double pulledAirKgPerS() { return pulledAirKgPerS; }
     public double releasedBq() { return releasedBq; }
     public boolean connected() { return connected; }
+    public boolean dischargingToOffGas() { return discharging; }
     public int storedFE() { return energy.getEnergyStored(); }
     public MachineEnergy energy() { return energy; }
     public IEnergyStorage power() { return energy; }
@@ -59,8 +60,16 @@ public class CarPumpBlockEntity extends BlockEntity {
         long t = l.getGameTime();
         var facing = s.getValue(CarPumpBlock.FACING);
         if (be.surveyAt == Long.MIN_VALUE || t - be.surveyAt >= 20 || t < be.surveyAt) {
-            be.suction = AirLineNetwork.survey(l, p, facing.getOpposite());
-            be.discharge = AirLineNetwork.survey(l, p, facing);
+            if (s.getValue(CarPumpBlock.FORMED)) {
+                var layout = BigLayout.CAR;
+                var suctionPort = layout.port("CAR_SUCTION");
+                var dischargePort = layout.port("CAR_DISCHARGE");
+                be.suction = AirLineNetwork.survey(l, layout.portPos(p, facing, suctionPort), layout.portFace(suctionPort, facing));
+                be.discharge = AirLineNetwork.survey(l, layout.portPos(p, facing, dischargePort), layout.portFace(dischargePort, facing));
+            } else {
+                be.suction = AirLineNetwork.survey(l, p, facing.getOpposite());
+                be.discharge = AirLineNetwork.survey(l, p, facing);
+            }
             be.surveyAt = t;
         }
         var condensers = AirRemovalSupport.condensers(l, be.suction);

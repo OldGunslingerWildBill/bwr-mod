@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Textures and block models of the condenser vacuum and gas recovery machines (A63). Original work: flat painted tiles and box models.
+"""Textures and block models of the condenser vacuum and gas recovery machines (A63). Original work: flat painted tiles and box models. These are only the old compact one-block units (formed=false, kept for old worlds); the full-size machines are tools-export-vacuum.py.
 Run from anywhere; rewrites mod/src/main/resources/assets/bwr/{textures/block/offgas,models/block/*,models/item/plenum_valve_kit.json}."""
 import json, os, random
 from PIL import Image
 ROOT = os.path.dirname(os.path.abspath(__file__))
 A = os.path.join(ROOT, "mod/src/main/resources/assets/bwr")
-COL = {"steel_blue": (92, 124, 150), "brass": (184, 148, 69), "steam_red": (181, 53, 43), "pump_green": (63, 127, 85),
-       "motor_blue": (45, 92, 154), "charcoal": (52, 54, 58), "band_yellow": (217, 178, 43), "base_dark": (58, 63, 68), "purple": (106, 76, 147),
+COL = {"steel_blue": (92, 124, 150), "brass": (150, 128, 82), "steam_red": (166, 104, 48), "pump_green": (52, 108, 82),
+       "motor_blue": (45, 92, 154), "charcoal": (52, 54, 58), "band_yellow": (204, 170, 48), "base_dark": (58, 63, 68), "purple": (44, 108, 110),
        "shell_grey": (150, 156, 160)}
 os.makedirs(os.path.join(A, "textures/block/offgas"), exist_ok=True)
 rnd = random.Random(63)

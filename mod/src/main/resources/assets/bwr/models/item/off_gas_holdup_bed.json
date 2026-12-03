@@ -1,3 +1,17 @@
 {
-  "parent": "bwr:block/off_gas_holdup_bed"
+  "parent": "bwr:block/vacuum/off_gas_bed/compact",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        225,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  }
 }

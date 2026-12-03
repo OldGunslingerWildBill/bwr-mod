@@ -12,14 +12,16 @@ import net.minecraft.world.level.Level;
 public final class RecoveryChemicalPusher implements RecoveryOutput {
     @Override public void push(Level level, BlockPos pos, FissionGasStationBlockEntity station) {
         var handler = new RecoveryChemicalHandler(station);
+        var state = station.getBlockState();
+        var faces = ((dev.bwr.mod.offgas.BigMachineBlock) state.getBlock()).outerFaces(level, pos, state);
         for (int tank = 0; tank < 2; tank++) {
             var holder = RecoveryChemicalHandler.chemical(tank);
-            for (Direction d : Direction.values()) {
+            for (var face : faces) {
                 long have = handler.available(tank);
                 if (have <= 0 || holder == null) break;
-                BlockPos next = pos.relative(d);
+                BlockPos next = face.neighbour();
                 if (!level.isLoaded(next)) continue;
-                var target = level.getCapability(MekanismSteam.CHEMICAL_HANDLER, next, d.getOpposite());
+                var target = level.getCapability(MekanismSteam.CHEMICAL_HANDLER, next, face.facing());
                 if (target == null) continue;
                 var rest = target.insertChemical(new ChemicalStack(holder, have), Action.SIMULATE);
                 long accepted = have - rest.getAmount();

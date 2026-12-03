@@ -28,7 +28,8 @@ public final class AirRemovalSupport {
         for (var e : ends) {
             if (e.role() != AirLineNetwork.Role.OFFGAS_INLET) continue;
             BlockPos p = e.pos();
-            if (l.isLoaded(p) && l.getBlockEntity(p) instanceof OffGasBlockEntity b) return b;
+            // the inlet flange is on a cell of a full-size bed: its controller holds the bed
+            if (l.isLoaded(p) && BigMachineBlock.controllerOf(l, p, l.getBlockState(p)) instanceof OffGasBlockEntity b) return b;
         }
         return null;
     }

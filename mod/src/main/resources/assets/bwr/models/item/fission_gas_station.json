@@ -1,3 +1,17 @@
 {
-  "parent": "bwr:block/fission_gas_station"
+  "parent": "bwr:block/vacuum/fission_gas_station/compact",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        225,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  }
 }
