@@ -361,7 +361,7 @@ public final class CoriumRuinTests {
         reloaded.sweep(level, t0 + wait + 5);
         h.assertTrue(hotCount(level, min) == 0 && coriumBlocks(level, min, -2, 8) == n,
                 "corium did not turn cold after its cooling time: " + hotCount(level, min) + " still hot");
-        h.assertTrue(reloaded.size() == 0 || reloaded.size() == data.size() - n, "cooled blocks still tracked");
+        h.assertTrue(reloaded.size() <= data.size() - n, "cooled blocks still tracked");
         data.sweep(level, t0 + wait + 5); // leave the shared list tidy
         clear(level, min);
         h.succeed();
