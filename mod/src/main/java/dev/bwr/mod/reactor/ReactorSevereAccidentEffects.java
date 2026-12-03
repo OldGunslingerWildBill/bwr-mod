@@ -152,6 +152,7 @@ public final class ReactorSevereAccidentEffects {
         int height = interiorMax.getY() - interiorMin.getY() + 1;
         int wanted = CoriumInventory.blocks(mass, width * depth * height);
         int placed = 0;
+        java.util.List<BlockPos> molten = new java.util.ArrayList<>();
         double cx = (interiorMin.getX() + interiorMax.getX() + 1) / 2.0, cz = (interiorMin.getZ() + interiorMax.getZ() + 1) / 2.0;
         var state = BwrBlocks.CORIUM.get().defaultBlockState().setValue(CoriumBlock.HOT, !cold);
         for (int y = interiorMin.getY(); y <= interiorMax.getY() && placed < wanted; y++) {
@@ -168,9 +169,14 @@ public final class ReactorSevereAccidentEffects {
                 if (!existing.isAir() && !existing.canBeReplaced() && existing.getFluidState().isEmpty()) continue;
                 level.setBlock(p, state, net.minecraft.world.level.block.Block.UPDATE_ALL);
                 placed++;
+                if (!cold) molten.add(p);
             }
         }
         vesselCoriumBlocks = placed;
+        // Molten corium cools by itself as its decay heat falls; see CoriumInventory.coolingTicks.
+        if (!molten.isEmpty()) {
+            dev.bwr.mod.accident.MoltenCorium.get(level).track(level.getGameTime() + CoriumInventory.coolingTicks(placed), molten);
+        }
         return placed;
     }
 
