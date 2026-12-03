@@ -960,7 +960,14 @@ public final class TurbineMaintenanceTests {
             f.l.setBlock(otherPos, BwrBlocks.GRID_TIE.get().defaultBlockState(), 3);
             var other = (GridTieBlockEntity) f.l.getBlockEntity(otherPos);
             h.assertTrue(other.bindGenerator(f.gen.getBlockPos()), "a second tie binds the same generator");
-            h.assertTrue(other.closeBreaker(), "and closes");
+            // The second close on the still-stalled shaft draws its own destruct speed. Left to the level's random it can be only a few
+            // rpm above the shaft's speed, and the train then shakes itself apart inside the 65 ticks below (a 1-in-20 flake): pin the draw.
+            GridTieBlockEntity.testDestructDraw = 0.9;
+            try {
+                h.assertTrue(other.closeBreaker(), "and closes");
+            } finally {
+                GridTieBlockEntity.testDestructDraw = Double.NaN;
+            }
             double armed = f.gen.destructRpm();
             f.tick(5);
             other.tripBreaker();

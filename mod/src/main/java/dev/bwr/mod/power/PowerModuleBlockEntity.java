@@ -427,6 +427,12 @@ public class PowerModuleBlockEntity extends BlockEntity {
         electricMW=watts/1e6;running=watts>0;
         status=String.format(java.util.Locale.ROOT,"Islanded: %.1f MW to the add-on load%s",watts/1e6,watts+1e-6<reportedW?" (the shaft cannot supply the reported "+String.format(java.util.Locale.ROOT,"%.1f",reportedW/1e6)+" MW)":"");
     }
+    /** What this generator can convert in one tick at its speed whatever the buffer holds, kJ of shaft work: the share an infinite bus takes. */
+    double ratingRoomKJ() {
+        if(failed())return 0;
+        double speedFactor=Math.min(1,Math.pow(rpm/ShaftDynamics.RATED_RPM,2));
+        return PowerTurbine.GENERATOR_RATING_W*speedFactor/20/1000/PowerTurbine.GENERATOR_EFFICIENCY;
+    }
     double workRoomKJ() {
         if(failed())return 0;
         // Passive generator characteristic, not a speed controller: available
