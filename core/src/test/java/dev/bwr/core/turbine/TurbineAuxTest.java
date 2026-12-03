@@ -22,10 +22,10 @@ public final class TurbineAuxTest {
         Check.exactly(0.0, TurbineAux.shaftPumpFlow(0), "no oil at standstill");
         Check.isTrue(TurbineAux.shaftPumpFlow(300) < TurbineAux.shaftPumpFlow(900), "more speed, more oil");
         Check.exactly(1.0, TurbineAux.shaftPumpFlow(0.9 * ShaftDynamics.RATED_RPM), "full delivery at 90 % speed");
-        Check.exactly(1.0, TurbineAux.shaftPumpFlow(1500), "and no more above it");
+        Check.exactly(1.0, TurbineAux.shaftPumpFlow(ShaftDynamics.RATED_RPM), "and no more above it");
         Check.isTrue(TurbineAux.shaftPumpFlow(450) < 0.12, "a coasting shaft at 30 % speed gives a trickle: %.3f", TurbineAux.shaftPumpFlow(450));
         Check.note("shaft pump: 30 %% speed %.3f, 60 %% speed %.3f, 90 %% speed %.3f of its full flow",
-                TurbineAux.shaftPumpFlow(450), TurbineAux.shaftPumpFlow(900), TurbineAux.shaftPumpFlow(1350));
+                TurbineAux.shaftPumpFlow(450), TurbineAux.shaftPumpFlow(900), TurbineAux.shaftPumpFlow(0.9 * ShaftDynamics.RATED_RPM));
     }
 
     public static void test02_startupNeedsTheAuxiliaryPumpUntilNearSpeed() {
@@ -34,10 +34,10 @@ public final class TurbineAuxTest {
             Check.isTrue(TurbineAux.film(shaftOnly, rpm) < 0.9, "at %.0f rpm the shaft pump alone leaves a poor film: %.2f", rpm, TurbineAux.film(shaftOnly, rpm));
             Check.exactly(1.0, TurbineAux.film(shaftOnly + TurbineAux.AC_PUMP_FLOW, rpm), "with the AC pump the film holds at " + rpm + " rpm");
         }
-        Check.exactly(1.0, TurbineAux.film(TurbineAux.shaftPumpFlow(1350), 1350), "near rated speed the shaft pump carries the load alone");
-        Check.isTrue(TurbineAux.film(TurbineAux.AC_PUMP_FLOW, 1500) < 0.75, "the AC pump alone cannot carry a shaft at full speed");
+        Check.exactly(1.0, TurbineAux.film(TurbineAux.shaftPumpFlow(0.9 * ShaftDynamics.RATED_RPM), 0.9 * ShaftDynamics.RATED_RPM), "near rated speed the shaft pump carries the load alone");
+        Check.isTrue(TurbineAux.film(TurbineAux.AC_PUMP_FLOW, ShaftDynamics.RATED_RPM) < 0.75, "the AC pump alone cannot carry a shaft at full speed");
         Check.isTrue(TurbineAux.film(TurbineAux.DC_PUMP_FLOW, 100) > 0.85, "the emergency pump holds the film on a coasting shaft");
-        Check.isTrue(TurbineAux.film(TurbineAux.DC_PUMP_FLOW, 1500) < 0.5, "but not at speed");
+        Check.isTrue(TurbineAux.film(TurbineAux.DC_PUMP_FLOW, ShaftDynamics.RATED_RPM) < 0.5, "but not at speed");
     }
 
     public static void test03_oilPressureIsTheSumOfTheRunningPumps() {
@@ -50,23 +50,23 @@ public final class TurbineAuxTest {
     }
 
     public static void test04_noOilWhileRollingWrecksTheBearings() {
-        double[] noOil = roll(75, 1500, 0, 50, 120);
+        double[] noOil = roll(75, ShaftDynamics.RATED_RPM, 0, 50, 120);
         Check.greaterThan(TurbineAux.BEARING_DAMAGE_C, noOil[0], "bearing temperature after 2 min at speed without oil");
         Check.greaterThan(0.2, noOil[1], "damage after 2 min at speed without oil");
-        double[] oiled = roll(75, 1500, 1.5, 50, 600);
+        double[] oiled = roll(75, ShaftDynamics.RATED_RPM, 1.5, 50, 600);
         Check.lessThan(100.0, oiled[0], "an oiled bearing at rated speed is under 100 C: " + oiled[0]);
         Check.exactly(0.0, oiled[1], "and takes no damage");
         double[] slow = roll(30, 15, 0, 50, 600);
         Check.exactly(0.0, slow[1], "a shaft barely turning needs no film to survive");
-        Check.note("2 min rolling at 1500 rpm with no oil: bearing %.0f C, damage %.2f; with oil 10 min: %.0f C", noOil[0], noOil[1], oiled[0]);
+        Check.note("2 min rolling at rated speed with no oil: bearing %.0f C, damage %.2f; with oil 10 min: %.0f C", noOil[0], noOil[1], oiled[0]);
     }
 
     public static void test05_hotOilHeatsTheBearingsMoreSlowlyThanNoOil() {
-        double[] hot = roll(75, 1500, 1.5, 85, 120);
-        double[] none = roll(75, 1500, 0, 50, 120);
+        double[] hot = roll(75, ShaftDynamics.RATED_RPM, 1.5, 85, 120);
+        double[] none = roll(75, ShaftDynamics.RATED_RPM, 0, 50, 120);
         Check.lessThan(none[0], hot[0], "after 2 min hot oil leaves the bearing cooler than no oil");
-        Check.greaterThan(TurbineAux.bearingTargetC(1, 50, 1500), TurbineAux.bearingTargetC(1, 85, 1500), "but hotter than cool oil");
-        double[] hotLong = roll(75, 1500, 1.5, 90, 900);
+        Check.greaterThan(TurbineAux.bearingTargetC(1, 50, ShaftDynamics.RATED_RPM), TurbineAux.bearingTargetC(1, 85, ShaftDynamics.RATED_RPM), "but hotter than cool oil");
+        double[] hotLong = roll(75, ShaftDynamics.RATED_RPM, 1.5, 90, 900);
         Check.greaterThan(TurbineAux.BEARING_DAMAGE_C, hotLong[0], "very hot oil eventually damages them: " + hotLong[0]);
         Check.note("oil at 85 C: bearing %.0f C after 2 min; no oil: %.0f C", hot[0], none[0]);
     }
@@ -77,7 +77,7 @@ public final class TurbineAuxTest {
         Check.greaterThan(2000, with, "kW at 50 C oil with cold water");
         double cooled = 45, dry = 45, l = TurbineAux.OIL_TANK_L;
         for (int i = 0; i < 20 * 3600; i++) {
-            double heat = TurbineAux.oilHeatKw(1500, 1);
+            double heat = TurbineAux.oilHeatKw(ShaftDynamics.RATED_RPM, 1);
             cooled = TurbineAux.oilStepC(cooled, l, heat, TurbineAux.coolerKw(cooled, TurbineAux.OIL_COOLER_UA_KW_PER_K, 13, TurbineAux.OIL_COOLER_WATER_KG_PER_S), 0.05);
             dry = TurbineAux.oilStepC(dry, l, heat, 0, 0.05);
         }
@@ -125,7 +125,7 @@ public final class TurbineAuxTest {
         double clean = TurbineAux.vibrationMmPerS(0, 525), bowed = TurbineAux.vibrationMmPerS(1, 525);
         Check.lessThan(TurbineAux.VIBRATION_DAMAGE_MM_S, clean, "a straight rotor in the band is quiet");
         Check.greaterThan(TurbineAux.VIBRATION_DAMAGE_MM_S * 1.5, bowed, "a bowed rotor in the band");
-        Check.lessThan(TurbineAux.VIBRATION_DAMAGE_MM_S, TurbineAux.vibrationMmPerS(1, 1500), "a bowed rotor at rated speed is past the worst of it");
+        Check.lessThan(TurbineAux.VIBRATION_DAMAGE_MM_S, TurbineAux.vibrationMmPerS(1, ShaftDynamics.RATED_RPM), "a bowed rotor at rated speed is past the worst of it");
         Check.exactly(0.0, TurbineAux.vibrationMmPerS(1, 0), "a stopped rotor does not vibrate");
         double damageBowed = 0, damageClean = 0;
         for (double rpm = 150; rpm < 900; rpm += 1) {
@@ -142,7 +142,7 @@ public final class TurbineAuxTest {
         for (int i = 0; i < 20 * 3600; i++) {
             double cooling = TurbineAux.coolingFraction(1, TurbineAux.H2_FULL_PSIG);
             double toCoolant = TurbineAux.windingToCoolantKw(w, c, cooling);
-            w = TurbineAux.windingStepC(w, TurbineAux.windingLossKw(1, 1500), toCoolant, DT);
+            w = TurbineAux.windingStepC(w, TurbineAux.windingLossKw(1, ShaftDynamics.RATED_RPM), toCoolant, DT);
             c = TurbineAux.coolantStepC(c, toCoolant, TurbineAux.coolerKw(c, TurbineAux.GEN_COOLER_UA_KW_PER_K, 13, TurbineAux.GEN_COOLER_WATER_KG_PER_S), DT);
         }
         Check.inRange(80, 120.0, w, "winding at rated load with full cooling");
@@ -162,7 +162,7 @@ public final class TurbineAuxTest {
         for (int i = 0; i < ticks; i++) {
             double cooling = TurbineAux.coolingFraction(statorFlow, TurbineAux.H2_FULL_PSIG);
             double toCoolant = TurbineAux.windingToCoolantKw(w, c, cooling);
-            w = TurbineAux.windingStepC(w, TurbineAux.windingLossKw(load, 1500), toCoolant, DT);
+            w = TurbineAux.windingStepC(w, TurbineAux.windingLossKw(load, ShaftDynamics.RATED_RPM), toCoolant, DT);
             c = TurbineAux.coolantStepC(c, toCoolant, water ? TurbineAux.coolerKw(c, TurbineAux.GEN_COOLER_UA_KW_PER_K, 13, TurbineAux.GEN_COOLER_WATER_KG_PER_S) : 0, DT);
             damage += TurbineAux.windingDamage(w, DT);
         }
@@ -335,8 +335,8 @@ public final class TurbineAuxTest {
         Check.exactly(d, c, "and the oil stays exactly there for ever (no drift): " + c);
         Check.exactly(0.0, TurbineAux.dirtExcess(d), "no excess at the default");
         Check.exactly(1.0, TurbineAux.dirtyOilDegradation(0), "no extra degradation");
-        Check.exactly(0.0, TurbineAux.dirtyOilDamage(0, 1500, 1), "no extra bearing wear");
-        Check.exactly(0.0, TurbineAux.dirtyOilVibration(0, 1500), "no extra vibration");
+        Check.exactly(0.0, TurbineAux.dirtyOilDamage(0, ShaftDynamics.RATED_RPM, 1), "no extra bearing wear");
+        Check.exactly(0.0, TurbineAux.dirtyOilVibration(0, ShaftDynamics.RATED_RPM), "no extra vibration");
         double coarse = TurbineAux.cleanlinessTarget(TurbineAux.passLarge(TurbineAux.GRADE_COARSE), TurbineAux.passFine(TurbineAux.GRADE_COARSE));
         double fine = TurbineAux.cleanlinessTarget(TurbineAux.passLarge(TurbineAux.GRADE_FINE), TurbineAux.passFine(TurbineAux.GRADE_FINE));
         double both = TurbineAux.cleanlinessTarget(TurbineAux.passLarge(TurbineAux.GRADE_COARSE) * TurbineAux.passLarge(TurbineAux.GRADE_FINE),
@@ -346,10 +346,10 @@ public final class TurbineAuxTest {
         // Dirty oil: more degradation, more bearing wear, more vibration, all rising with the excess and none at standstill.
         double e = TurbineAux.dirtExcess(coarse);
         Check.isTrue(TurbineAux.dirtyOilDegradation(e) > 1.5, "the oil degrades over half as fast again: " + TurbineAux.dirtyOilDegradation(e));
-        Check.isTrue(TurbineAux.dirtyOilDamage(e, 1500, 3600) > 0.0006 && TurbineAux.dirtyOilDamage(e, 1500, 3600) < 0.002, "an hour of coarse-only oil wears the shaft a few hundredths of a percent: " + TurbineAux.dirtyOilDamage(e, 1500, 3600));
-        Check.isTrue(TurbineAux.dirtyOilVibration(e, 1500) > 0.5 && TurbineAux.dirtyOilVibration(e, 1500) < 1.5, "and shakes it about 0.7 mm/s more: " + TurbineAux.dirtyOilVibration(e, 1500));
+        Check.isTrue(TurbineAux.dirtyOilDamage(e, ShaftDynamics.RATED_RPM, 3600) > 0.0006 && TurbineAux.dirtyOilDamage(e, ShaftDynamics.RATED_RPM, 3600) < 0.002, "an hour of coarse-only oil wears the shaft a few hundredths of a percent: " + TurbineAux.dirtyOilDamage(e, ShaftDynamics.RATED_RPM, 3600));
+        Check.isTrue(TurbineAux.dirtyOilVibration(e, ShaftDynamics.RATED_RPM) > 0.5 && TurbineAux.dirtyOilVibration(e, ShaftDynamics.RATED_RPM) < 1.5, "and shakes it about 0.7 mm/s more: " + TurbineAux.dirtyOilVibration(e, ShaftDynamics.RATED_RPM));
         Check.exactly(0.0, TurbineAux.dirtyOilDamage(e, 0, 3600), "nothing at standstill");
-        Check.isTrue(TurbineAux.dirtyOilDamage(2 * e, 1500, 1) > TurbineAux.dirtyOilDamage(e, 1500, 1), "dirtier, more wear");
+        Check.isTrue(TurbineAux.dirtyOilDamage(2 * e, ShaftDynamics.RATED_RPM, 1) > TurbineAux.dirtyOilDamage(e, ShaftDynamics.RATED_RPM, 1), "dirtier, more wear");
         // Following the target, debris, the ends of the scale.
         double up = d;
         for (int i = 0; i < 3 * 7200; i++) up = TurbineAux.cleanlinessStep(up, coarse, 0, 1);
@@ -367,11 +367,11 @@ public final class TurbineAuxTest {
     }
 
     public static void test19_theBearingFlowRatioIsTheDeliveredFlowOverWhatTheSpeedNeeds() {
-        Check.exactly(1.0, TurbineAux.flowRatio(1.0, 1500), "the shaft pump alone at rated speed is just enough");
-        Check.relative(0.7, TurbineAux.flowRatio(TurbineAux.AC_PUMP_FLOW, 1500), 1e-9, "the AC pump alone is 70 percent");
-        Check.relative(1.15, TurbineAux.flowRatio(TurbineAux.AC_PUMP_FLOW + TurbineAux.DC_PUMP_FLOW, 1500), 1e-9, "AC and DC together 115 percent: not capped, film is");
-        Check.exactly(1.0, TurbineAux.film(TurbineAux.AC_PUMP_FLOW + TurbineAux.DC_PUMP_FLOW, 1500), "film is the capped one");
+        Check.exactly(1.0, TurbineAux.flowRatio(1.0, ShaftDynamics.RATED_RPM), "the shaft pump alone at rated speed is just enough");
+        Check.relative(0.7, TurbineAux.flowRatio(TurbineAux.AC_PUMP_FLOW, ShaftDynamics.RATED_RPM), 1e-9, "the AC pump alone is 70 percent");
+        Check.relative(1.15, TurbineAux.flowRatio(TurbineAux.AC_PUMP_FLOW + TurbineAux.DC_PUMP_FLOW, ShaftDynamics.RATED_RPM), 1e-9, "AC and DC together 115 percent: not capped, film is");
+        Check.exactly(1.0, TurbineAux.film(TurbineAux.AC_PUMP_FLOW + TurbineAux.DC_PUMP_FLOW, ShaftDynamics.RATED_RPM), "film is the capped one");
         Check.isTrue(TurbineAux.flowRatio(0.7, 450) > 1.2, "a lower speed needs less: the AC pump is plenty at 30 percent speed");
-        Check.exactly(0.0, TurbineAux.flowRatio(0, 1500), "no pumps, no flow");
+        Check.exactly(0.0, TurbineAux.flowRatio(0, ShaftDynamics.RATED_RPM), "no pumps, no flow");
     }
 }

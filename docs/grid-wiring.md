@@ -16,13 +16,13 @@ transfer FE. A meter stores no energy.
    the breaker or valve.
 3. With the tie open, roll and trim the turbine with its control valve. Read
    `rpm`, `slip_hz`, `phase_degrees` and `within_sync_window`. The reference is
-   1500 rpm, angle within ±10 degrees and slip within ±0.067 Hz.
+   1,800 rpm (60 Hz), angle within ±10 degrees and slip within ±0.067 Hz.
 4. Issue `close_breaker`. A bad close still closes and damages the generator.
    `trip_breaker` is a player action opening this export branch. Other terminal
    loads can continue. No automatic governor or overspeed trip is supplied.
 5. On a load reduction, throttle steam explicitly. With the valve held, reduced
    electrical load eventually fills the FE buffer and accelerates the shaft.
-   Above 1650 rpm damage accumulates. At full damage new generation stops;
+   Above 1,980 rpm damage accumulates. At full damage new generation stops;
    retained FE can still be extracted. Dropping/replacing the same item does
    not repair its damage.
 

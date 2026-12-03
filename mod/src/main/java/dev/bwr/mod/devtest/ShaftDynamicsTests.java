@@ -58,7 +58,7 @@ public final class ShaftDynamicsTests {
                             "generator production minus delivery differs from buffer change");
                     if(tick<400)gen.energy.extractEnergy(Integer.MAX_VALUE,false);
                     if(tick==399){loadedRpm=gen.rpm;h.assertTrue(gen.electricMW>100,"fixture never supplied electrical load");}
-                    if(tick>=400&&stopTick<0&&gen.rpm>1700){peak=gen.rpm;stopTick=tick;valve.setTarget(0);valve.stroke(1);}
+                    if(tick>=400&&stopTick<0&&gen.rpm>dev.bwr.core.turbine.ShaftDynamics.RATED_RPM*1.13){peak=gen.rpm;stopTick=tick;valve.setTarget(0);valve.stroke(1);}
                     if(stopTick>=0&&tick>=stopTick+40)break;
                 }
                 h.assertTrue(stopTick>=400,"load rejection did not overspeed with steam admitted");
@@ -67,7 +67,7 @@ public final class ShaftDynamicsTests {
                 h.assertTrue(gen.rpm<peak,"isolated shaft failed to coast down");
                 var saved=gen.saveWithoutMetadata(l.registryAccess());double speed=gen.rpm,damage=gen.damage();
                 gen.loadWithComponents(saved,l.registryAccess());
-                h.assertTrue(gen.rpm==speed&&gen.damage()==damage&&gen.rpm>1500,"save/load clamped overspeed or repaired damage");
+                h.assertTrue(gen.rpm==speed&&gen.damage()==damage&&gen.rpm>dev.bwr.core.turbine.ShaftDynamics.RATED_RPM,"save/load clamped overspeed or repaired damage");
                 com.mojang.logging.LogUtils.getLogger().info("SHAFT rejection: loaded={} rpm peak={} rpm at {} s; isolated={} rpm damage={}",loadedRpm,peak,(stopTick-400)/20.0,gen.rpm,damage);
                 h.succeed();
             } finally {

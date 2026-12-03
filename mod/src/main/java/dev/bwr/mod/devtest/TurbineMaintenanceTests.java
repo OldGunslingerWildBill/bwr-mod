@@ -778,7 +778,7 @@ public final class TurbineMaintenanceTests {
             h.assertTrue(f.tie.lastCloseFault() && Math.abs(f.gen.damage() - Synchronizer.closingDamage(f.tie.lastAngle(), f.tie.lastSlip())) < 1e-9,
                     "closing at standstill still costs the generator the bad-close law");
             double destruct = f.gen.destructRpm();
-            h.assertTrue(Math.abs(destruct - TurbineBlades.destructRpm(0, 0.9)) < 1e-9 && destruct > 1200 && destruct < 1470, "a destruct speed was armed: " + destruct);
+            h.assertTrue(Math.abs(destruct - TurbineBlades.destructRpm(0, 0.9)) < 1e-9 && destruct > 1440 && destruct < 1764, "a destruct speed was armed: " + destruct);
             double inertia = f.lp.shaftInertia() + f.gen.shaftInertia(), lastRpm = 0, lastShake = 0;
             for (int step = 1; step <= 5; step++) {
                 f.tick(100);
@@ -791,7 +791,7 @@ public final class TurbineMaintenanceTests {
                 lastRpm = f.gen.rpm;
                 lastShake = f.lp.vibration;
             }
-            h.assertTrue(lastRpm > 590 && lastRpm < 640, "25 s on, a little under 625 rpm (the ramp is 60 s to rated): " + lastRpm);
+            h.assertTrue(lastRpm > 708 && lastRpm < 768, "25 s on, a little under 750 rpm (the ramp is 60 s to rated): " + lastRpm);
             h.assertTrue(!f.lp.wrecked() && f.tie.closed(), "nothing has come apart yet; nothing opened the breaker");
             // a stalled close is the only case: one in the window arms nothing
             var g = new Hall(f.l, f.root);
@@ -832,7 +832,7 @@ public final class TurbineMaintenanceTests {
             try {
                 closeStopped(f, 0.2);
                 double destruct = f.gen.destructRpm();
-                h.assertTrue(Math.abs(destruct - TurbineBlades.destructRpm(0, 0.2)) < 1e-9 && destruct > 250 && destruct < 330, "the destruct speed: " + destruct);
+                h.assertTrue(Math.abs(destruct - TurbineBlades.destructRpm(0, 0.2)) < 1e-9 && destruct > 300 && destruct < 396, "the destruct speed: " + destruct);
                 int ticks = 0;
                 double before = 0, peakShake = 0;
                 while (ticks < 600 && !f.lp.sheared()) {
@@ -846,7 +846,7 @@ public final class TurbineMaintenanceTests {
                 }
                 h.assertTrue(f.lp.sheared() && f.lp.wreck() == PowerModuleBlockEntity.WRECK_SHAFT_OUT && f.lp.discBurst(),
                         "the burst rotor broke loose: the shaft excursion, after " + ticks + " ticks");
-                h.assertTrue(ticks > 190 && ticks < 250, "at 25 rpm a second, about 235 ticks to " + destruct + " rpm: " + ticks);
+                h.assertTrue(ticks > 190 && ticks < 250, "at 30 rpm a second, about 235 ticks to " + destruct + " rpm: " + ticks);
                 h.assertTrue(before + 2 > destruct && peakShake > TurbineAux.VIBRATION_DAMAGE_MM_S * 3, "it came apart at the destruct speed, shaking hard: " + before + " rpm, " + peakShake + " mm/s");
                 h.assertTrue(listener.excursions.size() == 1 && !listener.missiles.isEmpty(), "the existing excursion and disc missile: " + listener.excursions.size() + " " + listener.missiles.size());
                 double alarm = 0;

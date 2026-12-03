@@ -13,7 +13,7 @@ unchanged).
 
 - **Sound.** Two looping sound events, `bwr:rumble_pool` (the suppression pool and relief valve discharge: **a recording supplied by the
   owner**, a deep rumble of 7 s, almost all of it between 10 and 30 Hz) and `bwr:rumble_turbine` (synthesised: a steady hum on the 25 Hz
-  shaft frequency (1,500 rpm) and its harmonics over a noise bed). Both are soft-saturated so the deep body also puts harmonics at 60 to 300 Hz,
+  shaft frequency (1,800 rpm, 30 Hz) and its harmonics over a noise bed). Both are soft-saturated so the deep body also puts harmonics at 60 to 300 Hz,
   which headphones and laptop speakers can play. Volume and pitch follow the intensity: a distant rumble is quieter and deeper.
   Close to the source the loop is placed a few blocks toward it (it pans as you turn your head); far away it has no direction.
   It plays in the **Ambient** sound category.
@@ -61,7 +61,7 @@ steam enthalpy at rated dome pressure) and requires it to be within 5 % of the l
 
 | Machine source | Power | Heard / felt out to | shake at 2 / 10 / 20 / 40 blocks |
 | --- | --- | --- | --- |
-| healthy train, 1,500 rpm (1.5 mm/s) | 0.08 MW | 9 blocks (its own hall) | 0.18 / 0 / 0 / 0 |
+| healthy train, 1,800 rpm (1.5 mm/s) | 0.08 MW | 9 blocks (its own hall) | 0.18 / 0 / 0 / 0 |
 | 7.1 mm/s over healthy (the vibration reading's usual limit) | 20 MW | **74 blocks** | 1.0 / 0.94 / 0.70 / 0.29 |
 | fully bowed rotor at its critical speed (35 %, 15.5 mm/s) | 42 MW | 87 blocks | 1.0 / 0.99 / 0.86 / 0.43 |
 

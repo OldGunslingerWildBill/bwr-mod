@@ -96,10 +96,10 @@ public final class GridTieTests {
                     condenser.plant().steam.take(condenser.plant().steam.mass());
                     // Explicit test-side operator actions through the real fractional valve.
                     // Production has no governor; neither RPM nor phase is ever written here.
-                    double desired=1500.9,base=tie.closed()?.012:0;
+                    double desired=dev.bwr.core.turbine.ShaftDynamics.RATED_RPM+.9,base=tie.closed()?.012:0;
                     valve.setTarget(gen.rpm<desired-5?.09:gen.rpm<desired?base+.002:Math.max(0,base-.002));valve.stroke(.05);
                     PowerTrain.tick(gen);tie.tickDevice();other.tickDevice();
-                    if(closedAt<0&&gen.rpm>1499&&gen.rpm<1502&&tie.withinWindow()){
+                    if(closedAt<0&&gen.rpm>dev.bwr.core.turbine.ShaftDynamics.RATED_RPM-1&&gen.rpm<dev.bwr.core.turbine.ShaftDynamics.RATED_RPM+2&&tie.withinWindow()){
                         closeRPM=gen.rpm;h.assertTrue(tie.closeBreaker()&&!tie.lastCloseFault()&&gen.damage()==0,"real in-window close damaged generator");
                         h.assertTrue(!tie.bindGenerator(gen.getBlockPos()),"closed tie allowed rebind");closedAt=tick;
                     }
@@ -108,7 +108,7 @@ public final class GridTieTests {
                         h.assertTrue(tie.ledger().totalFE()==gen.delivered().totalFE(),"terminal and tie accounting disagree");
                         tie.tripBreaker();h.assertTrue(!tie.closed()&&tie.energy.receiveEnergy(1,false)==0,"manual trip failed");tripAt=tick;
                     }
-                    if(tripAt>=0&&tick>tripAt+40&&Math.abs(other.phase())>45&&gen.rpm>1499&&gen.rpm<1502){
+                    if(tripAt>=0&&tick>tripAt+40&&Math.abs(other.phase())>45&&gen.rpm>dev.bwr.core.turbine.ShaftDynamics.RATED_RPM-1&&gen.rpm<dev.bwr.core.turbine.ShaftDynamics.RATED_RPM+2){
                         h.assertTrue(other.closeBreaker()&&other.closed()&&other.lastCloseFault()&&gen.damage()>0,"bad close was protected or harmless");
                         double damage=gen.damage();h.assertTrue(other.closeBreaker()&&gen.damage()==damage,"duplicate close repeated damage");
                         var saved=other.saveWithoutMetadata(l.registryAccess());other.loadWithComponents(saved,l.registryAccess());

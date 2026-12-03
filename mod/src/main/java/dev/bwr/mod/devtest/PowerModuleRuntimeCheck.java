@@ -31,7 +31,7 @@ public final class PowerModuleRuntimeCheck {
         check((a.getX()!=b.getX()?1:0)+(a.getY()!=b.getY()?1:0)+(a.getZ()!=b.getZ()?1:0)<=1,"non-axis pipe segment");
         for(var p:BlockPos.betweenClosed(a,b))l.setBlock(p,BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l,p),3);
     }
-    private static void seed(PowerModuleBlockEntity m,double kg){var t=m.saveWithoutMetadata(m.getLevel().registryAccess());var steam=new CompoundTag();steam.putDouble("Mass",kg);steam.putDouble("Enthalpy",2770);steam.putDouble("Pressure",1015);t.put("Inlet",steam);t.putDouble("RPM",1500);t.putBoolean("Running",true);m.loadWithComponents(t,m.getLevel().registryAccess());}
+    private static void seed(PowerModuleBlockEntity m,double kg){var t=m.saveWithoutMetadata(m.getLevel().registryAccess());var steam=new CompoundTag();steam.putDouble("Mass",kg);steam.putDouble("Enthalpy",2770);steam.putDouble("Pressure",1015);t.put("Inlet",steam);t.putDouble("RPM",dev.bwr.core.turbine.ShaftDynamics.RATED_RPM);t.putBoolean("Running",true);m.loadWithComponents(t,m.getLevel().registryAccess());}
     public static int run(ServerLevel l){
         long time=l.getGameTime();int failures=0,passed=0;
         try {
@@ -155,7 +155,7 @@ public final class PowerModuleRuntimeCheck {
         near(reloadWorkKJ+gen.trainLossKJ+modules.stream().mapToDouble(PowerModuleBlockEntity::kineticEnergyKJ).sum(),beforeReloadRotor,"reload created shaft energy");
         // All four parallel LPs must receive a share, even if the first can swallow the entire header.
         var hp=modules.getFirst();var tag=hp.saveWithoutMetadata(l.registryAccess());var exhaust=new CompoundTag();
-        exhaust.putDouble("Mass",80);exhaust.putDouble("Enthalpy",2490);exhaust.putDouble("Pressure",145);tag.put("Exhaust",exhaust);tag.putDouble("RPM",1500);
+        exhaust.putDouble("Mass",80);exhaust.putDouble("Enthalpy",2490);exhaust.putDouble("Pressure",145);tag.put("Exhaust",exhaust);tag.putDouble("RPM",dev.bwr.core.turbine.ShaftDynamics.RATED_RPM);
         hp.loadWithComponents(tag,l.registryAccess());nextTick(l);PowerTrain.tick(gen);
         for(int i=2;i<6;i++)near(modules.get(i).flowKgPerS,400,"parallel LP allocation is not balanced");
         // Isolate one inlet and confirm no remote steam shortcut.

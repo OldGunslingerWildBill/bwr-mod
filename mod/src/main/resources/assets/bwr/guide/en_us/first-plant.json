@@ -126,7 +126,7 @@
       "text": [
         "Connect a consumer, or a Grid Tie, to the generator's copper terminal (output only). A Grid Tie is an export load with a breaker you close yourself. It starts open, unbound and at zero demand.",
         "",
-        "Bind it to the generator with the Panel Linker. With the breaker open, bring the turbine to 1500 rpm with its control valve and match phase and slip: within 10 degrees and 0.067 Hz. Then close the breaker. A bad close still happens, and it damages the generator, as does running above 1650 rpm. Nothing trips for you."
+        "Bind it to the generator with the Panel Linker. With the breaker open, bring the turbine to 1,800 rpm (60 Hz) with its control valve and match phase and slip: within 10 degrees and 0.067 Hz. Then close the breaker. A bad close still happens, and it damages the generator, as does running above 1,980 rpm. Nothing trips for you: frequency is a signal, and a trip is yours to build."
       ],
       "icons": [
         "bwr:nuclear_generator",

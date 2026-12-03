@@ -186,7 +186,7 @@ public final class VesselHeightTests {
         empty.putDouble("Enthalpy", 0);
         empty.putDouble("Pressure", 0);
         t.put("Exhaust", empty);
-        t.putDouble("RPM", 1500);
+        t.putDouble("RPM", dev.bwr.core.turbine.ShaftDynamics.RATED_RPM);
         t.putBoolean("Running", true);
         m.loadWithComponents(t, m.getLevel().registryAccess());
     }

@@ -30,7 +30,7 @@ its shaft counter and its two blade sections; HP sections and generators are unc
 | **Wet steam** (unchanged) | the liquid over the design 0.1 % passed through, over 8,000 t (`PowerTurbine.erosionIncrement`) | both flows see the same steam, so both sections wear alike. On an HP section the wear stays in its one damage counter, as before |
 | **Out-of-phase close** | transient torque `T = 2 sin(delta / 2) / 0.35` per unit of rated torque; `delta` is the phase angle at the close, or the slip's equivalent on the grid tie's own scale (`10 deg x slip / 0.067 Hz`), at most 180 | 0.5 pu in the synchronising window, 2.9 pu at 60 deg, 4.0 at 90, **5.0 at 120**, 5.7 at 180. Above 2 pu: each LP blade section loses `0.12 (T - 2)^1.5` (0.35 at 90 deg, 0.61 at 120), every turbine section's shaft `0.06 (T - 2)`. Past **5.5 pu** (about 150 deg, or closing on a machine far off speed) with the shaft over half speed an LP disc and coupling let go: a disc missile. The generator's own damage is the grid tie's existing law, unchanged |
 | **Reverse power (motoring)** | a generator whose breaker is closed and that turns within 1 Hz (30 rpm) of synchronous speed is held in step by the grid. When the steam does less work than the train's windage and friction, the grid makes up the rest: the generator is a motor, delivers nothing and draws that power (shown as reverse power). **Closed on a stalled shaft** (under the window) the grid drives the train up like an induction motor and the same reverse power is shown, until it comes apart (below). The LP's exhaust hood heads for `base + 150 K x (rpm/1500)^3 x motored fraction` with a 90 s time constant; above **120 C** each blade section loses `5e-5` per second per kelvin over | at rated speed with no steam the hood passes 120 C in **about 90 s** and the blades fail after **about 9 minutes**. A train's reverse power is its windage: 3.75 MW for an LP and a generator, 7.5 MW for the reference 2 HP / 4 LP / 1 generator train |
-| **Overspeed** | the shaft's existing law, 0.1 per second per unit over 110 % speed, also on the LP blade sections | at **150 % (2,250 rpm)** an LP last-stage disc bursts: a disc missile |
+| **Overspeed** | the shaft's existing law, 0.1 per second per unit over 110 % speed, also on the LP blade sections | at **150 % (2,700 rpm)** an LP last-stage disc bursts: a disc missile |
 
 The base of the hood temperature is the exhaust steam's temperature while steam flows, the hall's 25 C otherwise. A coasting shaft with
 the breaker open is not motored and does not heat its hood: in this shaft model the only way a dry LP stays at speed for minutes is the
@@ -171,10 +171,10 @@ train); on top of it:
 
 ## The shaft excursion (the worst case)
 
-A burst disc leaves its rotor a third of a disc short: an unbalance of `m r w^2` (2,500 kg at 1.1 m): **68 MN at rated speed** after a bad
-close, **153 MN at the 150 % it bursts at in an overspeed**. The train carries that as long as the speed does not climb. If it does (the
-steam still admitted, the breaker open, the burst LP venting while the others drive), at **180 % (2,700 rpm)** the unbalance reaches
-**220 MN**, what an LP coupling and its bearings hold (`TurbineBlades.COUPLING_SHEAR_N`): **the coupling shears and one flow's rotor half
+A burst disc leaves its rotor a third of a disc short: an unbalance of `m r w^2` (2,500 kg at 1.1 m): **98 MN at rated speed** after a bad
+close, **220 MN at the 150 % it bursts at in an overspeed**. The train carries that as long as the speed does not climb. If it does (the
+steam still admitted, the breaker open, the burst LP venting while the others drive), at **180 % (3,240 rpm)** the unbalance reaches
+**317 MN**, what an LP coupling and its bearings hold (`TurbineBlades.COUPLING_SHEAR_N`): **the coupling shears and one flow's rotor half
 breaks loose**. Only a rotor whose own disc burst can do this; an intact rotor is balanced at any speed. (A close out of phase tops out at
 5.7 pu at 180 degrees, so a close alone cannot go "far past" the 5.5 pu burst limit: after a close-burst at rated speed it takes the speed
 running on to 180 % to break the rotor loose.)
@@ -307,7 +307,7 @@ Blender through Audaspace, the way the rumbles are (RUMBLE.md), **except the sha
 | `bwr:turbine_missile_bang` | `turbine_missile_bang.ogg` 1.9 s, `_distant`, `_muffled` | when a blade or disc is thrown (a disc at pitch 0.82, deeper) | at the wheel it left (`TurbineMissile.wheel`) | **3 km**, see below |
 | `bwr:turbine_missile_impact` | `turbine_missile_impact.ogg`, 1.4 s | when the piece stops in a block, a casing or the unbreakable more than 4 blocks from where it left (not when it ran out of range, the world or the loaded chunks) | where it stopped | vanilla, volume 5, 80 blocks |
 | `bwr:turbine_excursion` | `turbine_excursion.ogg` 4.8 s (the owner's recording), `_distant`, `_muffled` | when a rotor half breaks loose | its seat in the LP (`TurbineExcursion.seat`) | **10 km**, see below |
-| `bwr:turbine_overspeed_whine` | `turbine_overspeed_whine.ogg`, 1.6 s | once a second for each LP turning at 98 % of rated speed or more | the LP's shaft | pitch = speed / rated speed (1.0 at 1,500 rpm, 1.1 at the 1,650 rpm overspeed trip, 1.5 at the 2,250 rpm disc burst; the game limits 0.5 to 2); volume 0.1 at rated speed rising to 2.5 at 150 % (16 to 40 blocks) |
+| `bwr:turbine_overspeed_whine` | `turbine_overspeed_whine.ogg`, 1.6 s | once a second for each LP turning at 98 % of rated speed or more | the LP's shaft | pitch = speed / rated speed (1.0 at 1,800 rpm, 1.1 at the 1,980 rpm overspeed limit, 1.5 at the 2,700 rpm disc burst; the game limits 0.5 to 2); volume 0.1 at rated speed rising to 2.5 at 150 % (16 to 40 blocks) |
 | `bwr:turbine_fire_oil` | `turbine_fire_oil_a.ogg`, `_b.ogg`, 1.6 s each | as an oil fire lights, then once a second while the section burns | at the section | vanilla, volume 2.5, 40 blocks |
 | `bwr:turbine_fire_hydrogen` | `turbine_fire_hydrogen_a.ogg`, `_b.ogg`, 1.6 s each | as a hydrogen fire lights, then once a second while it burns | at the generator | vanilla, volume 2, 32 blocks |
 
@@ -464,7 +464,7 @@ stone wall gets the muffled variant (quieter, still over 60 % of the gain) and o
 counting the wall and none of the turbine's casing; a player 2 km away in chunks nobody loaded is told, delayed by the sound's travel time and
 never the clear file, the loaded-chunk count and the player's chunk unchanged, the ray counting the wall in the loaded hall and nothing in the
 unloaded chunks (open air) and at most 386 samples; the whine of an LP at rated speed is once a second, at the shaft, subtle (pitch 1, volume
-under 0.15, 16 blocks), rises in pitch with the speed at 1,650, 1,800 and 1,950 rpm, is not played slow or on every tick, nor by the generator;
+under 0.15, 16 blocks), rises in pitch with the speed at 1,980, 2,160 and 2,340 rpm, is not played slow or on every tick, nor by the generator;
 an oil fire cut by a thrown blade roars as it lights and once for each second it burns, then stops when water puts it out; a hydrogen fire
 hisses at the generator the same way and stops when it burns off. Taking the `playSound` call out of `TurbineSounds` fails the six tests that
 cover the vanilla sounds (the bang, the excursion and the impact's packets and calls likewise: removing the `BlastSounds.play` calls fails

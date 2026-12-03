@@ -157,7 +157,7 @@ public final class TurbineAuxTests {
             var pump = f.shaftPump();
             h.assertTrue(tank.module() == f.gen && pump.module() == f.gen, "the tank and the shaft pump attach to the generator");
             double[] psig = new double[4];
-            double[] rpms = {0, 450, 900, 1350};
+            double[] rpms = {0, 450, 900, 0.9 * dev.bwr.core.turbine.ShaftDynamics.RATED_RPM};
             for (int i = 0; i < 4; i++) {
                 f.gen.rpm = rpms[i];
                 f.tick(f.gen, 3);
@@ -168,7 +168,7 @@ public final class TurbineAuxTests {
             h.assertTrue(psig[3] >= TurbineAux.OIL_PSIG_NOMINAL - 0.5, "full pressure near rated speed: " + psig[3]);
             // Take the pump away and the same speed makes no oil.
             f.l.removeBlock(pump.getBlockPos(), false);
-            f.gen.rpm = 1350;
+            f.gen.rpm = 0.9 * dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 3);
             h.assertTrue(f.gen.aux().oilPsig == 0, "without the shaft pump a spinning shaft makes no oil: " + f.gen.aux().oilPsig);
             h.assertTrue(!f.gen.hasAux(pump.getBlockPos()), "the module forgot the removed pump");
@@ -195,7 +195,7 @@ public final class TurbineAuxTests {
             h.assertTrue(before - tank.acFe() == 3 * TurbineAuxBlockEntity.AC_PUMP_FE_PER_TICK, "it draws " + TurbineAuxBlockEntity.AC_PUMP_FE_PER_TICK + " FE a tick");
             // Near rated speed the shaft pump carries the shaft by itself.
             tank.setAcPump(false);
-            f.gen.rpm = 1380;
+            f.gen.rpm = 0.92 * dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 3);
             h.assertTrue(f.gen.aux().oilFilm >= 0.999, "near rated speed the film holds on the shaft pump alone: " + f.gen.aux().oilFilm);
         });
@@ -205,7 +205,7 @@ public final class TurbineAuxTests {
     public static void noOilPressureWhileRollingDamagesTheBearings(GameTestHelper h) {
         run(h, C, f -> {
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 2400);
             h.assertTrue(f.gen.aux().lubeGoverned && f.gen.aux().oilPressureAlarm, "a new train with no oil system is governed and alarms");
             h.assertTrue(f.gen.bearingC > TurbineAux.BEARING_DAMAGE_C, "the bearing metal passed the damage temperature: " + f.gen.bearingC);
@@ -220,7 +220,7 @@ public final class TurbineAuxTests {
             f.tank(10_000);
             f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 2400);
             var a = f.gen.aux();
             h.assertTrue(f.gen.damage() == 0 && f.gen.bearingC < TurbineAuxTrain.ALARM_BEARING_C && !a.bearingAlarm && !a.oilPressureAlarm && !a.oilLevelAlarm && !a.oilTempAlarm,
@@ -260,7 +260,7 @@ public final class TurbineAuxTests {
         run(h, F, f -> {
             var tank = f.tank(10_000);
             f.shaftPump();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             double cooledC;
             for (int i = 0; i < 2000; i++) {
                 tank.coldInlet().fill(ThermalWater.atTemperature(5, 13), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
@@ -295,7 +295,7 @@ public final class TurbineAuxTests {
         run(h, new BlockPos(79700, 245, 78000), f -> {
             var a = f.tank(10_000);
             f.shaftPump();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             var at = a.getBlockPos();
             var pipes = BwrBlocks.HIGH_PRESSURE_WATER_PIPE.get();
             // Supply pipe on the cold (left, west) flange; a pipe run from the hot (right, east) flange into a second tank's cold flange.
@@ -423,7 +423,7 @@ public final class TurbineAuxTests {
             var skid = f.cooling();
             h.assertTrue(skid.module() == f.gen, "the cooling skid attaches to the generator");
             skid.addHydrogen(20);
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             Runnable water = () -> {
                 skid.coldInlet().fill(ThermalWater.atTemperature(30, 13), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
                 skid.hotOutlet().drain(5000, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
@@ -454,7 +454,7 @@ public final class TurbineAuxTests {
     public static void aNewGeneratorWithNoCoolingSkidOverheatsAtLoad(GameTestHelper h) {
         run(h, K, f -> {
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tickAux(f.gen, 6000, 1500, () -> { });
             h.assertTrue(f.gen.windingC > TurbineAux.WINDING_LIMIT_C && f.gen.damage() > 0, "no skid, no cooling: " + f.gen.windingC);
             h.assertTrue(f.gen.aux().genGoverned && f.gen.aux().h2Alarm && f.gen.aux().windingAlarm, "the alarms read");
@@ -472,7 +472,7 @@ public final class TurbineAuxTests {
             for (int i = 0; i < 5; i++) skid.getBlockState().useItemOn(stack, f.l, player, InteractionHand.MAIN_HAND, hit);
             h.assertTrue(skid.h2Kg() == 20 && stack.getCount() == 1, "four cylinders fill 20 kg and the fifth is kept: " + skid.h2Kg());
             h.assertTrue(Math.abs(skid.h2Psig() - TurbineAux.H2_FULL_PSIG) < 1e-9, "a full charge is the design pressure");
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tickAux(f.gen, 6000, 0, () -> { });
             h.assertTrue(skid.h2Kg() < 20 && skid.h2Kg() > 19, "the casing leaks slowly: " + skid.h2Kg());
         });
@@ -517,8 +517,8 @@ public final class TurbineAuxTests {
             var ss = SignalProviders.of(skid);
             h.assertTrue(ss.command("stator_pumps", 1) && skid.statorPumpsOn() && Math.abs(ss.read("h2_kg").getAsDouble() - 20) < 0.01, "the cooling skid's switch and hydrogen read");
             // An alarm reads as an alarm and trips nothing.
-            f.gen.rpm = 1500;
-            hp.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+            hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             tank.setAcPump(false);
             f.l.removeBlock(f.shaftPumpAt(), false);
             f.tick(f.gen, 5);
@@ -547,8 +547,8 @@ public final class TurbineAuxTests {
     public static void aTrainThatHadNoAuxiliariesRunsAsItAlwaysDid(GameTestHelper h) {
         run(h, new BlockPos(79300, 245, 78000), f -> {
             var hp = f.addHp();
-            f.gen.rpm = 1500;
-            hp.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+            hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.edit(hp, t -> t.putDouble("RotorC", 285));
             f.tick(f.gen, 4000);
             h.assertTrue(f.gen.damage() == 0 && hp.damage() == 0, "no damage from a train placed before the auxiliaries existed");
@@ -568,8 +568,8 @@ public final class TurbineAuxTests {
             h.assertTrue(hp.bow() == 0 && hp.damage() == 0, "no bow on an ungoverned train");
             // The player builds ONE auxiliary: only that system governs.
             var tank = f.tank(10_000);
-            f.gen.rpm = 1500;
-            hp.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+            hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 4);
             h.assertTrue(f.gen.aux().lubeGoverned && !f.gen.aux().genGoverned && !f.gen.aux().bowGoverned, "an oil tank brings in the oil system only");
             h.assertTrue(f.gen.aux().oilPsig <= 0, "and with no pump running it has no pressure");
@@ -646,7 +646,7 @@ public final class TurbineAuxTests {
             for (int i = 0; i < 200; i++) ((net.minecraft.world.level.storage.ServerLevelData) f.l.getLevelData()).setGameTime(++f.t);
             h.assertTrue(lone.module() == null && lone.acFe() == fe && lone.oilLitres() == oil, "an unattached skid does nothing");
             // A legacy train steps no skid and allocates no readout of its own: one shared empty readout.
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 3);
             var first = f.gen.aux();
             f.tick(f.gen, 3);
@@ -666,8 +666,8 @@ public final class TurbineAuxTests {
             var flashing = dev.bwr.mod.gui.AlarmSequence.Look.FLASHING;
             var steady = dev.bwr.mod.gui.AlarmSequence.Look.STEADY;
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
-            hp.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+            hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 3);
             h.assertTrue(PowerTrain.members(f.gen).contains(hp), "the HP section is on the generator's train");
             h.assertTrue(f.gen.aux().oilPressureAlarm && hp.aux().oilPressureAlarm, "rolling with no oil: both sections alarm on oil pressure");
@@ -701,8 +701,8 @@ public final class TurbineAuxTests {
             f.tick(f.gen, 3);
             h.assertTrue(!f.gen.aux().oilPressureAlarm, "at standstill the oil pressure alarm is out");
             h.assertTrue(dev.bwr.mod.gui.AlarmSequence.level(f.gen.alarmWindowState(), w) == dev.bwr.mod.gui.AlarmSequence.DARK, "cleared: the window is dark and forgotten");
-            f.gen.rpm = 1500;
-            hp.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+            hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 3);
             h.assertTrue(f.gen.aux().oilPressureAlarm && dev.bwr.mod.gui.AlarmSequence.look(f.gen.alarmWindowState(), w, dev.bwr.mod.gui.AlarmSequence.ALARM) == flashing,
                     "in again, it flashes again");

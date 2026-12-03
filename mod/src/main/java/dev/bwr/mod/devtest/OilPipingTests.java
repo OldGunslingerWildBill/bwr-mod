@@ -170,7 +170,7 @@ public final class OilPipingTests {
     public static void aPipedTankInAnotherRoomFeedsATrain(GameTestHelper h) {
         run(h, 84000, f -> {
             var tank = roomTank(f, 10_000);
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 40, () -> feed(tank));
             h.assertTrue(tank.module() == null && f.gen.auxEntities().isEmpty(), "the tank is bolted on nothing: it feeds the train only by its pipes");
             h.assertTrue(f.gen.aux().oilFilm == 0 && !f.gen.aux().oilFed && !f.gen.aux().lubeGoverned, "with no pipe the train has no oil system at all, as before: film " + f.gen.aux().oilFilm);
@@ -198,7 +198,7 @@ public final class OilPipingTests {
     public static void aSectionWhoseDrainIsNotPipedBackIsNotFed(GameTestHelper h) {
         run(h, 84100, f -> {
             var tank = roomTank(f, 10_000);
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             supplyRun(f);
             f.tick(f.gen, 60, () -> feed(tank));
             var aux = f.gen.aux();
@@ -216,7 +216,7 @@ public final class OilPipingTests {
     public static void aClosedOilValveStarvesTheBearingsAndTheyHeatUpByTheExistingLaws(GameTestHelper h) {
         run(h, 84200, f -> {
             var tank = roomTank(f, 10_000);
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             supplyRun(f);
             drainRun(f);
             var valvePos = at(f, 3, 0, -3);
@@ -285,7 +285,7 @@ public final class OilPipingTests {
     public static void theFilterWorksInLineInTheReturnLineAndNotInTheSupplyLine(GameTestHelper h) {
         run(h, 84400, f -> {
             var tank = roomTank(f, 10_000);
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             supplyRun(f);
             drainRun(f);
             f.tick(f.gen, 60, () -> feed(tank));
@@ -338,7 +338,7 @@ public final class OilPipingTests {
             var tank = f.tank(10_000);
             f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             var housing = f.skid(BwrBlocks.OIL_FILTER_HOUSING.get(), tank.getBlockPos().relative(Direction.SOUTH), Direction.SOUTH);
             housing.cartridgeSlot().setStackInSlot(0, new ItemStack(BwrItems.OIL_FILTER_CARTRIDGE.get()));
             f.tick(f.gen, 100);
@@ -362,7 +362,7 @@ public final class OilPipingTests {
             tank.addOil(10_000);
             h.assertTrue(tank.module() == null, "the tank is not bolted on the train");
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 100);
             h.assertTrue(f.gen.aux().oilFilm == 0 && f.gen.aux().oilPsig == 0 && f.gen.bearingC > 30,
                     "a shaft pump with no suction line and no tank on its train delivers nothing: film " + f.gen.aux().oilFilm);
@@ -395,10 +395,10 @@ public final class OilPipingTests {
             var tank = f.tank(10_000);
             var pump = f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 60);
             h.assertTrue(!pump.suctionPiped() && !pump.dischargePiped() && !tank.dischargePiped(), "nothing is piped");
-            double expected = TurbineAux.shaftPumpFlow(1500) * TurbineAux.suction(tank.oilLitres());
+            double expected = TurbineAux.shaftPumpFlow(dev.bwr.core.turbine.ShaftDynamics.RATED_RPM) * TurbineAux.suction(tank.oilLitres());
             h.assertTrue(Math.abs(f.gen.aux().pumpFlow - expected) < 1e-9 && f.gen.aux().oilFilm > 0.99,
                     "the shaft pump delivers exactly as it always did with no pipe: " + f.gen.aux().pumpFlow + " against " + expected);
             h.assertTrue(f.gen.aux().oilFed && !f.gen.aux().oilPiped, "on the integral header");
@@ -414,7 +414,7 @@ public final class OilPipingTests {
             var tank = f.tank(10_000);
             f.gen.markAuxRequired();
             tank.setAcPump(true);
-            hp.rpm = f.gen.rpm = 1500;
+            hp.rpm = f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 60, () -> feed(tank));
             double expected = TurbineAux.AC_PUMP_FLOW;
             for (var m : new PowerModuleBlockEntity[] {f.gen, hp}) {
@@ -440,7 +440,7 @@ public final class OilPipingTests {
             tank.addOil(10_000);
             tank.setAcPump(true);
             h.assertTrue(tank.module() == f.gen && !tank.dischargePiped(), "bolted on the train, nothing piped yet");
-            hp.rpm = f.gen.rpm = 1500;
+            hp.rpm = f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.gen.markAuxRequired();
             f.tick(f.gen, 40, () -> feed(tank));
             h.assertTrue(hp.aux().oilFed && f.gen.aux().oilFed && !f.gen.aux().oilPiped, "before any pipe the bolted tank feeds both sections");
@@ -462,7 +462,7 @@ public final class OilPipingTests {
         run(h, 84800, f -> {
             var hp = f.addHp();
             var tank = roomTank(f, 10_000);
-            hp.rpm = f.gen.rpm = 1500;
+            hp.rpm = f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             pipes(f, at(f, -9, 0, -3), at(f, 6, 0, -3), at(f, 6, 0, 8), at(f, 1, 0, 8));
             pipes(f, at(f, -9, 0, 3), at(f, 0, 0, 3));
             pipes(f, at(f, -1, 0, 3), at(f, -1, 0, 8));
@@ -485,13 +485,13 @@ public final class OilPipingTests {
             var tank = f.tank(10_000);
             var shaftPump = f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             tank.setAcPump(true);
             for (int i = 0; i < 40; i++) {
                 feed(tank);
                 f.tick(f.gen, 1);
             }
-            double flow = TurbineAux.AC_PUMP_FLOW + TurbineAux.shaftPumpFlow(1500) * TurbineAux.suction(tank.oilLitres());
+            double flow = TurbineAux.AC_PUMP_FLOW + TurbineAux.shaftPumpFlow(dev.bwr.core.turbine.ShaftDynamics.RATED_RPM) * TurbineAux.suction(tank.oilLitres());
             h.assertTrue(f.gen.aux().pumpFlow == flow && f.gen.aux().oilPsig == TurbineAux.oilPsig(flow) && f.gen.aux().oilFilm == TurbineAux.film(flow, f.gen.rpm),
                     "the unpiped train's readings are the old laws' exactly: " + f.gen.aux().pumpFlow + " against " + flow);
             h.assertTrue(!f.gen.aux().oilPiped && !f.gen.aux().oilSupplyPiped && f.gen.aux().oilFed, "and it is not marked piped");
@@ -571,7 +571,7 @@ public final class OilPipingTests {
     public static void aSurveyIsKeptWhileNothingChangesAndRedoneWhenABlockOnTheRunDoes(GameTestHelper h) {
         run(h, 85100, f -> {
             var tank = roomTank(f, 10_000);
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             supplyRun(f);
             drainRun(f);
             var valvePos = at(f, 3, 0, -3);

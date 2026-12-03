@@ -1220,8 +1220,8 @@ public final class GuiScreenCheck {
         // The shaft speed dial at other speeds than rated (new scenarios go at the end, so the numbers of the pictures above stay the same).
         s.add(new Scenario("power-hp-overspeed", i -> {
             var m = power(i, 0);
-            m.rpm = 1712;
-            m.status = "Overspeed: the shaft is past 1,650 rpm";
+            m.rpm = 2050;
+            m.status = "Overspeed: the shaft is past 1,980 rpm";
             return new PowerModuleScreen(m, i, t("TX-10 Style HP Turbine"));
         }));
         s.add(new Scenario("power-lp-running-up", i -> {
@@ -1471,7 +1471,7 @@ public final class GuiScreenCheck {
         m.running = true;
         m.generator = kind == 2;
         m.hp = kind == 0;
-        m.rpm = 1500;
+        m.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
         m.flow = 1612.3;
         m.shaftMW = 412.55;
         m.trainMW = 1788.2;
@@ -1635,7 +1635,7 @@ public final class GuiScreenCheck {
         m.present = true;
         m.attached = true;
         m.kind = kind;
-        m.rpm = 1500;
+        m.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
         m.psig = unpowered ? 12.5 : 25;
         m.film = unpowered ? 0.82 : 1;
         m.oilC = 49.6;

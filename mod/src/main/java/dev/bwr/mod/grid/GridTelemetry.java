@@ -13,12 +13,13 @@ public final class GridTelemetry {
         energy(m,t.ledger(),true);m.put("gridShortfallMW",Math.max(0,t.demandMW1s()-EnergyUnits.mw(t.ledger().averageFE(20))));
         m.put("breakerClosed",t.closed());m.put("bindingValid",g!=null);m.put("exportEnabled",t.exportEnabled());m.put("syncValid",t.syncValid());m.put("withinSyncWindow",t.withinWindow());
         m.put("boundGenerator",t.binding()==null?"":t.binding().dimension()+" "+t.binding().pos().toShortString()+" "+t.binding().id());
-        if(g!=null){m.put("rpm",g.rpm);m.put("shaftFrequencyHz",g.rpm/30);}
+        if(g!=null){m.put("rpm",g.rpm);m.put("shaftFrequencyHz",dev.bwr.core.turbine.ShaftDynamics.frequencyHz(g.rpm));}
         if(t.syncValid()){m.put("phaseDegrees",t.phase());m.put("slipHz",t.slip());}
         if(t.hasClose()){m.put("lastCloseAngleDegrees",t.lastAngle());m.put("lastCloseSlipHz",t.lastSlip());m.put("lastCloseFault",t.lastCloseFault());}
         m.put("aggregateValid",t.aggregateValid());m.put("selectedMeterCount",t.meters().size());m.put("validMeterCount",t.validMeterCount());
         if(t.aggregateValid()){m.put("observedBaseMW",t.observedBaseMW());m.put("requestedTotalMW",t.requestedTotalMW());m.put("mwError",t.mwError());}
-        m.put("status",g==null?"source_unavailable":t.closed()?"closed":"open");return m;
+        m.put("frequencyHz",g==null?0:dev.bwr.core.turbine.ShaftDynamics.frequencyHz(g.rpm));m.put("externalLoadMW",g==null?0:g.externalLoadMW());m.put("islanded",g!=null&&g.islanded());
+        m.put("status",g==null?"source_unavailable":g.islanded()?"external_load":t.closed()?"closed":"open");return m;
     }
     public static Map<String,Object> meter(FeMeterBlockEntity t){
         var m=new LinkedHashMap<String,Object>();energy(m,t.ledger(),false);

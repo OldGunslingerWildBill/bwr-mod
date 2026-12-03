@@ -41,7 +41,7 @@ public final class GridArithmeticTest {
         boolean bad=false;try{new GridDemand(0,Double.NaN,0,0,0,20);}catch(IllegalArgumentException e){bad=true;}Check.isTrue(bad,"nonfinite demand accepted");
     }
     public static void test06_syncWindowAndConsequence(){
-        near(Synchronizer.slip(1500),0);near(Synchronizer.advance(0,1503,1),36);
+        near(Synchronizer.slip(dev.bwr.core.turbine.ShaftDynamics.RATED_RPM),0);near(Synchronizer.advance(0,dev.bwr.core.turbine.ShaftDynamics.RATED_RPM+3,1),36);
         near(Synchronizer.wrap(180),-180);near(Synchronizer.wrap(-181),179);
         Check.isTrue(Synchronizer.withinWindow(10,.067),"boundary refused");near(Synchronizer.closingDamage(10,.067),0);
         Check.isTrue(Synchronizer.closingDamage(10.01,0)>0,"angle violation ignored");

@@ -56,8 +56,8 @@ public final class TurbineAuxClientCheck {
         skid.acEnergy.receiveEnergy(100_000, false);
         for (var s : new TurbineAuxBlockEntity[] {tank, skid}) s.coldInlet().fill(ThermalWater.atTemperature(30, 13), IFluidHandler.FluidAction.EXECUTE);
         if (stage < 9) {
-            gen.rpm = 1500;
-            hp.rpm = 1500;
+            gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+            hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
         }
     }
 

@@ -13,7 +13,7 @@ script never touches a scene or a running Blender.
                                           and a 70-220 Hz crackle of collapsing bubbles; soft saturation adds harmonics so small speakers
                                           and headphones reproduce it. NOT written by a default run: the shipped pool loop is the owner's
                                           recording (below). This synthesised one is the fallback, written by --synth-pool.
-  rumble_turbine.ogg  4 s, mono, 48 kHz   a shaft train: 25 Hz (1,500 rpm) with its harmonics, slowly beating, over a 20-60 Hz noise
+  rumble_turbine.ogg  4 s, mono, 48 kHz   a shaft train: 30 Hz (1,800 rpm) with its harmonics, slowly beating, over a 20-60 Hz noise
                                           bed and a 90-300 Hz mechanical texture.
 
 The shipped rumble_pool.ogg (the suppression pool and relief valve rumble) is a recording supplied by the owner, made by

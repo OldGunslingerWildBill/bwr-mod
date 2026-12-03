@@ -234,7 +234,7 @@ mechanical delay or prediction of client latency.
 
 ### 4.1 Synchronizing indication
 
-Preserve nominal 1500 rpm. Choose a four-pole, 50-Hz reference compatible with
+Nominal speed is 1800 rpm since alpha.64 (it was 1500). Choose a four-pole, 60-Hz reference compatible with
 that speed [M-SPEED]. This is the game's reference frequency; FE carries no AC
 waveform. While open and bound, integrate electrical phase from the live shaft:
 
@@ -329,7 +329,7 @@ must account for their rotational energy rather than select the largest RPM.
 
 Initial **game calibration**, not a claim about an actual manufacturer's rotor:
 
-- Rated speed stays 1500 rpm and electrical rating stays 1500 MW per generator.
+- Rated speed is 1800 rpm (a four-pole 60 Hz machine; 1500 rpm before alpha.64) and electrical rating stays 1500 MW per generator.
 - Inertia constant H = 5 seconds on a 1500 MW base for one nominal train:
   rated rotational energy = 7.5 GJ and I = 2*H*1.5e9/omega_rated^2,
   approximately 607,927 kg m². Allocate that reference inertia across the existing
@@ -337,11 +337,11 @@ Initial **game calibration**, not a claim about an actual manufacturer's rotor:
   40%. Sum installed module inertias; turbine-only fragments retain their inertia.
   These proportions, H and using a MW base in place of an MVA nameplate are
   explicit game choices. Verify joining/splitting conservation in core tests.
-- Windage/friction loss power = 0.005 * baseWatts * (rpm/1500)^2;
+- Windage/friction loss power = 0.005 * baseWatts * (rpm/1800)^2;
   baseWatts is the train's rated rotational energy divided by H. At rated speed
   the reference train loses 7.5 MW. Bound the discrete loss by available energy.
-- Overspeed threshold = 110% rated (1650 rpm). Above it, accumulate normalized
-  damage at `0.1 * max(0, rpm/1650 - 1)` per simulated second, capped at 1.
+- Overspeed threshold = 110% rated (1980 rpm). Above it, accumulate normalized
+  damage at `0.1 * max(0, rpm/1980 - 1)` per simulated second, capped at 1.
   Threshold, coefficient and severity are game calibration, not a trip setting
   or a manufacturer fatigue law. Damage persists and contributes to the same
   generator condition as bad closing. At damage 1 the generator produces no
@@ -354,7 +354,7 @@ implement a governor. Expose RPM, percent rated speed, overspeed, kinetic energy
 shaft/loss power and damage. Save speed/damage; derive kinetic energy from the
 installed inertia. Legacy finite saved RPM becomes the starting physical speed,
 including speeds above rated; loading must not silently clamp it to 1500.
-The passive generator conversion capacity scales with min(1,(rpm/1500)^2),
+The passive generator conversion capacity scales with min(1,(rpm/1800)^2),
 explicit game calibration; it is zero at rest and does not regulate speed.
 Steam admission uses the existing rated capacities (HP 2200, LP 750 kg/s),
 with actual draw limited by valves/supply/backpressure. Remove the old
@@ -695,14 +695,14 @@ former acceptance contracts:
 1. Former §7.3 item 4 required lower steam draw after lowering grid demand at
    **fixed valve positions**. Once buffer-room gating is removed, reduced
    electrical torque creates acceleration, not a steam-control action. The
-   current admission capacity actually rises with RPM (`0.1 + 0.9*(rpm/1500)^2`).
+   current admission capacity actually rises with RPM (`0.1 + 0.9*(rpm/1800)^2`).
    Authorized replacement: first assert load-rejection acceleration at fixed valve
    position; then issue explicit test-side player throttle commands and assert
    lower steam draw/delivery and a controlled return to rated speed. Reverse the
    sequence for recovery. No governor in production. The accepted sequence is now in §7.3 item 4.
 2. `PowerModuleRuntimeCheck.modularPlant` asserts exactly
    `400*850*1000*0.985/0.67` FE from its seeded steam after 300 ticks, despite
-   seeding 1500 rpm and ignoring rotor energy and mechanical losses. It then
+   seeding 1800 rpm and ignoring rotor energy and mechanical losses. It then
    asserts zero electric MW after reload merely because steam was consumed.
    With a physical shaft, stored rotational energy may supply electrical work
    and mechanical losses must enter the balance. Authorized replacement: retain steam/mass/share and duplicate-tick
@@ -757,7 +757,7 @@ game choices. Unit conversions and phase integration are derived equations.
   is imported from this paper.
 - **[M-SPEED]** STAMFORD, [Industrial Ratings Book, Edition 2](https://www.stamford-avk.com/sites/stamfordavk/files/2020-05/STAMFORD-Industrial-Ratings-Book-2.pdf),
   useful formulae, p.5: synchronous speed/frequency/pole relation. Four poles and
-  50 Hz are a game reference choice consistent with the existing 1500 rpm, not a
+  60 Hz are a game reference choice (the US BWR fleet; 50 Hz and 1500 rpm before alpha.64), not a
   claim that the BWR reference plant uses this alternator.
 - **[M-LF]** IAEA NP-T-3.23, [Non-baseload Operation in Nuclear Power Plants](https://pub.iaea.org/MTCD/Publications/PDF/P1756_web.pdf),
   2018, §5.4.1.2 printed p.74 (PDF p.86). Recirculation controls BWR reactivity;
@@ -775,3 +775,15 @@ game choices. Unit conversions and phase integration are derived equations.
 References checked 2026-10-14. Step 0 validated the design against source and
 references only. Executed implementation results, including compatibility,
 damage and the coupled long transient, are recorded in `PHASE-M7-REVIEW.md`.
+
+## Frequency, the trip command and an islanded generator (alpha.64)
+
+- The shaft is a 60 Hz machine (1800 rpm, overspeed 1980). The generator's electrical frequency is `60 * rpm / 1800` (`ShaftDynamics.frequencyHz`),
+  published as the `frequency_hz` signal (and the tie's `shaft_frequency_hz`). Nothing in the mod reacts to it.
+- The breaker opens only on `tripBreaker()` / the `trip_breaker` command, which a panel sink, an Interlock Relay or a computer sends.
+  There is no automatic trip: the protective action is the player's.
+- With a Grid Tie closed the generator follows its FE demand through its buffer, as before (the shaft is held at synchronous speed by the
+  grid's motoring only inside the +/- 1 Hz window). With the breaker open and steam still admitted the shaft runs up into the overspeed model.
+- A consumer reporting its load through the `bwr:grid_source` capability (docs/GRID-SOURCE-API.md) islands the generator: its load is the
+  reported watts instead of this tie's demand, its FE output is off, the shaft is not held, and about four ticks after the last report the
+  unit returns to the tie's demand and the FE path.

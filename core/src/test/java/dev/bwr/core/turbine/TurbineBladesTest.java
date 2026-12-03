@@ -59,18 +59,18 @@ public final class TurbineBladesTest {
     }
 
     public static void test04_overspeedLoadsTheBladesAndBurstsADisc() {
-        Check.exactly(0.0, TurbineBlades.overspeedDamage(1600, 1), "no damage under 110 %");
-        Check.isTrue(TurbineBlades.overspeedDamage(1800, 1) > 0, "damage above it");
-        Check.isTrue(Math.abs(TurbineBlades.overspeedDamage(1800, 1) - (ShaftDynamics.damage(0, 1800, 1))) < 1e-12, "the same law as the shaft");
-        Check.exactly(2250.0, TurbineBlades.BURST_RPM, "a disc bursts at 150 % of rated");
+        Check.exactly(0.0, TurbineBlades.overspeedDamage(1900, 1), "no damage under 110 %");
+        Check.isTrue(TurbineBlades.overspeedDamage(2100, 1) > 0, "damage above it");
+        Check.isTrue(Math.abs(TurbineBlades.overspeedDamage(2100, 1) - (ShaftDynamics.damage(0, 2100, 1))) < 1e-12, "the same law as the shaft");
+        Check.exactly(2700.0, TurbineBlades.BURST_RPM, "a disc bursts at 150 % of rated");
     }
 
     public static void test05_missileEnergyIsReal() {
         double tip = TurbineBlades.peripheralSpeed(ShaftDynamics.RATED_RPM, TurbineBlades.BLADE_TIP_M);
-        Check.isTrue(tip > 500 && tip < 600, "last-stage tip speed %.0f m/s at rated", tip);
+        Check.isTrue(tip > 600 && tip < 700, "last-stage tip speed %.0f m/s at rated", tip);
         double e = TurbineBlades.missileEnergyJ(TurbineBlades.Missile.BLADE, ShaftDynamics.RATED_RPM);
         Check.isTrue(e > 2e6 && e < 8e6, "a blade thrown at rated speed carries a few MJ: %.2f MJ", e / 1e6);
-        double slow = TurbineBlades.missileEnergyJ(TurbineBlades.Missile.BLADE, 750);
+        double slow = TurbineBlades.missileEnergyJ(TurbineBlades.Missile.BLADE, ShaftDynamics.RATED_RPM / 2);
         Check.isTrue(Math.abs(slow - e / 4) < 1, "energy goes with the square of speed");
         double disc = TurbineBlades.missileEnergyJ(TurbineBlades.Missile.DISC, TurbineBlades.BURST_RPM);
         Check.isTrue(disc > 20 * e, "a disc fragment at burst speed is much worse: %.0f MJ", disc / 1e6);
@@ -78,9 +78,9 @@ public final class TurbineBladesTest {
         double stone = TurbineBlades.perforationJ(BlastPhysics.effectiveRating(5.8 * Math.sqrt(6)));
         Check.isTrue(stone > 1e5 && stone < 2e6, "a stone block costs %.0f kJ", stone / 1e3);
         Check.note("blade at rated: %.0f m/s at its centroid, tip %.0f m/s, %.2f MJ (%.2f MJ out of the casing), about %.0f stone blocks; disc fragment at 150 %%: %.0f MJ",
-                TurbineBlades.missileSpeed(TurbineBlades.Missile.BLADE, 1500), tip, e / 1e6,
-                TurbineBlades.energyOutsideCasingJ(TurbineBlades.Missile.BLADE, 1500) / 1e6,
-                TurbineBlades.energyOutsideCasingJ(TurbineBlades.Missile.BLADE, 1500) / stone, disc / 1e6);
+                TurbineBlades.missileSpeed(TurbineBlades.Missile.BLADE, ShaftDynamics.RATED_RPM), tip, e / 1e6,
+                TurbineBlades.energyOutsideCasingJ(TurbineBlades.Missile.BLADE, ShaftDynamics.RATED_RPM) / 1e6,
+                TurbineBlades.energyOutsideCasingJ(TurbineBlades.Missile.BLADE, ShaftDynamics.RATED_RPM) / stone, disc / 1e6);
     }
 
     public static void test06_maintenanceLimitsFitTheCrane() {
@@ -93,7 +93,7 @@ public final class TurbineBladesTest {
     public static void test07_aBreakerClosedOnAStalledShaftMotorsItUpAndShakesItApart() {
         double top = ShaftDynamics.RATED_RPM - TurbineBlades.SYNC_HOLD_RPM;
         Check.exactly(0.0, TurbineBlades.destructRpm(top, 0.5), "a close at the bottom of the window has no destruct speed");
-        Check.exactly(0.0, TurbineBlades.destructRpm(1500, 0.5), "nor one at synchronous speed");
+        Check.exactly(0.0, TurbineBlades.destructRpm(ShaftDynamics.RATED_RPM, 0.5), "nor one at synchronous speed");
         for (double close : new double[] {0, 300, 1000, 1469}) {
             double lo = TurbineBlades.destructRpm(close, 0), hi = TurbineBlades.destructRpm(close, 1), mid = TurbineBlades.destructRpm(close, 0.5);
             Check.isTrue(lo >= Math.max(1, close) - 1e-9 && lo < hi + 1e-9 && Math.abs(hi - top) < 1e-9 && mid > lo - 1e-9 && mid < hi + 1e-9,
