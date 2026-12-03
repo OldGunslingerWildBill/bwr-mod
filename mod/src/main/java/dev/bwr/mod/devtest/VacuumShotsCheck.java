@@ -136,7 +136,7 @@ public final class VacuumShotsCheck {
             } else if (stage == 0) {
                 focus = Vec3.atCenterOf(port1).add(.8, .4, 0);
                 cam = focus.add(3.2, 2.2, -6.0);
-                placeFigureAt(mc, new Vec3(port1.getX() + 2.6, port1.getY(), port1.getZ() + 1.6), cam);
+                hideFigure();
             } else if (stage == 8) {
                 focus = new Vec3(ROOT.getX() + 9, ROOT.getY() + 3.5, ROOT.getZ() + 3);
                 cam = focus.add(-2, 14, -29);
