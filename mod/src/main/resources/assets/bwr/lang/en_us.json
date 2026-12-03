@@ -1675,6 +1675,7 @@
   "status.bwr.boundary_break.bottom_drain": "RWCU bottom drain line %s",
   "tooltip.bwr.rwcu_pump.line1": "Suction: back. Discharge: front. Draws reactor water from a recirculation outlet or the bottom drain port.",
   "tooltip.bwr.rwcu_pump.line2": "Electric: 60 kg/s at 130 psid, 120 kW. Starts only when you tell it to.",
+  "tooltip.bwr.rwcu_pump.line3": "Full-size package with its seal-water cooler on one baseplate. Suction flange on the back at floor height, discharge flange on the front, one block higher. Energy (FE) and redstone on any block. Right-click an old compact pump with this item to rebuild it at full size.",
   "tooltip.bwr.rwcu_regen.line1": "Hot side: reactor water in front, out back. Cold side: cleaned water in on the left, out on the right.",
   "tooltip.bwr.rwcu_regen.line2": "Returns about 92 percent of the heat to the water going back to feedwater. Optional.",
   "tooltip.bwr.rwcu_cooler.line1": "Process water: in front, out back. Cooling water: blue in on the left, cyan out on the right.",

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: full-size RWCU pump
+
+- **The RWCU Pump is now a real-size pump package, 2 x 5 x 2 m**, modelled in Blender: 160 hp class totally enclosed motor with fan cowl, yellow coupling guard, bearing frame, seal housing with the mechanical seal gland, volute casing (split joint, RWCU teal band), motor-operated suction and discharge isolation valves and a swing check valve, the seal-water cooler with its pot and seal legs, casing drain and vent, a local stand with running and stopped lamps (they follow the pump), all on one baseplate with a drip deck. The model's sizes and sources (ABWR DCD Table 5.4-6, the GE technology manual) are in `docs/RWCU-PUMP-MODEL.md`.
+- **Placing.** The same item: aim at the floor, the pump fills its space around the block you aim at and faces you (green outline, red when blocked). The suction flange is on the back face at shaft height, the discharge flange on the front face one block higher, both on real nozzles where the water pipes meet them. FE, redstone, the screen, the computer and the signal layer work from any block; breaking any block removes the whole pump and drops one item. The RWCU circuit, its pipe rules and every test of it are unchanged.
+- **Old worlds.** A pump placed before this is the old compact one-block pump and works exactly as before. Right-click it with the pump item to rebuild it at full size in place (the item is not used up; speed, run state, control mode and energy are kept) when the space is free.
+
 ## Unreleased: real-size condenser vacuum machines
 
 - **The Steam Jet Air Ejector, the CAR Pump, the Off-Gas Holdup Bed and the Fission Gas Recovery Station are now plant-size multiblocks**, modelled in Blender (steel-grey, plant blue and green, safety yellow only on rails and guards). SJAE: a two-stage twin-element skid 4 x 10 x 4 m (inter-condenser, after-condenser, four ejector elements, steam header, platform and ladder); CAR pump: a two-stage liquid-ring package 3 x 5 x 3 m (motor, pump, separator, seal-water cooler; a pilot lamp shows running); off-gas bed: four 7.7 m charcoal vessels with recombiner skid, rack, catwalk and ladder, 8 x 6 x 9 m; recovery station: a shielded cell with a fuel transfer sleeve and a gas skid, 7 x 5 x 4 m. Sizes and sources are in `docs/A63-FUEL-OFFGAS-DESIGN.md` section 8.

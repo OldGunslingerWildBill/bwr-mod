@@ -1,20 +1,22 @@
 {
   "variants": {
-    "facing=north": {
-      "y": 0,
+    "formed=false,facing=north": {
       "model": "bwr:block/rwcu/rwcu_pump/body"
     },
-    "facing=east": {
-      "y": 90,
-      "model": "bwr:block/rwcu/rwcu_pump/body"
+    "formed=false,facing=east": {
+      "model": "bwr:block/rwcu/rwcu_pump/body",
+      "y": 90
     },
-    "facing=south": {
-      "y": 180,
-      "model": "bwr:block/rwcu/rwcu_pump/body"
+    "formed=false,facing=south": {
+      "model": "bwr:block/rwcu/rwcu_pump/body",
+      "y": 180
     },
-    "facing=west": {
-      "y": 270,
-      "model": "bwr:block/rwcu/rwcu_pump/body"
+    "formed=false,facing=west": {
+      "model": "bwr:block/rwcu/rwcu_pump/body",
+      "y": 270
+    },
+    "formed=true": {
+      "model": "bwr:block/vacuum/empty"
     }
   }
 }
