@@ -299,6 +299,46 @@ public class BuildingCranePeripheral implements IPeripheral {
         return result(why == null, why);
     }
 
+    /**
+     * Queue a dry storage cask lift: with no argument the cask on the cask pad nearest the hook goes down the shaft onto the nearest free transporter (or, with the cask
+     * on the hook, onto the nearest free pad); with x, y, z the cask pad block (or the transporter) at that position. Only a sealed (or empty) cask moves, and a
+     * block in the shaft, a moving transporter or no transporter is refused with the reason.
+     */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> queueCask(Optional<Double> x, Optional<Double> y, Optional<Double> z) throws LuaException {
+        if (x.isPresent() != y.isPresent() || y.isPresent() != z.isPresent()) {
+            throw new LuaException("expected no arguments, or the x, y and z of a cask pad block or a transporter");
+        }
+        BlockPos at = x.isPresent() ? BlockPos.containing(x.get(), y.get(), z.get()) : null;
+        Component why = be.queueCask(at, null);
+        return result(why == null, why);
+    }
+
+    /** The cask transporters under the crane: {@code x}, {@code y}, {@code z}, {@code heading}, {@code hasCask}, {@code sealed}, {@code parked}. */
+    @LuaFunction(mainThread = true)
+    public final java.util.List<Map<String, Object>> getCaskTransporters() {
+        java.util.List<Map<String, Object>> out = new java.util.ArrayList<>();
+        var level = be.getLevel();
+        var tip = be.tip();
+        if (level == null || be.site() == null || !be.site().ok()) {
+            return out;
+        }
+        double cx = tip == null ? be.getBlockPos().getX() : tip.x(), cz = tip == null ? be.getBlockPos().getZ() : tip.z();
+        for (var t : dev.bwr.mod.cask.CaskTransporterEntity.near(level, cx, tip == null ? be.getBlockPos().getY() : tip.y(), cz, 100)) {
+            if (!be.site().reaches(t.getX(), t.getZ())) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("x", t.getX());
+            m.put("y", t.getY());
+            m.put("z", t.getZ());
+            m.put("heading", t.heading().getName());
+            m.put("hasCask", t.hasCask());
+            m.put("sealed", t.hasCask() && t.cask().sealed());
+            m.put("parked", t.parked());
+            out.add(m);
+        }
+        return out;
+    }
+
     /** Queue setting the canal gate that was last laid down back exactly in its canal column. */
     @LuaFunction(mainThread = true)
     public final Map<String, Object> queueGateIn() {

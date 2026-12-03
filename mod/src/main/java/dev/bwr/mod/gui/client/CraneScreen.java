@@ -28,6 +28,7 @@ public class CraneScreen extends BwrScreen<CraneMenu> {
     private BwrButton cover;
     private BwrButton blades;
     private BwrButton gate;
+    private BwrButton cask;
 
     public CraneScreen(CraneMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 420, 214);
@@ -96,6 +97,8 @@ public class CraneScreen extends BwrScreen<CraneMenu> {
                     b -> menu.sendCommand(CraneMenu.CMD_COVER, coverOff() ? 0 : 1));
             blades = BwrButton.secondary("BLADES OUT", "Lift the worst blade section out of the open LP casing onto a free saddle of an LP Blade Storage Stand.",
                     b -> menu.sendCommand(CraneMenu.CMD_BLADES, bladesOut() ? 1 : 0));
+            cask = BwrButton.secondary("CASK", "Move a sealed dry storage cask: from a cask pad to the nearest free cask transporter under the crane (it goes down the clear shaft onto it), or from a transporter to a free pad, or set the cask on the hook down on a pad.",
+                    b -> menu.sendCommand(CraneMenu.CMD_CASK));
             gate = BwrButton.secondary("GATE OUT", "Lift the canal gate nearest the well out of its canal, by the lifting eyes on its top, onto a Gate Laydown Stand (or clear floor).",
                     b -> menu.sendCommand(CraneMenu.CMD_GATE, menu.gatesLaid > 0 && !menu.gateHeld ? 0 : 1));
         }
@@ -137,7 +140,7 @@ public class CraneScreen extends BwrScreen<CraneMenu> {
         var controls = Layout.card("",
                 Layout.controls(BwrStyle.SP1).add(head, 1).add(dryer, 1).add(separators, 1).add(plug, 1),
                 Layout.gap(1),
-                Layout.controls(BwrStyle.SP1).add(cover, 1).add(blades, 1).add(gate, 1),
+                Layout.controls(BwrStyle.SP1).add(cover, 1).add(blades, 1).add(gate, 1).add(cask, 1),
                 Layout.gap(1),
                 Layout.controls(BwrStyle.SP1).add(abort, 1).add(resume, 1)).compact();
         return Layout.column(BwrStyle.SP2,
@@ -184,6 +187,7 @@ public class CraneScreen extends BwrScreen<CraneMenu> {
                 ? "Queue a lift: the crane lifts the worst blade section out of the open LP casing onto a free saddle of an LP Blade Storage Stand."
                 : "Queue a lift: the crane takes a spare LP blade section from a blade stand and sets it into the empty flow of the open casing.");
         blades.active = idle && (menu.nearestCoverOff || menu.turbineLoad == 2) && menu.turbineLoad != 1;
+        cask.active = idle;
         boolean gatesLaid = menu.gatesLaid > 0 && !menu.gateHeld;
         gate.setMessage(Component.literal(gatesLaid ? "GATE IN" : "GATE OUT"));
         gate.setTooltipText(gatesLaid

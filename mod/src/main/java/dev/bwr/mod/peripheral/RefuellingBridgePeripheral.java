@@ -215,6 +215,61 @@ public class RefuellingBridgePeripheral implements IPeripheral {
         return result(why == null, why);
     }
 
+    /**
+     * Queue the assembly in rack cell {@code cellIndex} for the dry storage cask whose cask pad has its middle block at x, y, z, into its cell {@code caskCell}
+     * (1 to 68). Under water only: the cask must stand open in the pool with 1.5 m of water over the fuel.
+     */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> queueRackToCask(int cellIndex, double x, double y, double z, int caskCell) throws LuaException {
+        Move m = new Move(rackLoc(cellIndex), Loc.cask(BlockPos.containing(x, y, z), caskCell - 1));
+        Component why = be.queue(m);
+        return result(why == null, why);
+    }
+
+    /** Queue the assembly in cell {@code caskCell} (1 to 68) of the cask on the pad at x, y, z for rack cell {@code cellIndex}. */
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> queueCaskToRack(double x, double y, double z, int caskCell, int cellIndex) throws LuaException {
+        Move m = new Move(Loc.cask(BlockPos.containing(x, y, z), caskCell - 1), rackLoc(cellIndex));
+        Component why = be.queue(m);
+        return result(why == null, why);
+    }
+
+    private Loc rackLoc(int cellIndex) throws LuaException {
+        BridgeSite site = be.refreshSite();
+        SpentFuelPoolBlockEntity p = site != null && site.ok() ? site.pool(be.getLevel()) : null;
+        if (p == null) {
+            throw new LuaException("the bridge needs a pool between its rails");
+        }
+        var racks = p.layout().racks();
+        if (cellIndex < 0 || cellIndex / 4 >= racks.size()) {
+            throw new LuaException("cell index out of range 0.." + (racks.size() * 4 - 1));
+        }
+        return Loc.rack(racks.get(cellIndex / 4), cellIndex % 4);
+    }
+
+    /** The dry storage casks standing in the pool: {@code padX}, {@code padY}, {@code padZ} (the middle of the pad), {@code assemblies}, {@code free}, {@code sealed}, {@code coverM}. */
+    @LuaFunction(mainThread = true)
+    public final List<Map<String, Object>> getCasks() {
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        BridgeSite site = be.refreshSite();
+        SpentFuelPoolBlockEntity p = site != null && site.ok() ? site.pool(be.getLevel()) : null;
+        if (p == null) {
+            return out;
+        }
+        for (var c : dev.bwr.mod.cask.CaskBlockEntity.inPool(be.getLevel(), p)) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("padX", c.padPos().getX());
+            m.put("padY", c.padPos().getY());
+            m.put("padZ", c.padPos().getZ());
+            m.put("assemblies", c.count());
+            m.put("free", c.freeCells());
+            m.put("sealed", c.sealed());
+            m.put("coverM", c.coverOverFuelM());
+            out.add(m);
+        }
+        return out;
+    }
+
     /** Queue setting down the assembly on the grapple (after a halt) in rack cell {@code cellIndex}. */
     @LuaFunction(mainThread = true)
     public final Map<String, Object> queueSetDown(int cellIndex) throws LuaException {

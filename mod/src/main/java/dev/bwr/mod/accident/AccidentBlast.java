@@ -500,6 +500,11 @@ public final class AccidentBlast {
         }
     }
 
+    /** Blocks no blast breaks, whatever the pressure: a dry storage cask and the slab under it. */
+    public static boolean neverBroken(BlockState state) {
+        return state.getBlock() instanceof dev.bwr.mod.cask.CaskBlock || state.getBlock() instanceof dev.bwr.mod.cask.CaskPadBlock;
+    }
+
     /** Key of the pending blasts in the reactor's tag. Absent when none are pending. */
     public static final String KEY = "AccidentBlasts";
 
@@ -543,7 +548,8 @@ public final class AccidentBlast {
             if (state.isAir() || state.getBlock() instanceof LiquidBlock) return false;
             if (state.getDestroySpeed(level, pos) < 0.0f) return false;
             if (state.getBlock() instanceof ReactorControllerBlock
-                    || state.getBlock() instanceof ContainmentControllerBlock) return false;
+                    || state.getBlock() instanceof ContainmentControllerBlock
+                    || neverBroken(state)) return false;
             if (covered(job, pos.getX(), pos.getY(), pos.getZ())) return false;
             if (job.kind == Kind.WHIP && isPipe(state) && pos.asLong() != job.centreBlock) return false;
             return true;
@@ -554,7 +560,8 @@ public final class AccidentBlast {
             if (state.isAir() || state.getBlock() instanceof LiquidBlock) return false;
             if (state.getDestroySpeed(level, pos) < 0.0f) return false;
             if (state.getBlock() instanceof ReactorControllerBlock
-                    || state.getBlock() instanceof ContainmentControllerBlock) return false;
+                    || state.getBlock() instanceof ContainmentControllerBlock
+                    || neverBroken(state)) return false;
             for (int[] box : formed) if (inside(box, pos.getX(), pos.getY(), pos.getZ())) return false;
             return true;
         }

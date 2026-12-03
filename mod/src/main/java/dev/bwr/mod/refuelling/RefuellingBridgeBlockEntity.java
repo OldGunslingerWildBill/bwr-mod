@@ -6,6 +6,8 @@ import dev.bwr.core.refuelling.BridgeMotion.Point;
 import dev.bwr.mod.fuel.FuelAssemblies;
 import dev.bwr.mod.fuel.SpentFuelHeat;
 import dev.bwr.mod.radiation.RadiationSources;
+import dev.bwr.mod.cask.CaskBlockEntity;
+import dev.bwr.mod.cask.CaskLayout;
 import dev.bwr.mod.reactor.ReactorControllerBlockEntity;
 import dev.bwr.mod.reactor.VesselInternal;
 import dev.bwr.mod.reactor.VesselProfile;
@@ -83,7 +85,7 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
     // Moves
     // ---------------------------------------------------------------
 
-    public enum Kind { CORE, RACK, HELD, INTERNAL, PAD }
+    public enum Kind { CORE, RACK, HELD, INTERNAL, PAD, CASK }
 
     /** A place: a lattice position of the core, a cell of a rack, or the grapple itself. */
     public record Loc(Kind kind, int lattice, BlockPos rack, int cell) {
@@ -107,6 +109,11 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
             return new Loc(Kind.PAD, 0, pad.immutable(), which.ordinal());
         }
 
+        /** A basket cell of the dry storage cask standing on the cask pad at {@code pad}. */
+        public static Loc cask(BlockPos pad, int cell) {
+            return new Loc(Kind.CASK, 0, pad.immutable(), cell);
+        }
+
         /** Which assembly an INTERNAL or PAD place is about. */
         public VesselInternal internal() {
             return VesselInternal.values()[Math.clamp(cell, 0, VesselInternal.values().length - 1)];
@@ -117,7 +124,7 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
             t.putString("K", kind.name());
             if (kind == Kind.CORE) {
                 t.putInt("L", lattice);
-            } else if (kind == Kind.RACK || kind == Kind.PAD) {
+            } else if (kind == Kind.RACK || kind == Kind.PAD || kind == Kind.CASK) {
                 t.putLong("R", rack.asLong());
                 t.putByte("C", (byte) cell);
             } else if (kind == Kind.INTERNAL) {
@@ -138,6 +145,7 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
                 case RACK -> rack(BlockPos.of(t.getLong("R")), t.getByte("C"));
                 case INTERNAL -> new Loc(Kind.INTERNAL, 0, BlockPos.ZERO, t.getByte("C"));
                 case PAD -> new Loc(Kind.PAD, 0, BlockPos.of(t.getLong("R")), t.getByte("C"));
+                case CASK -> cask(BlockPos.of(t.getLong("R")), t.getByte("C"));
                 default -> HELD;
             };
         }
@@ -149,6 +157,7 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
                 case HELD -> "the grapple";
                 case INTERNAL -> "the " + internal().title + "'s seat in the vessel";
                 case PAD -> String.format(Locale.ROOT, "the equipment pad at %d,%d,%d", rack.getX(), rack.getY(), rack.getZ());
+                case CASK -> String.format(Locale.ROOT, "cask on the pad at %d,%d,%d, cell %d", rack.getX(), rack.getY(), rack.getZ(), cell + 1);
             };
         }
     }
@@ -454,6 +463,12 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
         return site == null ? null : site.pool(level);
     }
 
+    /** The cask standing on the cask pad at {@code pad}, or null. */
+    @Nullable
+    private CaskBlockEntity caskAt(BlockPos pad) {
+        return level != null && level.isLoaded(pad.above()) && level.getBlockEntity(pad.above()) instanceof CaskBlockEntity cask ? cask : null;
+    }
+
     private boolean isRack(SpentFuelPoolBlockEntity p, BlockPos rack) {
         return p.surveyedRack(rack);
     }
@@ -478,7 +493,7 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
         ReactorControllerBlockEntity r = reactor();
         SpentFuelPoolBlockEntity p = pool();
         boolean needsCore = m.from().kind() == Kind.CORE || m.to().kind() == Kind.CORE;
-        boolean needsPool = m.from().kind() == Kind.RACK || m.to().kind() == Kind.RACK;
+        boolean needsPool = m.from().kind() == Kind.RACK || m.to().kind() == Kind.RACK || m.from().kind() == Kind.CASK || m.to().kind() == Kind.CASK;
         if (needsCore) {
             if (r == null) {
                 return BwrText.tr("status.bwr.refuelling_bridge.no_reactor", "No formed reactor lies between the bridge's rails.");
@@ -506,6 +521,16 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
                     return BwrText.tr("status.bwr.refuelling_bridge.source_cell_empty", "That rack cell holds no assembly.");
                 }
             }
+            case CASK -> {
+                CaskBlockEntity cask = caskAt(m.from().rack());
+                if (cask == null || m.from().cell() < 0 || m.from().cell() >= CaskLayout.CAPACITY || cask.stackAt(m.from().cell()).isEmpty()) {
+                    return BwrText.tr("status.bwr.refuelling_bridge.source_cask_empty", "That cask cell holds no assembly (or there is no cask on that pad).");
+                }
+                Component why = cask.loadingProblem();
+                if (why != null) {
+                    return why;
+                }
+            }
             case HELD -> {
                 if (carried.isEmpty()) {
                     return BwrText.tr("status.bwr.refuelling_bridge.nothing_held", "The grapple is not holding anything.");
@@ -527,6 +552,19 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
                 }
                 if (!sourceIsAssembly) {
                     return BwrText.tr("status.bwr.refuelling_bridge.not_an_assembly", "The pool racks take fuel assemblies only.");
+                }
+            }
+            case CASK -> {
+                CaskBlockEntity cask = caskAt(m.to().rack());
+                if (cask == null || m.to().cell() < 0 || m.to().cell() >= CaskLayout.CAPACITY || !cask.stackAt(m.to().cell()).isEmpty()) {
+                    return BwrText.tr("status.bwr.refuelling_bridge.destination_cask_taken", "That cask cell is already occupied (or there is no cask on that pad).");
+                }
+                if (!sourceIsAssembly) {
+                    return BwrText.tr("status.bwr.refuelling_bridge.not_an_assembly_cask", "A cask takes fuel assemblies only.");
+                }
+                Component why = cask.loadingProblem();
+                if (why != null) {
+                    return why;
                 }
             }
             case HELD -> {
@@ -734,6 +772,10 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
             case PAD -> {
                 return new Point(loc.rack().getX() + 0.5, 0, loc.rack().getZ() + 0.5);
             }
+            case CASK -> {
+                double[] o = CaskLayout.cellOffset(loc.cell());
+                return new Point(loc.rack().getX() + 0.5 + o[0], 0, loc.rack().getZ() + 0.5 + o[1]);
+            }
             default -> {
                 return pos == null ? null : new Point(pos.x(), 0, pos.z());
             }
@@ -885,6 +927,15 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
                 }
                 double[] c = BridgeSite.cellColumn(loc.rack(), loc.cell());
                 return new BridgeMotion.Stop(c[0], c[1], BridgeSite.rackSeatY(loc.rack()), BridgeSite.poolSurfaceY(p));
+            }
+            case CASK -> {
+                SpentFuelPoolBlockEntity p = pool();
+                if (p == null) {
+                    return null;
+                }
+                double[] o = CaskLayout.cellOffset(loc.cell());
+                return new BridgeMotion.Stop(loc.rack().getX() + 0.5 + o[0], loc.rack().getZ() + 0.5 + o[1],
+                        loc.rack().getY() + 1 + CaskLayout.SEAT_ABOVE_BASE, BridgeSite.poolSurfaceY(p));
             }
             case INTERNAL -> {
                 // the lifting eyes of the assembly in its seat
@@ -1102,6 +1153,11 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
             if (p != null) {
                 taken = p.extractCell(from.rack(), from.cell()); // exactly the cell queued, never another one
             }
+        } else if (from.kind() == Kind.CASK) {
+            CaskBlockEntity cask = caskAt(from.rack());
+            if (cask != null) {
+                taken = cask.extract(from.cell()); // exactly the cell queued; refused (empty) when the cask is sealed or not under water
+            }
         }
         if (taken.isEmpty()) {
             Component why = BwrText.tr("status.bwr.refuelling_bridge.nothing_to_latch", "Stopped: the grapple closed on nothing; the assembly is no longer there.");
@@ -1155,6 +1211,9 @@ public class RefuellingBridgeBlockEntity extends BlockEntity {
         } else if (to.kind() == Kind.RACK) {
             SpentFuelPoolBlockEntity p = pool();
             placed = p != null && p.stackAt(to.rack(), to.cell()).isEmpty() && p.insertAt(to.rack(), to.cell(), carried.copyWithCount(1));
+        } else if (to.kind() == Kind.CASK) {
+            CaskBlockEntity cask = caskAt(to.rack());
+            placed = cask != null && cask.insert(to.cell(), carried.copyWithCount(1));
         }
         if (!placed) {
             fault(server, Phase.RELEASE, BwrText.tr("status.bwr.refuelling_bridge.cannot_release",

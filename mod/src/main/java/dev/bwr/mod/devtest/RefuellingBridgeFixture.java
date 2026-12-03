@@ -59,6 +59,11 @@ final class RefuellingBridgeFixture {
     }
 
     static RefuellingBridgeFixture build(ServerLevel level, BlockPos o, int racks) throws Exception {
+        return build(level, o, racks, 0);
+    }
+
+    /** As {@link #build(ServerLevel, BlockPos, int)} with the pool's floor {@code extraDepth} blocks lower (the rim stays level with the refuel floor): room for a cask. */
+    static RefuellingBridgeFixture build(ServerLevel level, BlockPos o, int racks, int extraDepth) throws Exception {
         RefuellingBridgeFixture f = new RefuellingBridgeFixture(level, o);
         for (int cx = (o.getX() - 24) >> 4; cx <= (o.getX() + 40) >> 4; cx++) {
             for (int cz = (o.getZ() - 24) >> 4; cz <= (o.getZ() + 24) >> 4; cz++) {
@@ -84,7 +89,7 @@ final class RefuellingBridgeFixture {
         f.reactor.internalOut(dev.bwr.mod.reactor.VesselInternal.DRYER, f.console);
         f.reactor.internalOut(dev.bwr.mod.reactor.VesselInternal.SEPARATOR, f.console);
         f.floodCavity(3.0);
-        f.pool = SpentFuelPoolFixture.build(level, o.offset(9, 1, -2), 9, 9, 8, racks);
+        f.pool = SpentFuelPoolFixture.build(level, o.offset(9, 1 - extraDepth, -2), 9, 9, 8 + extraDepth, racks);
         for (int x = -1; x <= 18; x++) {
             for (int z : new int[]{-3, 7}) {
                 level.setBlock(o.offset(x, 9, z), BwrBlocks.REFUELLING_RAIL.get().defaultBlockState()

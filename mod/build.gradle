@@ -74,7 +74,7 @@ neoForge {
             // 'bwrcorner' holds the 45 degree corner and run tests (DeskCornerTests, AngledRunTests); -PbwrGameTestNamespaces=bwrcorner runs just those. Its data/bwrcorner/structure/empty.nbt is the same empty template as the other namespaces' and is kept out of the jar.
             // 'bwrcee' holds the Create: Electro Energetics tests of the Grid Tie breaker (GridTieCeeTests: nodes, wires, the poles switching a circuit; they say they were skipped
             // without CEE); -PbwrGameTestNamespaces=bwrcee -PwithCee runs just those with CEE on the dev runtime.
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('bwrGameTestNamespaces') ? project.property('bwrGameTestNamespaces') : (project.hasProperty('bwrOnlyTick') ? 'bwrtick' : project.hasProperty('bwrOnlyPlant') ? 'bwrplant' : project.hasProperty('bwrOnlyPool') ? 'bwrpool' : project.hasProperty('bwrOnlyUranium') ? 'bwruranium' : project.hasProperty('bwrOnlyThorium') ? 'bwrthorium' : project.hasProperty('bwrOnlyBlast') ? 'bwrblast' : project.hasProperty('bwrOnlyBridge') ? 'bwrbridge' : project.hasProperty('bwrOnlyCavity') ? 'bwrcavity' : project.hasProperty('bwrOnlyCrane') ? 'bwrcrane' : project.hasProperty('bwrOnlyPlug') ? 'bwrplug' : 'bwr,bwrtick,bwrplant,bwrpool,bwruranium,bwrthorium,bwrblast,bwrbridge,bwrcavity,bwrinternals,bwrcrane,bwrplug,bwrheight,bwrrwcu,bwrshell,bwraux,bwrhx,bwrrtg,bwrbreeding,bwrlargertg,bwrlamps,bwrfloodlight,bwrshield,bwrrumble,bwrturbine,bwrmining,bwrmektier,bwrfab,bwroil,bwrtools,bwrcorner,bwrcee,bwrgui,bwra63,bwrvacuum,bwrcorium')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('bwrGameTestNamespaces') ? project.property('bwrGameTestNamespaces') : (project.hasProperty('bwrOnlyTick') ? 'bwrtick' : project.hasProperty('bwrOnlyPlant') ? 'bwrplant' : project.hasProperty('bwrOnlyPool') ? 'bwrpool' : project.hasProperty('bwrOnlyUranium') ? 'bwruranium' : project.hasProperty('bwrOnlyThorium') ? 'bwrthorium' : project.hasProperty('bwrOnlyBlast') ? 'bwrblast' : project.hasProperty('bwrOnlyBridge') ? 'bwrbridge' : project.hasProperty('bwrOnlyCavity') ? 'bwrcavity' : project.hasProperty('bwrOnlyCrane') ? 'bwrcrane' : project.hasProperty('bwrOnlyPlug') ? 'bwrplug' : 'bwr,bwrtick,bwrplant,bwrpool,bwruranium,bwrthorium,bwrblast,bwrbridge,bwrcavity,bwrinternals,bwrcrane,bwrplug,bwrheight,bwrrwcu,bwrshell,bwraux,bwrhx,bwrrtg,bwrbreeding,bwrlargertg,bwrlamps,bwrfloodlight,bwrshield,bwrrumble,bwrturbine,bwrmining,bwrmektier,bwrfab,bwroil,bwrtools,bwrcorner,bwrcee,bwrgui,bwra63,bwrvacuum,bwrcorium,bwrcask,bwrcaskpool,bwrcaskcrane')
             // Developer-only tick profiler (dev.bwr.mod.TickProbe): per-system microseconds per server tick, printed by
             // the TickBudgetTests plant profile as "TICK PROBE" lines. Off (and costless) without this property.
             if (project.hasProperty('bwrTickProbe')) jvmArguments.add('-Dbwr.tickProbe=true')
@@ -843,6 +843,9 @@ tasks.named('jar', Jar).configure {
     exclude 'data/bwrcorner/**'
     exclude 'data/bwra63/**'
     exclude 'data/bwrcorium/**'
+    exclude 'data/bwrcask/**'
+    exclude 'data/bwrcaskpool/**'
+    exclude 'data/bwrcaskcrane/**'
     exclude 'data/bwrtools/**'
     exclude 'data/bwrcee/**'
     exclude 'data/bwrgui/**'

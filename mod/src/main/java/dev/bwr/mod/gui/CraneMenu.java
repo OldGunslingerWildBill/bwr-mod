@@ -36,6 +36,8 @@ public class CraneMenu extends BwrMenu {
     public static final int CMD_BLADES = 6;
     /** a = 1 lifts the nearest rigged canal gate out of its canal (GATE OUT), 0 puts the last one laid down back (GATE IN). */
     public static final int CMD_GATE = 20;
+    /** CASK UP: a dry storage cask from a cask pad (or a loaded transporter) to the hook and on to a transporter (or a free pad); with a cask on the hook, CASK DOWN sets it on a pad. */
+    public static final int CMD_CASK = 21;
 
     // --- client-visible snapshot -------------------------------------
 
@@ -244,6 +246,14 @@ public class CraneMenu extends BwrMenu {
                     sender.displayClientMessage(a != 0
                             ? BwrText.tr("status.bwr.building_crane.plug_out_queued", "Queued: the crane lifts a shield plug section off to the laydown.")
                             : BwrText.tr("status.bwr.building_crane.plug_in_queued", "Queued: the crane sets the shield plug section back where it came from."), true);
+                }
+            }
+            case CMD_CASK -> {
+                Component why = be.queueCask(null, null);
+                if (why != null) {
+                    refuse(sender, why);
+                } else {
+                    sender.displayClientMessage(BwrText.tr("status.bwr.cask_crane.queued", "Queued: the crane moves the dry storage cask."), true);
                 }
             }
             case CMD_COVER -> {

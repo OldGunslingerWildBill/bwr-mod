@@ -70,6 +70,10 @@ public class RefuellingMenu extends BwrMenu {
     public static final int CMD_BRIDGE_SET_DOWN = 15;
     /** Bridge: a = the assembly (0 the steam dryer, 1 the separator assembly), b = 1 set the one on the hoist down on a free pad, 0 back into the vessel. Only a load already on the hoist; the crane does the lifting. */
     public static final int CMD_BRIDGE_INTERNAL = 16;
+    /** a = the rack cell index: the assembly in it goes into the first free cell of a cask in the pool (TO CASK). */
+    public static final int CMD_BRIDGE_TO_CASK = 17;
+    /** a = the rack cell index: the last assembly in a cask in the pool comes back to that free cell (FROM CASK). */
+    public static final int CMD_BRIDGE_FROM_CASK = 18;
 
     private static final int INVENTORY_X = 48;
     private static final int INVENTORY_Y = 148;
@@ -418,6 +422,42 @@ public class RefuellingMenu extends BwrMenu {
                 } else {
                     sender.displayClientMessage(BwrText.tr("status.bwr.refuelling_bridge.internal_queued", "Queued: the %s %s.", which.title,
                             b != 0 ? "out to an equipment pad" : "back into the vessel"), true);
+                }
+            }
+            case CMD_BRIDGE_TO_CASK, CMD_BRIDGE_FROM_CASK -> {
+                BridgeSite site = bridge.refreshSite();
+                SpentFuelPoolBlockEntity pool = site.ok() ? site.pool(level()) : null;
+                if (pool == null) {
+                    refuse(sender, BwrText.tr("status.bwr.refuelling_bridge.no_pool", "No formed spent fuel pool lies between the bridge's rails."));
+                    return;
+                }
+                var racks = pool.layout().racks();
+                if (a < 0 || a / 4 >= racks.size()) {
+                    return;
+                }
+                RefuellingBridgeBlockEntity.Loc cell = RefuellingBridgeBlockEntity.Loc.rack(racks.get(a / 4), a % 4);
+                var casks = dev.bwr.mod.cask.CaskBlockEntity.inPool(level(), pool);
+                dev.bwr.mod.cask.CaskBlockEntity target = null;
+                for (var c : casks) {
+                    if (command == CMD_BRIDGE_TO_CASK ? c.firstFree() >= 0 : c.lastLoaded() >= 0) {
+                        target = c;
+                        break;
+                    }
+                }
+                if (target == null) {
+                    refuse(sender, BwrText.tr("status.bwr.refuelling_bridge.no_cask", "No dry storage cask with %s stands in the pool.",
+                            command == CMD_BRIDGE_TO_CASK ? "a free cell" : "fuel in it"));
+                    return;
+                }
+                RefuellingBridgeBlockEntity.Move move = command == CMD_BRIDGE_TO_CASK
+                        ? new RefuellingBridgeBlockEntity.Move(cell, RefuellingBridgeBlockEntity.Loc.cask(target.padPos(), target.firstFree()))
+                        : new RefuellingBridgeBlockEntity.Move(RefuellingBridgeBlockEntity.Loc.cask(target.padPos(), target.lastLoaded()), cell);
+                Component why = bridge.queue(move);
+                if (why != null) {
+                    refuse(sender, why);
+                } else {
+                    sender.displayClientMessage(BwrText.tr("status.bwr.refuelling_bridge.queued", "Move queued: %s to %s.",
+                            move.from().describe(), move.to().describe()), true);
                 }
             }
             case CMD_BRIDGE_TO_POOL, CMD_BRIDGE_TO_CORE, CMD_BRIDGE_SET_DOWN -> {

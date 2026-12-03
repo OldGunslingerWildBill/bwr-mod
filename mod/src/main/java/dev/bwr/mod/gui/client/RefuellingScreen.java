@@ -62,6 +62,8 @@ public class RefuellingScreen extends BwrScreen<RefuellingMenu> {
     private BwrButton toPool;
     private BwrButton toCore;
     private BwrButton setDown;
+    private BwrButton toCask;
+    private BwrButton fromCask;
     private BwrButton abort;
     private BwrButton resume;
     private BwrButton override;
@@ -156,9 +158,9 @@ public class RefuellingScreen extends BwrScreen<RefuellingMenu> {
                     Layout.controls(BwrStyle.SP1).label(this::cellText, 128).fixed(cellPrev, 22).fixed(cellNext, 22)
                             .fixed(cellEmpty, 48).fixed(cellFuel, 42),
                     Layout.gap(1),
-                    Layout.controls(BwrStyle.SP1).add(toPool, 1).add(toCore, 1).add(setDown, 1).add(dryer, 1),
+                    Layout.controls(BwrStyle.SP1).add(toPool, 1).add(toCore, 1).add(setDown, 1).add(dryer, 1).add(toCask, 1),
                     Layout.gap(1),
-                    Layout.controls(BwrStyle.SP1).add(abort, 1).add(resume, 1).add(override, 1).add(separators, 1))
+                    Layout.controls(BwrStyle.SP1).add(abort, 1).add(resume, 1).add(override, 1).add(separators, 1).add(fromCask, 1))
                     .compact();
             return Layout.column(BwrStyle.SP1,
                     Layout.note("Waiting for the core to report").body().status(() -> Status.INFO).showIf(() -> !ready()),
@@ -184,6 +186,10 @@ public class RefuellingScreen extends BwrScreen<RefuellingMenu> {
                 b -> menu.sendCommand(RefuellingMenu.CMD_BRIDGE_TO_POOL, grid.selected(), cellIndex));
         toCore = BwrButton.primary("TO CORE", "Queue a move: the bridge carries the assembly in the chosen rack cell to the selected empty core position.",
                 b -> menu.sendCommand(RefuellingMenu.CMD_BRIDGE_TO_CORE, cellIndex, grid.selected()));
+        toCask = BwrButton.secondary("TO CASK", "Queue a move: the bridge carries the assembly in the chosen rack cell, under water, into the first free cell of a dry storage cask standing open on a cask pad in the pool (1.5 m of water over the fuel).",
+                b -> menu.sendCommand(RefuellingMenu.CMD_BRIDGE_TO_CASK, cellIndex));
+        fromCask = BwrButton.secondary("FROM CASK", "Queue a move: the bridge carries the last assembly loaded in an open dry storage cask in the pool back into the chosen free rack cell.",
+                b -> menu.sendCommand(RefuellingMenu.CMD_BRIDGE_FROM_CASK, cellIndex));
         setDown = BwrButton.secondary("SET DOWN", "Set the assembly on the grapple down in the chosen empty rack cell (after a halt).",
                 b -> menu.sendCommand(RefuellingMenu.CMD_BRIDGE_SET_DOWN, cellIndex));
         abort = BwrButton.danger("ABORT", "Stop the bridge where it is and forget the queue. An assembly on the grapple stays on it.",
@@ -349,6 +355,8 @@ public class RefuellingScreen extends BwrScreen<RefuellingMenu> {
         cellFuel.active = cell;
         toPool.active = room && coreFull && cell && !cellFull && !menu.bridgeHolding;
         toCore.active = room && valid && !coreFull && cellFull && !menu.bridgeHolding;
+        toCask.active = room && cell && cellFull && !menu.bridgeHolding;
+        fromCask.active = room && cell && !cellFull && !menu.bridgeHolding;
         boolean fuelHeld = menu.bridgeHolding && menu.bridgeCarriedInternal < 0;
         setDown.active = room && fuelHeld && cell && !cellFull && !menu.bridgeBusy;
         boolean free = room && !menu.bridgeBusy;

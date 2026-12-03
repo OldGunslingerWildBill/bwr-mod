@@ -195,6 +195,33 @@ public final class GuiScreenCheck {
         return m;
     }
 
+    /** A dry storage cask: air cooled at its design load, with a blocked vent row, open in the pool, or empty. */
+    private static dev.bwr.mod.gui.CaskMenu cask(String kind) {
+        var m = new dev.bwr.mod.gui.CaskMenu(99, Minecraft.getInstance().player.getInventory(), P);
+        m.present = true;
+        switch (kind) {
+            case "normal" -> {
+                m.assemblies = 68; m.sealed = true; m.heatKw = 36.9; m.claddingC = 350; m.shellC = 189; m.surfaceC = 70;
+                m.airInC = 25; m.airOutC = 94; m.airKgPerS = 0.5; m.secondsToLimit = Double.POSITIVE_INFINITY;
+            }
+            case "blocked" -> {
+                m.assemblies = 68; m.sealed = true; m.heatKw = 36.9; m.claddingC = 391; m.shellC = 240; m.surfaceC = 90;
+                m.airInC = 25; m.airOutC = 25; m.airKgPerS = 0.0; m.inletsOpen = 0; m.secondsToLimit = 3 * 3600.0;
+                m.lastMessage = "";
+            }
+            case "pool" -> {
+                m.assemblies = 31; m.sealed = false; m.inWater = true; m.heatKw = 17.2; m.claddingC = 61; m.shellC = 41; m.surfaceC = 38;
+                m.airInC = 33; m.airOutC = 33; m.waterCoverM = 3.2; m.secondsToLimit = Double.POSITIVE_INFINITY;
+            }
+            default -> {
+                m.assemblies = 0; m.sealed = false; m.heatKw = 0; m.claddingC = 25; m.shellC = 25; m.surfaceC = 25;
+                m.secondsToLimit = Double.POSITIVE_INFINITY;
+                m.lastMessage = "There is no fuel in the canister: nothing to seal.";
+            }
+        }
+        return m;
+    }
+
     /** A formed pool of {@code racks} racks; {@code uncovered} lowers the water under the fuel and lights the alarms. */
     private static SpentFuelPoolMenu pool(boolean uncovered, int racks) {
         var m = new SpentFuelPoolMenu(99, Minecraft.getInstance().player.getInventory(), P);
@@ -987,6 +1014,11 @@ public final class GuiScreenCheck {
             return new dev.bwr.mod.gui.client.NewFuelElevatorScreen(m, i, t("New Fuel Elevator"));
         }));
         s.add(new Scenario("new-fuel-elevator-absent", i -> new dev.bwr.mod.gui.client.NewFuelElevatorScreen(new dev.bwr.mod.gui.NewFuelElevatorMenu(99, i, P), i, t("New Fuel Elevator"))));
+        s.add(new Scenario("cask-air-cooled", i -> new dev.bwr.mod.gui.client.CaskScreen(cask("normal"), i, t("Dry Storage Cask"))));
+        s.add(new Scenario("cask-vents-blocked", i -> new dev.bwr.mod.gui.client.CaskScreen(cask("blocked"), i, t("Dry Storage Cask"))));
+        s.add(new Scenario("cask-in-pool", i -> new dev.bwr.mod.gui.client.CaskScreen(cask("pool"), i, t("Dry Storage Cask"))));
+        s.add(new Scenario("cask-empty", i -> new dev.bwr.mod.gui.client.CaskScreen(cask("empty"), i, t("Dry Storage Cask"))));
+        s.add(new Scenario("cask-absent", i -> new dev.bwr.mod.gui.client.CaskScreen(new dev.bwr.mod.gui.CaskMenu(99, i, P), i, t("Dry Storage Cask"))));
         s.add(new Scenario("spent-fuel-pool-absent", i -> new SpentFuelPoolScreen(new SpentFuelPoolMenu(99, i, P), i, t("Spent Fuel Pool"))));
         s.add(new Scenario("reprocessor-absent", i -> new ReprocessingPlantScreen(new ReprocessingPlantMenu(99, i, P), i, t("Reprocessing Plant"))));
         s.add(new Scenario("crane-lifting-head", i -> new CraneScreen(crane("TRANSIT", false, true, 0), i, t("Reactor Building Crane"))));

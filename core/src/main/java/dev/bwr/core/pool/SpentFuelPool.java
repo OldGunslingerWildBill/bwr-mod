@@ -257,6 +257,14 @@ public final class SpentFuelPool {
      * Advance {@code dtSeconds}. The caller has set {@link Slot#decayW} and {@link Slot#occupied} on each slot.
      */
     public Report step(double dtSeconds, Slot[] slots) {
+        return step(dtSeconds, slots, 0.0);
+    }
+
+    /**
+     * {@link #step(double, Slot[])} with decay heat that comes from fuel standing in the pool's water outside the racks (a dry storage cask loaded under water,
+     * {@code externalCoveredW} watts, under water by definition). It goes into the water exactly as a covered rack's does.
+     */
+    public Report step(double dtSeconds, Slot[] slots, double externalCoveredW) {
         Report report = new Report();
         lastCoveredDecayW = 0.0;
         lastUncoveredDecayW = 0.0;
@@ -271,7 +279,7 @@ public final class SpentFuelPool {
             return report;
         }
         double level = levelM();
-        double coveredW = 0.0;
+        double coveredW = Math.max(0.0, externalCoveredW);
         for (Slot slot : slots) {
             if (!slot.occupied) {
                 slot.covered = true;

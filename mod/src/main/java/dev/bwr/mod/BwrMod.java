@@ -130,6 +130,7 @@ public final class BwrMod {
         dev.bwr.mod.radiation.SteamActivation.register();
         dev.bwr.mod.rwcu.CoolantCrudRadiation.register();
         dev.bwr.mod.refuelling.EquipmentPadBlockEntity.registerRadiation();
+        dev.bwr.mod.cask.CaskBlockEntity.registerRadiation();
         computerCraftPresent = ModList.get().isLoaded(CC_MOD_ID);
         mekanismPresent = ModList.get().isLoaded(MEKANISM_MOD_ID);
 

@@ -242,6 +242,10 @@ public final class BwrBlockEntities {
             () -> BlockEntityType.Builder.of(dev.bwr.mod.spentfuel.NewFuelElevatorBlockEntity::new,
                     BwrBlocks.NEW_FUEL_ELEVATOR.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.cask.CaskBlockEntity>>
+            CASK = BLOCK_ENTITIES.register("cask",
+            () -> BlockEntityType.Builder.of(dev.bwr.mod.cask.CaskBlockEntity::new, BwrBlocks.CASK.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.refuelling.EquipmentPadBlockEntity>>
             EQUIPMENT_PAD = BLOCK_ENTITIES.register("equipment_pad",
             () -> BlockEntityType.Builder.of(dev.bwr.mod.refuelling.EquipmentPadBlockEntity::new,

@@ -69,7 +69,7 @@ public class BuildingCraneBlockEntity extends BlockEntity {
     // Moves
     // ---------------------------------------------------------------
 
-    public enum Kind { HEAD_SEAT, HEAD_STAND, HEAD_LAID, INTERNAL, PAD, HELD, PLUG, TURBINE_COVER, CASING_STAND, TURBINE_BLADES, BLADE_STAND, GATE, SHAFT_WRECK }
+    public enum Kind { HEAD_SEAT, HEAD_STAND, HEAD_LAID, INTERNAL, PAD, HELD, PLUG, TURBINE_COVER, CASING_STAND, TURBINE_BLADES, BLADE_STAND, GATE, SHAFT_WRECK, CASK_PAD, CASK_TRANSPORTER }
 
     /** A place: the head's seat on the flange, a head stand, the head laid down (older worlds), the dryer's or separators' seat, a pad, or the hook itself. */
     public record Loc(Kind kind, BlockPos at, int which) {
@@ -123,6 +123,11 @@ public class BuildingCraneBlockEntity extends BlockEntity {
             return new Loc(Kind.GATE, bottom.immutable(), 0);
         }
 
+        /** A dry storage cask standing on the cask pad whose middle block is {@code pad} (see {@link CaskLifts}). */
+        public static Loc caskPad(BlockPos pad) {
+            return new Loc(Kind.CASK_PAD, pad.immutable(), 0);
+        }
+
         public VesselInternal internal() {
             return VesselInternal.values()[Math.clamp(which, 0, VesselInternal.values().length - 1)];
         }
@@ -161,6 +166,7 @@ public class BuildingCraneBlockEntity extends BlockEntity {
                 case TURBINE_BLADES, BLADE_STAND -> new Loc(k, BlockPos.of(t.getLong("R")), Math.clamp(t.getByte("C"), 0, 1));
                 case GATE -> new Loc(Kind.GATE, BlockPos.of(t.getLong("R")), 0);
                 case SHAFT_WRECK -> new Loc(Kind.SHAFT_WRECK, BlockPos.of(t.getLong("R")), 0);
+                case CASK_PAD, CASK_TRANSPORTER -> new Loc(k, BlockPos.of(t.getLong("R")), 0);
                 default -> HELD;
             };
         }
@@ -180,6 +186,8 @@ public class BuildingCraneBlockEntity extends BlockEntity {
                 case BLADE_STAND -> String.format(Locale.ROOT, "saddle %d of the LP blade stand at %d,%d,%d", which + 1, at.getX(), at.getY(), at.getZ());
                 case GATE -> String.format(Locale.ROOT, "the canal gate at %d,%d,%d", at.getX(), at.getY(), at.getZ());
                 case SHAFT_WRECK -> String.format(Locale.ROOT, "the turbine shaft wreck at %d,%d,%d", at.getX(), at.getY(), at.getZ());
+                case CASK_PAD -> String.format(Locale.ROOT, "the cask pad at %d,%d,%d", at.getX(), at.getY(), at.getZ());
+                case CASK_TRANSPORTER -> String.format(Locale.ROOT, "the cask transporter at %d,%d,%d", at.getX(), at.getY(), at.getZ());
             };
         }
     }
@@ -443,6 +451,11 @@ public class BuildingCraneBlockEntity extends BlockEntity {
     @Nullable
     public Component queueBlades(boolean out, @Nullable BlockPos lp) {
         return level instanceof ServerLevel ? TurbineHallLifts.queueBlades(this, out, lp) : null;
+    }
+
+    /** CASK UP / CASK DOWN: a dry storage cask between a cask pad and a cask transporter (CaskLifts). {@code from} and {@code to} may be null. Null when queued. */
+    public Component queueCask(@Nullable BlockPos from, @Nullable BlockPos to) {
+        return level instanceof ServerLevel ? CaskLifts.queue(this, from, to) : null;
     }
 
     /** The LP turbine sections under the crane, nearest the hook first (a scan on demand). */
@@ -950,7 +963,7 @@ public class BuildingCraneBlockEntity extends BlockEntity {
             case PLUG -> {
                 return plan == null ? null : new Point(loc.at().getX() + plan.px(), 0, loc.at().getZ() + plan.pz());
             }
-            case TURBINE_COVER, CASING_STAND, TURBINE_BLADES, BLADE_STAND, SHAFT_WRECK -> {
+            case TURBINE_COVER, CASING_STAND, TURBINE_BLADES, BLADE_STAND, SHAFT_WRECK, CASK_PAD, CASK_TRANSPORTER -> {
                 return TurbineHallLifts.column(this, loc);
             }
             case GATE -> {
@@ -2087,6 +2100,9 @@ public class BuildingCraneBlockEntity extends BlockEntity {
     // ---------------------------------------------------------------
 
     public String carriedSummary() {
+        if (CaskLifts.isCaskItem(carriedTurbine)) {
+            return CaskLifts.summary(carriedTurbine);
+        }
         if (!carriedTurbine.isEmpty()) {
             return dev.bwr.mod.power.TurbineLoadItem.isHood(carriedTurbine)
                     ? String.format(Locale.ROOT, "an LP turbine hood (%.0f t)", dev.bwr.mod.power.TurbineLoadItem.massT(carriedTurbine))
