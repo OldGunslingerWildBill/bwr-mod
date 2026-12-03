@@ -42,7 +42,7 @@ public final class VacuumShotsCheck {
     private static final int SCREEN = NAMES.length - 1;
 
     /** A placed machine: where the controller is, how it faces, and the metres of the model. */
-    private record Placed(BlockPos root, Direction facing, BigLayout layout, BlockPos stand) {
+    private record Placed(BlockPos root, Direction facing, BigLayout layout, BlockPos stand, BlockPos stand2) {
         Vec3 center() { return layout.bounds(root, facing).getCenter(); }
         double radius() { var s = layout.size; return .5 * Math.sqrt(s.getX() * s.getX() + s.getY() * s.getY() + s.getZ() * s.getZ()); }
     }
@@ -128,23 +128,22 @@ public final class VacuumShotsCheck {
             double fov = Math.toRadians(55);
             if (m != null) {
                 double az = Math.toRadians(stage == 2 || stage == 4 || stage == 6 ? 148 : 36), el = Math.toRadians(stage == 5 || stage == 6 ? 12 : 22);
-                double fill = stage == 5 || stage == 6 ? .66 : stage == 7 ? .62 : .58;
-                double d = m.radius() * fill / Math.tan(fov / 2) * 1.35;
+                double d = m.radius() / Math.tan(fov / 2) * (stage == 7 ? .95 : 1.0);
                 Vec3 f = new Vec3(m.facing.getStepX(), 0, m.facing.getStepZ()), r = new Vec3(-f.z, 0, f.x);
-                focus = m.center().add(0, -m.layout.size.getY() * .06, 0);
+                focus = m.center().add(0, -m.layout.size.getY() * (stage == 5 || stage == 6 ? .02 : .12), 0);
                 cam = focus.add(f.scale(Math.cos(az) * d * Math.cos(el)).add(r.scale(Math.sin(az) * d * Math.cos(el))).add(0, Math.sin(el) * d, 0));
-                placeFigure(mc, m, cam);
+                placeFigure(mc, m, cam, stage == 2 || stage == 4 || stage == 6);
             } else if (stage == 0) {
-                focus = Vec3.atCenterOf(port1);
-                cam = focus.add(2.4, 1.2, -3.4);
-                placeFigureAt(mc, new Vec3(port1.getX() + 1.9, port1.getY(), port1.getZ() - .6), cam);
+                focus = Vec3.atCenterOf(port1).add(.8, .4, 0);
+                cam = focus.add(3.2, 2.2, -6.0);
+                placeFigureAt(mc, new Vec3(port1.getX() + 2.6, port1.getY(), port1.getZ() + 1.6), cam);
             } else if (stage == 8) {
-                focus = new Vec3(ROOT.getX() + 14, ROOT.getY() + 3.2, ROOT.getZ() + 1);
-                cam = focus.add(-4, 15, -37);
+                focus = new Vec3(ROOT.getX() + 9, ROOT.getY() + 3.5, ROOT.getZ() + 3);
+                cam = focus.add(-2, 14, -29);
                 hideFigure();
             } else {
-                focus = new Vec3(ROOT.getX() + 8, ROOT.getY() + 5.2, ROOT.getZ() + .5);
-                cam = focus.add(-1, 3.5, -10);
+                focus = new Vec3(ROOT.getX() + 9, ROOT.getY() + 4.2, ROOT.getZ() + .5);
+                cam = focus.add(-6, 4.5, -11);
                 hideFigure();
             }
             Vec3 look = focus.subtract(cam);
@@ -157,8 +156,9 @@ public final class VacuumShotsCheck {
             mc.player.setXRot(pitch);
         }
 
-        private static void placeFigure(Minecraft mc, Placed m, Vec3 cam) {
-            placeFigureAt(mc, new Vec3(m.stand.getX() + .5, m.stand.getY(), m.stand.getZ() + .5), cam);
+        private static void placeFigure(Minecraft mc, Placed m, Vec3 cam, boolean rear) {
+            var p = rear ? m.stand2 : m.stand;
+            placeFigureAt(mc, new Vec3(p.getX() + .5, p.getY(), p.getZ() + .5), cam);
         }
 
         private static void placeFigureAt(Minecraft mc, Vec3 at, Vec3 cam) {
@@ -182,16 +182,20 @@ public final class VacuumShotsCheck {
     }
 
     /** A machine placed the way its item places it, its stand position (metres in the model's own frame, in front of it) turned for the facing. */
-    private static Placed machine(net.minecraft.server.level.ServerLevel l, BigMachineBlock b, BlockPos root, Direction facing, double sx, double sz) {
+    private static Placed machine(net.minecraft.server.level.ServerLevel l, BigMachineBlock b, BlockPos root, Direction facing, double sx, double sz, double rx, double rz) {
         var s = b.controllerState(facing);
         l.setBlock(root, s, 3);
         b.setPlacedBy(l, root, s, null, new ItemStack(b));
         var layout = b.layoutOf();
         // the stand is given relative to the controller cell's south-west-bottom corner in the north-facing frame
+        return new Placed(root, facing, layout, standAt(root, facing, layout, sx, sz), standAt(root, facing, layout, rx, rz));
+    }
+
+    private static BlockPos standAt(BlockPos root, Direction facing, BigLayout layout, double sx, double sz) {
         double lx = sx - layout.controller.getX() - .5, lz = sz - layout.controller.getZ() - .5;
         double wx = switch (facing) { case EAST -> -lz; case SOUTH -> -lx; case WEST -> lz; default -> lx; };
         double wz = switch (facing) { case EAST -> lx; case SOUTH -> -lz; case WEST -> -lx; default -> lz; };
-        return new Placed(root, facing, layout, BlockPos.containing(root.getX() + .5 + wx, root.getY(), root.getZ() + .5 + wz));
+        return BlockPos.containing(root.getX() + .5 + wx, root.getY(), root.getZ() + .5 + wz);
     }
 
     private static BlockPos rootFor(BigMachineBlock b, Direction facing, String role, BlockPos target) {
@@ -226,18 +230,18 @@ public final class VacuumShotsCheck {
         var gs = BwrBlocks.FISSION_GAS_STATION.get();
         // SJAE east of the condenser, on the floor, its suction flange (west face, 2.5 m up) 9 m east of the port's pipe; air line over and down.
         int floor = ROOT.getY();
-        BlockPos sjSuction = new BlockPos(pipe1.getX() + 10, floor + 2, pipe1.getZ());
-        Placed sjP = machine(l, sj, rootFor(sj, Direction.EAST, "SJAE_SUCTION", sjSuction), Direction.EAST, .6, -1.0);
+        BlockPos sjSuction = new BlockPos(pipe1.getX() + 6, floor + 2, pipe1.getZ());
+        Placed sjP = machine(l, sj, rootFor(sj, Direction.EAST, "SJAE_SUCTION", sjSuction), Direction.EAST, 4.9, 1.2, 4.9, 6.0);
         // the bed beyond it, its inlet flange (west face) 3 m past the ejector's discharge flange
         var sjl = sj.layoutOf();
         BlockPos sjDischarge = sjl.portPos(sjP.root, Direction.EAST, sjl.port("SJAE_DISCHARGE"));
-        BlockPos inlet = new BlockPos(sjDischarge.getX() + 4, floor + 1, sjDischarge.getZ());
-        Placed bedP = machine(l, og, rootFor(og, Direction.EAST, "OFFGAS_INLET", inlet), Direction.EAST, 2.2, -1.0);
+        BlockPos inlet = new BlockPos(sjDischarge.getX() + 3, floor + 1, sjDischarge.getZ());
+        Placed bedP = machine(l, og, rootFor(og, Direction.EAST, "OFFGAS_INLET", inlet), Direction.EAST, -1.1, -.8, 8.9, 3.2);
         // the CAR pump west of the condenser (facing west: its suction flange faces east), 9 m from the second port
-        BlockPos carSuction = new BlockPos(pipe2.getX() - 10, floor + 2, pipe2.getZ());
-        Placed carP = machine(l, cp, rootFor(cp, Direction.WEST, "CAR_SUCTION", carSuction), Direction.WEST, .4, -.9);
+        BlockPos carSuction = new BlockPos(pipe2.getX() - 6, floor + 2, pipe2.getZ());
+        Placed carP = machine(l, cp, rootFor(cp, Direction.WEST, "CAR_SUCTION", carSuction), Direction.WEST, 3.9, 1.0, 3.9, 3.5);
         // the recovery station, south of the whole row, facing the camera
-        Placed stP = machine(l, gs, new BlockPos(ROOT.getX() + 10, floor, ROOT.getZ() + 20), Direction.NORTH, 1.9, -.7);
+        Placed stP = machine(l, gs, new BlockPos(ROOT.getX() + 12, floor, ROOT.getZ() + 24), Direction.NORTH, 2.6, -1.0, 2.6, -1.0);
         sjae = sjP; car = carP; bed = bedP; station = stP; port1 = p1;
         // air line runs: along x at the port's height, down to the flange's height, along to the flange
         run(l, pipe1, new BlockPos(sjSuction.getX() - 1, pipe1.getY(), pipe1.getZ()), new BlockPos(sjSuction.getX() - 1, sjSuction.getY(), sjSuction.getZ()));
@@ -245,8 +249,8 @@ public final class VacuumShotsCheck {
         for (int x = sjDischarge.getX() + 1; x < inlet.getX(); x++) air(l, new BlockPos(x, sjDischarge.getY(), sjDischarge.getZ()));
         // a steam line stub up and away from the ejector's top flange
         BlockPos steam = sjl.portPos(sjP.root, Direction.EAST, sjl.port("STEAM")).above();
-        for (int i = 0; i < 4; i++) tube(l, steam.above(i));
-        for (int i = 1; i <= 4; i++) tube(l, steam.above(3).south(i));
+        for (int i = 0; i < 3; i++) tube(l, steam.above(i));
+        for (int i = 1; i <= 3; i++) tube(l, steam.above(2).north(i));
         owner.plant().enableAirModel();
         // a worn pad of floor, so the scale figures stand level with the equipment
     }
