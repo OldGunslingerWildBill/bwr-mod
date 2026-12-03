@@ -6,15 +6,17 @@ import dev.bwr.mod.world.LiveCapabilities;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
-/** FE into the pump (every face but its two flanges); cooling water in and out of the cooler's side flanges. */
+/** FE into the pump (any block of a full-size one; every face but its two flanges on a compact one); cooling water in and out of the cooler's side flanges. */
 public final class RwcuCapabilities {
     private RwcuCapabilities() {}
 
     public static void register(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BwrBlockEntities.RWCU_PUMP.get(), (be, side) -> {
-            var state = be.getBlockState();
-            return side == null || ((RwcuPumpBlock) state.getBlock()).roleAt(state, side) == null ? be.energy() : null;
-        });
+        // Any block of a full-size pump answers for the controller; the compact one-block pump takes FE on every face but its two flanges, as it always did.
+        event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) -> {
+            if (state.getValue(RwcuPumpBlock.FORMED))
+                return dev.bwr.mod.offgas.BigMachineBlock.controllerOf(level, pos, state) instanceof RwcuPumpBlockEntity pump ? pump.energy() : null;
+            return be instanceof RwcuPumpBlockEntity pump && (side == null || ((RwcuPumpBlock) state.getBlock()).roleAt(state, side) == null) ? pump.energy() : null;
+        }, BwrBlocks.RWCU_PUMP.get());
         event.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, face) -> {
             if (face == null) return null;
             var block = (RwcuCoolerBlock) s.getBlock();

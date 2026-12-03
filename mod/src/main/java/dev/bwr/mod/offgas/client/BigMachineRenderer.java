@@ -28,6 +28,10 @@ public final class BigMachineRenderer<T extends BlockEntity> implements BlockEnt
     }
     public static final ModelResourceLocation SJAE = model("sjae"), CAR_OFF = model("car_pump_off"), CAR_ON = model("car_pump_on"),
             BED = model("off_gas_bed"), STATION = model("fission_gas_station");
+    private static ModelResourceLocation rwcu(String name) {
+        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("bwr", "block/rwcu/pump_big/" + name + "/body"));
+    }
+    public static final ModelResourceLocation RWCU_PUMP_OFF = rwcu("rwcu_pump_off"), RWCU_PUMP_ON = rwcu("rwcu_pump_on");
 
     private final BigLayout layout;
     private final java.util.function.Function<T, ModelResourceLocation> pick;
@@ -38,7 +42,7 @@ public final class BigMachineRenderer<T extends BlockEntity> implements BlockEnt
     }
 
     @SubscribeEvent public static void models(ModelEvent.RegisterAdditional event) {
-        for (var m : new ModelResourceLocation[] {SJAE, CAR_OFF, CAR_ON, BED, STATION}) event.register(m);
+        for (var m : new ModelResourceLocation[] {SJAE, CAR_OFF, CAR_ON, BED, STATION, RWCU_PUMP_OFF, RWCU_PUMP_ON}) event.register(m);
     }
 
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -48,6 +52,8 @@ public final class BigMachineRenderer<T extends BlockEntity> implements BlockEnt
         event.registerBlockEntityRenderer(BwrBlockEntities.OFF_GAS.get(), (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<OffGasBlockEntity>(BigLayout.BED, b -> BED));
         event.registerBlockEntityRenderer(BwrBlockEntities.FISSION_GAS_STATION.get(),
                 (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<dev.bwr.mod.recovery.FissionGasStationBlockEntity>(BigLayout.STATION, b -> STATION));
+        event.registerBlockEntityRenderer(BwrBlockEntities.RWCU_PUMP.get(), (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<dev.bwr.mod.rwcu.RwcuPumpBlockEntity>(BigLayout.RWCU_PUMP,
+                b -> b.getBlockState().getValue(dev.bwr.mod.rwcu.RwcuPumpBlock.RUNNING) ? RWCU_PUMP_ON : RWCU_PUMP_OFF));
     }
 
     private static boolean formed(BlockEntity be) {

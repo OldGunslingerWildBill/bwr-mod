@@ -277,7 +277,7 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> RPV_WATER_INJECTION_PORT =
             ITEMS.registerSimpleBlockItem(BwrBlocks.RPV_WATER_INJECTION_PORT);
     public static final DeferredItem<BlockItem> RPV_BOTTOM_DRAIN_PORT = ITEMS.registerSimpleBlockItem(BwrBlocks.RPV_BOTTOM_DRAIN_PORT);
-    public static final DeferredItem<BlockItem> RWCU_PUMP = ITEMS.registerSimpleBlockItem(BwrBlocks.RWCU_PUMP);
+    public static final DeferredItem<BlockItem> RWCU_PUMP = ITEMS.register("rwcu_pump", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.RWCU_PUMP.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> RWCU_REGENERATIVE_HEAT_EXCHANGER = ITEMS.registerSimpleBlockItem(BwrBlocks.RWCU_REGENERATIVE_HEAT_EXCHANGER);
     public static final DeferredItem<BlockItem> RWCU_NONREGENERATIVE_HEAT_EXCHANGER = ITEMS.registerSimpleBlockItem(BwrBlocks.RWCU_NONREGENERATIVE_HEAT_EXCHANGER);
     public static final DeferredItem<BlockItem> RWCU_FILTER_DEMINERALIZER = ITEMS.registerSimpleBlockItem(BwrBlocks.RWCU_FILTER_DEMINERALIZER);

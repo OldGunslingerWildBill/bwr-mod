@@ -6,6 +6,7 @@ import dev.bwr.mod.BwrMod;
 import dev.bwr.mod.gui.PumpControlMenu;
 import dev.bwr.mod.gui.ReactorPanelMenu;
 import dev.bwr.mod.gui.RwcuUnitMenu;
+import dev.bwr.mod.rwcu.RwcuPumpBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -36,8 +37,8 @@ import java.nio.file.Files;
 @EventBusSubscriber(modid = BwrMod.MOD_ID, value = Dist.CLIENT)
 public final class RwcuClientCheck {
     private static final int X0 = 200;
-    private static final String[] NAMES = {"skid", "skid-closeup", "pump-screen", "nanofilter-screen", "info-tab-chemistry", "hot-loop-nanofilter", "hot-loop-nanofilter-screen"};
-    private static final boolean[] SCREEN = {false, false, true, true, true, false, true};
+    private static final String[] NAMES = {"skid", "skid-closeup", "pump-screen", "nanofilter-screen", "info-tab-chemistry", "hot-loop-nanofilter", "hot-loop-nanofilter-screen", "pump-front", "pump-rear"};
+    private static final boolean[] SCREEN = {false, false, true, true, true, false, true, false, false};
 
     private record Shot(Vec3 stand, Vec3 target) {}
 
@@ -45,19 +46,24 @@ public final class RwcuClientCheck {
 
     // The vessel's interior is 9 x 9 x 12 from (200,190,200); the skid runs north (z falls) at y 196 (outlet row 6).
     private static final Shot[] SHOTS = {
-            new Shot(v(211.0, 205.0, 187.0), v(205.5, 196.0, 192.0)),
-            new Shot(v(200.5, 202.0, 188.5), v(205.5, 196.3, 192.5)),
-            new Shot(v(209.0, 197.5, 195.5), v(205.5, 196.5, 195.5)),
-            new Shot(v(209.0, 197.5, 191.0), v(205.5, 196.5, 191.0)),
+            new Shot(v(216.0, 207.0, 178.0), v(205.5, 197.5, 191.0)),
+            new Shot(v(213.5, 202.5, 186.0), v(206.0, 197.0, 193.0)),
+            new Shot(v(210.0, 198.5, 193.0), v(206.0, 197.5, 193.0)),
+            new Shot(v(210.0, 198.5, 187.0), v(205.5, 197.5, 187.0)),
             new Shot(v(192.0, 195.0, 204.5), v(199.5, 193.5, 204.5)),
             new Shot(v(309.0, 199.0, 288.5), v(305.5, 196.5, 291.5)),
-            new Shot(v(309.0, 197.5, 291.0), v(305.5, 196.5, 291.0))};
+            new Shot(v(309.0, 197.5, 291.0), v(305.5, 196.5, 291.0)),
+            // the full-size pump alone on a pad (root 405,200,405, facing north: it spans x 405-407, z 403-408), front and back, a player model for scale
+            new Shot(v(410.4, 203.0, 398.6), v(406.0, 200.9, 405.6)),
+            new Shot(v(401.4, 202.6, 413.2), v(406.0, 200.8, 405.4))};
+    private static final BlockPos ALONE = new BlockPos(405, 200, 405);
 
     private static boolean started, requested, standing, built;
     private static volatile Throwable failure;
     private static volatile Vec3 aim;
     private static int age, joined, stage, shown;
     private static RwcuTests.Skid skid, hot;
+    private static boolean aloneBuilt;
 
     private RwcuClientCheck() {}
 
@@ -110,7 +116,7 @@ public final class RwcuClientCheck {
                     ServerPlayer player = server.getPlayerList().getPlayer(uuid);
                     ServerLevel level = player.serverLevel();
                     if (!built) {
-                        skid = RwcuTests.skid(level, X0, false, true);
+                        skid = RwcuBigPumpTests.bigSkid(level, X0);
                         skid.pump.energy().receiveEnergy(1_000_000, false);
                         RwcuTests.openForCheck(level, skid);
                         built = true;
@@ -145,6 +151,7 @@ public final class RwcuClientCheck {
         if (skid != null) server.execute(() -> skid.pump.energy().receiveEnergy(100_000, false));
         if (hot != null) server.execute(() -> hot.pump.energy().receiveEnergy(100_000, false));
         if (!standing || aim == null) return;
+        Figure.update(mc, stage);
         Shot shot = SHOTS[stage];
         mc.player.setPos(shot.stand.x, shot.stand.y, shot.stand.z);
         mc.player.setDeltaMovement(Vec3.ZERO);
@@ -199,11 +206,50 @@ public final class RwcuClientCheck {
                 RwcuUnitMenu.open(player, s.demin.getBlockPos());
             }
             case 4 -> ReactorPanelMenu.open(player, s.be);
+            case 7 -> buildAlone(player.serverLevel());
             case 6 -> {
                 hot.demin.bed().fromArray(new double[]{1, 40.0, 70.0, 1.8e13, 0});
                 RwcuUnitMenu.open(player, hot.demin.getBlockPos());
             }
             default -> {
+            }
+        }
+    }
+
+    /** The full-size pump on its own, on a pad of stone, running (its lamp on), for the two scale pictures. */
+    private static void buildAlone(ServerLevel level) {
+        if (aloneBuilt) return;
+        aloneBuilt = true;
+        for (int x = ALONE.getX() - 6; x <= ALONE.getX() + 8; x += 16) for (int z = ALONE.getZ() - 8; z <= ALONE.getZ() + 12; z += 16) level.getChunk(x >> 4, z >> 4);
+        for (var p : BlockPos.betweenClosed(ALONE.offset(-8, -1, -6), ALONE.offset(10, -1, 10))) level.setBlock(p, net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+        for (var p : BlockPos.betweenClosed(ALONE.offset(-8, 0, -6), ALONE.offset(10, 6, 10))) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+        RwcuBigPumpTests.placeBig(level, ALONE, net.minecraft.core.Direction.NORTH);
+        var pump = (RwcuPumpBlockEntity) level.getBlockEntity(ALONE);
+        pump.setRunning(true);
+        RwcuPumpBlockEntity.serverTick(level, ALONE, level.getBlockState(ALONE), pump);
+    }
+
+    /** The player-model scale figure (client side only; a nested class so nothing client-only loads before it is needed). */
+    private static final class Figure {
+        private static net.minecraft.client.player.RemotePlayer figure;
+
+        static void update(Minecraft mc, int stage) {
+            if (stage == 7 || stage == 8) {
+                var at = stage == 7 ? v(408.6, 200.0, 402.4) : v(403.4, 200.0, 409.6);
+                var cam = SHOTS[stage].stand;
+                if (figure == null || figure.isRemoved()) {
+                    figure = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-00000000cafe"), ""));
+                    figure.setNoGravity(true);
+                    mc.level.addEntity(figure);
+                }
+                float yaw = (float) Math.toDegrees(Math.atan2(-(cam.x - at.x), cam.z - at.z));
+                figure.moveTo(at.x, at.y, at.z, yaw, 0);
+                figure.setYHeadRot(yaw);
+                figure.yBodyRot = yaw;
+                figure.yBodyRotO = yaw;
+                figure.yHeadRotO = yaw;
+            } else if (figure != null && !figure.isRemoved()) {
+                figure.moveTo(0, -80, 0, 0, 0);
             }
         }
     }
