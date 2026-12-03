@@ -256,6 +256,10 @@ public final class BwrItems {
     public static final DeferredItem<dev.bwr.mod.panel.component.ComponentItem> ANNUNCIATOR_CONTROL =
             ITEMS.register("annunciator_control", () -> new dev.bwr.mod.panel.component.ComponentItem(new Item.Properties(),
                     dev.bwr.mod.panel.component.ComponentTypes.ANNUNCIATOR_CONTROL.id()));
+    /** The interlock relay: "if A happens, B happens", built and configured by the player (K of N trip channels, seal-in, bypass, test). */
+    public static final DeferredItem<dev.bwr.mod.panel.component.ComponentItem> INTERLOCK_RELAY =
+            ITEMS.register("interlock_relay", () -> new dev.bwr.mod.panel.component.ComponentItem(new Item.Properties(),
+                    dev.bwr.mod.panel.component.ComponentTypes.INTERLOCK_RELAY.id()));
     public static final DeferredItem<BlockItem> CONTROL_ROD_DRIVE =
             ITEMS.registerSimpleBlockItem(BwrBlocks.CONTROL_ROD_DRIVE);
     public static final DeferredItem<BlockItem> CORE_SPRAY_SPARGER =
@@ -878,6 +882,7 @@ public final class BwrItems {
                         output.accept(LED_ROD_DISPLAY.get());
                         output.accept(PLANT_COMPUTER.get());
                         output.accept(ANNUNCIATOR_CONTROL.get());
+                        output.accept(INTERLOCK_RELAY.get());
                         output.accept(RELAY_CABINET.get());
                         output.accept(RELAY_CABINET_PLAIN.get());
                         output.accept(OPERATOR_DESK.get());

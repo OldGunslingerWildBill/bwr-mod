@@ -102,6 +102,7 @@ for n in ("area_radiation_monitor", "rod_worth_minimizer", "survey_meter", "fe_m
           "sixteen_segment_display", "building_crane_console", "refuelling_bridge_console"):
     e(n, sub={CMP: C2})
 e("seven_segment_display", one={RS: C1})
+e("interlock_relay", sub={CMP: C2})
 e("plant_computer", sub={CMP: C3})
 e("grid_tie", sub={CMP: C3})
 e("paperless_recorder_dx2000", sub={RS: C2})

@@ -107,6 +107,8 @@ final class ReactorSignals {
             .boolOrNone("containment_vent_open", "Containment vent open", core(c -> flag(c.getContainment().isVentOpen())))
             .boolOrNone("containment_failed", "Containment failed", core(c -> flag(c.getContainment().isFailed())))
             .boolOrNone("scram", "Scram active", core(c -> flag(c.isScramActive())))
+            .boolOrNone("scram_channel_a", "Scram channel A tripped", be -> be.isFormed() ? flag(be.manualScramChannelTripped(ReactorControllerBlockEntity.SCRAM_CHANNEL_A)) : Double.NaN)
+            .boolOrNone("scram_channel_b", "Scram channel B tripped", be -> be.isFormed() ? flag(be.manualScramChannelTripped(ReactorControllerBlockEntity.SCRAM_CHANNEL_B)) : Double.NaN)
             .boolOrNone("end_of_cycle", "End of cycle", core(c -> flag(c.isEndOfCycle())))
             .boolOrNone("crd_powered", "Control rod drive powered", core(c -> flag(c.isCrdPowered())))
             .boolOrNone("crd_water_supplied", "Control rod drive water supplied", core(c -> flag(c.isCrdWaterSupplied())))
@@ -123,6 +125,8 @@ final class ReactorSignals {
             .dynamicSignals(ReactorSignals::rodSignals, ReactorSignals::readRod)
             .dynamicText(ReactorSignals::readText)
             .pulse("scram", "Scram", (be, v) -> DeviceCommands.reactorScram(be))
+            .pulse("scram_channel_a", "Scram channel A (half scram)", (be, v) -> DeviceCommands.reactorScramChannel(be, ReactorControllerBlockEntity.SCRAM_CHANNEL_A))
+            .pulse("scram_channel_b", "Scram channel B (half scram)", (be, v) -> DeviceCommands.reactorScramChannel(be, ReactorControllerBlockEntity.SCRAM_CHANNEL_B))
             .pulse("reset_scram", "Reset scram", (be, v) -> DeviceCommands.reactorResetScram(be))
             .command("recirc_flow", "Recirculation flow demand", Kind.NUMBER, 0, 1.2,
                     DeviceCommands::reactorRecirculationFlow)

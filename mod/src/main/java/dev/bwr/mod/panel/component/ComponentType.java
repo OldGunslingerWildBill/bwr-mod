@@ -287,6 +287,16 @@ public abstract class ComponentType {
     }
 
     /**
+     * Server only: the panel just stored a new value in an input of {@code component} (or, with {@code quiet}, re-read its
+     * inputs because the world loaded, a binding or a setting changed, or a wired component came back: a
+     * {@code PanelBlockEntity.resample}). Most types ignore it and react in {@link #valuesChanged}, which has no level and no
+     * owner; a type that has to act on the plant or on other components from an input (the interlock relay, which fires its
+     * sinks through {@code owner.setOutput}) overrides this. With {@code quiet} it may only follow what it reads, never act.
+     */
+    public void inputsChanged(ServerLevel level, PanelBlockEntity owner, PanelComponent component, boolean quiet) {
+    }
+
+    /**
      * The component was just loaded from NBT or received over the network
      * (both sides). Restore {@code storeOutput} values from latched data here.
      */

@@ -63,6 +63,8 @@ public final class ComponentTypes {
     public static final ComponentType PLANT_COMPUTER = register(new PlantComputerType());
     // -- annunciator boxes --
     public static final ComponentType ANNUNCIATOR_CONTROL = register(new AnnunciatorControlType());
+    // -- the player-built interlock relay --
+    public static final ComponentType INTERLOCK_RELAY = register(new RelayType());
     // ----------------------------------------------------------------------------
 
     /** Forces class initialisation. */
