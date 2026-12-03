@@ -30,10 +30,10 @@ The real chain is: transfer cask holds an empty canister, is lowered into the po
 transporter, driven out, the canister is moved into a ventilated overpack. **One object does all of it here: the Dry Storage Cask**, a
 canister sealed in a ventilated concrete overpack, sized as the overpack.
 
-1. **Cask pad** (`bwr:cask_pad`, a 1 m steel-and-concrete plate): the player places it on the floor of the spent fuel pool (anywhere in water).
-   The pad's block is the middle of a **3 x 3 m footprint**. The crane sets a cask down only on a pad whose footprint column (3 x 3 x 6, plus
-   the water-free test below) is clear of every block that is not air or water (racks, walls, other casks), so a cask can never clip into
-   stored assemblies.
+1. **Cask pad** (`bwr:cask_pad`, a 3 x 3 m slab, 1 m thick, nine blocks laid by one item): the player lays it on the floor of the spent fuel pool.
+   The pad's middle block is the cask's position. The crane sets a cask down only on a whole pad whose 3 x 3 x 6 column above it is clear of every block
+   that is not air or water (racks, walls, other casks), so a cask can never clip into stored assemblies. (As built: the pool survey accepts pads and casks in
+   its interior; a cask pool wants about 10 m of interior, because the fuel handles stand 4.8 m over the pad and the bridge needs 1.5 m of water over them.)
 2. **The cask** is a 3 x 3 x 6 multiblock (one controller cell with the contents, 53 shell cells), round collision. The first one is put on the
    pad by the crane (or placed by the item, same rule, so test worlds and creative work). Unlidded in the pool it is an open canister.
 3. **Loading** uses the bridge: new bridge buttons **TO CASK** and **FROM CASK** take the assembly in the selected rack cell into the
@@ -75,19 +75,26 @@ New keys are written only when non-default.
 Three lumped nodes: **F** (fuel and basket, the hot spot: cladding peak), **S** (canister shell), **O** (overpack outer surface), plus the
 chimney air. Heat in `Q` = sum of the assemblies' decay watts. Numbers are tuned to the FSAR figures above at 36.9 kW, 25 C ambient.
 - Heat capacities: F 2.0e7 J/K (68 x 0.3 t of UO2/Zr/steel basket), S 1.2e7 J/K, O 8.0e7 J/K.
-- F to S: 150 W/K (helium and radiation through the basket). S to air in the annulus: UA 220 W/K x air film. O (concrete) to ambient: 280 W/K.
-- **Air chimney**: flow `m = 0.9 kg/s x sqrt(dT_air / 70 K) x (open fraction)^1.5` per cask at full vents,
+- F to S: 230 W/K sealed (3000 W/K flooded, an open canister in the pool). Shell to the annulus air: hA 270 W/K. Shell to overpack 22 W/K; overpack surface to ambient 58 W/K. Backward-Euler steps (stable at any step).
+- **Air chimney**: flow `m = 0.5 kg/s x sqrt(dT_out / 70 K) x (open fraction)` per cask at full vents,
   `Q_air = m cp (T_out - T_in)`; `open fraction` = unblocked inlets and outlets (min of the two rows) over 4. Zero open: no flow, the shell
   loses heat only by conduction through the concrete (O node), and the cask heats up for hours.
 - **Under water** (cask in the pool): all three nodes coupled to the water at 3000 W/K, so the cask sits near water temperature; its
   heat is added to the pool's balance while it stands in the pool and is removed when it leaves (as the racks' is).
-- Stability: explicit steps of at most 120 s, longer gaps in 120 s steps, up to 4000 of them, then the remaining time at steady state.
+- Result: 350 / 189 / 94 / 70 C at 36.9 kW; one of four inlets blocked 358 C, two 373 C, three 413 C; all blocked reaches 400 C in about 22 h.
 - **No ticker.** The block entity keeps `(T_F, T_S, T_O, lastGameTime)` and catches up lazily when a player or program reads it, when a
   vent block changes, when the cask enters or leaves water, and when it is lifted. A `simulateSeconds` hook, like the pool's, lets the tests
   fast-forward. Radiation: a loaded cask is a gamma source through its shield: a point source at its middle, `gammaWatts` of the assemblies
-  x 0.002 (concrete and steel shield, about 0.5 m), registered like the equipment pads.
+  x 0.004 when sealed (concrete and steel, about 0.5 m, 8 half-value layers), registered like the equipment pads.
 
 ## 6. Stages
 1 cask, pad, loading; 2 thermal model in core + tests; 3 GUI (temperatures, heat load, assemblies, state; gunmetal style; `gui` check state);
 4 crane lift, shaft rule, transporter entity, save/reload; 5 Blender models and screenshots (BatchCheck `drycask`); 6 recipes, lang,
 loot, tab, CC peripherals, guide, changelog. Stages are committed whole and in order.
+
+## 7. As built (deviations from the plan above)
+- The crane integration reuses the turbine hall's load slot (the cask is the item the hook holds) and its dispatch (`CaskLifts`), with the pendant button CASK (up or down
+  by what is where). The shaft rule is a swept-column check from the deck up to the carry height; there is no separate hatch block.
+- The transporter keeps to the four compass headings (quarter turns) so that its true shape is an axis-aligned box; the cask on it is an octagon of three collision entities.
+- Drive: right-click to climb in, forward/back, left/right for a quarter turn. Set down / take up is sneak-right-click over a pad. There is no key binding.
+- Heat of a cask in the pool is not yet added to the pool's own heat balance (the cask is held near the pool temperature); this is the one coupling left out.

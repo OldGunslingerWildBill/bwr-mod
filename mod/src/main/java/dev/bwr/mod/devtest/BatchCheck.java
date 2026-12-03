@@ -78,6 +78,7 @@ public final class BatchCheck {
         put("keybind", "bwr.keybindClientCheck");
         put("panel", "bwr.panelClientCheck");
         put("containment", "bwr.containmentClientCheck");
+        put("drycask", "bwr.caskClientCheck");
     }
 
     private static void put(String id, String... props) {

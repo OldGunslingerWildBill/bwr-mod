@@ -361,7 +361,7 @@ public class CaskTransporterEntity extends Entity implements IEntityWithComplexS
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
-        entityData.set(HEADING, tag.getByte("Heading"));
+        entityData.set(HEADING, (int) tag.getByte("Heading"));
         load = tag.contains("Cask") ? CaskPayload.fromTag(tag.getCompound("Cask"), level().registryAccess()) : null;
         entityData.set(LOADED, load != null);
         setBoundingBox(makeBoundingBox());

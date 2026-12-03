@@ -141,7 +141,23 @@ public final class BuildingCraneRenderer implements BlockEntityRenderer<Building
 
         // what hangs from the hook, drawn in world coordinates as it sat in its vessel: the head with its strongback, or the dryer or separators
         VesselProfile vessel = be.carriedProfile();
-        if (!be.carriedTurbine().isEmpty()) {
+        if (dev.bwr.mod.refuelling.CaskLifts.isCaskItem(be.carriedTurbine())) {
+            // a dry storage cask on two slings to its lugs
+            int lit = work(LevelRenderer.getLightColor(level, BlockPos.containing(tip.x(), tip.y() - 3, tip.z())));
+            pose.pushPose();
+            pose.translate(tip.x(), tip.y(), tip.z());
+            part(pose, buffers, "strongback_hook", lit, overlay);
+            pose.popPose();
+            double foot = tip.y() - dev.bwr.mod.refuelling.CaskLifts.HANG_M;
+            pose.pushPose();
+            pose.translate(tip.x() - 0.5, foot, tip.z() - 0.5);
+            dev.bwr.mod.cask.client.CaskRenderer.draw(pose, buffers, lit, overlay);
+            pose.popPose();
+            double lug = foot + dev.bwr.mod.cask.CaskLayout.HEIGHT + 0.18;
+            for (double side : new double[]{-0.5, 0.5}) {
+                slingBetween(pose, buffers, tip.x(), tip.y() - 0.74, tip.z(), tip.x() + side, lug, tip.z(), lit, overlay);
+            }
+        } else if (!be.carriedTurbine().isEmpty()) {
             // the turbine hall: an LP hood on four slings to its lugs, or a blade section slung round its two journals
             int lit = work(LevelRenderer.getLightColor(level, BlockPos.containing(tip.x(), tip.y() - 2, tip.z())));
             pose.pushPose();

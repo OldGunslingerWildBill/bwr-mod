@@ -74,6 +74,23 @@ public class CaskBlockEntity extends BlockEntity {
         RadiationSources.register(RADIATION_ID, CaskBlockEntity::doseRate);
     }
 
+    /** The casks standing in a formed pool's interior, nearest the pool's west-north corner first (server). */
+    public static List<CaskBlockEntity> inPool(Level level, SpentFuelPoolBlockEntity pool) {
+        List<CaskBlockEntity> out = new ArrayList<>();
+        if (!pool.isFormed() || pool.layout() == null) {
+            return out;
+        }
+        var l = pool.layout();
+        for (BlockPos p : casks(level)) {
+            if (p.getX() > l.min().getX() && p.getX() < l.max().getX() && p.getZ() > l.min().getZ() && p.getZ() < l.max().getZ()
+                    && p.getY() > l.min().getY() && level.getBlockEntity(p) instanceof CaskBlockEntity c) {
+                out.add(c);
+            }
+        }
+        out.sort(java.util.Comparator.comparingLong((CaskBlockEntity c) -> c.getBlockPos().asLong()));
+        return out;
+    }
+
     /** Every cask of a loaded chunk in the level (server). */
     public static synchronized Set<BlockPos> casks(Level level) {
         Set<BlockPos> set = CASKS.get(level);

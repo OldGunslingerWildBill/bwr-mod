@@ -73,7 +73,7 @@ final class TurbineHallLifts {
 
     static boolean isTurbineLoc(Loc l) {
         return l.kind() == Kind.TURBINE_COVER || l.kind() == Kind.CASING_STAND || l.kind() == Kind.TURBINE_BLADES || l.kind() == Kind.BLADE_STAND
-                || l.kind() == Kind.SHAFT_WRECK;
+                || l.kind() == Kind.SHAFT_WRECK || CaskLifts.isCaskLoc(l);
     }
 
     static boolean isTurbineMove(BuildingCraneBlockEntity c, Move m) {
@@ -105,6 +105,9 @@ final class TurbineHallLifts {
     /** The column a place is lifted at (y unused). */
     @Nullable
     static Point column(BuildingCraneBlockEntity c, Loc loc) {
+        if (CaskLifts.isCaskLoc(loc)) {
+            return CaskLifts.column(c, loc);
+        }
         Level level = c.getLevel();
         BlockPos at = loc.at();
         switch (loc.kind()) {
@@ -133,6 +136,9 @@ final class TurbineHallLifts {
 
     /** Where the hook is when the load sits on this place. */
     static BridgeMotion.Stop stop(BuildingCraneBlockEntity c, Loc loc) {
+        if (CaskLifts.isCaskLoc(loc)) {
+            return CaskLifts.stop(c, loc);
+        }
         Point col = column(c, loc);
         BlockPos at = loc.at();
         double y = switch (loc.kind()) {
@@ -228,6 +234,9 @@ final class TurbineHallLifts {
     /** Why the move cannot be done now, or null. The crane's own survey has been checked already. */
     @Nullable
     static Component refuse(BuildingCraneBlockEntity c, Move m) {
+        if (CaskLifts.isCaskMove(c, m)) {
+            return CaskLifts.refuse(c, m);
+        }
         Level level = c.getLevel();
         Loc from = m.from(), to = m.to();
         boolean held = from.kind() == Kind.HELD;
@@ -391,6 +400,9 @@ final class TurbineHallLifts {
     /** The hook closes on the load: it leaves its place and becomes the item on the hook. Returns null, or why not. */
     @Nullable
     static Component take(BuildingCraneBlockEntity c, Loc from) {
+        if (CaskLifts.isCaskLoc(from)) {
+            return CaskLifts.take(c, from);
+        }
         Level level = c.getLevel();
         ItemStack load = ItemStack.EMPTY;
         switch (from.kind()) {
@@ -440,6 +452,9 @@ final class TurbineHallLifts {
     /** The hook sets the load down: it goes into its new place and the hook is empty. Returns null, or why not (it stays on the hook). */
     @Nullable
     static Component put(BuildingCraneBlockEntity c, Loc to) {
+        if (CaskLifts.isCaskItem(c.carriedTurbine())) {
+            return CaskLifts.put(c, to);
+        }
         Level level = c.getLevel();
         ItemStack load = c.carriedTurbine();
         boolean placed = false;
@@ -485,6 +500,10 @@ final class TurbineHallLifts {
 
     /** The console is broken under a hanging load: back where it came from if that place can take it, otherwise dropped as its item under the hook. */
     static void release(BuildingCraneBlockEntity c, ServerLevel server, @Nullable Move move) {
+        if (CaskLifts.isCaskItem(c.carriedTurbine())) {
+            CaskLifts.release(c, server, move);
+            return;
+        }
         ItemStack load = c.carriedTurbine();
         if (load.isEmpty()) {
             return;

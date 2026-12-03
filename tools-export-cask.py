@@ -13,11 +13,12 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 m.SOURCE = ROOT / 'art/models/cask'
 
-s = m.read('cask.json')
-folder = m.RES / 'assets/bwr/models/block/cask'
-mats = m.materials(s, folder)
-m.put(folder / 'body.obj', m.obj(s['faces'], mats))
-m.put(folder / 'body.json', m.model('bwr:models/block/cask/body.obj'))
+for part, rel in (('cask', 'cask'), ('transporter', 'cask/transporter')):
+    s = m.read(part + '.json')
+    folder = m.RES / ('assets/bwr/models/block/' + rel)
+    mats = m.materials(s, folder)
+    m.put(folder / 'body.obj', m.obj(s['faces'], mats))
+    m.put(folder / 'body.json', m.model('bwr:models/block/' + rel + '/body.obj'))
 
 for p, content in m.OUTPUTS.items():
     if '--check' in sys.argv:
