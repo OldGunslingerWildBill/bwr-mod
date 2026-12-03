@@ -775,3 +775,15 @@ game choices. Unit conversions and phase integration are derived equations.
 References checked 2026-10-14. Step 0 validated the design against source and
 references only. Executed implementation results, including compatibility,
 damage and the coupled long transient, are recorded in `PHASE-M7-REVIEW.md`.
+
+## Frequency, the trip command and an islanded generator (alpha.64)
+
+- The shaft is a 60 Hz machine (1800 rpm, overspeed 1980). The generator's electrical frequency is `60 * rpm / 1800` (`ShaftDynamics.frequencyHz`),
+  published as the `frequency_hz` signal (and the tie's `shaft_frequency_hz`). Nothing in the mod reacts to it.
+- The breaker opens only on `tripBreaker()` / the `trip_breaker` command, which a panel sink, an Interlock Relay or a computer sends.
+  There is no automatic trip: the protective action is the player's.
+- With a Grid Tie closed the generator follows its FE demand through its buffer, as before (the shaft is held at synchronous speed by the
+  grid's motoring only inside the +/- 1 Hz window). With the breaker open and steam still admitted the shaft runs up into the overspeed model.
+- A consumer reporting its load through the `bwr:grid_source` capability (docs/GRID-SOURCE-API.md) islands the generator: its load is the
+  reported watts instead of this tie's demand, its FE output is off, the shaft is not held, and about four ticks after the last report the
+  unit returns to the tie's demand and the FE path.
