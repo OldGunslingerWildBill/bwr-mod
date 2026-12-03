@@ -87,6 +87,7 @@ public final class AcceptanceTests {
             GridArithmeticTest.class,
             SurfaceCondenserTest.class,
             A63FuelOffGasTest.class,
+            A64CaskThermalTest.class,
             WaterSegmentTest.class,
             BoronSolutionTest.class,
             A62FixesTest.class,
