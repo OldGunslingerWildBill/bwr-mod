@@ -339,6 +339,13 @@ public final class BwrItems {
             ITEMS.registerSimpleBlockItem(BwrBlocks.GATE_LAYDOWN_STAND);
     public static final DeferredItem<BlockItem> NEW_FUEL_ELEVATOR =
             ITEMS.registerSimpleBlockItem(BwrBlocks.NEW_FUEL_ELEVATOR);
+    public static final DeferredItem<dev.bwr.mod.cask.CaskPadItem> CASK_PAD =
+            ITEMS.registerItem("cask_pad", dev.bwr.mod.cask.CaskPadItem::new, new Item.Properties());
+    /** The dry storage cask, as an item: used on a cask pad it stands there; breaking a placed one drops this with its fuel. */
+    public static final DeferredItem<dev.bwr.mod.cask.CaskItem> CASK =
+            ITEMS.registerItem("cask", dev.bwr.mod.cask.CaskItem::new, new Item.Properties());
+    public static final DeferredItem<dev.bwr.mod.cask.CaskTransporterItem> CASK_TRANSPORTER =
+            ITEMS.registerItem("cask_transporter", dev.bwr.mod.cask.CaskTransporterItem::new, new Item.Properties());
     public static final DeferredItem<BlockItem> EQUIPMENT_PAD =
             ITEMS.registerSimpleBlockItem(BwrBlocks.EQUIPMENT_PAD);
     public static final DeferredItem<BlockItem> REFUELLING_BRIDGE_CONSOLE =
@@ -774,6 +781,9 @@ public final class BwrItems {
                         output.accept(GATE_LAYDOWN_STAND.get());
                         output.accept(REFUELLING_BRIDGE_CONSOLE.get());
                         output.accept(EQUIPMENT_PAD.get());
+                        output.accept(CASK_PAD.get());
+                        output.accept(CASK.get());
+                        output.accept(CASK_TRANSPORTER.get());
                         output.accept(CRANE_RUNWAY_RAIL.get());
                         output.accept(BUILDING_CRANE_CONSOLE.get());
                         output.accept(HEAD_STAND.get());

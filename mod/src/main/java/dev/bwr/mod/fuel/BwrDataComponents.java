@@ -91,4 +91,10 @@ public final class BwrDataComponents {
             DATA_COMPONENTS.register("board_template", () -> DataComponentType.<net.minecraft.resources.ResourceLocation>builder()
                     .persistent(net.minecraft.resources.ResourceLocation.CODEC)
                     .networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC).build());
+
+    /** What a dry storage cask holds (assemblies by cell, seal, temperatures); absent on an empty cask. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<dev.bwr.mod.cask.CaskPayload>> CASK_PAYLOAD =
+            DATA_COMPONENTS.register("cask_payload", () -> DataComponentType.<dev.bwr.mod.cask.CaskPayload>builder()
+                    .persistent(dev.bwr.mod.cask.CaskPayload.CODEC)
+                    .networkSynchronized(dev.bwr.mod.cask.CaskPayload.STREAM_CODEC).build());
 }

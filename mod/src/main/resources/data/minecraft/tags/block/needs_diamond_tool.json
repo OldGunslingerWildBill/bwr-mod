@@ -3,6 +3,7 @@
   "values": [
     "bwr:corium",
     "bwr:heavily_reinforced_shield_plug_concrete",
-    "bwr:ultra_reinforced_shield_plug_concrete"
+    "bwr:ultra_reinforced_shield_plug_concrete",
+    "bwr:cask"
   ]
 }

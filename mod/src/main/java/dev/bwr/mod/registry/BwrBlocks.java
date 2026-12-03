@@ -438,6 +438,17 @@ public final class BwrBlocks {
             BLOCKS.register("equipment_pad", () -> new dev.bwr.mod.refuelling.EquipmentPadBlock(
                     BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4.0F, 40.0F)
                             .sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+    /** The slab a dry storage cask stands on: in the spent fuel pool it marks where the crane may set a cask; on dry ground it is the storage pad. */
+    public static final DeferredBlock<dev.bwr.mod.cask.CaskPadBlock> CASK_PAD =
+            BLOCKS.register("cask_pad", () -> new dev.bwr.mod.cask.CaskPadBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(25.0F, 1200.0F)
+                            .sound(SoundType.STONE).requiresCorrectToolForDrops()));
+    /** One cell of a dry storage cask (3 x 3 x 6 make one): round collision, harder than obsidian, immune to explosions. */
+    public static final DeferredBlock<dev.bwr.mod.cask.CaskBlock> CASK =
+            BLOCKS.register("cask", () -> new dev.bwr.mod.cask.CaskBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(150.0F, 3_600_000.0F)
+                            .sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion().dynamicShape()
+                            .isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)));
     /** The new fuel elevator: stood on the rim of a spent fuel pool wall, it lowers fresh fuel down a guide under the water into the racks. */
     public static final DeferredBlock<dev.bwr.mod.spentfuel.NewFuelElevatorBlock> NEW_FUEL_ELEVATOR =
             BLOCKS.register("new_fuel_elevator", () -> new dev.bwr.mod.spentfuel.NewFuelElevatorBlock(

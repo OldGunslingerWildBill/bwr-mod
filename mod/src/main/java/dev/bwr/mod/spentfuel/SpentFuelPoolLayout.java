@@ -181,6 +181,7 @@ public final class SpentFuelPoolLayout {
     private static boolean interiorOk(BlockState s) {
         // a light block (a beam lamp's, or a player's) is air to the pool: a lamp shining into a drained pool must not unform it
         return dev.bwr.mod.world.BlockScan.clear(s) || s.is(BwrBlocks.SPENT_FUEL_RACK.get())
+                || s.is(BwrBlocks.CASK_PAD.get()) || s.is(BwrBlocks.CASK.get()) // a dry storage cask loading in the pool
                 || (s.getFluidState().is(Fluids.WATER) && s.getFluidState().isSource());
     }
 

@@ -75,6 +75,10 @@ public final class BwrMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.SpentFuelPoolMenu>> SPENT_FUEL_POOL =
             MENUS.register("spent_fuel_pool", () -> IMenuTypeExtension.create(dev.bwr.mod.gui.SpentFuelPoolMenu::new));
 
+    /** A dry storage cask: temperatures, heat load, assemblies, vents. */
+    public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.CaskMenu>> CASK =
+            MENUS.register("cask", () -> IMenuTypeExtension.create(dev.bwr.mod.gui.CaskMenu::new));
+
     /** The new fuel elevator: its pool, the carriage, the waiting assemblies, the water it needs, and raise, try again and take. */
     public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.NewFuelElevatorMenu>> NEW_FUEL_ELEVATOR =
             MENUS.register("new_fuel_elevator", () -> IMenuTypeExtension.create(dev.bwr.mod.gui.NewFuelElevatorMenu::new));

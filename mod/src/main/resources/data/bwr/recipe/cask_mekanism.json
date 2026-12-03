@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "category": "building",
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "G": {
+      "item": "minecraft:gray_concrete"
+    },
+    "I": {
+      "tag": "c:storage_blocks/steel"
+    }
+  },
+  "pattern": [
+    "OGO",
+    "GIG",
+    "OGO"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bwr:cask"
+  }
+}

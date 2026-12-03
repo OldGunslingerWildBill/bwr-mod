@@ -94,6 +94,7 @@
     "bwr:steam_jet_air_ejector",
     "bwr:car_pump",
     "bwr:off_gas_holdup_bed",
-    "bwr:fission_gas_station"
+    "bwr:fission_gas_station",
+    "bwr:cask_pad"
   ]
 }

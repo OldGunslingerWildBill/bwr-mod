@@ -22,6 +22,16 @@ public final class BwrEntities {
             ENTITIES.register("plug_section", () -> EntityType.Builder.<PlugSectionEntity>of(PlugSectionEntity::new, MobCategory.MISC)
                     .sized(1.0f, 1.0f).clientTrackingRange(16).updateInterval(1).fireImmune().noSummon().build("plug_section"));
 
+    /** The cask transporter: a crawler that carries one dry storage cask (see {@link dev.bwr.mod.cask.CaskTransporterEntity}). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.bwr.mod.cask.CaskTransporterEntity>> CASK_TRANSPORTER =
+            ENTITIES.register("cask_transporter", () -> EntityType.Builder.<dev.bwr.mod.cask.CaskTransporterEntity>of(dev.bwr.mod.cask.CaskTransporterEntity::new, MobCategory.MISC)
+                    .sized(7.0f, 1.4f).clientTrackingRange(16).updateInterval(1).fireImmune().build("cask_transporter"));
+
+    /** A hard invisible box of the cask on a transporter. Cannot be summoned. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.bwr.mod.cask.CaskCollisionEntity>> CASK_COLLISION =
+            ENTITIES.register("cask_collision", () -> EntityType.Builder.<dev.bwr.mod.cask.CaskCollisionEntity>of(dev.bwr.mod.cask.CaskCollisionEntity::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(16).updateInterval(1).fireImmune().noSummon().noSave().build("cask_collision"));
+
     private BwrEntities() {
     }
 }
