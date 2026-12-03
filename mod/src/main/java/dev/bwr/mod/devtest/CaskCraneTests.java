@@ -28,9 +28,9 @@ import java.util.List;
 /**
  * The building crane and the cask transporter: a sealed cask goes from its pad down the open shaft onto a parked transporter, and back; a block in the
  * shaft, no transporter, a moving one, an unsealed canister and a full transporter are each refused with the reason and nothing moves; the transporter keeps
- * its cask through a save, a driver moves it, and the cask on it is as hard as the placed one. Namespace {@code bwrcask}.
+ * its cask through a save, a driver moves it, and the cask on it is as hard as the placed one. Namespace {@code bwrcaskcrane}.
  */
-@GameTestHolder("bwrcask")
+@GameTestHolder("bwrcaskcrane")
 @PrefixGameTestTemplate(false)
 public final class CaskCraneTests {
     private CaskCraneTests() {
@@ -118,7 +118,7 @@ public final class CaskCraneTests {
 
     // ---------------------------------------------------------------------------------------------------------- the lift
 
-    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 600)
+    @GameTest(template = "empty", templateNamespace = "bwrcaskcrane", timeoutTicks = 600)
     public static void aSealedCaskGoesDownTheShaftOntoAParkedTransporterAndBack(GameTestHelper h) {
         Site s = new Site(h, 0);
         h.runAfterDelay(30, () -> {
@@ -145,7 +145,7 @@ public final class CaskCraneTests {
         });
     }
 
-    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 600)
+    @GameTest(template = "empty", templateNamespace = "bwrcaskcrane", timeoutTicks = 600)
     public static void aBlockInTheShaftOrNoTransporterOrAMovingOneOrAnOpenCanisterRefusesTheLift(GameTestHelper h) {
         Site s = new Site(h, 1);
         h.runAfterDelay(30, () -> {
@@ -189,7 +189,7 @@ public final class CaskCraneTests {
         });
     }
 
-    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 600)
+    @GameTest(template = "empty", templateNamespace = "bwrcaskcrane", timeoutTicks = 600)
     public static void aTransporterKeepsItsCaskThroughASaveAndTheCaskOnItIsHardAndRound(GameTestHelper h) {
         Site s = new Site(h, 2);
         h.runAfterDelay(30, () -> {
@@ -228,7 +228,7 @@ public final class CaskCraneTests {
         });
     }
 
-    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 600)
+    @GameTest(template = "empty", templateNamespace = "bwrcaskcrane", timeoutTicks = 600)
     public static void aDriverMovesTheTransporterSlowlyAndAWallStopsIt(GameTestHelper h) {
         Site s = new Site(h, 3);
         h.runAfterDelay(30, () -> {
