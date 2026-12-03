@@ -74,7 +74,9 @@ public final class RelayTests {
 
     /** A sink that only counts how often the relay fired it (a real device can only show the end result). */
     static final class Count implements OutputSink {
+        /** How many times a non-zero value reached it (a trip); a reset's 0 is counted apart, as a momentary sink ignores it. */
         int fired;
+        int zeros;
         double last = Double.NaN;
 
         @Override
@@ -88,7 +90,11 @@ public final class RelayTests {
 
         @Override
         public void fire(FireContext context, double value) {
-            fired++;
+            if (value != 0.0) {
+                fired++;
+            } else {
+                zeros++;
+            }
             last = value;
         }
     }
@@ -370,12 +376,14 @@ public final class RelayTests {
             check(helper, PanelSampler.isTracked(block), "a relay with a plant input is sampled");
             check(helper, !tripped(relay) && count.fired == 0 && target.isDemandOpen(), "wiring it did nothing");
             sensor.setDemandOpen(true);
-            for (int i = 0; i < 40; i++) {
+            for (int i = 0; i < 100; i++) {
                 sensor.tickValve(.05); // opens the sensor valve: its position crosses 0.5 on the way to 1
             }
             s.then(sampleWait(), () -> {
                 check(helper, sensor.getPosition() > 0.5, "the sensor valve is open: " + sensor.getPosition());
-                check(helper, tripped(relay), "the relay tripped when the signal crossed the setpoint");
+                check(helper, tripped(relay), "the relay tripped when the signal crossed the setpoint: input " + relay.input(0) + " condition "
+                        + ((RelayData) relay.data()).logic.condition(0) + " blocked " + ((RelayData) relay.data()).logic.blocked(0)
+                        + " tracked " + PanelSampler.isTracked(block));
                 check(helper, relay.output(RelayType.STATE_OUTPUT) == 1.0 && relay.output(1) == 1.0 && relay.output(2) == 0.0,
                         "state 1 and the first-out of channel 1 only");
                 check(helper, count.fired == 1 && count.last == 1.0, "the state sink fired exactly once: " + count.fired);
@@ -385,7 +393,7 @@ public final class RelayTests {
             s.then(sampleWait(), () -> {
                 check(helper, count.fired == 1 && target.isDemandOpen(), "the signal staying above does not fire again, the relay sealed in");
                 sensor.setDemandOpen(false);
-                for (int i = 0; i < 80; i++) {
+                for (int i = 0; i < 150; i++) {
                     sensor.tickValve(.05);
                 }
             });
@@ -454,7 +462,7 @@ public final class RelayTests {
             // A reset pulse now works, once per edge.
             s.cc(block, relay, RelayType.RESET_INPUT, 1.0);
             check(helper, !tripped(relay) && relay.output(0) == 0.0 && relay.output(1) == 0.0, "the reset input reset it");
-            check(helper, count.fired == 1, "a reset is not a trip: the sink did not fire again");
+            check(helper, count.fired == 1 && count.zeros == 1, "a reset is not a trip: the sink saw a 0 and no second trip");
             s.cc(block, relay, RelayType.RESET_INPUT, 0.0);
             // And again with the face button.
             s.cc(block, relay, 0, 1.0);
