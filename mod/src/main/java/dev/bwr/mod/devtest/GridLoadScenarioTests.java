@@ -49,7 +49,7 @@ public final class GridLoadScenarioTests {
                     ((net.minecraft.world.level.storage.ServerLevelData)l.getLevelData()).setGameTime(time+tick+1);
                     var tag=supply.saveWithoutMetadata(l.registryAccess());var steam=new CompoundTag();steam.putDouble("Mass",400);steam.putDouble("Enthalpy",2490);steam.putDouble("Pressure",145);tag.put("Exhaust",steam);supply.loadWithComponents(tag,l.registryAccess());
                     condenser.plant().steam.take(condenser.plant().steam.mass());
-                    double load=stage==3?35:50,desired=stage==0?1500.9:1500;
+                    double load=stage==3?35:50,desired=stage==0?dev.bwr.core.turbine.ShaftDynamics.RATED_RPM+.9:dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
                     if(stage==0){
                         valve.setTarget(gen.rpm<desired-5?.09:gen.rpm<desired?.002:0);
                     }else if(stage!=2&&stage<5){
@@ -81,7 +81,7 @@ public final class GridLoadScenarioTests {
                         h.assertTrue(gen.rpm>rejectRpm+10&&Math.abs(dev.bwr.core.grid.EnergyUnits.mw(tie.ledger().lastTickFE())-35)<.01&&lp.flowKgPerS>fullFlow*.95,"fixed-valve rejection did not reduce delivery and accelerate: rpm="+gen.rpm);
                         com.mojang.logging.LogUtils.getLogger().info("GRID LOAD fixed valve rejection: {} -> {} rpm, steam={} kg/s",rejectRpm,gen.rpm,lp.flowKgPerS);
                         stage=3;stageTicks=0;integral=0;
-                    }else if(stage==5&&gen.rpm>1700){
+                    }else if(stage==5&&gen.rpm>dev.bwr.core.turbine.ShaftDynamics.RATED_RPM*1.13){
                         h.assertTrue(!tie.closed()&&tie.energy.receiveEnergy(1,false)==0&&baseFE>0&&gen.damage()>0,"manual trip/base delivery/overspeed consequence missing");
                         peak=gen.rpm;stop.setTarget(0);stage=6;stageTicks=0;
                     }else if(stage==6&&stageTicks==60){

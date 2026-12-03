@@ -109,7 +109,7 @@ public final class ControllerSyncSynchroscopeTests {
                     supply.loadWithComponents(tag, l.registryAccess());
                     condenser.plant().steam.take(condenser.plant().steam.mass());
                     // The operator's hand on the real fractional valve (no governor exists); RPM and phase are never written.
-                    double desired = 1500.9, base = tie.closed() ? .012 : 0;
+                    double desired = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM + .9, base = tie.closed() ? .012 : 0;
                     valve.setTarget(gen.rpm < desired - 5 ? .09 : gen.rpm < desired ? base + .002 : Math.max(0, base - .002));
                     valve.stroke(.05);
                     PowerTrain.tick(gen);
@@ -159,7 +159,7 @@ public final class ControllerSyncSynchroscopeTests {
                         }
                     }
                     previousPhase = tie.phase();
-                    if (closedAt < 0 && gen.rpm > 1499 && gen.rpm < 1502 && tie.withinWindow()) {
+                    if (closedAt < 0 && gen.rpm > dev.bwr.core.turbine.ShaftDynamics.RATED_RPM - 1 && gen.rpm < dev.bwr.core.turbine.ShaftDynamics.RATED_RPM + 2 && tie.withinWindow()) {
                         closeRPM = gen.rpm;
                         closePhase = tie.phase();
                         closeSlip = tie.slip();
@@ -187,7 +187,7 @@ public final class ControllerSyncSynchroscopeTests {
                         tripAt = tick;
                         previousPhase = tie.phase();
                     }
-                    if (tripAt >= 0 && lockedTicks == 0 && tick > tripAt + 40 && Math.abs(other.phase()) > 45 && gen.rpm > 1499 && gen.rpm < 1502) {
+                    if (tripAt >= 0 && lockedTicks == 0 && tick > tripAt + 40 && Math.abs(other.phase()) > 45 && gen.rpm > dev.bwr.core.turbine.ShaftDynamics.RATED_RPM - 1 && gen.rpm < dev.bwr.core.turbine.ShaftDynamics.RATED_RPM + 2) {
                         lockedTicks = 1;
                         double angle = other.phase();
                         double slip = other.slip();
