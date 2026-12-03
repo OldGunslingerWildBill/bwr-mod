@@ -899,7 +899,13 @@ public final class TurbineMaintenanceTests {
                 // a new close below the window arms a new destruct speed, drawn from the level's random between this speed and the window
                 double rpm = f.gen.rpm;
                 f.setPhase(0);
-                h.assertTrue(f.tie.closeBreaker(), "closed again");
+                // the second draw is pinned (the level's random could put it a few rpm above the shaft, which then shakes apart in the next ticks)
+                GridTieBlockEntity.testDestructDraw = 0.5;
+                try {
+                    h.assertTrue(f.tie.closeBreaker(), "closed again");
+                } finally {
+                    GridTieBlockEntity.testDestructDraw = Double.NaN;
+                }
                 double second = f.gen.destructRpm();
                 h.assertTrue(second >= rpm && second <= ShaftDynamics.RATED_RPM - TurbineBlades.SYNC_HOLD_RPM && second != first, "a new destruct speed between " + rpm + " and the window: " + second);
                 f.tick(40);
@@ -960,7 +966,14 @@ public final class TurbineMaintenanceTests {
             f.l.setBlock(otherPos, BwrBlocks.GRID_TIE.get().defaultBlockState(), 3);
             var other = (GridTieBlockEntity) f.l.getBlockEntity(otherPos);
             h.assertTrue(other.bindGenerator(f.gen.getBlockPos()), "a second tie binds the same generator");
-            h.assertTrue(other.closeBreaker(), "and closes");
+            // The second close on the still-stalled shaft draws its own destruct speed. Left to the level's random it can be only a few
+            // rpm above the shaft's speed, and the train then shakes itself apart inside the 65 ticks below (a 1-in-20 flake): pin the draw.
+            GridTieBlockEntity.testDestructDraw = 0.9;
+            try {
+                h.assertTrue(other.closeBreaker(), "and closes");
+            } finally {
+                GridTieBlockEntity.testDestructDraw = Double.NaN;
+            }
             double armed = f.gen.destructRpm();
             f.tick(5);
             other.tripBreaker();

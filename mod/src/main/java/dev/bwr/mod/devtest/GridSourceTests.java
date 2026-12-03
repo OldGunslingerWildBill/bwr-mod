@@ -248,6 +248,36 @@ public final class GridSourceTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void aClosedBreakerLocksTheShaftWhateverTheSteamAndOutputRisesToTheLimit(GameTestHelper h) {
+        run(h, at(9), r -> {
+            r.rpm(ShaftDynamics.RATED_RPM);
+            r.f.setPhase(0);
+            h.assertTrue(r.f.tie.closeBreaker(), "an in-phase close");
+            r.steamKg = 8;
+            r.tick(200, null);
+            h.assertTrue(r.f.gen.rpm == ShaftDynamics.RATED_RPM, "a little steam surplus: locked at " + r.f.gen.rpm);
+            double small = r.f.gen.electricMW;
+            h.assertTrue(small > 0 && !r.f.gen.motoring, "it makes power, not motoring: " + small + " MW");
+            r.steamKg = 37.5;
+            r.tick(400, null);
+            h.assertTrue(r.f.gen.rpm == ShaftDynamics.RATED_RPM && r.source().frequencyHz() == 60, "a big surplus: still 1,800 rpm, 60 Hz: " + r.f.gen.rpm);
+            h.assertTrue(r.f.gen.electricMW > small, "and the output rose: " + small + " -> " + r.f.gen.electricMW + " MW");
+            h.assertTrue(r.f.gen.electricMW <= PowerTurbine.GENERATOR_RATING_W / 1e6 + 1e-6, "never past the generator's limit: " + r.f.gen.electricMW);
+            h.assertTrue(r.f.gen.shaftDamage() == 0, "no overspeed damage while on line");
+            r.steamKg = 0;
+            r.tick(100, null);
+            h.assertTrue(r.f.gen.rpm == ShaftDynamics.RATED_RPM && r.f.gen.motoring && r.f.gen.electricMW == 0, "no steam: held at 1,800 and motoring (reverse power)");
+            // the breaker opened with steam flowing: unlocked, into the overspeed model
+            r.steamKg = 20;
+            r.tick(5, null);
+            r.f.tie.tripBreaker();
+            int n = 0;
+            while (r.f.gen.rpm <= ShaftDynamics.OVERSPEED_RPM + 20 && n++ < 1000) r.tick(1, null);
+            h.assertTrue(r.f.gen.rpm > ShaftDynamics.OVERSPEED_RPM, "open with steam flowing: past the overspeed limit " + r.f.gen.rpm);
+        });
+    }
+
     // ------------------------------------------------------------------------------------------------ the FE path
 
     @GameTest(template = "empty", timeoutTicks = 1200)

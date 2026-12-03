@@ -69,10 +69,23 @@ public final class PowerTrain {
         // Only a close below the window arms a destruct speed (GridTieBlockEntity.closeBreaker); a breaker closed in step that later sags under
         // the window (more load than steam) is not driven up for free: with nothing armed there is no stalled-motor pull.
         boolean stalled=gridOn&&generators.stream().anyMatch(g->g.destructRpm()>0)&&active.stream().noneMatch(PowerModuleBlockEntity::seized)&&rpm<ShaftDynamics.RATED_RPM-TurbineBlades.SYNC_HOLD_RPM;
+        // Infinite bus: a generator on a closed breaker inside the hold window (and not islanded on an add-on's load) is locked to the
+        // grid at synchronous speed. Steam above the train's losses becomes electrical output, up to the generator's limit; a deficit is
+        // motored (below). The excess over the limit goes into the grid, not into the shaft: the turbine cannot overspeed on line.
+        // Opening the breaker (or an islanded load) releases it. A close below the window (the stalled-motor case) is not locked.
+        boolean locked=held&&!stalled;
+        if(locked){
+            double sum=0;for(int i=0;i<asked.length;i++){asked[i]=generators.get(i).islanded()?asked[i]:generators.get(i).ratingRoomKJ();sum+=asked[i];}
+            request=sum;
+        }
         double lossNominal=ShaftDynamics.energyKJ(inertia,rpm)/ShaftDynamics.H_SECONDS*.005*.05;
         double asyncKJ=stalled?TurbineBlades.asyncDriveKJ(inertia,rpm,.05):0;
         double motorKJ=(held&&work<lossNominal?lossNominal-work:0)+asyncKJ;
         var step=motorKJ>0?ShaftDynamics.step(inertia,rpm,work+motorKJ,0,.05):ShaftDynamics.step(inertia,rpm,work,request,.05);
+        if(locked){
+            double lockedWork=motorKJ>0?0:Math.min(request,Math.max(0,work-lossNominal));
+            step=new ShaftDynamics.Step(ShaftDynamics.RATED_RPM,ShaftDynamics.energyKJ(inertia,ShaftDynamics.RATED_RPM),lockedWork,lossNominal);
+        }
         double remaining=step.generatorWorkKJ();
         for(int i=0;i<asked.length;i++){
             var g=generators.get(i);double share=Math.min(remaining,asked[i]);
