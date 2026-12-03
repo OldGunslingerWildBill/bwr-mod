@@ -46,16 +46,16 @@ public final class RwcuClientCheck {
 
     // The vessel's interior is 9 x 9 x 12 from (200,190,200); the skid runs north (z falls) at y 196 (outlet row 6).
     private static final Shot[] SHOTS = {
-            new Shot(v(216.0, 207.0, 178.0), v(205.5, 197.5, 191.0)),
-            new Shot(v(213.5, 202.5, 186.0), v(206.0, 197.0, 193.0)),
+            new Shot(v(214.0, 204.5, 181.0), v(205.5, 197.2, 190.5)),
+            new Shot(v(212.0, 200.5, 186.5), v(206.3, 197.2, 193.5)),
             new Shot(v(210.0, 198.5, 193.0), v(206.0, 197.5, 193.0)),
             new Shot(v(210.0, 198.5, 187.0), v(205.5, 197.5, 187.0)),
             new Shot(v(192.0, 195.0, 204.5), v(199.5, 193.5, 204.5)),
             new Shot(v(309.0, 199.0, 288.5), v(305.5, 196.5, 291.5)),
             new Shot(v(309.0, 197.5, 291.0), v(305.5, 196.5, 291.0)),
             // the full-size pump alone on a pad (root 405,200,405, facing north: it spans x 405-407, z 403-408), front and back, a player model for scale
-            new Shot(v(410.4, 203.0, 398.6), v(406.0, 200.9, 405.6)),
-            new Shot(v(401.4, 202.6, 413.2), v(406.0, 200.8, 405.4))};
+            new Shot(v(410.4, 202.6, 399.4), v(406.0, 200.6, 405.0)),
+            new Shot(v(401.5, 202.6, 410.8), v(406.0, 200.6, 405.0))};
     private static final BlockPos ALONE = new BlockPos(405, 200, 405);
 
     private static boolean started, requested, standing, built;
@@ -235,7 +235,7 @@ public final class RwcuClientCheck {
 
         static void update(Minecraft mc, int stage) {
             if (stage == 7 || stage == 8) {
-                var at = stage == 7 ? v(408.6, 200.0, 402.4) : v(403.4, 200.0, 409.6);
+                var at = stage == 7 ? v(403.7, 200.0, 402.3) : v(408.3, 200.0, 408.6);
                 var cam = SHOTS[stage].stand;
                 if (figure == null || figure.isRemoved()) {
                     figure = new net.minecraft.client.player.RemotePlayer(mc.level, new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-00000000cafe"), ""));
