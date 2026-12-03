@@ -79,6 +79,8 @@ public final class PanelBlockEntity extends BlockEntity {
     private final List<Claim> foreign = new ArrayList<>();
     private final List<ValueDelta> pending = new ArrayList<>();
     private final List<PanelComponent> contentDirty = new ArrayList<>();
+    /** Above 0 while {@link #resample} runs: inputs stored then are re-reads, not live changes ({@link ComponentType#inputsChanged}). */
+    private int quiet;
     private Claim[] grid;
     /** Chunks (packed) whose loading a deferred {@link #verifyConsistency()} waits for; see {@link PanelConsistency}. */
     private final Set<Long> awaitedChunks = new HashSet<>();
@@ -658,6 +660,9 @@ public final class PanelBlockEntity extends BlockEntity {
             }
         }
         queue(new ValueDelta(component.id(), false, index, value));
+        if (component.type() != null && level instanceof ServerLevel server) {
+            component.type().inputsChanged(server, this, component, quiet > 0);
+        }
         return true;
     }
 
@@ -887,6 +892,7 @@ public final class PanelBlockEntity extends BlockEntity {
             return;
         }
         if (notify) dev.bwr.mod.advancement.PlantMilestones.beginPanelEdit();
+        quiet++; // a re-read (rebind, config edit, a wired component back) is not a live change: see ComponentType#inputsChanged
         try {
             for (int i = 0; i < component.inputCount(); i++) {
                 InputSource source = component.source(i);
@@ -903,6 +909,7 @@ public final class PanelBlockEntity extends BlockEntity {
             PanelSampler.track(this);
             if (notify) dev.bwr.mod.advancement.PlantMilestones.panelChanged(this);
         } finally {
+            quiet--;
             if (notify) dev.bwr.mod.advancement.PlantMilestones.endPanelEdit();
         }
     }
@@ -1118,6 +1125,9 @@ public final class PanelBlockEntity extends BlockEntity {
                         component.type().valuesChanged(component); // derived state (annunciators) sees the sampled inputs
                         if (component.data().consumeLatchedChange()) {
                             setChanged();
+                        }
+                        if (level instanceof ServerLevel server) {
+                            component.type().inputsChanged(server, this, component, true); // a load only follows, never acts
                         }
                     }
                 }

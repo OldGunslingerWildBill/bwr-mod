@@ -1,6 +1,7 @@
 {
   "title": "Safety systems you build",
   "docs": [
+    "CONTROL-PANELS.md",
     "ALPHA-HARDWARE.md",
     "TERRY-TURBINES.md",
     "SUPPRESSION-BASIN.md",
@@ -20,6 +21,32 @@
         "bwr:rps_trip",
         "bwr:pushbutton",
         "bwr:control_rod_drive"
+      ]
+    },
+    {
+      "title": "Interlock relay",
+      "text": [
+        "The interlock relay is a panel part that does \"if A happens, B happens\" with no Lua. Each of its four channels reads any input (a plant signal, another relay, redstone, CC) and trips above or below a setpoint you type, with a deadband and a delay. It trips when K of the N channels have tripped, seals in, and resets only once the condition has cleared.",
+        "",
+        "It has no setpoints of its own. Wire its state to a plant command (momentary), redstone or another relay. A bypass input holds it off, TEST trips it to check the wiring."
+      ],
+      "icons": [
+        "bwr:interlock_relay",
+        "bwr:key_switch",
+        "bwr:annunciator"
+      ]
+    },
+    {
+      "title": "A trip system from relays",
+      "text": [
+        "Scram A and B are plant commands too. For each channel put a relay per sensor (pressure above, power above, level below), then a trip relay set to true on those relays' state, K = 1. Wire its state to the reactor's scram channel A command, momentary value 1. Do the same for B.",
+        "",
+        "Each channel alone is a half scram; both scram the reactor. For \"turbine overspeed closes the MSIVs\", one relay on the shaft speed drives the MSIV open command, momentary 0."
+      ],
+      "icons": [
+        "bwr:interlock_relay",
+        "bwr:rps_trip",
+        "bwr:msiv"
       ]
     },
     {

@@ -6,6 +6,11 @@ import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.net.PanelPayloads;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
@@ -35,6 +40,8 @@ public final class ConfigScreen extends Screen {
     private Button done;
     private final List<Object[]> labels = new ArrayList<>();
     private final List<Object[]> warningRows = new ArrayList<>();
+    /** The tooltip every widget of the row being built gets (the gui check wants one on every control). */
+    private Component rowTip;
 
     public ConfigScreen(PanelBlockEntity owner, PanelComponent component) {
         super(Component.translatable("screen.bwr.panel_config"));
@@ -52,6 +59,7 @@ public final class ConfigScreen extends Screen {
         warningRows.clear();
         int row = 0;
 
+        rowTip = Component.translatable("component.bwr.field.label");
         EditBox label = box(row++, model.label, 64);
         label.setResponder(value -> {
             model.label = value;
@@ -59,6 +67,7 @@ public final class ConfigScreen extends Screen {
         });
         rowLabel(row - 1, Component.translatable("component.bwr.field.label"));
 
+        rowTip = Component.translatable("component.bwr.field.caption_text");
         EditBox caption = box(row++, model.caption, dev.bwr.mod.panel.MachineNames.MAX_CAPTION);
         caption.setResponder(value -> {
             model.caption = value;
@@ -70,6 +79,8 @@ public final class ConfigScreen extends Screen {
             ConfigField field = fieldRow.field;
             int y = layout.rowY(row);
             rowLabel(row, Component.translatable(field.labelKey()));
+            rowTip = I18n.exists(field.labelKey() + ".tip") ? Component.translatable(field.labelKey() + ".tip")
+                    : Component.translatable(field.labelKey());
             switch (field.kind()) {
                 case ENUM -> rows.add(addRenderableWidget(CycleButton.<String>builder(value -> Component.translatable(
                                 "component.bwr.option." + field.key() + "." + value))
@@ -102,6 +113,7 @@ public final class ConfigScreen extends Screen {
         for (ConfigModel.InputRow input : model.inputs) {
             int y = layout.rowY(row);
             rowLabel(row, Component.translatable(input.port.labelKey()));
+            rowTip = Component.translatable(input.port.labelKey());
             if (input.bound != null) {
                 Button bound = rows.add(addRenderableWidget(Button.builder(input.bound, button -> {
                 }).bounds(layout.widgetX, y, layout.widgetWidth, layout.rowHeight - 2).build()));
@@ -140,6 +152,7 @@ public final class ConfigScreen extends Screen {
             row++;
             int y = layout.rowY(row);
             rowLabel(row, Component.translatable("screen.bwr.panel_config.fit_range_label"));
+            rowTip = Component.translatable("screen.bwr.panel_config.fit_range_label");
             rows.add(addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_config.fit_range"), button -> {
                 model.fitRange = true;
                 button.setMessage(Component.translatable("screen.bwr.panel_config.fit_range_set"));
@@ -150,6 +163,7 @@ public final class ConfigScreen extends Screen {
             // Networking section: a line link can take its caption from the machine's name (a click, never automatic).
             int y = layout.rowY(row);
             rowLabel(row, Component.translatable("screen.bwr.panel_config.networking"));
+            rowTip = Component.translatable("screen.bwr.panel_config.networking");
             rows.add(addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_config.use_machine_name"),
                     button -> {
                         PacketDistributor.sendToServer(new dev.bwr.mod.panel.networking.NetworkingPayloads.UseMachineName(
@@ -159,15 +173,25 @@ public final class ConfigScreen extends Screen {
             row++;
         }
 
+        rowTip = Component.translatable("gui.done");
         done = addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> {
             if (model.valid()) {
                 PacketDistributor.sendToServer(new PanelPayloads.Configure(owner, componentId, model.toEdit()));
                 onClose();
             }
         }).bounds(layout.left, layout.buttonY, layout.width / 2 - 2, 20).build());
+        rowTip = Component.translatable("gui.cancel");
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
                 .bounds(layout.left + layout.width / 2 + 2, layout.buttonY, layout.width / 2 - 2, 20).build());
         refresh();
+    }
+
+    @Override
+    protected <T extends GuiEventListener & net.minecraft.client.gui.components.Renderable & NarratableEntry> T addRenderableWidget(T widget) {
+        if (rowTip != null && widget instanceof AbstractWidget w && w.getTooltip() == null) {
+            w.setTooltip(Tooltip.create(rowTip));
+        }
+        return super.addRenderableWidget(widget);
     }
 
     private void textField(int row, ConfigModel.FieldRow fieldRow, int maxLength) {

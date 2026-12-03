@@ -87,6 +87,7 @@ public final class ComponentModels {
         register(ComponentTypes.LED_ROD_DISPLAY.id(), new LedRodDisplayModel());
         register(ComponentTypes.PLANT_COMPUTER.id(), new PlantComputerModel());
         register(ComponentTypes.ANNUNCIATOR_CONTROL.id(), new AnnunciatorControlModel());
+        register(ComponentTypes.INTERLOCK_RELAY.id(), new RelayModel());
     }
 
     /**

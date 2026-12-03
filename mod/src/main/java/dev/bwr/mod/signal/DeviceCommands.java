@@ -73,6 +73,16 @@ public final class DeviceCommands {
     }
 
     /**
+     * Trips one manual scram channel (0 = A, 1 = B), the same call as the reactor panel's SCRAM A / SCRAM B button: the channel
+     * seals in until a scram reset, and the reactor scrams only when both channels are tripped. False if not formed.
+     */
+    public static boolean reactorScramChannel(ReactorControllerBlockEntity be, int channel) {
+        if (be.core() == null) return false;
+        be.tripManualScramChannel(channel);
+        return true;
+    }
+
+    /**
      * The one RPS reset: the controller resets the scram signal (through the rod-drive network when it exists, otherwise the
      * core, as before) and clears the two manual scram channels of the reactor panel. False if not formed.
      */

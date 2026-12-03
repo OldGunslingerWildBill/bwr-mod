@@ -413,6 +413,70 @@ public final class PanelPeripheral implements IPeripheral {
         return changed(surface, surface.target.write(row, column, text));
     }
 
+    // ---- the interlock relay
+
+    private PanelComponent relay(String label) throws LuaException {
+        Found found = find(label);
+        if (found.component.data() instanceof dev.bwr.mod.panel.component.RelayData) {
+            return found.component;
+        }
+        throw new LuaException(label + " is not an interlock relay");
+    }
+
+    /**
+     * The state and settings of an interlock relay: {@code {tripped, byTest, bypassed, demand, channels, required, autoReset,
+     * firstOut = {bool x4}, condition = {bool x4}, channel = {{mode, setpoint, deadband, delay, name} x channels}}}. Read only.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> relayInfo(String label) throws LuaException {
+        dev.bwr.mod.panel.component.RelayData data = (dev.bwr.mod.panel.component.RelayData) relay(label).data();
+        dev.bwr.mod.panel.component.RelayLogic logic = data.logic;
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("tripped", logic.isTripped());
+        info.put("byTest", logic.isByTest());
+        info.put("bypassed", logic.isBypassed());
+        info.put("demand", logic.demand());
+        info.put("channels", logic.channels);
+        info.put("required", logic.effectiveRequired());
+        info.put("autoReset", logic.autoReset);
+        info.put("legend", data.legend);
+        Map<Object, Object> firstOut = new LinkedHashMap<>();
+        Map<Object, Object> condition = new LinkedHashMap<>();
+        Map<Object, Object> channel = new LinkedHashMap<>();
+        for (int i = 0; i < dev.bwr.mod.panel.component.RelayLogic.CHANNELS; i++) {
+            firstOut.put(i + 1, logic.isFirstOut(i));
+            condition.put(i + 1, logic.condition(i));
+            if (i < logic.channels) {
+                Map<String, Object> one = new LinkedHashMap<>();
+                one.put("mode", logic.mode[i]);
+                one.put("setpoint", logic.setpoint[i]);
+                one.put("deadband", logic.deadband[i]);
+                one.put("delay", logic.delaySeconds[i]);
+                one.put("name", data.names[i]);
+                channel.put(i + 1, one);
+            }
+        }
+        info.put("firstOut", firstOut);
+        info.put("condition", condition);
+        info.put("channel", channel);
+        return info;
+    }
+
+    /**
+     * Presses the relay's RESET: resets a tripped relay once its trip condition has cleared. Returns whether it reset (false
+     * when it was not tripped or the condition is still there). Wiring a CC input to the relay's {@code reset} port and
+     * setting it does the same on a rising edge.
+     */
+    @LuaFunction(mainThread = true)
+    public boolean relayReset(String label) throws LuaException {
+        Found found = find(label);
+        relay(label);
+        if (!(block.getLevel() instanceof ServerLevel server)) {
+            return false;
+        }
+        return dev.bwr.mod.panel.component.RelayType.resetFromFace(server, found.owner, found.component);
+    }
+
     // ---- the plant computer (PlantApi): pages, elements, trends
 
     private PlantComputerData plant(String label) throws LuaException {

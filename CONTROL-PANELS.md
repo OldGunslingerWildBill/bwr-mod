@@ -3,7 +3,9 @@
 Player guide and CC reference for the control panel system (design in `CONTROL-PANELS-SPEC.md`, plant
 signals in `SIGNALS.md`). Panels are boards you cover with instruments and controls and wire to the plant,
 to each other, to redstone, or to ComputerCraft. **Nothing on a panel acts by itself:** a control commands the
-plant only when a player (or a CC program the player wrote) operates it.
+plant only when a player (or a CC program the player wrote) operates it. **The one exception is a relay you build:** the
+interlock relay (section 6.7) is hardware with no setpoint, channel or plant knowledge of its own, and when the numbers and
+wiring *you* gave it say it has tripped, its own trip fires its sinks once. It is the player's logic, not the mod's.
 
 Components shipped with the wiring layer: nameplate and indicator lamp. The input components (pushbutton,
 switches, knobs), the annunciator, the gauges and the displays are added by their own steps of the build
@@ -594,7 +596,8 @@ A panel is sampled only while it has a plant or redstone input; a panel with non
 | Redstone | Emits `round(output x scale)` clamped to 0 to 15 from the **back face** | The strongest of the block's redstone sinks wins. Neighbours update like a repeater's (the block behind it is strongly powered) |
 | CC event | `bwr_panel_input(name, label, value, port)` | Always on: every operated output raises it once for every computer attached to the group. Not stored per output |
 
-A command fires only when a control's output **changes because someone operated it**. Loading a world,
+A command fires only when a control's output **changes because someone operated it** (or, for the interlock relay of
+section 6.7, because the relay's own trip transition says so: the one change to this rule). Loading a world,
 re-sampling, rebinding or resyncing never fires a sink. Setting the same value again fires nothing.
 
 **MSIV note.** Commanding an unpowered MSIV open records the demand, exactly as CC's `open()` does; the valve
@@ -1238,3 +1241,82 @@ linker to the reactor controller (`formed` is the natural signal), reads the sam
 bound. Pattern (config): **position**, amber a rod that is withdrawn but not fully out, red a rod fully out; **fault**, amber a
 rod with accumulator trouble, red a rod drifting. The selected rod of the reactor is framed in white. Tile 1 to 3 cells a rod. No
 outputs. It keeps the 4 block limit of ordinary components (the 8 blocks of the full core display are its own).
+
+### 6.7 Interlock relay (`bwr:interlock_relay`)
+
+"If A happens, B happens", built by the player with no Lua. It is the one hardware part from which the mod lets the *player's
+own logic* act on a panel's own: a relay's trip fires its sinks (everywhere else a sink fires only when a player operates a
+control). The mod still decides nothing: **a new relay has no setpoint, no channel, no delay and no action.** Every condition,
+number and wire is yours; what you leave unwired it cannot do, and `checkNoProtectionLogic` keeps passing because there is no
+plant knowledge in it. Use it for a reactor protection system (RPS), "turbine overspeed closes the MSIVs", "generator frequency
+low trips the generator breaker", or any other interlock.
+
+**The face** (default 16 x 12 cells; 8 x 6, 12 x 9 and 24 x 18 too): a legend you type, a status window that reads **NORMAL**
+(green), **TRIPPED** (red) or **BYPASSED** (amber), four first-out lamps with the channel names under them, and two buttons,
+**RESET** (lower left) and **TEST** (lower right). Click a button with the bare hand. The window shows the relay's state; a relay
+that is bypassed *and* already tripped says TRIPPED (a trip that is in stays until reset).
+
+| | |
+| --- | --- |
+| Inputs | `trip1` to `trip4` (the channels), `reset`, `bypass`. Each is any input source: a plant signal (with the usual scale and offset), another component's output in the same group (a key switch for the bypass, a pushbutton for the reset, **another relay's state**), redstone, CC, a constant |
+| Outputs | `state` (1 while tripped), `tripped1` to `tripped4` (1 while that channel is in the trip, the first-out lamps; they stay until reset) |
+| Config | Legend; **Channels in use (N)** 1 to 4; **Trip when K channels agree** 1 to 4 (never more than N); **Auto reset** (off); for each channel: lamp name (6 characters), comparison (above, below, true, false), setpoint, reset deadband, delay in seconds |
+
+* **Channels.** Channel *n* is a comparison of its input with its setpoint: **above** (input > setpoint), **below**
+  (input < setpoint), **true** (the input is 0.5 or above) or **false** (below 0.5). Above clears only once the input is below
+  *setpoint minus deadband* (below: above *setpoint plus deadband*), so a noisy signal does not chatter. **No signal never trips a
+  channel.** A channel counts once its condition has held **without a break for its delay** (0 = instant, up to 3600 s); a break
+  restarts the delay. Delays run on the panel's own timer list and nothing else (the relay has no ticker).
+* **Voting.** The relay trips when **K of the N channels in use** have counted. K = 1 is OR, K = N is AND, 2 of 3 and 2 of 4 are
+  voting logic. Relays feed relays (an output is just another input source), so the layers of a real RPS can be built.
+* **Seal-in.** A tripped relay stays tripped until reset: the condition clearing does nothing. The first-out lamps remember which
+  channels were in the trip (and any that join it while it is tripped).
+* **Reset** is the **rising edge of the `reset` input** (wire a pushbutton) or the face RESET button. It works **only once fewer
+  than K conditions hold**, that is once the demand to trip has cleared; before that it is refused (the action bar says so) and the
+  relay stays tripped. It can be reset under bypass. **Auto reset**, off unless you switch it on, resets by itself once the demand
+  has cleared (a trip made with TEST is never auto-reset).
+* **Bypass.** While the `bypass` input is 1 or more the relay never trips, TEST included, and no delay runs. A trip that is already
+  in stays until reset. Lifting the bypass with the condition still there trips it (after its delay), live.
+* **TEST** trips the relay, fires its sinks and lights no first-out lamp, so you can check the wiring end to end.
+* **What it fires.** The relay's outputs go through the same sinks as any control, each once per **change** of that output:
+  a plant command (**momentary** sinks fit best: the fixed value on a rise, nothing on the reset), a redstone signal, the CC event
+  `bwr_panel_input`. A momentary sink on `state`: MSIV `open` = 0 closes a valve, the reactor's `scram_channel_a` = 1 trips channel A, the
+  grid tie's `trip_breaker` = 1 opens the breaker. A *follow* sink would also send its value x scale on the return to 0 (the reset).
+* **It never fires on load.** A trip made before a save is still tripped after a restart and does not fire again; **loading the world,
+  re-reading inputs, binding a source or editing a setting never trips or resets the relay.** A channel whose condition is already
+  true at such a moment is *blocked* until it has cleared once, so wiring a relay to a plant that is in alarm does not fire it either;
+  the next real crossing does. The same goes for a machine's signal that comes back with its condition true (its chunk just loaded,
+  the device was rebuilt): a signal appearing is not a crossing. Delays that were running are not saved (they start again when the relay next sees the condition).
+* **Cost.** It runs from the panel's own sampling and from component inputs that are pushed to it: no block ticker. A relay with no plant
+  or redstone input is never sampled and costs nothing.
+* **CC.** `get(label)` and `getInputs()` already show its outputs. `relayInfo(label)` returns `{tripped, byTest, bypassed, demand, channels,
+  required, autoReset, legend, firstOut = {[1..4]}, condition = {[1..4]}, channel = {[n] = {mode, setpoint, deadband, delay, name}}}`;
+  `relayReset(label)` presses RESET (true if it reset). `setPort(label, "reset", 1)` on a CC-wired `reset` input is the same on a
+  rising edge; `setPort(label, "bypass", 1)` bypasses it. Settings are the wrench screen's (or `setPort` for a CC-wired channel).
+
+#### Building an RPS with relays (one out of two taken twice)
+
+The reactor offers the two manual scram channels as commands, `scram_channel_a` and `scram_channel_b` (one pulse trips that
+channel; it seals in until the scram reset), and as signals of the same name (1 while tripped). One channel alone is a half scram; both
+tripped scram the reactor, and the reactor's reset (`reset_scram`) clears both. Wire them so:
+
+1. **One relay per sensor.** Place relays *A1*, *A2* (and *B1*, *B2*). Each takes one channel: bind `trip1` to the sensor (for example the reactor's `pressure`, or its `power` with scale 100 for percent power) and type your own setpoint and delay.
+2. **One relay per trip system.** Place *TRIP-A*: Channels 2, K = 1, channel 1 and 2 comparison **true**; bind `trip1` to *A1*'s `state`
+   and `trip2` to *A2*'s `state` (the linker's component mode). K = 1 is an OR: any of channel A's sensors trips trip system A. (Use K = 2 and three sensor relays for 2 out of 3 voting.)
+3. **Drive the reactor.** Link the reactor with the Panel Linker, bind *TRIP-A*'s `state` output to the reactor's **`scram_channel_a`**
+   with mode **momentary** and value 1. Do the same for *TRIP-B* and `scram_channel_b`.
+4. **Reset.** Put a pushbutton on each relay's `reset` input (or use the face RESET), reset the sensor relays and trip relays once their
+   sensors clear, and then reset the reactor's scram.
+5. **Test.** Press TEST on *TRIP-A*: channel A trips and the reactor does not scram. Reset it, press TEST on both: the reactor scrams.
+   Never rely on a trip system you have not tested.
+
+Put a key switch on each sensor relay's `bypass` for a surveillance test. Add a lamp on each relay's `state` (and the first-out lamps on the
+face) so the operators see which channel tripped.
+
+#### Building "turbine overspeed closes the MSIVs"
+
+1. Place a relay. Set Channels 1, comparison **above**, and the setpoint you want in percent of rated speed, for example 110 (the number is yours).
+2. Link the nuclear generator, bind `trip1` to its **`speed_percent`** (or `rpm` for rpm). Add a delay of a second or two if you want one.
+3. Link each MSIV, bind the relay's `state` to its **`open`** command, mode **momentary**, value **0**.
+4. TEST it. The valves close, the relay stays TRIPPED, and RESET (once the speed is back below the setpoint) arms it again. The valves stay shut
+   until you open them: reset does not send anything.
