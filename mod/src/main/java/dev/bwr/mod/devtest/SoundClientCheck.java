@@ -28,6 +28,12 @@ public final class SoundClientCheck {
     // output frames equal each EOS granule. Other decoders may handle priming differently.
     private static final long MIN_FRAMES = 12_000;
     private static final long MAX_FRAMES = 12_000;
+    /** The eight events that are real synthesised sounds since alpha.64 (tools-make-alarm-sounds.py); the other eight are still exact-zero placeholders. */
+    private static final java.util.Set<String> REAL = java.util.Set.of("annunciator_horn", "alarm_acknowledge", "scram_buzzer", "relay_click",
+            "contactor_click", "control_switch_detent", "breaker_close", "breaker_trip");
+    /** A real sound is between 0.1 and 5 seconds long and peaks between this (not silent) and 1.0 (not clipped). */
+    private static final long REAL_MIN_FRAMES = SAMPLE_RATE / 10, REAL_MAX_FRAMES = SAMPLE_RATE * 5L;
+    private static final float REAL_MIN_PEAK = 0.05f;
     private static boolean checked;
     private static int age;
 
@@ -69,7 +75,7 @@ public final class SoundClientCheck {
                         "event resolved an incorrect sound " + id + ": " + sound.getLocation());
                 var resource = sound.getPath();
                 require(resource.equals(BwrMod.id("sounds/" + path + ".ogg")) && resolvedFiles.add(resource),
-                        "placeholder is not a distinct expected resource " + id);
+                        "sound is not a distinct expected resource " + id);
                 JsonObject entry = new JsonObject();
                 entry.addProperty("event", id.toString());
                 entry.addProperty("resource", resource.toString());
@@ -82,25 +88,40 @@ public final class SoundClientCheck {
                     entry.addProperty("sample_rate_hz", format.getSampleRate());
                     require(format.getChannels() == 1 && format.getSampleRate() == SAMPLE_RATE,
                             "unexpected decoded format " + id + ": " + format);
+                    boolean real = REAL.contains(path);
                     long[] frames = {0};
+                    float[] peak = {0f};
                     int chunks = 0;
                     while (decoded.readChunk(sample -> {
                         ++frames[0];
-                        require(Float.isFinite(sample) && sample == 0.0f,
-                                "nonzero/nonfinite PCM in " + id + " at frame " + frames[0] + ": " + sample);
-                        require(frames[0] <= SAMPLE_RATE * 2L, "unexpectedly long placeholder " + id);
+                        if (real) {
+                            require(Float.isFinite(sample), "nonfinite PCM in " + id + " at frame " + frames[0] + ": " + sample);
+                            peak[0] = Math.max(peak[0], Math.abs(sample));
+                            require(frames[0] <= REAL_MAX_FRAMES, "unexpectedly long sound " + id);
+                        } else {
+                            require(Float.isFinite(sample) && sample == 0.0f,
+                                    "nonzero/nonfinite PCM in " + id + " at frame " + frames[0] + ": " + sample);
+                            require(frames[0] <= SAMPLE_RATE * 2L, "unexpectedly long placeholder " + id);
+                        }
                     })) {
                         require(++chunks <= 4096, "unbounded decoder packet stream " + id);
                     }
                     entry.addProperty("decoded_frames", frames[0]);
                     entry.addProperty("decoded_seconds", frames[0] / (double) SAMPLE_RATE);
-                    entry.addProperty("all_samples_exact_zero", true);
-                    require(frames[0] >= MIN_FRAMES && frames[0] <= MAX_FRAMES,
-                            "decoded frame count outside calibrated bounds for " + id + ": " + frames[0]
-                                    + " (expected " + MIN_FRAMES + ".." + MAX_FRAMES + ")");
+                    entry.addProperty("all_samples_exact_zero", !real);
+                    if (real) {
+                        entry.addProperty("peak", peak[0]);
+                        require(peak[0] >= REAL_MIN_PEAK && peak[0] < 1.0f, "real sound " + id + " is silent or clips: peak " + peak[0]);
+                        require(frames[0] >= REAL_MIN_FRAMES && frames[0] <= REAL_MAX_FRAMES,
+                                "decoded frame count outside bounds for real sound " + id + ": " + frames[0]);
+                    } else {
+                        require(frames[0] >= MIN_FRAMES && frames[0] <= MAX_FRAMES,
+                                "decoded frame count outside calibrated bounds for " + id + ": " + frames[0]
+                                        + " (expected " + MIN_FRAMES + ".." + MAX_FRAMES + ")");
+                    }
                     totalFrames += frames[0];
-                    LogUtils.getLogger().info("SOUND CLIENT PASS {}: {} mono frames at {} Hz; exact-zero PCM",
-                            id, frames[0], SAMPLE_RATE);
+                    LogUtils.getLogger().info("SOUND CLIENT PASS {}: {} mono frames at {} Hz; {}",
+                            id, frames[0], SAMPLE_RATE, real ? "real audio, peak " + peak[0] : "exact-zero PCM");
                 }
             }
             report.addProperty("status", "PASS");

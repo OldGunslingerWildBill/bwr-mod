@@ -9,32 +9,44 @@ controls. All eight were silent placeholders until alpha.64. They are now **synt
 The owner supplied a 5.4 s clip of the Columbia Generating Station control room to say how the alarms sound. It was analysed outside the
 repository (extracted to 48 kHz mono, analysed with numpy; the clip, its audio and any spectrograms are not committed).
 
-**The clip contains no alarm sound.** It is a screen recording of a video of a man in a green shirt standing in front of the control boards,
-captioned "SIMULATION", talking to the camera. The frames show no lit or flashing window being acknowledged and no button pressed. The audio
-is speech and nothing else:
+The clip is a screen recording of a video: a man in a green shirt stands at the control boards (caption "SIMULATION") and talks over the
+alarm. The frames show no window acknowledged and no button pressed. The owner says the alarm in it is **a rising tone that drops and rises
+again**, a repeating upward sweep. A first search for a steady line (dominant line within 3 % for at most 140 ms) found nothing, which fits a
+sweep; the second analysis below looks for the sweep itself.
 
 | Measure | Value |
 | --- | --- |
-| Length, format | 5.23 s of audio, AAC stereo 48 kHz (mixed to mono for analysis) |
-| Level | peak 0.685 (-3.3 dBFS), RMS 0.105 (-19.6 dBFS); 50 ms windows run 0.05 to 0.17 RMS |
-| Spectrum | energy band 0.5-1 kHz +54.7 dB (arbitrary ref), 0.2-0.5 kHz +50.6, 1-2 kHz +48.2, 0-0.2 kHz +47.6, 2-4 kHz +38.9, 4-8 kHz +34.0, 8-16 kHz +31.8; nothing above 16 kHz (AAC lowpass) |
-| Dominant line | wanders 105-1260 Hz from one 50 ms window to the next; the longest run of one steady line (within 3 %) is **140 ms** |
-| Pitch | 90 voiced frames, autocorrelation f0 median **172 Hz** (range 96-378 Hz): a male speaking voice |
-| Envelope modulation | 3.3-5.4 Hz peaks: the syllable rate (about 4-5 a second), not an alarm pulse rate |
-| Bursts above 6 kHz | at a few instants (sibilants), up to 29 times the median, no repetition |
-| Mains hum | a weak 120 Hz line (+9 dB over its neighbourhood, +17 dB at 240 Hz): room tone, not a horn |
+| Length, format | 5.23 s, AAC stereo 48 kHz (mono for analysis); peak 0.685 (-3.3 dBFS), RMS 0.105 (-19.6 dBFS) |
+| Speech | male voice, 90 voiced frames, pitch median 172 Hz (96-378 Hz), syllable rate 3.3-5.4 Hz; 120 Hz mains hum (+9 dB) |
+| Spectrogram | 2048-point FFT, hop 256 (`spectrogram.png`), 3072-point, hop 128, steady lines subtracted (`spectrogram-whitened.png`, `spectrogram-zoom.png`), all in `sound-ref\`, not the repo |
 
-So there is **no horn, no scram buzzer, no acknowledge click and no pulse pattern in the clip to measure**: no pitch, harmonics, on/off
-rate, attack, decay or relative loudness of an alarm. Everything below was therefore **chosen, not measured**. It is a plausible
-control-room alarm design from general knowledge of annunciator horns (a buzzing diaphragm horn of a few hundred hertz, pulsed about once a
-second) and is meant to be re-tuned when a clip that actually contains the alarms is available: the parameters are constants at the top of
-the script (`HORN_*`, `SCRAM_*`, `ACK_BLIP_HZ`), and analysis of such a clip would change only those numbers. The only thing the clip did suggest is the 120 Hz mains ripple, which the horn's amplitude carries (below).
+**The sweep (hard to see, speech sits on top of it).** The alarm is far below the voice and shows only after the steady lines are removed
+(per-frequency median over time). Thin straight rising ridges with harmonics (a buzzy, harmonic-rich tone, not a sine: the ridges repeat up
+to at least 4-5 kHz) can be followed in 0.3-1.5 s and 2.85-4.05 s, and they end abruptly at about **1.5-1.6 s and 4.05 s**. Fitting one
+sweep model (linear rise, harmonics 1-10) jointly to both cycles, against random placements of the same model:
+
+| Quantity | Measured |
+| --- | --- |
+| Repetition period (drop to drop) | **2.50-2.55 s** (best fits 2.525); two drops in the clip, so only 2 cycles seen |
+| Pitch at the drop (top of the sweep) | **775-825 Hz** (fundamental) |
+| Pitch at the start | **450-650 Hz** (best fits 450-475 at 0.9-1.0 s long, 600-650 at 0.3-0.5 s long) |
+| Sweep rate | roughly **200-400 Hz/s** (a linear rise; the span fits gave 330-400 Hz/s for the harmonic series); a rise of a factor 1.4-1.75 in the fundamental |
+| Rise duration | **not resolved: 0.3-1.2 s**; the longer the model, the lower its score (0.3 s: 4.7, 0.5 s: 3.9, 1.0 s: 2.6 against random placements: mean 1.1, sd 0.45, max 2.8), but the short ones lock onto bright chunks. I chose 1.0 s. |
+| Drop | abrupt, within one analysis frame (under 20 ms) |
+| Pause between sweeps | not seen: the stretch 1.6-2.85 s is under the voice. A sweep that fills the cycle would have to be non-linear; I chose a pause (below) |
+| Repeats | 2 drops (about 1.5 s and 4.05 s) in 5.2 s |
+| Waveform | harmonic-rich (square/saw-like buzzer), not a pure tone |
+| Level vs speech | well below the voice formants; not separable by level, so no level is taken from it |
+
+**Confidence.** The period (2.5 s), the top pitch (about 800 Hz), the abrupt drop and the harmonic, rising character are supported (score
+2.8-4.7 against a random-placement mean of 1.1). The rise duration, the start pitch, the pause and the level are **not** determined by
+this clip: a cleaner recording of the alarm alone would fix them. They are constants at the top of the script (`HORN_*`).
 
 ## The sounds (all mono, 48 kHz, Ogg Vorbis 96 kbit/s, fixed seeds)
 
 | Event | Length | What it is |
 | --- | --- | --- |
-| `annunciator_horn` | 1.00 s loop | A vibrator-type horn: harmonic series on 410 Hz (amplitudes 1/k^0.85, k up to 20, with a bell resonance bump of +1.6 centred near 1.6 kHz, half an octave wide), 120 Hz mains ripple at 30 % depth on the amplitude, a 3 % pitch rise over 18 ms as the diaphragm starts, 4 % noise. 12 ms attack, 25 ms release. On for 0.55 s, off for 0.45 s: the 0.45 s of silence at the end is the loop seam, so it repeats seamlessly at 1 pulse a second. |
+| `annunciator_horn` | 2.50 s loop | The rising-sweep alarm: a buzzy sawtooth-like tone (harmonics 1/k up to 9 kHz, a bell bump near 1.6 kHz, 3 % noise) whose pitch climbs linearly from 450 to 800 Hz in 1.0 s and then drops abruptly (6 ms release, 10 ms attack), followed by 1.5 s of silence. The loop is exactly one 2.5 s cycle, so it repeats seamlessly (the seam is in the silence). |
 | `alarm_acknowledge` | 0.40 s | A relay click (the Acknowledge pushbutton's contact) then a soft falling blip, 720 Hz down to 540 Hz (time constant 50 ms) with a 25 % second harmonic, decaying with 70 ms. |
 | `scram_buzzer` | 3.00 s | Twelve beeps at 4 Hz (125 ms on, 125 ms off) of a 1.1 kHz square wave (odd harmonics, 1/k), 4 ms attack, 6 ms release: faster, higher and drier than the horn, so a scram is never mistaken for an ordinary alarm. **Not in the reference; invented.** |
 | `relay_click` | 0.25 s | A small relay armature: 0.9 ms noise burst at 1.8-9 kHz, the frame ringing at 2.25, 3.1 and 4.7 kHz (decay 4-9 ms), a 260 to 140 Hz thud, and one bounce 1.9 ms later. |
