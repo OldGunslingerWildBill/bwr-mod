@@ -158,11 +158,9 @@ public class RefuellingScreen extends BwrScreen<RefuellingMenu> {
                     Layout.controls(BwrStyle.SP1).label(this::cellText, 128).fixed(cellPrev, 22).fixed(cellNext, 22)
                             .fixed(cellEmpty, 48).fixed(cellFuel, 42),
                     Layout.gap(1),
-                    Layout.controls(BwrStyle.SP1).add(toPool, 1).add(toCore, 1).add(setDown, 1).add(dryer, 1),
+                    Layout.controls(BwrStyle.SP1).add(toPool, 1).add(toCore, 1).add(setDown, 1).add(dryer, 1).add(toCask, 1),
                     Layout.gap(1),
-                    Layout.controls(BwrStyle.SP1).add(toCask, 1).add(fromCask, 1),
-                    Layout.gap(1),
-                    Layout.controls(BwrStyle.SP1).add(abort, 1).add(resume, 1).add(override, 1).add(separators, 1))
+                    Layout.controls(BwrStyle.SP1).add(abort, 1).add(resume, 1).add(override, 1).add(separators, 1).add(fromCask, 1))
                     .compact();
             return Layout.column(BwrStyle.SP1,
                     Layout.note("Waiting for the core to report").body().status(() -> Status.INFO).showIf(() -> !ready()),

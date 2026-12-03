@@ -50,9 +50,9 @@ public final class CaskClientCheck {
             "cask-on-storage-pad", "cask-screen", "cask-screen-blocked"};
     /** x, y, z, yaw, pitch */
     private static final double[][] CAMERAS = {
-            {141.5, 205.5, 152.6, 180, 6}, {146, 211, 129, 20, 38}, {HALL.getX() + 0.5, HALL.getY() + 6, HALL.getZ() + 22.5, 180, 0},
+            {147.4, 208.8, 147.6, 138, 36}, {150, 219, 131, 38, 48}, {HALL.getX() + 0.5, HALL.getY() + 6, HALL.getZ() + 22.5, 180, 0},
             {YARD.getX() - 8, YARD.getY() + 5, YARD.getZ() - 9, -50, 12}, {YARD.getX() + 2, YARD.getY() + 3.5, YARD.getZ() - 12, 10, 4},
-            {YARD.getX() + 22 - 6, YARD.getY() + 4, YARD.getZ() + 8 - 8, -35, 10}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}};
+            {YARD.getX() + 8.5 + 6.5, YARD.getY() + 3.2, YARD.getZ() + 8.5 + 7.5, 139, 8}, {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0}};
     private static boolean started;
     private static boolean requested;
     private static int age;
@@ -114,16 +114,22 @@ public final class CaskClientCheck {
                         throw new AssertionError("the crane refused: " + dev.bwr.mod.text.BwrText.english(why));
                     }
                     int n = 0;
-                    while (crane.busy() && n++ < 40_000 && !(crane.phase() == Phase.LOWER_LOADED && crane.tip() != null && crane.tip().y() < HALL.getY() + 15.0)) {
+                    while (crane.busy() && n++ < 80_000) {
                         crane.scheduledTick(l);
+                        if (crane.phase() == Phase.LOWER_LOADED && crane.progress() >= 0.5) {
+                            break;
+                        }
+                        if (n % 5000 == 0) {
+                            LogUtils.getLogger().info("CASK CLIENT CHECK server: step {} phase {} tip {}", n, crane.phase(), crane.tip());
+                        }
                     }
                     LogUtils.getLogger().info("CASK CLIENT CHECK server: hook at {} in {}", crane.tip(), crane.phase());
                 }
                 if (selected == 6 || selected == 7) {
-                    var cask = (CaskBlockEntity) l.getBlockEntity(YARD.offset(8, 2, 8));
+                    var cask = (CaskBlockEntity) l.getBlockEntity(YARD.offset(8, 1, 8));
                     if (selected == 7) {
                         for (Direction d : Direction.Plane.HORIZONTAL) {
-                            l.setBlock(YARD.offset(8, 2, 8).relative(d, 2), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+                            l.setBlock(YARD.offset(8, 1, 8).relative(d, 2), Blocks.STONE_BRICKS.defaultBlockState(), 3);
                         }
                         cask.simulateSeconds(2 * 86400.0);
                     }

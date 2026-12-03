@@ -52,10 +52,10 @@ public class CaskScreen extends BwrScreen<CaskMenu> {
                     b -> menu.sendCommand(CaskMenu.CMD_SEAL));
         }
         var top = Layout.split(BwrStyle.SP1);
-        top.add(Layout.display("Peak cladding", () -> num(menu.claddingC, 0), () -> "C").segments()
+        top.add(Layout.display("Cladding", () -> num(menu.claddingC, 0), () -> "C").segments()
                 .lit(() -> menu.present ? cladStatus() : Status.OFF), 1);
-        top.add(Layout.display("Heat load", () -> num(menu.heatKw, 1), () -> "kW").segments(), 1);
-        top.add(Layout.display("Assemblies", () -> menu.assemblies + " / " + menu.capacity, () -> "").segments(), 1);
+        top.add(Layout.display("Heat", () -> num(menu.heatKw, 1), () -> "kW").segments(), 1);
+        top.add(Layout.display("Loaded", () -> menu.assemblies + " / " + menu.capacity, () -> "").segments(), 1);
         var temps = Layout.card("Temperatures",
                 top,
                 Layout.gap(2),
