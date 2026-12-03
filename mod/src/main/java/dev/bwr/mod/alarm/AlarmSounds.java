@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.function.BiConsumer;
 
@@ -27,39 +28,44 @@ public final class AlarmSounds {
         observer = next;
     }
 
-    private static void play(ServerLevel level, BlockPos pos, SoundEvent sound, float volume) {
+    /**
+     * Plays {@code sound} at the block with a seed of its own: {@link ServerLevel#playSound} would draw one number from the level's random
+     * for the seed, and a click must never change the dice the plant's physics throws (a breaker closing on a stalled shaft draws its destruct
+     * speed from that random).
+     */
+    private static void play(ServerLevel level, BlockPos pos, DeferredHolder<SoundEvent, SoundEvent> sound, float volume) {
         var seen = observer;
         if (seen != null) {
-            seen.accept(sound, pos.immutable());
+            seen.accept(sound.get(), pos.immutable());
         }
-        level.playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound, SoundSource.BLOCKS, volume, 1.0f);
+        level.playSeededSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound, SoundSource.BLOCKS, volume, 1.0f, pos.asLong());
     }
 
     /** Someone pressed Acknowledge and it silenced or steadied something. */
     public static void acknowledge(ServerLevel level, BlockPos pos) {
-        play(level, pos, BwrSounds.ALARM_ACKNOWLEDGE.get(), ACKNOWLEDGE_VOLUME);
+        play(level, pos, BwrSounds.ALARM_ACKNOWLEDGE, ACKNOWLEDGE_VOLUME);
     }
 
     /** The reactor scrammed. */
     public static void scram(ServerLevel level, BlockPos pos) {
-        play(level, pos, BwrSounds.SCRAM_BUZZER.get(), SCRAM_VOLUME);
+        play(level, pos, BwrSounds.SCRAM_BUZZER, SCRAM_VOLUME);
     }
 
     /** A protective relay tripped or was reset. */
     public static void relay(ServerLevel level, BlockPos pos) {
-        play(level, pos, BwrSounds.RELAY_CLICK.get(), RELAY_VOLUME);
+        play(level, pos, BwrSounds.RELAY_CLICK, RELAY_VOLUME);
     }
 
     /** A control switch handle moved to a new position. */
     public static void switchDetent(ServerLevel level, BlockPos pos) {
-        play(level, pos, BwrSounds.CONTROL_SWITCH_DETENT.get(), SWITCH_VOLUME);
+        play(level, pos, BwrSounds.CONTROL_SWITCH_DETENT, SWITCH_VOLUME);
     }
 
     public static void breakerClose(ServerLevel level, BlockPos pos) {
-        play(level, pos, BwrSounds.BREAKER_CLOSE.get(), BREAKER_VOLUME);
+        play(level, pos, BwrSounds.BREAKER_CLOSE, BREAKER_VOLUME);
     }
 
     public static void breakerTrip(ServerLevel level, BlockPos pos) {
-        play(level, pos, BwrSounds.BREAKER_TRIP.get(), BREAKER_VOLUME);
+        play(level, pos, BwrSounds.BREAKER_TRIP, BREAKER_VOLUME);
     }
 }
