@@ -668,6 +668,14 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (!java.util.Objects.equals(previous, vesselEnvelope)) syncToClients();
     }
 
+    private static boolean shellLoaded(Level level, ReactorStructure s) {
+        var lo = s.interiorMin().offset(-1, -2, -1);
+        var hi = s.interiorMax().offset(1, 1, 1);
+        for (int x : new int[]{lo.getX(), hi.getX()}) for (int y : new int[]{lo.getY(), hi.getY()})
+            for (int z : new int[]{lo.getZ(), hi.getZ()}) if (!level.isLoaded(new BlockPos(x, y, z))) return false;
+        return true;
+    }
+
     private void revalidateStructure(Level level) {
         FormedReactorRegistry.remove(this);
         dev.bwr.mod.flow.RecirculationNetwork.invalidateSurvey(level,getBlockPos());
@@ -676,7 +684,13 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         lastValidation = result;
 
         if (found == null) {
+            ReactorStructure was = structure;
             structure = null;
+            // A ruined vessel that was formed a moment ago and is now broken: its melt comes down. Only when every
+            // corner of the old shell is in a loaded chunk, so a chunk border unforming the vessel does not count.
+            if (was != null && isRuined() && !severeEffects.vesselCoriumSpawned() && shellLoaded(level, was)) {
+                coriumOnBreak(was.interiorMin(), was.interiorMax());
+            }
             cavity = null;
             cavitySurvey = null;
             // The core is kept, not discarded: breaking one vessel block should
@@ -806,7 +820,9 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             core.initialiseCold();
             rodNetwork = new ControlRodDriveNetwork(core, found.controlRodCount());
             // An optional rod worth minimizer in the room may veto withdrawals; with none, the guard refuses nothing.
-            rodNetwork.setWithdrawalGuard(dev.bwr.mod.rods.RodWorthMinimizers.guardFor(this));
+            var minimizerGuard = dev.bwr.mod.rods.RodWorthMinimizers.guardFor(this);
+            // A ruined reactor (the core has melted) never withdraws a rod again. Inserting is always allowed.
+            rodNetwork.setWithdrawalGuard((rod, notches, target) -> isRuined() || minimizerGuard.refuses(rod, notches, target));
             if (pendingRestore != null) {
                 tryRestore(pendingRestore);
                 pendingRestore = null;
@@ -1667,7 +1683,16 @@ public class ReactorControllerBlockEntity extends BlockEntity {
 
     /** What the INFO tab and the computer say about the two assemblies. */
     public Component internalsSummary() {
+        if (isRuined()) {
+            return Component.empty().append(ruinedNotice()).append(" ").append(headSummary()).append(" ").append(internalsOnlySummary());
+        }
         return Component.empty().append(headSummary()).append(" ").append(internalsOnlySummary());
+    }
+
+    /** What every readout says about a ruined reactor. */
+    public static Component ruinedNotice() {
+        return BwrText.tr("status.bwr.reactor_controller.ruined",
+                "REACTOR RUINED: the core has melted. This reactor can never be restarted or refuelled. Shut it down, break it, and build a new one; breaking it leaves the melted fuel as corium in the bottom of the vessel.");
     }
 
     private Component internalsOnlySummary() {
@@ -1727,7 +1752,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
      */
     public boolean loadAssembly(int latticePosition, ItemStack stack) {
         if (core == null || stack.isEmpty()
-                || !dev.bwr.mod.fuel.SpecialtyRodItem.isCoreItem(stack)) {
+                || !dev.bwr.mod.fuel.SpecialtyRodItem.isCoreItem(stack) || isRuined()) {
             return false;
         }
         if (structure == null || java.util.Arrays.stream(corePositions()).noneMatch(p -> p == latticePosition)
@@ -1758,9 +1783,12 @@ public class ReactorControllerBlockEntity extends BlockEntity {
      * metal is covered; a bundle counts as melted when at least half of it falls inside the fraction.
      */
     boolean[] meltedBundles(dev.bwr.core.fuel.CoreLoading loading) {
+        return meltedBundles(loading, core==null?0.0:core.getSevereAccident().getMeltedFraction());
+    }
+
+    boolean[] meltedBundles(dev.bwr.core.fuel.CoreLoading loading, double fraction) {
         int n=loading.positionCount();
         boolean[] melted=new boolean[n];
-        double fraction=core==null?0.0:core.getSevereAccident().getMeltedFraction();
         if(!(fraction>0.0)) return melted;
         java.util.List<Integer> order=new ArrayList<>();
         double total=0.0;
@@ -1775,14 +1803,67 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         return melted;
     }
 
+    /**
+     * True once the core has melted: this reactor is ruined for good. It cannot withdraw a rod, take fuel, or be
+     * restarted; the way out is to break it and build a new one. Never true for a core that did not melt.
+     */
+    public boolean isRuined() {
+        return core != null && severeEffects.isRuined(core);
+    }
+
+    /**
+     * Shut down: every rod fully inserted and the fission power no more than the decay heat (or the source-range floor,
+     * for a core with no decay heat to speak of). Anything else is a core that is still, or may still be, making power.
+     */
+    /** Fission power, fraction of rated, below which a core with almost no decay heat still counts as shut down. */
+    public static final double SHUTDOWN_FISSION_FLOOR = 1.0e-3;
+
+    public boolean isShutDown() {
+        if (core == null) return true;
+        for (int r = 0; r < core.getControlRodCount(); r++)
+            if (core.getRodNotchIndex(r) != dev.bwr.core.kinetics.RodWorth.NOTCH_INDEX_FULLY_INSERTED) return false;
+        return core.getNeutronPowerFraction() <= Math.max(core.getDecayHeatFraction(), SHUTDOWN_FISSION_FLOOR);
+    }
+
+    /**
+     * Breaking a ruined vessel: puts the melt that is still inside it on the vessel floor as corium blocks (see
+     * {@link ReactorSevereAccidentEffects#spawnVesselCorium}). Frozen slag if the reactor is shut down; molten, and
+     * burning, if it is not: breaking a vessel under a core that is still making power releases it hot. The player is
+     * never stopped from breaking blocks, and nothing here runs for a reactor that did not melt.
+     *
+     * @param min interior low corner, or null to use the last formed vessel
+     * @return blocks placed
+     */
+    public int coriumOnBreak(BlockPos min, BlockPos max) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || !isRuined()) return 0;
+        if (min == null || max == null) {
+            min = severeEffects.rememberedVesselMin();
+            max = severeEffects.rememberedVesselMax();
+        }
+        int placed = severeEffects.spawnVesselCorium(server, core, min, max, isShutDown());
+        if (placed > 0) setChanged();
+        return placed;
+    }
+
+    /** The controller was removed: the vessel interior, from the live structure or the last one seen. */
+    public int coriumOnBreak() {
+        var s = structure;
+        return coriumOnBreak(s == null ? null : s.interiorMin(), s == null ? null : s.interiorMax());
+    }
+
     /** Consume the inventory once, before block-entity removal. Works before first formation too. */
     public List<ItemStack> takeFuelForRemoval() {
         List<ItemStack> result=new ArrayList<>();
         if(core!=null) {
             var loading=core.getCoreLoading();
             boolean[] melted=meltedBundles(loading);
+            // Melt that was put on the vessel floor as corium blocks is not handed out a second time as items.
+            boolean[] onFloor=severeEffects.vesselCoriumSpawned()
+                    ? meltedBundles(loading, core.getSevereAccident().getInVesselMeltedFraction()) : new boolean[melted.length];
             for(int i=0;i<loading.positionCount();i++) if(loading.isOccupied(i)) {
-                if(melted[i] && loading.assemblyAt(i)!=null) {
+                if(melted[i] && onFloor[i] && loading.assemblyAt(i)!=null) {
+                    loading.unload(i);
+                } else if(melted[i] && loading.assemblyAt(i)!=null) {
                     // Melted fuel is slag, not a bundle: no intact fuel and no uranium come back from it.
                     loading.unload(i);
                     result.add(new ItemStack(dev.bwr.mod.registry.BwrItems.CORIUM.get()));
@@ -1913,6 +1994,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             if(level!=null) out.addAll(BoundaryDamageReadout.breakComponents(boundaryEffects,level.getGameTime()));
             out.addAll(SevereAccidentReadout.statusComponents(core));
         }
+        if (core == null && isRuined()) out.add(0, ruinedNotice());
         out.addAll(lastValidation.components());
         return out;
     }
@@ -1925,6 +2007,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         boundaryEffects.write(tag);
+        if (core != null) severeEffects.latchRuined(core);
         severeEffects.write(tag);
         tag.putString("VesselState", vesselState.getSerializedName());
         // written only while tripped, so a save without a half scram is what it always was

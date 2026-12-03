@@ -484,6 +484,26 @@ public final class SevereAccident {
         return moltenInCoreFraction + relocatedInVesselFraction + exVesselFraction;
     }
 
+    /**
+     * Melted fraction at which the core is ruined for good: the same threshold as the melt event, {@link #MELT_EVENT_FRACTION},
+     * a hundredth of a percent of the fuel. Below that nothing has run together; at or above it fuel has flowed and
+     * frozen into places no fuel handling can reach, so the vessel is scrap. Melting never reverses, so neither does this.
+     */
+    public static final double RUINED_MELT_FRACTION = MELT_EVENT_FRACTION;
+
+    /** True once the core has melted past (see {@link #RUINED_MELT_FRACTION}). Monotonic. */
+    public boolean isCoreRuined() {
+        return getMeltedFraction() > RUINED_MELT_FRACTION;
+    }
+
+    /**
+     * Fraction of the core that melted and is still inside the vessel: molten in the core region plus the lower plenum
+     * debris. Melt that left through the lower head ({@link #getExVesselFraction()}) is on the floor, not here.
+     */
+    public double getInVesselMeltedFraction() {
+        return moltenInCoreFraction + relocatedInVesselFraction;
+    }
+
     /** Fraction of the core no longer in its channels: lower plenum plus ex-vessel. Monotonic. */
     public double getRelocatedFraction() {
         return relocatedInVesselFraction + exVesselFraction;

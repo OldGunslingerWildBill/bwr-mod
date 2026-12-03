@@ -816,6 +816,7 @@
   "status.bwr.rtg.dose": "Dose at 1 m: %s",
   "status.bwr.fuel_fabricator.batch_kg_hm_at_issile": "Batch %s / %s kg HM at %s%% fissile",
   "status.bwr.reactor_controller.rpv_steam_outlet_s_fitted_passing_kg_s": "%s RPV steam outlet(s) fitted, passing %s kg/s; core boiling %s kg/s",
+  "status.bwr.reactor_controller.ruined": "REACTOR RUINED: the core has melted. This reactor can never be restarted or refuelled. Shut it down, break it, and build a new one; breaking it leaves the melted fuel as corium in the bottom of the vessel.",
   "status.bwr.reactor_controller.ated_psig_accumulators_charged": "%s%% rated, %s psig, %s/%s accumulators charged",
   "status.bwr.reactor_controller.reactor_formed_assemblies_control_rods_vessel": "Reactor formed: %s assemblies, %s control rods, vessel %s",
   "status.bwr.reactor_controller.legacy": "legacy",
