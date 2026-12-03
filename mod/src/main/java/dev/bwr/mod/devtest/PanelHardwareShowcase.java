@@ -41,7 +41,10 @@ final class PanelHardwareShowcase {
 
     static final String[] NAMES = {"hardware-board", "hardware-station-default", "hardware-station-real", "hardware-instruments",
             "hardware-joysticks", "hardware-led", "hardware-station-man-out40", "hardware-station-auto-tracking",
-            "hardware-sync-slow-fast-sync-tied", "hardware-station-button-legends", "hardware-sync-lamps-closeup", "hardware-sync-lamps-0-90-180"};
+            "hardware-sync-slow-fast-sync-tied", "hardware-station-button-legends", "hardware-sync-lamps-closeup", "hardware-sync-lamps-0-90-180",
+            "hardware-relay-states", "hardware-relay-tripped-closeup", "hardware-relay-small-sizes"};
+    /** The interlock relay wall: 3 x 3 vertical blocks, the first at x 5510 (columns run west), rows down from y 128. */
+    private static final BlockPos RELAY_WALL = new BlockPos(5510, 128, 5291);
     private static final BlockPos WALL = new BlockPos(5516, 128, 5291);
     /** The controller check wall (see {@link #controllerCheck}): a block of two stations and a block of four synchroscopes, west of the first wall's gap. */
     private static final BlockPos CHECK_WALL = new BlockPos(5524, 128, 5291);
@@ -49,10 +52,13 @@ final class PanelHardwareShowcase {
     private static final double[][] EYE = {{5515.0, 127.5, 5287.4}, {5516.73, 128.6, 5289.8}, {5516.73, 127.65, 5290.4},
             {5515.0, 128.3, 5288.7}, {5513.5, 128.0, 5288.9}, {5527.5, 128.0, 5286.4},
             // The controller check: the station block, the same with the AUTO station, the synchroscope block, the station's buttons, the lamps.
-            {5524.81, 128.62, 5290.5}, {5524.375, 128.62, 5290.5}, {5523.5, 128.5, 5290.4}, {5524.81, 128.40, 5290.68}, {5523.81, 128.56, 5290.68}, {5522.5, 128.5, 5290.4}};
+            {5524.81, 128.62, 5290.5}, {5524.375, 128.62, 5290.5}, {5523.5, 128.5, 5290.4}, {5524.81, 128.40, 5290.68}, {5523.81, 128.56, 5290.68}, {5522.5, 128.5, 5290.4},
+            // The interlock relay: the wall, the tripped one close up, the small sizes close up.
+            {5509.5, 127.5, 5287.6}, {5509.5, 128.62, 5289.7}, {5510.5, 127.8, 5289.5}};
     private static final double[][] LOOK = {{5515.0, 127.5, 5292.0}, {5516.73, 128.6, 5292.0}, {5516.73, 127.65, 5292.0},
             {5515.0, 128.3, 5292.0}, {5513.5, 128.0, 5292.0}, {5527.5, 128.0, 5292.0},
-            {5524.81, 128.62, 5292.0}, {5524.375, 128.62, 5292.0}, {5523.5, 128.5, 5292.0}, {5524.81, 128.40, 5292.0}, {5523.81, 128.56, 5292.0}, {5522.5, 128.5, 5292.0}};
+            {5524.81, 128.62, 5292.0}, {5524.375, 128.62, 5292.0}, {5523.5, 128.5, 5292.0}, {5524.81, 128.40, 5292.0}, {5523.81, 128.56, 5292.0}, {5522.5, 128.5, 5292.0},
+            {5509.5, 127.5, 5292.0}, {5509.5, 128.62, 5292.0}, {5510.5, 127.8, 5292.0}};
 
     static Vec3 camera(int stage) {
         return new Vec3(EYE[stage][0], EYE[stage][1] - 1.62, EYE[stage][2]);
@@ -123,6 +129,13 @@ final class PanelHardwareShowcase {
                 PLACED.add(block(LED_WALL, c, r));
             }
         }
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                level.setBlock(block(RELAY_WALL, c, r), panel, 3);
+                PLACED.add(block(RELAY_WALL, c, r));
+            }
+        }
+        relays(level);
         stations(level);
         controllerCheck(level);
         instruments(level);
@@ -133,6 +146,36 @@ final class PanelHardwareShowcase {
                 be.syncFull();
             }
         }
+    }
+
+    /** One relay with a legend, channel names and a state; {@code first} is the first-out mask of a tripped one, {@code bypassed} wires its bypass input. */
+    private static PanelComponent relay(ServerLevel level, BlockPos pos, int x, int y, Footprint size, String legend, int channels,
+                                        boolean tripped, int first, boolean bypassed) {
+        PanelComponent c = put(level, pos, x, y, ComponentTypes.INTERLOCK_RELAY, size);
+        dev.bwr.mod.panel.component.RelayData data = (dev.bwr.mod.panel.component.RelayData) c.data();
+        data.legend = legend;
+        data.logic.channels = channels;
+        data.names[0] = "PRESS";
+        data.names[1] = "POWER";
+        data.names[2] = "LEVEL";
+        data.logic.restore(tripped, false, first);
+        c.type().onLoaded(c);
+        if (bypassed) {
+            bind(level, pos, c, dev.bwr.mod.panel.component.RelayType.BYPASS_INPUT, 1.0);
+        }
+        c.touch();
+        return c;
+    }
+
+    /** The interlock relay: NORMAL, TRIPPED with first-out lamps 1 and 3, and BYPASSED at the default size; small and large sizes below. */
+    private static void relays(ServerLevel level) {
+        relay(level, block(RELAY_WALL, 0, 0), 0, 0, Footprint.of(16, 12), "TURBINE", 3, false, 0, false);
+        relay(level, block(RELAY_WALL, 1, 0), 0, 0, Footprint.of(16, 12), "RPS A", 3, true, 0b101, false);
+        relay(level, block(RELAY_WALL, 2, 0), 0, 0, Footprint.of(16, 12), "RPS B", 3, false, 0, true);
+        BlockPos small = block(RELAY_WALL, 0, 1);
+        relay(level, small, 0, 0, Footprint.of(8, 6), "", 1, false, 0, false);
+        relay(level, small, 8, 0, Footprint.of(12, 9), "MSIV", 2, true, 0b01, false);
+        relay(level, block(RELAY_WALL, 1, 1), 0, 0, Footprint.of(24, 18), "OVERSPEED", 4, true, 0b1000, false);
     }
 
     private static void station(ServerLevel level, BlockPos pos, PanelComponent c, boolean auto, double demand, double pv, Double setpoint,
