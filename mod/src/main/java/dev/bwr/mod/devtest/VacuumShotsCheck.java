@@ -111,8 +111,8 @@ public final class VacuumShotsCheck {
     /** {@code look}: where the camera stands (offset from the focus) and what it looks at. */
     private static void camera(Minecraft mc, int stage, BlockPos[] f) {
         BlockPos focusPos = switch (stage) { case 0 -> f[0]; case 1 -> f[1].west(); case 2 -> f[1]; case 3 -> f[2]; case 4 -> f[3]; default -> f[4]; };
-        double[] off = switch (stage) { case 0 -> new double[]{2.5, 2, -3.5}; case 1 -> new double[]{1, 3, -7}; case 2 -> new double[]{2, 1.5, -3.5};
-            case 3 -> new double[]{-2, 1.5, -3.5}; case 4 -> new double[]{2.5, 1.5, -3.5}; default -> new double[]{2.5, 2, -4}; };
+        double[] off = switch (stage) { case 0 -> new double[]{2, 1.0, -3}; case 1 -> new double[]{1, 1.5, -6}; case 2 -> new double[]{1.6, 0.8, -2.4};
+            case 3 -> new double[]{-1.6, 0.8, -2.6}; case 4 -> new double[]{1.6, 0.8, -2.6}; default -> new double[]{1.8, 0.9, -3}; };
         Vec3 cam = Vec3.atCenterOf(focusPos).add(off[0], off[1], off[2]);
         Vec3 look = Vec3.atCenterOf(focusPos).subtract(cam);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
@@ -121,7 +121,7 @@ public final class VacuumShotsCheck {
         mc.player.setDeltaMovement(Vec3.ZERO);
         mc.player.setPos(cam.x, cam.y, cam.z);
         mc.player.setYRot(yaw);
-        mc.player.setXRot(pitch);
+        mc.player.setXRot(pitch + 14.0f); // the view sits a little high of where it is aimed
     }
 
     private static void build(net.minecraft.server.level.ServerLevel l) {
@@ -152,7 +152,6 @@ public final class VacuumShotsCheck {
         l.setBlock(sjae, BwrBlocks.STEAM_JET_AIR_EJECTOR.get().defaultBlockState().setValue(SjaeBlock.FACING, Direction.EAST), 3);
         l.setBlock(bed, BwrBlocks.OFF_GAS_HOLDUP_BED.get().defaultBlockState().setValue(OffGasBlock.FACING, Direction.EAST), 3);
         l.setBlock(car, BwrBlocks.CAR_PUMP.get().defaultBlockState().setValue(CarPumpBlock.FACING, Direction.WEST), 3);
-        for (int i = 1; i <= 3; i++) { var at = sjae.above(i); l.setBlock(at, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, at), 3); }
         // Walkways, so the scale figures stand level with the equipment.
         for (var p : BlockPos.betweenClosed(sjae.offset(-1, -1, -2), sjae.offset(4, -1, 2))) if (l.getBlockState(p).isAir()) l.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 3);
         for (var p : BlockPos.betweenClosed(car.offset(-3, -1, -2), car.offset(1, -1, 2))) if (l.getBlockState(p).isAir()) l.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), 3);
