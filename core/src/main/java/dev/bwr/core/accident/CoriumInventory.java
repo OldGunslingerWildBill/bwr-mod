@@ -43,4 +43,34 @@ public final class CoriumInventory {
         int n = (int) Math.ceil(volume / M3_PER_BLOCK - 1.0e-9);
         return Math.max(1, Math.min(capacity, n));
     }
+
+    // ---------------------------------------------------------------
+    // Cooling of molten corium left by a break while the core was still making power
+    // ---------------------------------------------------------------
+
+    /**
+     * Decay heat follows the Way-Wigner form, {@code P/P0 = 0.066 t^-0.2}. Corium is cool enough to freeze when its decay
+     * heat per cubic metre falls to what its surface can reject, and a pile's surface per volume falls as {@code n^(-1/3)}.
+     * Solving {@code 0.066 t^-0.2 = f_ref n^(-1/3)} gives {@code t = t_ref n^(5/3)}. One block takes
+     * {@link #REFERENCE_COOLING_S} (one day) of real time, scaled down by {@link #DECAY_TIME_SCALE} for the game, and the
+     * wait is capped at {@link #MAX_COOLING_S}.
+     */
+    public static final double REFERENCE_COOLING_S = 86400.0;
+
+    /** Real decay time per game time: one real day passes in 72 game seconds. */
+    public static final double DECAY_TIME_SCALE = 1200.0;
+
+    /** Longest wait, game seconds (30 minutes). */
+    public static final double MAX_COOLING_S = 1800.0;
+
+    /** Game seconds before a molten pile of this many blocks has cooled and freezes. 72 s for one block; 30 min from 7 blocks up. */
+    public static double coolingSeconds(int blocks) {
+        if (blocks <= 0) return 0.0;
+        return Math.min(MAX_COOLING_S, REFERENCE_COOLING_S / DECAY_TIME_SCALE * Math.pow(blocks, 5.0 / 3.0));
+    }
+
+    /** {@link #coolingSeconds} in ticks. */
+    public static long coolingTicks(int blocks) {
+        return Math.round(coolingSeconds(blocks) * 20.0);
+    }
 }

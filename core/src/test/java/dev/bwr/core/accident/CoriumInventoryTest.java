@@ -54,4 +54,15 @@ public final class CoriumInventoryTest {
         Check.isTrue(sa.isCoreRuined(), "melt that left the vessel still ruins it");
         Check.exactly(0.0, sa.getInVesselMeltedFraction(), "ex-vessel melt is not in the vessel");
     }
+
+    public static void testMoltenCoriumCoolingTime() {
+        Check.exactly(0L, CoriumInventory.coolingTicks(0), "no corium, nothing to cool");
+        Check.exactly(1440L, CoriumInventory.coolingTicks(1), "one block: 72 s");
+        Check.isTrue(CoriumInventory.coolingTicks(3) > CoriumInventory.coolingTicks(2)
+                && CoriumInventory.coolingTicks(2) > CoriumInventory.coolingTicks(1), "bigger piles cool slower");
+        Check.relative(72.0 * Math.pow(3, 5.0 / 3.0), CoriumInventory.coolingSeconds(3), 1e-9, "n^(5/3) law");
+        Check.exactly(36000L, CoriumInventory.coolingTicks(500), "capped at 30 minutes");
+        Check.note("cooling: 1 block %.0f s, 3 blocks %.0f s, 6 blocks %.0f s", CoriumInventory.coolingSeconds(1),
+                CoriumInventory.coolingSeconds(3), CoriumInventory.coolingSeconds(6));
+    }
 }

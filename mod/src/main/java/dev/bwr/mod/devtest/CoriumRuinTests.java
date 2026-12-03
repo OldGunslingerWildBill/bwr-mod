@@ -320,4 +320,66 @@ public final class CoriumRuinTests {
         clear(level, min);
         h.succeed();
     }
+
+    private static int hotCount(ServerLevel level, BlockPos min) {
+        int n = 0;
+        for (int x = 0; x < 15; x++) for (int z = 0; z < 15; z++) {
+            var st = level.getBlockState(min.offset(x, 0, z));
+            if (st.is(BwrBlocks.CORIUM.get()) && st.getValue(CoriumBlock.HOT)) n++;
+        }
+        return n;
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void moltenCoriumCoolsByItselfAndSurvivesSaveLoad(GameTestHelper h) throws Exception {
+        var level = h.getLevel();
+        var min = new BlockPos(31200, 190, 26000);
+        var be = loaded(h, min, 400);
+        melt(be, 0.0, 0.5, 0.0);
+        var core = be.core();
+        core.setCrdPowered(true);
+        core.setAllRodNotchDemand(8);
+        for (int i = 0; i < 400 && be.isShutDown(); i++) core.step();
+        h.assertTrue(!be.isShutDown(), "test could not move a rod out");
+        var data = dev.bwr.mod.accident.MoltenCorium.get(level);
+        long before = data.size();
+        long t0 = level.getGameTime();
+        level.removeBlock(be.getBlockPos(), false);
+        int n = hotCount(level, min);
+        h.assertTrue(n > 0 && data.size() - before == n, "molten blocks not tracked: " + n + " hot, " + (data.size() - before) + " tracked");
+        long wait = dev.bwr.core.accident.CoriumInventory.coolingTicks(n);
+        h.assertTrue(wait > 0 && data.earliestCoolAt() <= t0 + wait + 2, "cooling time not recorded as " + wait);
+        // Half way: a save and load of the level data keeps the list and the time.
+        data.sweep(level, t0 + wait / 2);
+        h.assertTrue(hotCount(level, min) == n, "corium cooled before its time");
+        var saved = data.save(new CompoundTag(), level.registryAccess());
+        var reloaded = dev.bwr.mod.accident.MoltenCorium.load(saved, level.registryAccess());
+        h.assertTrue(reloaded.size() == data.size(), "save/load lost tracked blocks");
+        reloaded.sweep(level, t0 + wait / 2);
+        h.assertTrue(hotCount(level, min) == n, "reloaded list cooled corium early");
+        // After the cooling time the reloaded list freezes every block.
+        reloaded.sweep(level, t0 + wait + 5);
+        h.assertTrue(hotCount(level, min) == 0 && coriumBlocks(level, min, -2, 8) == n,
+                "corium did not turn cold after its cooling time: " + hotCount(level, min) + " still hot");
+        h.assertTrue(reloaded.size() <= data.size() - n, "cooled blocks still tracked");
+        data.sweep(level, t0 + wait + 5); // leave the shared list tidy
+        clear(level, min);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void shutDownBreakTracksNothingToCool(GameTestHelper h) throws Exception {
+        var level = h.getLevel();
+        var min = new BlockPos(31600, 190, 26000);
+        var be = loaded(h, min, 400);
+        melt(be, 0.0, 0.5, 0.0);
+        h.assertTrue(be.isShutDown(), "test needs a shut down reactor");
+        var data = dev.bwr.mod.accident.MoltenCorium.get(level);
+        int before = data.size();
+        level.removeBlock(be.getBlockPos(), false);
+        h.assertTrue(coriumBlocks(level, min, -2, 8) > 0 && hotCount(level, min) == 0, "shut down break was not cold corium");
+        h.assertTrue(data.size() == before, "a shut down break queued cold corium for cooling");
+        clear(level, min);
+        h.succeed();
+    }
 }
