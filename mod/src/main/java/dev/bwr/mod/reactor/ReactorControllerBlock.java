@@ -53,6 +53,7 @@ public class ReactorControllerBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         if (!level.isClientSide() && !state.is(replacement.getBlock())
                 && level.getBlockEntity(pos) instanceof ReactorControllerBlockEntity reactor) {
+            reactor.coriumOnBreak();
             for (var bundle : reactor.takeFuelForRemoval()) Block.popResource(level, pos, bundle);
         }
         super.onRemove(state, level, pos, replacement, moving);

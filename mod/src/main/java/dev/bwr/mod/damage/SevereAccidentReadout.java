@@ -61,6 +61,10 @@ public final class SevereAccidentReadout {
                     String.format(java.util.Locale.ROOT, "%.1f", 100.0 * sa.getLowerPlenumDebrisFraction()),
                     String.format(java.util.Locale.ROOT, "%.1f", 100.0 * sa.getExVesselFraction())));
         }
+        if (sa.isCoreRuined()) {
+            out.add(BwrText.tr("status.bwr.reactor_controller.ruined",
+                    "REACTOR RUINED: the core has melted. This reactor can never be restarted or refuelled. Shut it down, break it, and build a new one; breaking it leaves the melted fuel as corium in the bottom of the vessel."));
+        }
         if (sa.getLowerPlenumDebrisFraction() > 0.0) {
             out.add(BwrText.tr(
                     "status.bwr.severe_accident_readout.lower_plenum_debris_c_lower_head_creep",

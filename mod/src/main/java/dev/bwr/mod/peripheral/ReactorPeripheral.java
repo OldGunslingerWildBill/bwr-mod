@@ -988,6 +988,8 @@ public class ReactorPeripheral implements IPeripheral {
         m.put("permanent", sa.isPermanentDamage());
         m.put("failedCladding", sa.getFailedCladFraction());
         m.put("melted", sa.getMeltedFraction());
+        m.put("ruined", be.isRuined());
+        m.put("vesselCoriumBlocks", be.severeEffects().vesselCoriumBlocks());
         m.put("moltenInCore", sa.getMoltenInCoreFraction());
         m.put("lowerPlenumDebris", sa.getLowerPlenumDebrisFraction());
         m.put("debrisTemp", sa.getDebrisTemperatureC());

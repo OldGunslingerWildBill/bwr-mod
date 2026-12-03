@@ -5,6 +5,9 @@ import dev.bwr.mod.text.BwrText;
 import dev.bwr.core.ReactorCore;
 import dev.bwr.core.accident.BlastPhysics;
 import dev.bwr.core.accident.ContainmentAtmosphere;
+import dev.bwr.core.accident.CoriumInventory;
+import dev.bwr.mod.accident.CoriumBlock;
+import dev.bwr.mod.registry.BwrBlocks;
 import dev.bwr.core.accident.SevereAccident;
 import dev.bwr.mod.accident.AccidentBlast;
 import dev.bwr.mod.accident.CoriumConfig;
@@ -92,6 +95,90 @@ public final class ReactorSevereAccidentEffects {
 
     private final CoriumPool corium = new CoriumPool();
 
+    /**
+     * The core has melted and the reactor is scrap: it cannot be restarted. Latched from the core's own record (see
+     * {@link SevereAccident#isCoreRuined}) so it survives anything that resets the damage record. Saved only when set.
+     */
+    private boolean ruined;
+
+    /** The melt still inside the vessel has been put on the vessel floor as corium blocks. Saved only when set. */
+    private boolean vesselCoriumSpawned;
+
+    /** Blocks that were placed when it was. Saved only when positive. */
+    private int vesselCoriumBlocks;
+
+    /** True once the core has melted: this reactor is ruined for good. */
+    public boolean isRuined(ReactorCore core) {
+        return ruined || (core != null && core.getSevereAccident().isCoreRuined());
+    }
+
+    /** Whether the in-vessel melt has been put on the vessel floor (by breaking the ruined vessel). */
+    public boolean vesselCoriumSpawned() {
+        return vesselCoriumSpawned;
+    }
+
+    /** Corium blocks placed in the vessel when it was broken. */
+    public int vesselCoriumBlocks() {
+        return vesselCoriumBlocks;
+    }
+
+    /**
+     * Breaking a ruined vessel: the melt that is still inside it comes down onto the vessel floor, the lower head.
+     * Once only. Melted mass is {@code in-vessel melted fraction x loaded fuel mass} (melt that already left through the
+     * lower head is the {@link CoriumPool}'s and is not counted again); {@link CoriumInventory} turns it into blocks,
+     * which fill the lowest interior level from the bottom centre outwards, then the next level up. Air, fluids and
+     * replaceable blocks give way; other blocks, block entities, unbreakable blocks and every {@code bwr:} block
+     * are left alone and skipped. No chunk is loaded.
+     *
+     * @param cold true after shutdown: the corium is frozen slag; false: still molten, and burns
+     * @return blocks placed
+     */
+    public int spawnVesselCorium(ServerLevel level, ReactorCore core, BlockPos interiorMin, BlockPos interiorMax,
+                                 boolean cold) {
+        if (vesselCoriumSpawned || core == null || interiorMin == null || interiorMax == null
+                || !isRuined(core) || !CoriumConfig.alterWorld()) {
+            return 0;
+        }
+        vesselCoriumSpawned = true;
+        double hm = 0.0;
+        var loading = core.getCoreLoading();
+        for (int i = 0; i < loading.positionCount(); i++) {
+            var assembly = loading.assemblyAt(i);
+            if (assembly != null) hm += assembly.heavyMetalMassKg();
+        }
+        double mass = CoriumInventory.meltedMassKg(CoriumInventory.fuelMassKg(hm),
+                core.getSevereAccident().getInVesselMeltedFraction());
+        int width = interiorMax.getX() - interiorMin.getX() + 1, depth = interiorMax.getZ() - interiorMin.getZ() + 1;
+        int height = interiorMax.getY() - interiorMin.getY() + 1;
+        int wanted = CoriumInventory.blocks(mass, width * depth * height);
+        int placed = 0;
+        double cx = (interiorMin.getX() + interiorMax.getX() + 1) / 2.0, cz = (interiorMin.getZ() + interiorMax.getZ() + 1) / 2.0;
+        var state = BwrBlocks.CORIUM.get().defaultBlockState().setValue(CoriumBlock.HOT, !cold);
+        for (int y = interiorMin.getY(); y <= interiorMax.getY() && placed < wanted; y++) {
+            java.util.List<BlockPos> row = new java.util.ArrayList<>();
+            for (int x = interiorMin.getX(); x <= interiorMax.getX(); x++)
+                for (int z = interiorMin.getZ(); z <= interiorMax.getZ(); z++) row.add(new BlockPos(x, y, z));
+            row.sort(java.util.Comparator.<BlockPos>comparingDouble(p -> Math.pow(p.getX() + 0.5 - cx, 2) + Math.pow(p.getZ() + 0.5 - cz, 2))
+                    .thenComparingInt(BlockPos::getX).thenComparingInt(BlockPos::getZ));
+            for (BlockPos p : row) {
+                if (placed >= wanted) break;
+                if (!level.isLoaded(p)) continue;
+                var existing = level.getBlockState(p);
+                if (CoriumPool.isProtected(level, p, existing)) continue;
+                if (!existing.isAir() && !existing.canBeReplaced() && existing.getFluidState().isEmpty()) continue;
+                level.setBlock(p, state, net.minecraft.world.level.block.Block.UPDATE_ALL);
+                placed++;
+            }
+        }
+        vesselCoriumBlocks = placed;
+        return placed;
+    }
+
+    /** Latch the ruined state from the core's record. */
+    private void latchRuined(ReactorCore core) {
+        if (!ruined && core.getSevereAccident().isCoreRuined()) ruined = true;
+    }
+
     private final AccidentBlast.Queue blasts = new AccidentBlast.Queue();
 
     public CoriumPool corium() {
@@ -116,6 +203,12 @@ public final class ReactorSevereAccidentEffects {
                 || containment.getPlantContaminationIndex() > 0.0 || containment.getSiteContaminationIndex() > 0.0;
     }
 
+    /** Vessel interior low corner as last seen formed, or null. */
+    public BlockPos rememberedVesselMin() { return vesselMin; }
+
+    /** Vessel interior high corner as last seen formed, or null. */
+    public BlockPos rememberedVesselMax() { return vesselMax; }
+
     private void rememberVessel(ReactorStructure structure) {
         if (structure != null) {
             vesselMin = structure.interiorMin().immutable();
@@ -134,6 +227,7 @@ public final class ReactorSevereAccidentEffects {
         BlockPos pos = reactor.getBlockPos();
         ReactorStructure structure = reactor.structure();
         rememberVessel(structure);
+        latchRuined(core);
         for (SevereAccident.Event event : core.getSevereAccident().drainEvents()) {
             onCoreEvent(level, reactor, structure, event);
         }
@@ -210,6 +304,9 @@ public final class ReactorSevereAccidentEffects {
     public void write(CompoundTag tag) {
         SevereAccidentNbt.writeCorium(tag, corium);
         blasts.write(tag);
+        if (ruined) tag.putBoolean("CoreRuined", true);
+        if (vesselCoriumSpawned) tag.putBoolean("VesselCoriumSpawned", true);
+        if (vesselCoriumBlocks > 0) tag.putInt("VesselCoriumBlocks", vesselCoriumBlocks);
         if (roomMin != null && roomMax != null) {
             tag.putLong("AccidentRoomMin", roomMin.asLong());
             tag.putLong("AccidentRoomMax", roomMax.asLong());
@@ -223,6 +320,9 @@ public final class ReactorSevereAccidentEffects {
     public void read(CompoundTag tag) {
         SevereAccidentNbt.readCorium(tag, corium);
         blasts.read(tag);
+        ruined = tag.getBoolean("CoreRuined");
+        vesselCoriumSpawned = tag.getBoolean("VesselCoriumSpawned");
+        vesselCoriumBlocks = Math.max(0, tag.getInt("VesselCoriumBlocks"));
         roomMin = roomMax = null;
         if (tag.contains("AccidentRoomMin", net.minecraft.nbt.Tag.TAG_LONG)
                 && tag.contains("AccidentRoomMax", net.minecraft.nbt.Tag.TAG_LONG)) {

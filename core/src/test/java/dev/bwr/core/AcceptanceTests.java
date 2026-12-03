@@ -133,6 +133,7 @@ public final class AcceptanceTests {
             DamageBookkeepingTest.class,
             GameplayTuningTest.class,
             dev.bwr.core.accident.CoreMeltProgressionTest.class,
+            dev.bwr.core.accident.CoriumInventoryTest.class,
             dev.bwr.core.accident.ContainmentHydrogenTest.class,
             dev.bwr.core.accident.ContainmentRecombinerTest.class,
             dev.bwr.core.accident.ContainmentSteamTest.class,
