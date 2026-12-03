@@ -121,6 +121,7 @@ Block entity `ReactorControllerBlockEntity`; CC peripheral `bwr_reactor`.
 | `containment_vent_open` | Containment vent open |  | 0 to 1 | BOOLEAN |
 | `containment_failed` | Containment failed |  | 0 to 1 | BOOLEAN |
 | `scram` | Scram active |  | 0 to 1 | BOOLEAN |
+| `scram_channel_a` / `scram_channel_b` | Manual scram channel A / B tripped (sealed in until a scram reset; both tripped scram the reactor) |  | 0 to 1 | BOOLEAN |
 | `end_of_cycle` | End of cycle |  | 0 to 1 | BOOLEAN |
 | `crd_powered` | Control rod drive powered |  | 0 to 1 | BOOLEAN |
 | `crd_water_supplied` | Control rod drive water supplied |  | 0 to 1 | BOOLEAN |
@@ -150,6 +151,7 @@ Block entity `ReactorControllerBlockEntity`; CC peripheral `bwr_reactor`.
 | Command key | Label | Kind | Range |
 | --- | --- | --- | --- |
 | `scram` | Scram | PULSE |  |
+| `scram_channel_a` / `scram_channel_b` | Scram channel A / B (half scram: the reactor scrams when both are tripped; the same call as the reactor panel's SCRAM A / SCRAM B) | PULSE |  |
 | `reset_scram` | Reset scram | PULSE |  |
 | `recirc_flow` | Recirculation flow demand | NUMBER | 0 to 1.2 |
 | `boron_injection` | Boron injection rate | NUMBER | 0 to 100 |

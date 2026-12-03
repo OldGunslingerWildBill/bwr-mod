@@ -266,6 +266,18 @@ public final class GuiScreenCheck {
         return m;
     }
 
+    /** The wrench's config screen for an interlock relay with all four channels in use and two inputs wired. */
+    private static Screen relayWrench() {
+        var owner = new dev.bwr.mod.panel.PanelBlockEntity(P,
+                dev.bwr.mod.registry.BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState());
+        var component = new dev.bwr.mod.panel.component.PanelComponent(1, dev.bwr.mod.panel.component.ComponentTypes.INTERLOCK_RELAY,
+                0, 0, dev.bwr.mod.panel.component.Footprint.of(16, 12), "RLY-1");
+        ((dev.bwr.mod.panel.component.RelayData) component.data()).logic.channels = 4;
+        component.setSource(0, new dev.bwr.mod.panel.wiring.CcSource());
+        component.setSource(5, new dev.bwr.mod.panel.wiring.CcSource());
+        return new dev.bwr.mod.panel.client.ConfigScreen(owner, component);
+    }
+
     private static Component t(String s) {
         return Component.literal(s);
     }
@@ -1213,6 +1225,8 @@ public final class GuiScreenCheck {
         s.add(new Scenario("guide-page-options", i -> guideAt(i, "server-options", 4)));
         s.add(new Scenario("guide-page-first", i -> guideAt(i, "what-this-is", 0)));
         s.add(new Scenario("guide-page-book-end", i -> guideLast(i)));
+        // The panel wrench screen of the interlock relay: label, caption, 19 settings and 6 inputs in the scrolling rows.
+        s.add(new Scenario("relay-wrench", i -> relayWrench()));
         // The Breeding and decay chapter (BREEDING-TARGETS.md): its first page, a route with icons and arrows, and a decay series page.
         s.add(new Scenario("guide-breeding-first", i -> guideAt(i, "breeding-and-decay", 0)));
         s.add(new Scenario("guide-breeding-route", i -> guideAt(i, "breeding-and-decay", 5)));
