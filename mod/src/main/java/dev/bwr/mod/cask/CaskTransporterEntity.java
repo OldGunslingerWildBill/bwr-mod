@@ -48,11 +48,19 @@ public class CaskTransporterEntity extends Entity implements IEntityWithComplexS
     private CaskPayload load;
     private final List<UUID> parts = new ArrayList<>();
     private int turnCooldown;
+    /** The controls as a test (or a program with no seat) sets them: forward (+1) or back (-1), and a quarter turn left (+1) or right (-1); a seated player's own controls win. */
+    private float testForward, testTurn;
 
     public CaskTransporterEntity(EntityType<? extends CaskTransporterEntity> type, Level level) {
         super(type, level);
         this.noPhysics = false;
         this.blocksBuilding = true;
+    }
+
+    /** For tests: sets the controls a driver would (see {@link #testForward}); {@code 0, 0} lets go. */
+    public void driveForTest(float forward, float turn) {
+        testForward = forward;
+        testTurn = turn;
     }
 
     public static CaskTransporterEntity spawn(Level level, Vec3 at, Direction heading) {
@@ -194,15 +202,15 @@ public class CaskTransporterEntity extends Entity implements IEntityWithComplexS
         }
         LivingEntity driver = getControllingPassenger();
         Vec3 move = Vec3.ZERO;
-        if (driver instanceof Player p) {
-            if (p.xxa != 0 && turnCooldown == 0) {
-                turn(p.xxa < 0 ? 1 : -1);
-            }
-            if (p.zza != 0) {
-                Direction h = heading();
-                double v = Math.signum(p.zza) * MAX_SPEED;
-                move = new Vec3(h.getStepX() * v, 0, h.getStepZ() * v);
-            }
+        float forward = driver instanceof Player p ? p.zza : testForward;
+        float turning = driver instanceof Player p ? p.xxa : testTurn;
+        if (turning != 0 && turnCooldown == 0) {
+            turn(turning < 0 ? 1 : -1);
+        }
+        if (forward != 0) {
+            Direction h = heading();
+            double v = Math.signum(forward) * MAX_SPEED;
+            move = new Vec3(h.getStepX() * v, 0, h.getStepZ() * v);
         }
         // gravity and the ground: it follows the floor up and down, at most one step
         double dy = -0.08;

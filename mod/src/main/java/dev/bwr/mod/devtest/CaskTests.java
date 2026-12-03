@@ -254,6 +254,7 @@ public final class CaskTests {
     @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 200)
     public static void breakingAnyCellTakesTheWholeCaskDownAndDropsItIntactWithItsFuel(GameTestHelper h) {
         Dry d = new Dry(h, 3);
+        h.runAfterDelay(30, () -> {
         try {
             long now = d.level.getGameTime();
             h.assertTrue(Casks.place(d.level, d.pad, payload(5, true, now)) != null, "placed");
@@ -285,6 +286,7 @@ public final class CaskTests {
         } finally {
             d.dispose();
         }
+        });
     }
 
     @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 200)

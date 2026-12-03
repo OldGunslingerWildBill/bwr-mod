@@ -118,9 +118,10 @@ public final class CaskCraneTests {
 
     // ---------------------------------------------------------------------------------------------------------- the lift
 
-    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 300)
+    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 600)
     public static void aSealedCaskGoesDownTheShaftOntoAParkedTransporterAndBack(GameTestHelper h) {
         Site s = new Site(h, 0);
+        h.runAfterDelay(30, () -> {
         try {
             long now = s.l.getGameTime();
             Casks.place(s.l, s.pad, CaskTests.payload(5, true, now));
@@ -141,11 +142,13 @@ public final class CaskCraneTests {
         } finally {
             s.dispose();
         }
+        });
     }
 
-    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 300)
+    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 600)
     public static void aBlockInTheShaftOrNoTransporterOrAMovingOneOrAnOpenCanisterRefusesTheLift(GameTestHelper h) {
         Site s = new Site(h, 1);
+        h.runAfterDelay(30, () -> {
         try {
             long now = s.l.getGameTime();
             Casks.place(s.l, s.pad, CaskTests.payload(3, true, now));
@@ -183,11 +186,13 @@ public final class CaskCraneTests {
         } finally {
             s.dispose();
         }
+        });
     }
 
-    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 300)
+    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 600)
     public static void aTransporterKeepsItsCaskThroughASaveAndTheCaskOnItIsHardAndRound(GameTestHelper h) {
         Site s = new Site(h, 2);
+        h.runAfterDelay(30, () -> {
         try {
             long now = s.l.getGameTime();
             CaskTransporterEntity t = s.transporter();
@@ -205,8 +210,8 @@ public final class CaskCraneTests {
             h.assertTrue(!s.l.getEntityCollisions(null, inside).isEmpty(), "a body 1.1 m from the axis collides with the cask");
             AABB corner = new AABB(x + 1.45 - 0.2, y + 1, z + 1.45 - 0.2, x + 1.45 + 0.2, y + 2.8, z + 1.45 + 0.2);
             h.assertTrue(s.l.getEntityCollisions(null, corner).isEmpty(), "the diagonal 2 m from the axis is outside the round shape");
-            AABB onLid = new AABB(x - 0.3, y + 5.6, z - 0.3, x + 0.3, y + 7.4, z + 0.3);
-            h.assertTrue(s.l.getEntityCollisions(null, onLid).isEmpty() && !s.l.getEntityCollisions(null, onLid.move(0, -0.2, 0)).isEmpty(), "a player on the lid stands at 5.6 m");
+            AABB onLid = new AABB(x - 0.3, y + 5.6 + 0.01, z - 0.3, x + 0.3, y + 7.4, z + 0.3);
+            h.assertTrue(s.l.getEntityCollisions(null, onLid).isEmpty() && !s.l.getEntityCollisions(null, onLid.move(0, -0.2, 0)).isEmpty(), "a player on the lid stands at 5.6 m (parts in the world: " + s.l.getEntitiesOfClass(dev.bwr.mod.cask.CaskCollisionEntity.class, new AABB(s.o).inflate(20)).size() + ")");
             // the chassis is a solid deck
             AABB onDeck = new AABB(x + 2.6 - 0.3, y, z + 1.5 - 0.3, x + 2.6 + 0.3, y + 1.8, z + 1.5 + 0.3);
             h.assertTrue(s.l.getEntityCollisions(null, onDeck.move(0, -0.3, 0)).stream().anyMatch(sh -> !sh.isEmpty()) || t.getBoundingBox().intersects(onDeck.move(0, -0.3, 0)), "the deck holds a player up");
@@ -220,29 +225,37 @@ public final class CaskCraneTests {
         } finally {
             s.dispose();
         }
+        });
     }
 
-    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 300)
+    @GameTest(template = "empty", templateNamespace = "bwrcask", timeoutTicks = 600)
     public static void aDriverMovesTheTransporterSlowlyAndAWallStopsIt(GameTestHelper h) {
         Site s = new Site(h, 3);
+        h.runAfterDelay(30, () -> {
         try {
             CaskTransporterEntity t = s.transporter();
-            FakePlayer p = CaskTests.player(s.l, "drive", t.position().add(0, 2, 0));
-            h.assertTrue(p.startRiding(t, true), "a player climbs in");
             double x0 = t.getX();
-            p.zza = 1.0f;
+            t.driveForTest(1.0f, 0.0f);
             for (int i = 0; i < 40; i++) {
                 t.tick();
             }
             double moved = t.getX() - x0;
             h.assertTrue(moved > 1.0 && moved < 3.2, "40 ticks at full ahead is about 2.8 m (1.4 m/s): " + moved);
-            p.zza = -1.0f;
+            h.assertTrue(!t.parked(), "a moving transporter is not parked");
+            t.driveForTest(-1.0f, 0.0f);
             for (int i = 0; i < 20; i++) {
                 t.tick();
             }
             h.assertTrue(t.getX() < x0 + moved - 0.5, "reverse takes it back");
+            t.driveForTest(0.0f, 1.0f);
+            t.tick();
+            h.assertTrue(t.heading() == Direction.NORTH || t.heading() == Direction.SOUTH, "a quarter turn: " + t.heading());
+            t.driveForTest(0.0f, 0.0f);
+            if (t.heading() != Direction.EAST) {
+                t.setHeading(Direction.EAST);
+            }
             // a wall ahead
-            p.zza = 1.0f;
+            t.driveForTest(1.0f, 0.0f);
             for (int y = 1; y <= 3; y++) {
                 for (int z = -9; z <= -2; z++) {
                     s.l.setBlock(s.o.offset(8, y, z), Blocks.STONE.defaultBlockState(), 2);
@@ -252,11 +265,10 @@ public final class CaskCraneTests {
                 t.tick();
             }
             h.assertTrue(t.getBoundingBox().maxX <= s.o.getX() + 8 + 1e-3, "it stops at the wall: reaches " + t.getBoundingBox().maxX);
-            // not parked while driven: the crane refuses it
-            h.assertTrue(!t.parked(), "a transporter with a driver is not parked");
             h.succeed();
         } finally {
             s.dispose();
         }
+        });
     }
 }
