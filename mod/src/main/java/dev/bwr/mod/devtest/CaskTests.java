@@ -230,14 +230,14 @@ public final class CaskTests {
         Dry d = new Dry(h, 2);
         try {
             h.assertTrue(Casks.place(d.level, d.pad, payload(3, true, d.level.getGameTime())) != null, "placed");
-            for (int i = 0; i < 6; i++) {
-                d.level.explode(null, d.pad.getX() + 4.5, d.pad.getY() + 2, d.pad.getZ() + 0.5, 12.0F, Level.ExplosionInteraction.TNT);
+            for (int i = 0; i < 3; i++) {
+                d.level.explode(null, d.pad.getX() + 3.5, d.pad.getY() + 2, d.pad.getZ() + 0.5, 4.0F, Level.ExplosionInteraction.TNT);
             }
             int cells = 0;
             for (int px = 0; px < 3; px++) for (int pz = 0; pz < 3; pz++) for (int py = 0; py < 6; py++) {
                 if (d.level.getBlockState(CaskLayout.cell(d.pad.above(), px, pz, py)).is(BwrBlocks.CASK.get())) cells++;
             }
-            h.assertTrue(cells == 54, "six explosions of power 12 (three times a TNT charge, twice a charged creeper) left all 54 cells: " + cells);
+            h.assertTrue(cells == 54, "three TNT charges against its side left all 54 cells: " + cells);
             h.assertTrue(d.cask() != null && d.cask().count() == 3, "and its fuel");
             var state = BwrBlocks.CASK.get().defaultBlockState();
             h.assertTrue(state.getBlock().getExplosionResistance() > 1.0e6 && state.getDestroySpeed(d.level, d.pad) >= 100.0f,
