@@ -773,7 +773,7 @@ public final class RelayTests {
     public static void nothingFiresWhenTheChunkReloads(GameTestHelper helper) {
         BlockPos origin = new BlockPos(160_000, 110, 160_000);
         Stage.run(helper, 10, origin, s -> {
-            s.wall(1);
+            s.wall(2);
             PanelBlockEntity block = s.be(0);
             PanelComponent relay = s.relay(0);
             PanelComponent idle = PanelOps.placeDirect(s.level, s.at(0), 0, 12, ComponentTypes.INTERLOCK_RELAY, Footprint.of(8, 4));
@@ -790,6 +790,16 @@ public final class RelayTests {
             check(helper, s.bind(block, watcher, false, 0, BindKind.PLANT, watchedPos, "demand_open") == Result.OK
                     && s.bindSink(block, watcher, RelayType.STATE_OUTPUT, valvePos, "open", 0.0) == Result.OK, "the third relay is wired");
             check(helper, !tripped(watcher), "wired to a signal that is already true: not tripped");
+            // A fourth relay, bypassed, with its condition present: not tripped, and not blocked (the condition came in live).
+            PanelBlockEntity block1 = s.be(1);
+            PanelComponent held = s.relay(1);
+            s.configure(block1, held, config("C1Setpoint", 0.5));
+            s.bindCc(block1, held, 0);
+            s.bindCc(block1, held, RelayType.BYPASS_INPUT);
+            check(helper, s.bindSink(block1, held, RelayType.STATE_OUTPUT, valvePos, "open", 0.0) == Result.OK, "the bypassed relay drives the valve");
+            s.cc(block1, held, RelayType.BYPASS_INPUT, 1.0);
+            s.cc(block1, held, 0, 1.0);
+            check(helper, !tripped(held) && ((RelayData) held.data()).logic.condition(0), "bypassed with the condition present: not tripped");
             s.configure(block, relay, config("C1Setpoint", 0.5));
             s.bindCc(block, relay, 0);
             s.configure(block, idle, config("C1Setpoint", 0.5));
@@ -812,14 +822,25 @@ public final class RelayTests {
                 check(helper, tripped(a) && a.output(RelayType.STATE_OUTPUT) == 1.0, "the tripped relay is still tripped after the reload");
                 check(helper, !tripped(b) && b.output(RelayType.STATE_OUTPUT) == 0.0, "the other relay is still normal");
                 check(helper, !tripped(back.component(watcher.id())), "the relay whose condition was already true at the reload is not tripped");
+                PanelBlockEntity back1 = (PanelBlockEntity) s.level.getBlockEntity(s.at(1));
+                PanelComponent heldBack = back1.component(held.id());
+                check(helper, !tripped(heldBack), "the bypassed relay is still not tripped");
+                s.cc(back1, heldBack, RelayType.BYPASS_INPUT, 0.0); // the bypass is lifted with the condition that was there at the load
                 var valveBack = (MainSteamIsolationValveBlockEntity) s.level.getBlockEntity(valvePos);
-                check(helper, valveBack != null && valveBack.isDemandOpen(), "loading fired nothing: the MSIV the player re-opened is still open");
+                check(helper, valveBack != null && valveBack.isDemandOpen() && !tripped(heldBack),
+                        "loading fired nothing, and a condition that was there at the load does not trip when its bypass is lifted: the MSIV is still open");
             });
             s.then(sampleWait() * 4, () -> {
                 PanelBlockEntity back = (PanelBlockEntity) s.level.getBlockEntity(s.at(0));
                 var valveBack = (MainSteamIsolationValveBlockEntity) s.level.getBlockEntity(valvePos);
                 check(helper, valveBack.isDemandOpen() && tripped(back.component(relay.id())) && !tripped(back.component(watcher.id())),
                         "and nothing fired in the ticks after it either, whichever of the panel and the device loaded first");
+                // The relay is alive: once the condition has cleared, a fresh crossing trips it.
+                PanelBlockEntity back1 = (PanelBlockEntity) s.level.getBlockEntity(s.at(1));
+                PanelComponent heldBack = back1.component(held.id());
+                s.cc(back1, heldBack, 0, 0.0);
+                s.cc(back1, heldBack, 0, 1.0);
+                check(helper, tripped(heldBack) && !valveBack.isDemandOpen(), "after the condition cleared once, the relay trips live and closes the valve");
             });
         });
     }
