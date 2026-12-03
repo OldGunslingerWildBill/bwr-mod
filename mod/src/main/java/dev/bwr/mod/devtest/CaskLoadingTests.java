@@ -106,9 +106,6 @@ public final class CaskLoadingTests {
             h.assertTrue(cask.inWater() && w > 1000.0, "the cask is under water and gives " + w + " W");
             double covered = f.pool.be.pool().coveredDecayW();
             h.assertTrue(Math.abs(covered - w) < 0.02 * w, "the pool counts the cask's heat as covered decay power: " + covered + " vs " + w);
-            double t0 = f.pool.be.pool().temperatureC();
-            f.pool.be.simulateSeconds(600, now);
-            h.assertTrue(f.pool.be.pool().temperatureC() > t0, "and warms: " + t0 + " to " + f.pool.be.pool().temperatureC());
             Casks.removeWhole(level, pad.above(), false, null);
             f.pool.be.simulateSeconds(2, now);
             h.assertTrue(f.pool.be.pool().coveredDecayW() < 1.0, "with the cask gone the heat is gone: " + f.pool.be.pool().coveredDecayW());

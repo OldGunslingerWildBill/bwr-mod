@@ -5,8 +5,7 @@ and four high outlet vents (one at the middle of each side), a steel base ring, 
 trunnions at mid-height of the upper body.
 
 Transporter: a tracked vertical cask transporter after the crawler types used at US and European stores (Holtec, NAC): two crawler tracks, a deck, an engine bay
-aft, an operator cab forward, four lattice-braced towers at the corners of the cask bay carrying a hoist frame with winches, four wire ropes and a spreader
-beam that engages the cask's lid lugs. 7 m long (x -3.5..3.5), 4 m wide on the deck (z -1.95..1.95), deck 1.42 m up, the towers 8.4 m. The cask stands in the
+aft, an operator cab forward, four lattice-braced towers at the corners of the cask bay carrying a hoist frame with winches, winch falls parked under the hoist frame and guide shoes that centre the cask. 7 m long (x -3.5..3.5), 4 m wide on the deck (z -1.95..1.95), deck 1.42 m up, the towers 8.4 m. The cask stands in the
 middle of the deck. Yellow is safety trim only: handrails, edge stripes, the beacon."""
 import math
 
@@ -215,18 +214,18 @@ def transporter():
     for cx, cz in cols:
         box((cx - .08, 8.4, cz - .08), (cx + .08, 8.62, cz + .08), 'cask_steel_dark')
         box((cx + (.1 if cx > 0 else -.26), 8.45, cz - .12), (cx + (.26 if cx > 0 else -.1), 8.6, cz + .12), 'lamp')
-    # spreader beam hanging over the cask's lugs, four wire ropes to the hoist drums, a hook block at each lug
-    ys = 6.1 + 1.42 + .1                         # spreader height over the deck (lugs at deck + 5.84)
-    box((-.9, ys, -.16), (.9, ys + .24, .16), 'cask_steel_dark')
-    for x in (-.5, .5):
-        box((x - .1, ys - .02, -.22), (x + .1, ys + .26, .22), 'cask_steel')
-        cyl((x, ys - .4, 0), (x, ys, 0), .04, 'chrome', n=8)          # hook shank down to the lug
-        box((x - .06, ys - .5, -.14), (x + .06, ys - .38, .14), 'cask_steel_dark')
-    for x in (-.7, .7):
-        for sz in (-1, 1):
-            beam3((x, ys + .24, sz * .12), (x, 8.3, sz * 1.9), .06, .06, 'rope')
-    for x in (-.7, .7):
-        cyl((x, ys + .24, -.2), (x, ys + .3, .2), .1, 'cask_steel', n=10)
+    # guide shoes on the tower braces: the cask is lowered between them and stands on the seat ring, so nothing hangs in its path;
+    # the winches above carry the lifting rigging only when a cask is being picked (the crane's own hook does the lowering in the game)
+    for sx in (-1, 1):
+        for z in (-.7, .7):
+            box((sx * 2.05 - .06, 3.0, z - .18), (sx * 2.05 + .06, 3.9, z + .18), 'cask_steel_dark')
+            cyl((sx * 2.0, 3.45, z - .12), (sx * 1.84, 3.45, z - .12), .07, 'chrome', n=10)
+            cyl((sx * 2.0, 3.45, z + .12), (sx * 1.84, 3.45, z + .12), .07, 'chrome', n=10)
+    # the lifting rope ends are stowed on the drums: a short fall and a hook block parked under each winch
+    for sz in (-1, 1):
+        for x in (-.7, .7):
+            cyl((x, 7.55, sz * 1.9), (x, 8.0, sz * 1.9), .03, 'rope', n=6)
+            box((x - .09, 7.35, sz * 1.9 - .09), (x + .09, 7.57, sz * 1.9 + .09), 'cask_steel_dark')
     # hydraulic hoses and cable trays on the near tower
     pipe([(2.05, 1.7, 1.7), (2.05, 3.2, 1.7), (1.6, 3.2, 1.75)], .035, 'rope', n=8)
     pipe([(-2.05, 1.7, -1.7), (-2.05, 3.0, -1.7), (-1.6, 3.0, -1.75)], .035, 'rope', n=8)
