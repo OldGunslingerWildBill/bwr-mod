@@ -35,8 +35,8 @@ public class CaskScreen extends BwrScreen<CaskMenu> {
     }
 
     private String state() {
-        String vents = menu.inWater ? "water cooled" : menu.inletsOpen == 4 && menu.outletsOpen == 4 ? "air cooled" : "VENTS BLOCKED";
-        return (menu.sealed ? "sealed, " : menu.assemblies > 0 ? "open canister, " : "empty, ") + vents;
+        String vents = menu.inWater ? "water" : menu.inletsOpen == 4 && menu.outletsOpen == 4 ? "air" : "BLOCKED";
+        return (menu.sealed ? "sealed, " : menu.assemblies > 0 ? "open, " : "empty, ") + vents;
     }
 
     private static String time(double s) {
@@ -54,8 +54,7 @@ public class CaskScreen extends BwrScreen<CaskMenu> {
         var top = Layout.split(BwrStyle.SP1);
         top.add(Layout.display("Cladding", () -> num(menu.claddingC, 0), () -> "C").segments()
                 .lit(() -> menu.present ? cladStatus() : Status.OFF), 1);
-        top.add(Layout.display("Heat", () -> num(menu.heatKw, 1), () -> "kW").segments(), 1);
-        top.add(Layout.display("Loaded", () -> menu.assemblies + " / " + menu.capacity, () -> "").segments(), 1);
+        top.add(Layout.display("Heat load", () -> num(menu.heatKw, 1), () -> "kW").segments(), 1);
         var temps = Layout.card("Temperatures",
                 top,
                 Layout.gap(2),
@@ -64,6 +63,7 @@ public class CaskScreen extends BwrScreen<CaskMenu> {
                         .aspect(12)
                         .tip("Peak fuel cladding temperature in degrees C. The index triangle is the 400 C limit for normal storage; red above it."),
                 Layout.gap(2),
+                Layout.row("Assemblies loaded", () -> menu.assemblies + " of " + menu.capacity, ""),
                 Layout.row("Cladding limit", () -> num(menu.limitC, 0), "C").status(this::cladStatus)
                         .tip("The licence limit for dry storage under normal conditions (570 C for a short-term event)."),
                 Layout.row("Canister shell", () -> num(menu.shellC, 0), "C"),

@@ -92,4 +92,23 @@ public final class A64CaskThermalTest {
         check(Math.abs(s.fuelC - rest.fuelC) < 0.5, "ten years lands on steady state: " + s.fuelC + " vs " + rest.fuelC);
         check(!Double.isNaN(s.fuelC) && !Double.isInfinite(s.fuelC), "finite");
     }
+
+    public static void test08_heatOfFuelStandingInThePoolWarmsThePoolLikeCoveredRacks() {
+        dev.bwr.core.pool.SpentFuelPool.Slot[] none = new dev.bwr.core.pool.SpentFuelPool.Slot[0];
+        var a = new dev.bwr.core.pool.SpentFuelPool();
+        var b = new dev.bwr.core.pool.SpentFuelPool();
+        a.configure(49, 10);
+        b.configure(49, 10);
+        a.restore(9 * 49_000.0, 30.0);
+        b.restore(9 * 49_000.0, 30.0);
+        for (int i = 0; i < 3600; i++) {
+            a.step(1.0, none);
+            b.step(1.0, none, 30_000.0);
+        }
+        double dT = b.temperatureC() - a.temperatureC();
+        double expected = 30_000.0 * 3600.0 / (9 * 49_000.0 * dev.bwr.core.pool.SpentFuelPool.CP_KJ_PER_KG_K * 1000.0);
+        check(dT > 0.8 * expected && dT < 1.05 * expected, "30 kW for an hour warms 441 t of water by about " + expected + " K: " + dT);
+        check(Math.abs(b.coveredDecayW() - 30_000.0) < 1.0 && a.coveredDecayW() == 0.0, "the covered decay power includes it: " + b.coveredDecayW());
+        Check.note("30 kW of cask heat for an hour: pool +%.3f K (expected %.3f)", dT, expected);
+    }
 }

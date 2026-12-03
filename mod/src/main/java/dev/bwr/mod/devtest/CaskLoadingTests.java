@@ -85,4 +85,36 @@ public final class CaskLoadingTests {
             f.dispose();
         }
     }
+
+    @GameTest(template = "empty", templateNamespace = "bwrcaskpool", timeoutTicks = 400)
+    public static void aCaskUnderTheWaterGivesItsDecayHeatToThePool(GameTestHelper h) throws Exception {
+        RefuellingBridgeFixture f = RefuellingBridgeFixture.build(h.getLevel(), at(1), 2, 2);
+        try {
+            var level = f.level;
+            BlockPos pad = f.pool.min.offset(4, 1, 3);
+            CaskPadBlock.lay(level, pad);
+            long now = level.getGameTime();
+            java.util.List<ItemStack> cells = new java.util.ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                cells.add(CaskTests.hot(now));
+            }
+            CaskBlockEntity cask = Casks.place(level, pad, new CaskPayload(cells, false, Double.NaN, Double.NaN, Double.NaN, 0L));
+            h.assertTrue(cask != null, "the cask stands in the pool");
+            f.fillPool(9.0);
+            f.pool.be.simulateSeconds(2, now);
+            double w = cask.heatW();
+            h.assertTrue(cask.inWater() && w > 1000.0, "the cask is under water and gives " + w + " W");
+            double covered = f.pool.be.pool().coveredDecayW();
+            h.assertTrue(Math.abs(covered - w) < 0.02 * w, "the pool counts the cask's heat as covered decay power: " + covered + " vs " + w);
+            double t0 = f.pool.be.pool().temperatureC();
+            f.pool.be.simulateSeconds(600, now);
+            h.assertTrue(f.pool.be.pool().temperatureC() > t0, "and warms: " + t0 + " to " + f.pool.be.pool().temperatureC());
+            Casks.removeWhole(level, pad.above(), false, null);
+            f.pool.be.simulateSeconds(2, now);
+            h.assertTrue(f.pool.be.pool().coveredDecayW() < 1.0, "with the cask gone the heat is gone: " + f.pool.be.pool().coveredDecayW());
+            h.succeed();
+        } finally {
+            f.dispose();
+        }
+    }
 }

@@ -1183,7 +1183,7 @@ public class SpentFuelPoolBlockEntity extends BlockEntity {
             cooler.clearReadouts();
         }
         pushHotWater(l);
-        SpentFuelPool.Report report = pool.step(1.0, flat);
+        SpentFuelPool.Report report = pool.step(1.0, flat, dev.bwr.mod.cask.CaskBlockEntity.heatInPoolW(l, this));
         double halfLife = GameplayConfig.contaminationHalfLifeSeconds();
         hazard = (hazard + report.hazardAdded) * Math.exp(-Math.log(2.0) / halfLife);
         if (hazard < 1.0e-9) {

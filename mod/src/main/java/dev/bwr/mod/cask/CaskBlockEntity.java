@@ -91,6 +91,17 @@ public class CaskBlockEntity extends BlockEntity {
         return out;
     }
 
+    /** Decay heat, W, of the casks standing under the pool's water: it goes into the pool's heat balance (the pool's own covered-rack rule). */
+    public static double heatInPoolW(Level level, SpentFuelPoolBlockEntity pool) {
+        double w = 0.0;
+        for (CaskBlockEntity c : inPool(level, pool)) {
+            if (c.inWater()) {
+                w += c.heatW();
+            }
+        }
+        return w;
+    }
+
     /** Every cask of a loaded chunk in the level (server). */
     public static synchronized Set<BlockPos> casks(Level level) {
         Set<BlockPos> set = CASKS.get(level);
