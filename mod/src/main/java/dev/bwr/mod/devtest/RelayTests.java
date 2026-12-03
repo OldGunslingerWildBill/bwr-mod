@@ -371,14 +371,19 @@ public final class RelayTests {
             Count count = new Count();
             relay.addSink(RelayType.STATE_OUTPUT, count);
             s.configure(block, relay, config("C1Mode", "above", "C1Setpoint", 0.5));
-            check(helper, s.bind(block, relay, false, 0, BindKind.PLANT, sensorPos, "position") == Result.OK, "valve position bound to channel 1");
-            check(helper, s.bindSink(block, relay, RelayType.STATE_OUTPUT, targetPos, "open", 0.0) == Result.OK, "momentary open = 0 bound to the state");
-            check(helper, PanelSampler.isTracked(block), "a relay with a plant input is sampled");
-            check(helper, !tripped(relay) && count.fired == 0 && target.isDemandOpen(), "wiring it did nothing");
-            sensor.setDemandOpen(true);
-            for (int i = 0; i < 100; i++) {
-                sensor.tickValve(.05); // opens the sensor valve: its position crosses 0.5 on the way to 1
-            }
+            // the devices have had a few ticks to settle before the relay is wired to them
+            s.then(4, () -> {
+                check(helper, s.bind(block, relay, false, 0, BindKind.PLANT, sensorPos, "position") == Result.OK, "valve position bound to channel 1");
+                check(helper, s.bindSink(block, relay, RelayType.STATE_OUTPUT, targetPos, "open", 0.0) == Result.OK, "momentary open = 0 bound to the state");
+                check(helper, PanelSampler.isTracked(block), "a relay with a plant input is sampled");
+                check(helper, relay.input(0) == 0.0 && !((RelayData) relay.data()).logic.condition(0),
+                        "bound at once, the closed valve reads 0: " + relay.input(0) + " position " + sensor.getPosition());
+                check(helper, !tripped(relay) && count.fired == 0 && target.isDemandOpen(), "wiring it did nothing");
+                sensor.setDemandOpen(true);
+                for (int i = 0; i < 100; i++) {
+                    sensor.tickValve(.05); // opens the sensor valve: its position crosses 0.5 on the way to 1
+                }
+            });
             s.then(sampleWait(), () -> {
                 check(helper, sensor.getPosition() > 0.5, "the sensor valve is open: " + sensor.getPosition());
                 check(helper, tripped(relay), "the relay tripped when the signal crossed the setpoint: input " + relay.input(0) + " condition "
