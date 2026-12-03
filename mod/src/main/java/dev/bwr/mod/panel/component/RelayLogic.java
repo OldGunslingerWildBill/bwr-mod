@@ -57,6 +57,8 @@ public final class RelayLogic {
     private final boolean[] condition = new boolean[CHANNELS];
     private final boolean[] blocked = new boolean[CHANNELS];
     private final long[] since = {-1L, -1L, -1L, -1L};
+    /** Whether the input was a number at the last evaluation (a signal that was there). */
+    private final boolean[] seen = new boolean[CHANNELS];
     private boolean resetHigh;
     private boolean bypassed;
 
@@ -151,19 +153,32 @@ public final class RelayLogic {
      * {@link #CHANNELS} inputs; {@code reset} and {@code bypass} are the two control inputs (NaN when unwired).
      */
     public Result evaluate(double[] channelInputs, double reset, double bypass, long now, boolean quiet) {
+        return evaluate(channelInputs, null, reset, bypass, now, quiet);
+    }
+
+    /**
+     * {@link #evaluate(double[], double, double, long, boolean)} that also knows which channels read a machine
+     * ({@code machineInput[i]}: a plant signal or a CC port, which read no signal while the machine is not loaded). A
+     * machine's signal that comes back with its condition already true (the chunk just loaded, the device was rebuilt) is
+     * blocked until it has cleared once, like one that was there when the world loaded: a signal appearing is not a crossing.
+     */
+    public Result evaluate(double[] channelInputs, boolean[] machineInput, double reset, double bypass, long now, boolean quiet) {
         Result result = new Result();
         bypassed = !Double.isNaN(bypass) && bypass >= 0.5;
         int enabled = Math.min(channels, CHANNELS);
         for (int i = 0; i < CHANNELS; i++) {
-            boolean next = i < enabled && compare(mode[i], i < channelInputs.length ? channelInputs[i] : Double.NaN,
-                    setpoint[i], deadband[i], condition[i]);
+            double input = i < channelInputs.length ? channelInputs[i] : Double.NaN;
+            boolean valid = !Double.isNaN(input);
+            boolean appeared = valid && !seen[i] && machineInput != null && i < machineInput.length && machineInput[i];
+            seen[i] = valid;
+            boolean next = i < enabled && compare(mode[i], input, setpoint[i], deadband[i], condition[i]);
             if (!next) {
                 condition[i] = false;
                 blocked[i] = false;
                 since[i] = -1L;
             } else if (!condition[i]) {
                 condition[i] = true;
-                blocked[i] = quiet; // already there while only following: it must clear before it counts
+                blocked[i] = quiet || appeared; // already there while only following, or just appeared: it must clear before it counts
             }
             if (bypassed || blocked[i] || !condition[i]) {
                 since[i] = -1L;

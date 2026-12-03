@@ -775,6 +775,16 @@ public final class RelayTests {
             check(helper, idle != null, "a second relay fits");
             BlockPos valvePos = origin.offset(-4, -8, 0);
             var valve = s.msiv(valvePos, true);
+            // A third relay reads a second valve's demand (already true) and drives the first valve: it is not tripped
+            // (a condition that is already there when it is wired is blocked), and it must still not trip when the world loads.
+            BlockPos watchedPos = origin.offset(-4, -8, 4);
+            s.msiv(watchedPos, true);
+            PanelComponent watcher = PanelOps.placeDirect(s.level, s.at(0), 8, 12, ComponentTypes.INTERLOCK_RELAY, Footprint.of(8, 4));
+            check(helper, watcher != null, "a third relay fits");
+            s.configure(block, watcher, config("C1Mode", "true"));
+            check(helper, s.bind(block, watcher, false, 0, BindKind.PLANT, watchedPos, "demand_open") == Result.OK
+                    && s.bindSink(block, watcher, RelayType.STATE_OUTPUT, valvePos, "open", 0.0) == Result.OK, "the third relay is wired");
+            check(helper, !tripped(watcher), "wired to a signal that is already true: not tripped");
             s.configure(block, relay, config("C1Setpoint", 0.5));
             s.bindCc(block, relay, 0);
             s.configure(block, idle, config("C1Setpoint", 0.5));
@@ -796,14 +806,50 @@ public final class RelayTests {
                 PanelComponent b = back.component(idle.id());
                 check(helper, tripped(a) && a.output(RelayType.STATE_OUTPUT) == 1.0, "the tripped relay is still tripped after the reload");
                 check(helper, !tripped(b) && b.output(RelayType.STATE_OUTPUT) == 0.0, "the other relay is still normal");
+                check(helper, !tripped(back.component(watcher.id())), "the relay whose condition was already true at the reload is not tripped");
                 var valveBack = (MainSteamIsolationValveBlockEntity) s.level.getBlockEntity(valvePos);
                 check(helper, valveBack != null && valveBack.isDemandOpen(), "loading fired nothing: the MSIV the player re-opened is still open");
             });
-            s.then(sampleWait() * 2, () -> {
+            s.then(sampleWait() * 4, () -> {
                 PanelBlockEntity back = (PanelBlockEntity) s.level.getBlockEntity(s.at(0));
                 var valveBack = (MainSteamIsolationValveBlockEntity) s.level.getBlockEntity(valvePos);
-                check(helper, valveBack.isDemandOpen() && tripped(back.component(relay.id())), "and nothing fired in the ticks after it either");
+                check(helper, valveBack.isDemandOpen() && tripped(back.component(relay.id())) && !tripped(back.component(watcher.id())),
+                        "and nothing fired in the ticks after it either, whichever of the panel and the device loaded first");
             });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aMachineSignalThatComesBackInItsConditionDoesNotTripUntilItHasCleared(GameTestHelper helper) {
+        Stage.run(helper, 13, s -> {
+            s.wall(1);
+            PanelBlockEntity block = s.be(0);
+            PanelComponent relay = s.relay(0);
+            BlockPos sensorPos = s.origin.offset(-12, -8, 0);
+            s.msiv(sensorPos, false);
+            Count count = new Count();
+            relay.addSink(RelayType.STATE_OUTPUT, count);
+            s.configure(block, relay, config("C1Mode", "true"));
+            check(helper, s.bind(block, relay, false, 0, BindKind.PLANT, sensorPos, "demand_open") == Result.OK, "bound to the sensor, which reads 0");
+            s.then(sampleWait(), () -> {
+                for (int dy = 0; dy <= 2; dy++) {
+                    s.level.removeBlock(sensorPos.above(2 - dy), false); // the device goes: the relay reads no signal
+                }
+            });
+            s.then(sampleWait(), () -> {
+                check(helper, Double.isNaN(relay.input(0)), "no signal while the device is gone");
+                s.msiv(sensorPos, true); // a rebuilt device whose demand is already in the condition
+            });
+            s.then(sampleWait() * 2, () -> {
+                check(helper, relay.input(0) == 1.0, "the signal is back, true");
+                check(helper, !tripped(relay) && count.fired == 0, "a signal that appears with its condition already true is not a crossing");
+                ((MainSteamIsolationValveBlockEntity) s.level.getBlockEntity(sensorPos)).setDemandOpen(false);
+            });
+            s.then(sampleWait() * 2, () -> {
+                var again = (MainSteamIsolationValveBlockEntity) s.level.getBlockEntity(sensorPos);
+                again.setDemandOpen(true);
+            });
+            s.then(sampleWait() * 2, () -> check(helper, tripped(relay) && count.fired == 1, "once it has cleared, the next crossing trips it"));
         });
     }
 

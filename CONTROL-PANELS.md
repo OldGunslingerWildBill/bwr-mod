@@ -1285,7 +1285,8 @@ that is bypassed *and* already tripped says TRIPPED (a trip that is in stays unt
 * **It never fires on load.** A trip made before a save is still tripped after a restart and does not fire again; **loading the world,
   re-reading inputs, binding a source or editing a setting never trips or resets the relay.** A channel whose condition is already
   true at such a moment is *blocked* until it has cleared once, so wiring a relay to a plant that is in alarm does not fire it either;
-  the next real crossing does. Delays that were running are not saved (they start again when the relay next sees the condition).
+  the next real crossing does. The same goes for a machine's signal that comes back with its condition true (its chunk just loaded,
+  the device was rebuilt): a signal appearing is not a crossing. Delays that were running are not saved (they start again when the relay next sees the condition).
 * **Cost.** It runs from the panel's own sampling and from component inputs that are pushed to it: no block ticker. A relay with no plant
   or redstone input is never sampled and costs nothing.
 * **CC.** `get(label)` and `getInputs()` already show its outputs. `relayInfo(label)` returns `{tripped, byTest, bypassed, demand, channels,

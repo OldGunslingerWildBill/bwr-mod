@@ -168,11 +168,13 @@ public final class RelayType extends PanelInputType {
         try {
             RelayData data = (RelayData) component.data();
             double[] channels = new double[TRIP_INPUTS];
+            boolean[] machine = new boolean[TRIP_INPUTS];
             for (int i = 0; i < TRIP_INPUTS; i++) {
                 channels[i] = component.input(i);
+                machine[i] = component.source(i).isLive() && !(component.source(i) instanceof dev.bwr.mod.panel.wiring.RedstoneSource);
             }
             long now = level.getGameTime();
-            RelayLogic.Result result = data.logic.evaluate(channels, component.input(RESET_INPUT), component.input(BYPASS_INPUT),
+            RelayLogic.Result result = data.logic.evaluate(channels, machine, component.input(RESET_INPUT), component.input(BYPASS_INPUT),
                     now, quiet);
             if (result.changed()) {
                 publish(owner, component);
