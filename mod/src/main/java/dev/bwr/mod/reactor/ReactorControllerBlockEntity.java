@@ -2007,6 +2007,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         boundaryEffects.write(tag);
+        if (core != null) severeEffects.latchRuined(core);
         severeEffects.write(tag);
         tag.putString("VesselState", vesselState.getSerializedName());
         // written only while tripped, so a save without a half scram is what it always was

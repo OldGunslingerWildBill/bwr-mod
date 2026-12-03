@@ -175,7 +175,7 @@ public final class ReactorSevereAccidentEffects {
     }
 
     /** Latch the ruined state from the core's record. */
-    private void latchRuined(ReactorCore core) {
+    public void latchRuined(ReactorCore core) {
         if (!ruined && core.getSevereAccident().isCoreRuined()) ruined = true;
     }
 
