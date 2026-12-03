@@ -154,7 +154,7 @@ public final class TurbineHallClientCheck {
         var second = PowerModuleRuntimeCheck.place(l, BwrBlocks.LP_TURBINE.get(), WALL_LP, Direction.EAST);
         for (int dx = -6; dx <= 6; dx++) for (int dy = 0; dy <= 9; dy++) for (int dz = 6; dz <= 7; dz++)
             l.setBlock(WALL_LP.offset(dx, dy, dz), Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(), 2);
-        second.rpm = 1500;
+        second.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
         PowerTrain.throwBlade(l, second, 0, 0.18);
         PowerTrain.throwBlade(l, second, 1, 0.05);
         setupWreck(l);

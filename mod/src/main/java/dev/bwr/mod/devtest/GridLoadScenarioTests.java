@@ -65,12 +65,12 @@ public final class GridLoadScenarioTests {
                     // The physical stop valve takes half a second to close; include
                     // that still-admitted torque in the measured rejection peak.
                     if(stage==6&&stageTicks<=12)peak=Math.max(peak,gen.rpm);
-                    if(stage==0&&tie.withinWindow()&&gen.rpm>1499&&gen.rpm<1502){
+                    if(stage==0&&tie.withinWindow()&&gen.rpm>dev.bwr.core.turbine.ShaftDynamics.RATED_RPM-1&&gen.rpm<dev.bwr.core.turbine.ShaftDynamics.RATED_RPM+2){
                         h.assertTrue(DeviceCommands.grid(tie,"close_breaker",1)&&!tie.lastCloseFault(),"scenario synchronization failed");stage=1;stageTicks=0;integral=0;
                     }else if(stage==1||stage==3||stage==4){
                         if(stageTicks>2200){sumFlow+=lp.flowKgPerS;sumMW+=dev.bwr.core.grid.EnergyUnits.mw(tie.ledger().lastTickFE());samples++;}
                         if(stageTicks==2400){
-                            double mw=sumMW/samples,flow=sumFlow/samples;h.assertTrue(Math.abs(mw-load)<2.5&&Math.abs(gen.rpm-1500)<15,"controlled stage "+stage+" outside declared MW/RPM bands: mw="+mw+" rpm="+gen.rpm);
+                            double mw=sumMW/samples,flow=sumFlow/samples;h.assertTrue(Math.abs(mw-load)<2.5&&Math.abs(gen.rpm-dev.bwr.core.turbine.ShaftDynamics.RATED_RPM)<15,"controlled stage "+stage+" outside declared MW/RPM bands: mw="+mw+" rpm="+gen.rpm);
                             com.mojang.logging.LogUtils.getLogger().info("GRID LOAD stage={} MW={} steam={} kg/s rpm={} buffer={} FE loss={} MW valve={}",stage,mw,flow,gen.rpm,gen.energyStored(),gen.trainLossKJ*.02,valve.target());
                             if(stage==1){fullFlow=flow;rejectRpm=gen.rpm;frozen=valve.target();DeviceCommands.grid(tie,"fixed_mw",35);stage=2;}
                             else if(stage==3){lowFlow=flow;h.assertTrue(lowFlow<fullFlow*.85,"explicit throttle failed to reduce steam draw");DeviceCommands.grid(tie,"fixed_mw",50);stage=4;}

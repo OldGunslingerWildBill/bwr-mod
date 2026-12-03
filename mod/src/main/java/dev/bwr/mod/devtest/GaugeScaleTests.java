@@ -105,7 +105,7 @@ public final class GaugeScaleTests {
             helper.assertTrue(over.from() == ShaftDynamics.OVERSPEED_RPM && over.to() == S.max(), "the red band starts at the overspeed limit, got " + over.from());
             helper.assertTrue(over.colour() == BwrStyle.ZONE_LIMIT, "the overspeed range is the limit band");
             helper.assertTrue(ShaftDynamics.RATED_RPM % S.minor() == 0.0, "the rated speed falls on a graduation");
-            helper.assertTrue(ShaftSpeedScale.MARKS.contains("1,500") && ShaftSpeedScale.MARKS.contains("1,650") && ShaftSpeedScale.MARKS.contains("30 rpm"),
+            helper.assertTrue(ShaftSpeedScale.MARKS.contains("1,800") && ShaftSpeedScale.MARKS.contains("1,980") && ShaftSpeedScale.MARKS.contains("30 rpm"),
                     "the tooltip names the figures: " + ShaftSpeedScale.MARKS);
             helper.succeed();
         }
@@ -119,7 +119,7 @@ public final class GaugeScaleTests {
             helper.assertTrue(cream(at(face, 1000, 0.30)), "the card is cream, got " + Integer.toHexString(at(face, 1000, 0.30)));
             helper.assertTrue(!red(at(face, 1000, 0.45)), "a face has no pointer until one is drawn");
             // the red band lies just outside the base line of the scale, from the overspeed limit on and not below it
-            int band = at(face, 1800, 0.755);
+            int band = at(face, 2100, 0.755);
             helper.assertTrue((band >> 16 & 255) > 150 && (band >> 8 & 255) < 90, "the overspeed range is banded in red, got " + Integer.toHexString(band));
             helper.assertTrue(cream(at(face, 1000, 0.755)), "there is no band at 1,000 rpm, got " + Integer.toHexString(at(face, 1000, 0.755)));
             helper.succeed();
@@ -127,7 +127,7 @@ public final class GaugeScaleTests {
 
         static void thePointerOfTheDialPointsAtTheSpeed(GameTestHelper helper) {
             GaugeArt.Canvas face = GaugeArt.dialFace(S, SIZE);
-            for (double rpm : new double[]{0, 3, 640, 1500, 1650, 2000}) {
+            for (double rpm : new double[]{0, 3, 640, 1800, 1980, 2400}) {
                 GaugeArt.Canvas c = face.copy();
                 GaugeArt.dialPointer(c, S, rpm);
                 helper.assertTrue(red(at(c, rpm, 0.45)), "at " + rpm + " rpm the pointer lies along that graduation, got " + Integer.toHexString(at(c, rpm, 0.45)));
@@ -147,7 +147,7 @@ public final class GaugeScaleTests {
             double[] span = GaugeArt.edgewiseSpan(w, h);
             helper.assertTrue((face.argb[0] >>> 24) < 255, "the corners of the bezel are rounded");
             helper.assertTrue(cream(face.argb[(h * 3 / 5) * w + (int) (span[0] + (span[1] - span[0]) * 0.31)]), "the card is cream");
-            for (double rpm : new double[]{0, 640, 1500, 2000}) {
+            for (double rpm : new double[]{0, 640, 1800, 2400}) {
                 GaugeArt.Canvas c = face.copy();
                 GaugeArt.edgewisePointer(c, S, rpm);
                 int x = (int) Math.floor(span[0] + (span[1] - span[0]) * S.fraction(rpm));

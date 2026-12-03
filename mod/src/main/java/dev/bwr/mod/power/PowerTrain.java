@@ -54,11 +54,15 @@ public final class PowerTrain {
         // HP output can feed LP immediately, independent of block-entity insertion order.
         for(boolean high:new boolean[]{true,false})for(var m:active)if(!m.block().generator()&&m.block().highPressure()==high)
             if(connectedGenerator)work+=m.expand(Double.MAX_VALUE);
-        double request=generators.stream().mapToDouble(PowerModuleBlockEntity::workRoomKJ).sum();
+        // A generator whose consumer reports its load in watts (the GridSource API, docs/GRID-SOURCE-API.md) is islanded: its load is
+        // that report, not the room in its FE buffer, and the grid does not hold its shaft. Every other generator is as it always was.
+        double[] asked=new double[generators.size()];
+        for(int i=0;i<asked.length;i++){var g=generators.get(i);asked[i]=g.islanded()?g.externalRequestKJ(now):g.workRoomKJ();}
+        double request=0;for(double a:asked)request+=a;
         // Reverse power (TURBINE-MAINTENANCE.md): a generator whose grid tie breaker is closed, turning within 1 Hz of synchronous
         // speed, is held in step by the grid. When the steam does less work than the train's windage and friction, the grid makes up
         // the rest: the generator runs as a motor, delivers nothing and draws that power. Nothing opens the breaker for the player.
-        boolean gridOn=connectedGenerator&&generators.stream().anyMatch(g->g.gridHeld(now));
+        boolean gridOn=connectedGenerator&&generators.stream().anyMatch(g->g.gridHeld(now)&&!g.islanded());
         boolean held=gridOn&&Math.abs(rpm-ShaftDynamics.RATED_RPM)<=TurbineBlades.SYNC_HOLD_RPM;
         // Below the hold window a closed breaker is a short on a stalled machine: the grid drives it up like an induction motor, a constant
         // accelerating torque (TurbineBlades.asyncDriveKJ), until the shaft reaches the window or comes apart at its destruct speed.
@@ -70,7 +74,11 @@ public final class PowerTrain {
         double motorKJ=(held&&work<lossNominal?lossNominal-work:0)+asyncKJ;
         var step=motorKJ>0?ShaftDynamics.step(inertia,rpm,work+motorKJ,0,.05):ShaftDynamics.step(inertia,rpm,work,request,.05);
         double remaining=step.generatorWorkKJ();
-        for(var g:generators){double share=Math.min(remaining,g.workRoomKJ());g.generate(share);remaining-=share;}
+        for(int i=0;i<asked.length;i++){
+            var g=generators.get(i);double share=Math.min(remaining,asked[i]);
+            if(g.islanded())g.generateExternal(share,g.externalLoadW(now));else g.generate(share);
+            remaining-=share;
+        }
         double motored=lossNominal>0?Math.min(1,motorKJ/lossNominal):0;
         double destruct=0;
         for(var g:generators){
@@ -80,7 +88,8 @@ public final class PowerTrain {
             destruct=Math.max(destruct,g.destructRpm());
         }
         double shake=TurbineBlades.asyncVibrationMmPerS(step.rpm(),destruct),shakeDecay=Math.exp(-.05/TurbineBlades.ASYNC_SHAKE_TAU_S);
-        for(var m:active){m.rpm=step.rpm();m.trainMW=work*20/1000;
+        double trainKJ=ShaftDynamics.energyKJ(inertia,step.rpm());
+        for(var m:active){m.rpm=step.rpm();m.trainMW=work*20/1000;m.trainKineticKJ=trainKJ;
             m.motorShake=Math.max(shake,m.motorShake*shakeDecay);
             m.trainLossKJ=step.lossKJ()+coupling.lossKJ();
             m.reverseMW=motorKJ*20/1000;m.motoring=motorKJ>0;

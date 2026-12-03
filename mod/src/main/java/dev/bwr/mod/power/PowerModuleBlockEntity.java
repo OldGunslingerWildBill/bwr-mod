@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import dev.bwr.api.grid.GridSource;
+import dev.bwr.core.turbine.ExternalLoad;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import java.util.*;
@@ -378,6 +380,53 @@ public class PowerModuleBlockEntity extends BlockEntity {
         var packet=exhaust.take(Math.min(wanted,Math.max(0,exhaustOfferedKg*share-already)));
         exhaustClaims.put(consumer,already+packet.mass());setChanged();return packet;
     }
+    // ---- the GridSource API (docs/GRID-SOURCE-API.md): an add-on consumer takes this generator's power in watts and loads the shaft with it.
+    /** The last tick a consumer reported a load, the total reported in it, and the same for the tick before (a consumer may report after this generator ticked). Not saved. */
+    private long extTick=Long.MIN_VALUE,extPrevTick=Long.MIN_VALUE;
+    private double extW,extPrevW;
+    /** The shaft energy of the train as of this generator's last step, kJ (what the shaft can still give up to a load). */
+    double trainKineticKJ;
+    /** The unit is on line: a bound Grid Tie's breaker is closed and this generator has not failed. */
+    public boolean onLine(){return level!=null&&block().generator()&&live()&&!failed()&&gridHeld(level.getGameTime());}
+    /** The load a consumer reports, W, while it keeps reporting and the unit is on line; NaN when the unit is not islanded. */
+    double externalLoadW(long now){
+        if(extTick==Long.MIN_VALUE||now-extTick>ExternalLoad.HOLD_TICKS||!onLine())return Double.NaN;
+        if(extTick<now)return extW;
+        return extPrevTick!=Long.MIN_VALUE&&now-extPrevTick<=ExternalLoad.HOLD_TICKS?extPrevW:extW;
+    }
+    /** Whether a consumer's reports islanded this generator this tick: its load is the reported one, its FE output is off. */
+    public boolean islanded(){return level!=null&&!Double.isNaN(externalLoadW(level.getGameTime()));}
+    /** The reported load now, MW (0 when not islanded). */
+    public double externalLoadMW(){return level==null?0:Math.max(0,Double.isNaN(externalLoadW(level.getGameTime()))?0:externalLoadW(level.getGameTime())/1e6);}
+    private void reportLoad(double watts){
+        if(level==null||!Double.isFinite(watts)||watts<0||!onLine())return;
+        long now=level.getGameTime();
+        if(extTick!=now){extPrevTick=extTick;extPrevW=extW;extTick=now;extW=0;}
+        extW+=watts;
+    }
+    public final GridSource gridSource=new GridSource(){
+        public boolean online(){return onLine();}
+        public double frequencyHz(){return ShaftDynamics.frequencyHz(rpm);}
+        public double ratedPowerW(){return PowerTurbine.GENERATOR_RATING_W;}
+        public double availablePowerW(){return ExternalLoad.availableW(onLine(),rpm,trainMW*1e6,trainKineticKJ,.05);}
+        public void reportLoadW(double watts){reportLoad(watts);}
+    };
+    /** The shaft work an islanded generator is asked for this tick, kJ. */
+    double externalRequestKJ(long now){return ExternalLoad.workRequestKJ(externalLoadW(now),rpm,.05);}
+    /**
+     * The generator converts {@code workKJ} for its consumer: the electrical energy goes to the add-on that reported the load (it never
+     * enters the FE buffer, so the FE path cannot hand it out again). The ledgers count it as generated and delivered, once each.
+     */
+    void generateExternal(double workKJ,double reportedW){
+        double watts=workKJ*20*1000*PowerTurbine.GENERATOR_EFFICIENCY;
+        beginAccounting();
+        double created=watts/EccsPower.WATTS_PER_FE_PER_TICK;generatedFE+=created;
+        double whole=created+generatedCarry;long counted=(long)Math.floor(whole);
+        generatedCarry=whole-counted;generated.record(counted);
+        if(counted>0)recordDelivery((int)Math.min(Integer.MAX_VALUE,counted));
+        electricMW=watts/1e6;running=watts>0;
+        status=String.format(java.util.Locale.ROOT,"Islanded: %.1f MW to the add-on load%s",watts/1e6,watts+1e-6<reportedW?" (the shaft cannot supply the reported "+String.format(java.util.Locale.ROOT,"%.1f",reportedW/1e6)+" MW)":"");
+    }
     double workRoomKJ() {
         if(failed())return 0;
         // Passive generator characteristic, not a speed controller: available
@@ -470,7 +519,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
             int n=Math.min(Math.max(0,max),getEnergyStored());
             if(!simulate&&n>0){beginAccounting();energyFe-=n;recordDelivery(n);}return n;
         }
-        public int getEnergyStored(){return live()?(int)Math.floor(Math.max(0,energyFe-reservedFE)):0;}
+        public int getEnergyStored(){return live()&&!islanded()?(int)Math.floor(Math.max(0,energyFe-reservedFE)):0;}
         public int getMaxEnergyStored(){return ENERGY_CAPACITY;}
         public boolean canExtract(){return true;}
         public boolean canReceive(){return false;}
@@ -479,7 +528,8 @@ public class PowerModuleBlockEntity extends BlockEntity {
         var s=getBlockState();
         if(block().generator()) {
             var face=block().terminalFace(s);var next=block().terminal(worldPosition,s).relative(face);
-            if(level.isLoaded(next)){var target=level.getCapability(Capabilities.EnergyStorage.BLOCK,next,face.getOpposite());
+            // An islanded generator's power goes to the add-on that reported the load, in watts: the FE path hands out nothing.
+            if(level.isLoaded(next)&&!islanded()){var target=level.getCapability(Capabilities.EnergyStorage.BLOCK,next,face.getOpposite());
                 if(target!=null&&target.canReceive())pushEnergy(target);}
         } else if(!block().highPressure()&&waterKg>0) {
             var c=condenser();if(c!=null){double moved=c.plant().acceptLegacyCondensate(waterKg);waterKg-=moved;if(moved>0){setChanged();c.setChanged();}}
@@ -517,6 +567,8 @@ public class PowerModuleBlockEntity extends BlockEntity {
     }
     @Override protected void saveAdditional(CompoundTag t,HolderLookup.Provider registries) {
         super.saveAdditional(t,registries);t.putDouble("RPM",rpm);
+        // The speed the saved RPM is relative to. A save from before the 60 Hz turbine (alpha.64) has no such key and its RPM is relative to 1,500.
+        t.putDouble("RatedRpm",ShaftDynamics.RATED_RPM);
         identityReady=true;
         t.putInt("ShaftVersion",1);t.putDouble("ShaftDamage",damage);
         t.putInt("GridVersion",1);t.putUUID("DeviceId",deviceId);
@@ -593,7 +645,10 @@ public class PowerModuleBlockEntity extends BlockEntity {
     @Override protected void loadAdditional(CompoundTag t,HolderLookup.Provider registries) {
         super.loadAdditional(t,registries);running=false; // Legacy local Running/Valve commands are superseded by physical steam valves.
         // Numerical corruption bound, not a rated-speed clamp or operating limit.
-        rpm=finite(t.getDouble("RPM"),1e6);damage=finite(t.getDouble("ShaftDamage"),1);trainLossKJ=0;
+        // A save without a rated-speed key was written by the 50 Hz turbine: scale its shaft speed (and an armed destruct speed) to the
+        // same fraction of today's rated speed, so a unit that was on line at 1,500 rpm is still at synchronous speed (and at the same kinetic energy).
+        double speedScale=ShaftDynamics.RATED_RPM/(t.contains("RatedRpm")&&t.getDouble("RatedRpm")>0&&Double.isFinite(t.getDouble("RatedRpm"))?t.getDouble("RatedRpm"):ShaftDynamics.LEGACY_RATED_RPM);
+        rpm=finite(t.getDouble("RPM")*speedScale,1e6);damage=finite(t.getDouble("ShaftDamage"),1);trainLossKJ=0;
         if(t.hasUUID("DeviceId"))deviceId=t.getUUID("DeviceId");
         identityReady=true;
         delivered.restore(t.getLong("DeliveredFE"),t.getBoolean("CounterSaturated"));generated.restore(0,false);
@@ -606,7 +661,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         hoodC=t.contains("HoodC")?Math.max(ambient,finite(t.getDouble("HoodC"),1000)):ambient;reverseMW=0;motoring=false;gridHeldTick=Long.MIN_VALUE;
         hasCloseShock=t.contains("CloseAngle");closeAngle=hasCloseShock?wrapped(t.getDouble("CloseAngle")):0;closeTorquePu=hasCloseShock?finite(t.getDouble("ClosePu"),100):0;
         loadWreck(t);
-        destructRpm=t.contains("DestructRpm")?finite(t.getDouble("DestructRpm"),ShaftDynamics.RATED_RPM):0;destructGrace=0;motorShake=0;seized=t.getBoolean("Seized");
+        destructRpm=t.contains("DestructRpm")?finite(t.getDouble("DestructRpm")*speedScale,ShaftDynamics.RATED_RPM):0;destructGrace=0;motorShake=0;seized=t.getBoolean("Seized");
         holders.clear();if(destructRpm>0)for(long l:t.getLongArray("DestructTies"))holders.put(BlockPos.of(l),Long.MIN_VALUE);
         fire=TurbineFire.Kind.NONE;fireFuel=0;
         if(t.contains("Fire")){

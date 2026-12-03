@@ -642,13 +642,16 @@ Block entity `PowerModuleBlockEntity`; CC peripheral `bwr_hp_turbine / bwr_lp_tu
 | Signal key | Label | Unit | Range | Kind |
 | --- | --- | --- | --- | --- |
 | `running` | Running |  | 0 to 1 | BOOLEAN |
-| `rpm` | Shaft speed | rpm | 0 to 4000 | NUMBER |
+| `rpm` | Shaft speed (rated 1,800 rpm; overspeed limit 1,980) | rpm | 0 to 4000 | NUMBER |
+| `frequency_hz` | Electrical frequency: 60 x shaft rpm / 1,800 (60 Hz at rated speed); reads the shaft whether or not the breaker is closed | Hz | 0 to 100 | NUMBER |
 | `speed_percent` | Rated shaft speed | % | 0 to 300 | NUMBER |
 | `overspeed` | Shaft overspeed | | 0 to 1 | BOOLEAN |
 | `kinetic_energy_mj` | Module rotor energy | MJ | 0 to 1000000 | NUMBER |
 | `shaft_loss_mw` | Train mechanical losses | MW | 0 to 100000 | NUMBER |
 | `damage` | Shaft damage | fraction | 0 to 1 | NUMBER |
 | `failed` | Generator failed | | 0 to 1 | BOOLEAN |
+| `on_line` | Generator on line: a bound Grid Tie's breaker is closed and the generator has not failed (the GridSource `online()`) | | 0 to 1 | BOOLEAN |
+| `external_load_mw` | Load an add-on consumer reports through the GridSource capability; 0 unless one reported in the last 4 ticks | MW | 0 to 1000000 | NUMBER |
 | `flow` | Steam flow | kg/s | 0 to 2500 | NUMBER |
 | `shaft_mw` | Shaft power | MW | 0 to 1500 | NUMBER |
 | `electric_mw` | Electrical output; negative (minus the reverse power) while the generator motors on the grid | MW | -1500 to 1500 | NUMBER |
@@ -781,6 +784,9 @@ Peripheral `bwr_grid_tie`. All rates use completed ticks.
 | `bound_generator` | `boundGenerator` | TEXT |
 | `rpm` | `rpm` | rpm |
 | `shaft_frequency_hz` | `shaftFrequencyHz` | Hz |
+| `frequency_hz` | `frequencyHz` | Hz |
+| `external_load_mw` | `externalLoadMW` | MW |
+| `islanded` | `islanded` | BOOLEAN |
 | `slip_hz` | `slipHz` | Hz |
 | `phase_degrees` | `phaseDegrees` | degrees |
 | `sync_valid` | `syncValid` | BOOLEAN |
@@ -814,6 +820,13 @@ Peripheral `bwr_fe_meter`. All rates use completed ticks.
 | `window_ready_1s` | `windowReady1s` | BOOLEAN |
 | `window_ready_1min` | `windowReady1min` | BOOLEAN |
 | `counter_saturated` | `counterSaturated` | BOOLEAN |
+
+Frequency and the breaker for player-built interlocks. The frequency of the bound generator is `frequency_hz` (Hz = 60 x
+rpm / 1,800; `shaft_frequency_hz` is the same figure; the generator's own `frequency_hz` is on the Power module list), so a
+gauge or the Interlock Relay can read it. `trip_breaker` is the actuator that opens the breaker: wire a relay's output to
+it ("frequency below 57.5 Hz for 10 s: trip the breaker"). The mod never trips the breaker on its own. While an add-on
+consumer reports its load through the `bwr:grid_source` capability (docs/GRID-SOURCE-API.md) `islanded` reads 1, the
+tie's `demand_mw` reads 0 and `status` reads `external_load`: the reported load replaces the tie's demand.
 
 Tie numeric commands: `demand_mode` (0 fixed, 1 daily, 2 remote), `fixed_mw`,
 `remote_mw`, `curve_min_mw`, `curve_max_mw`, `curve_period_ticks` (20–1728000).

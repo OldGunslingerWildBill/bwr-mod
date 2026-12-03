@@ -358,7 +358,7 @@ public final class TurbineSoundTests {
             h.assertTrue(Math.abs(rated.get(0).pitch - 1.0) < 0.02 && rated.get(0).volume < 0.15f, "subtle at rated speed: " + rated.get(0));
             h.assertTrue(rated.get(0).range == 16f, "short range at that volume: " + rated.get(0).range);
             float lastPitch = rated.get(0).pitch, lastVolume = rated.get(0).volume;
-            for (double rpm : new double[]{1650, 1800, 1950}) {
+            for (double rpm : new double[]{1980, 2160, 2340}) {
                 toTheSecond(f);
                 heard.clear();
                 f.rpm(rpm);

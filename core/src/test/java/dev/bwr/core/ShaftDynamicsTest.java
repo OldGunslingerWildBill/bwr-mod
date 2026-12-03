@@ -17,19 +17,19 @@ public final class ShaftDynamicsTest {
         }
     }
     public static void test02_loadRejectionAndManualSteamRemoval() {
-        double i=ShaftDynamics.REFERENCE_INERTIA, speed=1500;
+        double i=ShaftDynamics.REFERENCE_INERTIA, speed=ShaftDynamics.RATED_RPM;
         for(int n=0;n<40;n++) speed=ShaftDynamics.step(i,speed,75000,0,.05).rpm();
-        Check.isTrue(speed>1650,"load rejection must overspeed with steam still admitted");
+        Check.isTrue(speed>ShaftDynamics.OVERSPEED_RPM,"load rejection must overspeed with steam still admitted");
         double peak=speed, damage=ShaftDynamics.damage(0,speed,1);
         Check.isTrue(damage>0,"overspeed must accumulate damage");
         for(int n=0;n<400;n++) speed=ShaftDynamics.step(i,speed,0,0,.05).rpm();
         Check.isTrue(speed<peak,"manual steam removal leaves coast-down");
-        near(ShaftDynamics.damage(damage,1500,10),damage);
+        near(ShaftDynamics.damage(damage,ShaftDynamics.RATED_RPM,10),damage);
         Check.note("Rejection peak %.3f rpm; after steam removal %.3f rpm; damage %.6f",peak,speed,damage);
     }
     public static void test03_rotorCanSupplyLoadAndNeverNegative() {
         double i=ShaftDynamics.REFERENCE_INERTIA;
-        var s=ShaftDynamics.step(i,1500,0,1e12,.05);
+        var s=ShaftDynamics.step(i,ShaftDynamics.RATED_RPM,0,1e12,.05);
         near(s.energyKJ(),0);near(s.rpm(),0);
         near(s.generatorWorkKJ()+s.lossKJ(),ShaftDynamics.RATED_ENERGY_KJ);
         near(ShaftDynamics.step(i,0,0,100,.05).generatorWorkKJ(),0);
@@ -44,9 +44,9 @@ public final class ShaftDynamicsTest {
     }
     public static void test05_limitsAndSteadyState() {
         double i=ShaftDynamics.REFERENCE_INERTIA;
-        near(ShaftDynamics.damage(0,1650,100),0);near(ShaftDynamics.damage(.9,3300,20),1);
-        var s=ShaftDynamics.step(i,1500,75000,75000-375,.05);
-        near(s.rpm(),1500);near(s.lossKJ(),375);
+        near(ShaftDynamics.damage(0,ShaftDynamics.OVERSPEED_RPM,100),0);near(ShaftDynamics.damage(.9,2*ShaftDynamics.OVERSPEED_RPM,20),1);
+        var s=ShaftDynamics.step(i,ShaftDynamics.RATED_RPM,75000,75000-375,.05);
+        near(s.rpm(),ShaftDynamics.RATED_RPM);near(s.lossKJ(),375);
         boolean rejected=false;try{ShaftDynamics.step(i,Double.NaN,0,0,.05);}catch(IllegalArgumentException e){rejected=true;}
         Check.isTrue(rejected,"nonfinite shaft state must be rejected");
     }

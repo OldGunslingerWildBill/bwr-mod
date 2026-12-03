@@ -22,5 +22,16 @@ public final class PowerModuleCapabilities {
                 return identity[0].equals(m.deviceId())?m.energy:null;
             });
         },blocks());
+        // The same terminal cell and face also answers bwr:grid_source: the generator in watts, for add-ons (docs/GRID-SOURCE-API.md).
+        event.registerBlock(dev.bwr.api.grid.GridSourceCapability.BLOCK,(level,pos,initial,unused,side)-> {
+            if(!(initial.getBlock() instanceof PowerModuleBlock original)||!original.energyFace(pos,initial,side))return null;
+            java.util.UUID[] identity={PumpAssemblyCapabilities.controller(level,pos,initial) instanceof PowerModuleBlockEntity m&&m.identityReady()?m.deviceId():null};
+            return LiveCapabilities.gridSource(level,pos,initial.getBlock(),state -> {
+                if(!(state.getBlock() instanceof PowerModuleBlock b)||!b.energyFace(pos,state,side)
+                        ||!(PumpAssemblyCapabilities.controller(level,pos,state) instanceof PowerModuleBlockEntity m)||!m.identityReady())return null;
+                if(identity[0]==null)identity[0]=m.deviceId();
+                return identity[0].equals(m.deviceId())?m.gridSource:null;
+            });
+        },blocks());
     }
 }

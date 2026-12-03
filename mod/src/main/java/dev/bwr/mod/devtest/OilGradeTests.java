@@ -79,7 +79,7 @@ public final class OilGradeTests {
     /** The piped train: a tank in the other room (AC and DC pumps on), the supply line along z = 8 then north to the generator, the drain back. */
     private static TurbineAuxBlockEntity pipedTrain(TurbineAuxTests.Fx f, int litres) {
         var tank = roomTank(f, litres);
-        f.gen.rpm = 1500;
+        f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
         pipes(f, at(f, 0, 0, -3), at(f, 6, 0, -3), at(f, 6, 0, 8), at(f, 1, 0, 8));
         pipes(f, at(f, 0, 0, 3), at(f, -1, 0, 3), at(f, -1, 0, 8));
         return tank;
@@ -113,7 +113,7 @@ public final class OilGradeTests {
             var tank = f.tank(10_000);
             f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             var gs = SignalProviders.of(f.gen);
             f.tick(f.gen, 200);
             h.assertTrue(tank.cleanliness() == TurbineAux.CLEANLINESS_DEFAULT && tank.dirtExcess() == 0, "no housing: the oil sits at its default cleanliness, exactly");
@@ -198,7 +198,7 @@ public final class OilGradeTests {
             var tank = f.tank(10_000);
             f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 80);
             h.assertTrue(Math.abs(f.gen.aux().oilFlow - 1.0) < 0.02 && f.gen.aux().oilFlowGood, "the shaft pump alone at rated speed reads 100 percent");
             var housing = f.skid(BwrBlocks.OIL_FILTER_HOUSING.get(), tank.getBlockPos().relative(Direction.SOUTH), Direction.SOUTH);
@@ -234,7 +234,7 @@ public final class OilGradeTests {
             var tank = f.tank(10_000);
             f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             var housing = f.skid(BwrBlocks.OIL_FILTER_HOUSING.get(), tank.getBlockPos().relative(Direction.SOUTH), Direction.SOUTH);
             f.tick(f.gen, 40);
             h.assertTrue(tank.lossFactor() == 1, "an empty housing leaves all of the loss");
@@ -289,7 +289,7 @@ public final class OilGradeTests {
             var tank = f.tank(10_000);
             f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             var housing = f.skid(BwrBlocks.OIL_FILTER_HOUSING.get(), tank.getBlockPos().relative(Direction.SOUTH), Direction.SOUTH);
             housing.cartridgeSlot().setStackInSlot(0, cartridge(TurbineAux.GRADE_COARSE, 0));
             f.tick(f.gen, 6000);
@@ -323,8 +323,8 @@ public final class OilGradeTests {
             f.gen.markAuxRequired();
             var tank = f.tank(10_000);
             f.shaftPump();
-            f.gen.rpm = 1500;
-            hp.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+            hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(hp, 100);
             double v0 = hp.vibration, d0 = f.gen.shaftDamage() + hp.shaftDamage();
             double before = tank.oilLitres();
@@ -404,7 +404,7 @@ public final class OilGradeTests {
             var tank = f.tank(10_000);
             f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             var cond = f.skid(BwrBlocks.LUBE_OIL_CONDITIONER.get(), tank.getBlockPos().relative(Direction.SOUTH), Direction.SOUTH);
             var pos = cond.getBlockPos();
             h.assertTrue(!f.l.getBlockState(pos).getValue(TurbineAuxBlock.LIT), "a new conditioner's lamp is dark");

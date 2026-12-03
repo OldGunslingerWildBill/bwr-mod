@@ -13,6 +13,7 @@ public final class PowerModulePeripheral implements IPeripheral {
     @Override public boolean equals(IPeripheral other){return other instanceof PowerModulePeripheral p&&p.module==module;}
     @LuaFunction(mainThread=true) public Map<String,Object> getStatus(){
         Map<String,Object> m=new LinkedHashMap<>();m.put("running",module.running);m.put("control", "upstream_steam_valve");m.put("rpm",module.rpm);
+        m.put("frequencyHz",dev.bwr.core.turbine.ShaftDynamics.frequencyHz(module.rpm));m.put("onLine",module.onLine());m.put("externalLoadMW",module.externalLoadMW());
         m.put("speedPercent",module.speedPercent());m.put("overspeed",module.overspeed());
         m.put("kineticEnergyMJ",module.kineticEnergyKJ()/1000);m.put("shaftLossMW",module.trainLossKJ*20/1000);
         m.put("damage",module.damage());m.put("failed",module.failed());

@@ -38,6 +38,9 @@ final class GridSignals {
         s.text("bound_generator","bound generator",b->(String)GridTelemetry.tie(b).get("boundGenerator"));
         s.number("rpm","rpm","rpm",0,1e12,b->numeric(GridTelemetry.tie(b).get("rpm")));
         s.number("shaft_frequency_hz","shaft frequency hz","Hz",0,1e12,b->numeric(GridTelemetry.tie(b).get("shaftFrequencyHz")));
+        s.number("frequency_hz","frequency hz","Hz",0,1e12,b->numeric(GridTelemetry.tie(b).get("frequencyHz")));
+        s.number("external_load_mw","external load mw","MW",0,1e12,b->numeric(GridTelemetry.tie(b).get("externalLoadMW")));
+        s.boolOrNone("islanded","islanded",b->numeric(GridTelemetry.tie(b).get("islanded")));
         s.number("slip_hz","slip hz","Hz",-1e9,1e12,b->numeric(GridTelemetry.tie(b).get("slipHz")));
         s.number("phase_degrees","phase degrees","degrees",-1e9,1e12,b->numeric(GridTelemetry.tie(b).get("phaseDegrees")));
         s.boolOrNone("sync_valid","sync valid",b->numeric(GridTelemetry.tie(b).get("syncValid")));

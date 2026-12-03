@@ -15,7 +15,7 @@ public final class TurbineWreckTest {
         Check.isTrue(TurbineBlades.excursion(true, TurbineBlades.EXCURSION_RPM + 1), "a burst rotor driven on to 180 %% does");
         Check.isFalse(TurbineBlades.excursion(false, 3 * ShaftDynamics.RATED_RPM), "an intact rotor is balanced: no excursion at any speed");
         double rated = TurbineBlades.unbalanceForceN(ShaftDynamics.RATED_RPM), atBurst = TurbineBlades.unbalanceForceN(TurbineBlades.BURST_RPM);
-        Check.isTrue(rated > 6e7 && rated < 7.5e7 && atBurst > 1.4e8 && atBurst < TurbineBlades.COUPLING_SHEAR_N,
+        Check.isTrue(rated > 9e7 && rated < 1.05e8 && atBurst > 2.0e8 && atBurst < TurbineBlades.COUPLING_SHEAR_N,
                 "the lost third's unbalance: %.0f MN at rated, %.0f MN at 150 %%", rated / 1e6, atBurst / 1e6);
         Check.note("excursion at %.0f rpm; unbalance %.0f MN at rated, %.0f MN at the burst speed, %.0f MN shears the coupling",
                 TurbineBlades.EXCURSION_RPM, rated / 1e6, atBurst / 1e6, TurbineBlades.COUPLING_SHEAR_N / 1e6);

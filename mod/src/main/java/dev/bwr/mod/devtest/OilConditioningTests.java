@@ -61,7 +61,7 @@ public final class OilConditioningTests {
         var tank = f.tank(litres);
         f.shaftPump();
         f.gen.markAuxRequired();
-        f.gen.rpm = 1500;
+        f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
         return tank;
     }
 
@@ -414,7 +414,7 @@ public final class OilConditioningTests {
             var tank = f.tank(20_000);
             f.shaftPump();
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             var filter = housing(f, tank);
             filter.cartridgeSlot().setStackInSlot(0, cartridge(0));
             var cond = f.skid(BwrBlocks.LUBE_OIL_CONDITIONER.get(), tank.getBlockPos().relative(Direction.EAST), Direction.EAST);

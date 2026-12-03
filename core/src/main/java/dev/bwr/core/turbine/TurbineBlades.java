@@ -35,7 +35,7 @@ import dev.bwr.core.grid.Synchronizer;
  * {@link #DISC_CENTROID_M}). The energy is the translational energy of the piece released at its centroid's speed.
  *
  * <h2>The shaft excursion</h2>
- * A burst disc leaves its rotor a third of a disc short: an unbalance of {@code m r w^2}, 68 MN at rated speed and 153 MN at the
+ * A burst disc leaves its rotor a third of a disc short: an unbalance of {@code m r w^2}, 98 MN at rated speed and 220 MN at the
  * 150 % the disc burst at, which the train carries on as long as the speed does not climb. If it does (the steam still admitted, the
  * breaker open), at {@link #EXCURSION_RPM} (180 %) the unbalance reaches {@link #COUPLING_SHEAR_N}: the coupling shears and one flow's
  * rotor half breaks out through the end of its casing and rolls across the floor, perpendicular to its axis, a 62 t piece at
@@ -138,7 +138,7 @@ public final class TurbineBlades {
      * Radial force an LP coupling and its bearings take before the rotor breaks loose, N. A burst disc leaves its rotor carrying the
      * unbalance of the lost third ({@link #unbalanceForceN}); this is that force at 180 % of rated speed.
      */
-    public static final double COUPLING_SHEAR_N = 2.2e8;
+    public static final double COUPLING_SHEAR_N = 3.17e8;
     /** Speed at which a rotor whose disc has burst breaks loose, rpm (where its unbalance reaches {@link #COUPLING_SHEAR_N}): 180 % of rated. */
     public static final double EXCURSION_RPM = Math.sqrt(COUPLING_SHEAR_N / (DISC_FRAGMENT_KG * DISC_CENTROID_M)) * 30 / Math.PI;
     /** The piece that breaks loose: one flow's rotor half (its bladed section with its shaft end), kg; the speed it leaves its seat at, m/s. */

@@ -61,7 +61,7 @@ public final class OilFilterTests {
         var tank = f.tank(10_000);
         f.shaftPump();
         f.gen.markAuxRequired();
-        f.gen.rpm = 1500;
+        f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
         return tank;
     }
 

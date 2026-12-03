@@ -14,7 +14,7 @@ INK = (220, 220, 210)
 DIALS = [
     ('power-generator-turning-gear', 'on the turning gear, 3 rpm'),
     ('power-lp-running-up', 'running up, 640 rpm'),
-    ('power-hp', 'rated speed, 1,500 rpm'),
+    ('power-hp', 'rated speed, 1,800 rpm'),
     ('power-hp-overspeed', 'overspeed, 1,712 rpm'),
 ]
 # the speed card inside the panel, in GUI pixels: left, top, width, height

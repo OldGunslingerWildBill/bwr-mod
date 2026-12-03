@@ -54,7 +54,7 @@ public final class TurbineBearingFireTests {
             floor(f);
             TurbineAuxBlockEntity tank = f.tank(10_000);
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             int s = 0;
             while (!f.gen.burning() && s < 20 * 120) {
                 f.tick(f.gen, 1);
@@ -84,7 +84,7 @@ public final class TurbineBearingFireTests {
         run(h, new BlockPos(80500, 245, 78000), f -> {
             floor(f);
             f.gen.markAuxRequired();
-            f.gen.rpm = 1500;
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
             f.tick(f.gen, 20 * 120);
             h.assertTrue(f.gen.bearingC > TurbineFire.BEARING_IGNITION_C && !f.gen.burning(),
                     "a bearing far past the ignition point with no oil in the train lights nothing: " + f.gen.bearingC + " C");

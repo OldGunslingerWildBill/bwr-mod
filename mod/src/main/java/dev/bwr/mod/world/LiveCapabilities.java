@@ -38,6 +38,16 @@ public final class LiveCapabilities {
             public boolean canReceive() { var e=current.get(); return e!=null&&e.canReceive(); }
         };
     }
+    public static dev.bwr.api.grid.GridSource gridSource(Level level, BlockPos pos, Block block, Function<BlockState,dev.bwr.api.grid.GridSource> lookup) {
+        var current = resolve(level,pos,block,lookup);
+        return new dev.bwr.api.grid.GridSource() {
+            public boolean online() { var g=current.get(); return g!=null&&g.online(); }
+            public double frequencyHz() { var g=current.get(); return g==null?0:g.frequencyHz(); }
+            public double ratedPowerW() { var g=current.get(); return g==null?0:g.ratedPowerW(); }
+            public double availablePowerW() { var g=current.get(); return g==null?0:g.availablePowerW(); }
+            public void reportLoadW(double watts) { var g=current.get(); if(g!=null)g.reportLoadW(watts); }
+        };
+    }
     public static IFluidHandler fluid(Level level, BlockPos pos, Block block, Function<BlockState,IFluidHandler> lookup) {
         var current = resolve(level,pos,block,lookup);
         return new FluidProxy() {

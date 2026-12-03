@@ -17,17 +17,17 @@ import javax.imageio.ImageIO;
  * java -cp out GaugePreview some/folder
  * </pre>
  *
- * The scale is the one of {@code ShaftSpeedGauge} (0 to 2,000 rpm, rated 1,500, +/- 30 rpm window, 1,650 rpm overspeed),
+ * The scale is the one of {@code ShaftSpeedGauge} (0 to 2,400 rpm, rated 1,800, +/- 30 rpm window, 1,980 rpm overspeed),
  * written out here because that class needs the core module.
  */
 public final class GaugePreview {
     public static void main(String[] args) throws Exception {
         GaugeArt.Scale s = new GaugeArt.Scale(0, 2000, 200, 100, 20, 100, 1500,
-                List.of(new GaugeArt.Band(1470, 1530, BwrStyle.ZONE_NORMAL, false), new GaugeArt.Band(1650, 2000, BwrStyle.ZONE_LIMIT, false)),
+                List.of(new GaugeArt.Band(1770, 1830, BwrStyle.ZONE_NORMAL, false), new GaugeArt.Band(1980, 2400, BwrStyle.ZONE_LIMIT, false)),
                 "SHAFT SPEED", "RPM", "X 100");
         String dir = args.length > 0 ? args[0] : ".";
         for (int size : new int[] {208, 312, 416}) {
-            for (double rpm : new double[] {0, 3, 640, 1500, 1712}) {
+            for (double rpm : new double[] {0, 3, 640, 1800, 2050}) {
                 GaugeArt.Canvas c = GaugeArt.dialFace(s, size);
                 GaugeArt.dialPointer(c, s, rpm);
                 write(c, dir + "/dial-" + size + "-" + (int) rpm + ".png");
