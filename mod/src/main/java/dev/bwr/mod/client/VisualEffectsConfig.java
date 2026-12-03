@@ -31,11 +31,19 @@ public final class VisualEffectsConfig {
     public static final ModConfigSpec.BooleanValue ALARM_WINDOW_FLASH = BUILDER
             .comment("Alarm windows on the machine screens flash (a little over once a second) from when their alarm comes in until someone presses Acknowledge. Turn off to keep them steadily lit: a window that is not acknowledged then carries a small black mark in each top corner instead.")
             .define("alarmWindowFlash", true);
+    public static final ModConfigSpec.DoubleValue ALARM_HORN_VOLUME = BUILDER
+            .comment("Volume of the annunciator horn that sounds at a machine or a control panel while an alarm has not been acknowledged, 0.0 to 1.0, on top of the game's Blocks sound slider. 0.0 turns the horn off (the windows still flash). The acknowledge sound, the scram buzzer and the clicks of panel controls are ordinary block sounds and follow the Blocks slider only.")
+            .defineInRange("alarmHornVolume", 1.0, 0.0, 1.0);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Whether unacknowledged alarm windows flash; on until the file is loaded. */
     public static boolean alarmWindowFlash() {
         return !SPEC.isLoaded() || ALARM_WINDOW_FLASH.get();
+    }
+
+    /** Volume of the annunciator horn, 0..1; full until the file is loaded. */
+    public static double alarmHornVolume() {
+        return SPEC.isLoaded() ? ALARM_HORN_VOLUME.get() : ALARM_HORN_VOLUME.getDefault();
     }
 
     /** Strength of the rumble camera shake, 0..1; full until the file is loaded. */

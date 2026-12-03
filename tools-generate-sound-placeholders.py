@@ -16,10 +16,11 @@ import tempfile
 import wave
 
 
+# The eight alarm and panel events (annunciator_horn, alarm_acknowledge, scram_buzzer, relay_click, contactor_click,
+# control_switch_detent, breaker_close, breaker_trip) are real sounds now, written by tools-make-alarm-sounds.py: this script
+# must never overwrite them, so they are not listed here.
 EVENTS = (
-    "annunciator_horn", "alarm_acknowledge", "relay_click", "contactor_click",
-    "control_switch_detent", "breaker_close", "breaker_trip", "pump_motor",
-    "turbine_whine", "steam_flow", "srv_lift", "msiv_slam", "scram_buzzer",
+    "pump_motor", "turbine_whine", "steam_flow", "srv_lift", "msiv_slam",
     "edg_start", "edg_run", "geiger_click",
 )
 SAMPLE_RATE = 48_000

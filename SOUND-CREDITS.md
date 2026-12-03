@@ -39,27 +39,44 @@ all zero. Audaspace's decoder exposes 11,872 samples because of its handling of
 codec priming; those samples are also all zero. The runtime decoder's result,
 not another decoder's padding convention, is the client-check expectation.
 
+## Alarm and panel sounds (alpha.64): synthesised, no longer placeholders
+
+Eight events were silent placeholders until alpha.64 and are now **real, procedurally synthesised sounds**: `annunciator_horn`,
+`alarm_acknowledge`, `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
+(`annunciator_horn.ogg` and the others of the table below). They are made by
+[`tools-make-alarm-sounds.py`](tools-make-alarm-sounds.py) from fixed-seed noise and sine waves with numpy, the horn and buzzer from a
+harmonic series and a square wave, the clicks and thumps from simple physical models (an armature impact, a struck frame's inharmonic modes,
+a falling-pitch thump). The parameters (pitch, pulse rate, on/off ratio) were chosen by analysing a short reference clip of a real control
+room (Columbia Generating Station), **as a reference only: nothing of that recording, or any piece of it, is in this repository or the jar**.
+The analysis is in [docs/ALARM-SOUNDS.md](docs/ALARM-SOUNDS.md); the horn's period, top pitch and rising-sweep shape come from that clip (a
+repeating upward sweep, 2.525 s period, rising to about 800 Hz, partly hidden under speech); the buzzer and the clicks are design choices, not
+measurements. They are encoded to mono 48 kHz Ogg Vorbis (96 kbit/s) with the same Blender 5.2.2
+Audaspace/FFmpeg path as above, with a fixed stream serial, so a regeneration is byte for byte the same. They are supplied under the
+repository's `LICENSE`, like the other project-authored sounds. The silent-placeholder text in this file now applies to the **eight
+remaining** placeholders (`pump_motor`, `turbine_whine`, `steam_flow`, `srv_lift`, `msiv_slam`, `edg_start`, `edg_run`, `geiger_click`);
+`tools-generate-sound-placeholders.py` writes only those. `SoundClientCheck` expects real, non-silent audio for the eight and exact-zero PCM for the remaining placeholders.
+
 ## Stable mapping
 
 Files live under `mod/src/main/resources/assets/bwr/sounds/`. Each event has
 one independent file in `assets/bwr/sounds.json`; there are no aliases to other
 events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.json`.
 
-| Registered event ID | Silent placeholder | Subtitle key |
+| Registered event ID | Sound file | Subtitle key |
 | --- | --- | --- |
-| `bwr:annunciator_horn` | `annunciator_horn.ogg` | `subtitle.bwr.annunciator_horn` |
-| `bwr:alarm_acknowledge` | `alarm_acknowledge.ogg` | `subtitle.bwr.alarm_acknowledge` |
-| `bwr:relay_click` | `relay_click.ogg` | `subtitle.bwr.relay_click` |
-| `bwr:contactor_click` | `contactor_click.ogg` | `subtitle.bwr.contactor_click` |
-| `bwr:control_switch_detent` | `control_switch_detent.ogg` | `subtitle.bwr.control_switch_detent` |
-| `bwr:breaker_close` | `breaker_close.ogg` | `subtitle.bwr.breaker_close` |
-| `bwr:breaker_trip` | `breaker_trip.ogg` | `subtitle.bwr.breaker_trip` |
+| `bwr:annunciator_horn` | `annunciator_horn.ogg` (synthesised, alpha.64) | `subtitle.bwr.annunciator_horn` |
+| `bwr:alarm_acknowledge` | `alarm_acknowledge.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_acknowledge` |
+| `bwr:relay_click` | `relay_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.relay_click` |
+| `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |
+| `bwr:control_switch_detent` | `control_switch_detent.ogg` (synthesised, alpha.64) | `subtitle.bwr.control_switch_detent` |
+| `bwr:breaker_close` | `breaker_close.ogg` (synthesised, alpha.64) | `subtitle.bwr.breaker_close` |
+| `bwr:breaker_trip` | `breaker_trip.ogg` (synthesised, alpha.64) | `subtitle.bwr.breaker_trip` |
 | `bwr:pump_motor` | `pump_motor.ogg` | `subtitle.bwr.pump_motor` |
 | `bwr:turbine_whine` | `turbine_whine.ogg` | `subtitle.bwr.turbine_whine` |
 | `bwr:steam_flow` | `steam_flow.ogg` | `subtitle.bwr.steam_flow` |
 | `bwr:srv_lift` | `srv_lift.ogg` | `subtitle.bwr.srv_lift` |
 | `bwr:msiv_slam` | `msiv_slam.ogg` | `subtitle.bwr.msiv_slam` |
-| `bwr:scram_buzzer` | `scram_buzzer.ogg` | `subtitle.bwr.scram_buzzer` |
+| `bwr:scram_buzzer` | `scram_buzzer.ogg` (synthesised, alpha.64) | `subtitle.bwr.scram_buzzer` |
 | `bwr:edg_start` | `edg_start.ogg` | `subtitle.bwr.edg_start` |
 | `bwr:edg_run` | `edg_run.ogg` | `subtitle.bwr.edg_run` |
 | `bwr:geiger_click` | `geiger_click.ogg` | `subtitle.bwr.geiger_click` |

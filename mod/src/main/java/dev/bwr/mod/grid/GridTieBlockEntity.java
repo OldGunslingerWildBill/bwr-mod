@@ -95,13 +95,16 @@ public final class GridTieBlockEntity extends GridDevice {
         double u=Double.isNaN(testDestructDraw)?level.getRandom().nextDouble():testDestructDraw;
         double destruct=dev.bwr.core.turbine.TurbineBlades.destructRpm(g.rpm,u);
         if(destruct>0)g.armDestruct(destruct);
-        closed=true;setChanged();syncIndicator();g.markGridHeld(level.getGameTime(),worldPosition);return true;
+        closed=true;setChanged();syncIndicator();g.markGridHeld(level.getGameTime(),worldPosition);
+        if(level instanceof net.minecraft.server.level.ServerLevel server)dev.bwr.mod.alarm.AlarmSounds.breakerClose(server,worldPosition);
+        return true;
     }
     /** Test hook: when finite, the 0..1 draw that picks the destruct speed of a close on a stalled shaft, in place of the level's random. */
     public static volatile double testDestructDraw=Double.NaN;
     public void tripBreaker(){
         if(live())tickDevice();
-        if(closed){closed=false;phase=0;setChanged();syncIndicator();var g=generator();if(g!=null)g.releaseGrid(worldPosition);}
+        if(closed){closed=false;phase=0;setChanged();syncIndicator();var g=generator();if(g!=null)g.releaseGrid(worldPosition);
+            if(level instanceof net.minecraft.server.level.ServerLevel server)dev.bwr.mod.alarm.AlarmSounds.breakerTrip(server,worldPosition);}
     }
     /**
      * For add-on GameTests only (like {@link #testDestructDraw}): sets the breaker closed or open WITHOUT a bound generator. It updates

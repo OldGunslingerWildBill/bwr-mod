@@ -146,6 +146,9 @@ public final class RelayType extends PanelInputType {
     /** The relay's outputs follow its latched state, through {@code setOutput} so the sinks and wired inputs see the change. */
     private static void publish(PanelBlockEntity owner, PanelComponent component) {
         RelayLogic logic = ((RelayData) component.data()).logic;
+        if (owner.getLevel() instanceof ServerLevel server) {
+            dev.bwr.mod.alarm.AlarmSounds.relay(server, owner.getBlockPos()); // the relay's armature: it tripped, or it was reset
+        }
         if (logic.isTripped()) {
             for (int i = 0; i < RelayLogic.CHANNELS; i++) {
                 owner.setOutput(component, 1 + i, logic.isFirstOut(i) ? 1.0 : 0.0);

@@ -151,7 +151,11 @@ public final class ControlSwitchType extends PanelInputType {
 
     private static void move(OperateContext context, ControlSwitchData data, int position) {
         int lastOperated = data.lastOperated;
+        int before = data.position;
         data.position = position;
+        if (position != before) {
+            dev.bwr.mod.alarm.AlarmSounds.switchDetent(context.level(), context.owner().getBlockPos()); // the handle steps into its detent
+        }
         if (!data.spring) {
             markSaved(context);
         }

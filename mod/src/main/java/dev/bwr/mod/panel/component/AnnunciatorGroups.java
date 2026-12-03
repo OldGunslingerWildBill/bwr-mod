@@ -28,6 +28,43 @@ public final class AnnunciatorGroups {
         return apply(level, from, number, false);
     }
 
+    /** The block that keys the horn of {@code from}'s panel group: the group's first block (or the block itself if it has no group). One key, one horn. */
+    public static BlockPos hornKey(PanelBlockEntity from) {
+        PanelGroup group = from.group();
+        return group == null || group.members().isEmpty() ? from.getBlockPos() : group.members().get(0);
+    }
+
+    /** Whether any loaded block of the panel group of the block at {@code anchor} has an annunciator window in unacknowledged alarm: what keeps the group's horn going. */
+    public static boolean anyAlarming(ServerLevel level, BlockPos anchor) {
+        if (!level.isLoaded(anchor) || !(level.getBlockEntity(anchor) instanceof PanelBlockEntity from)) {
+            return false;
+        }
+        PanelGroup group = from.group();
+        for (BlockPos pos : group == null ? List.of(anchor) : group.members()) {
+            if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof PanelBlockEntity be)) {
+                continue;
+            }
+            for (PanelComponent component : be.owned()) {
+                if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData data
+                        && data.logic.state() == AnnunciatorLogic.State.ALARM) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** A window of {@code owner}'s group has just gone into alarm while the world runs: the group's horn starts (once, however many windows alarm). */
+    public static void newAlarm(ServerLevel level, PanelBlockEntity owner) {
+        BlockPos key = hornKey(owner);
+        dev.bwr.mod.alarm.AlarmHorns.start(level, key, () -> anyAlarming(level, key));
+    }
+
+    /** SILENCE: the group's horn stops without acknowledging anything; the windows keep flashing and the next new alarm sounds it again. */
+    public static void silence(ServerLevel level, PanelBlockEntity owner) {
+        dev.bwr.mod.alarm.AlarmHorns.stop(level, hornKey(owner));
+    }
+
     private static int apply(ServerLevel level, PanelBlockEntity from, int number, boolean acknowledge) {
         PanelGroup group = from.group();
         List<BlockPos> members = group == null ? List.of(from.getBlockPos()) : group.members();
@@ -56,6 +93,13 @@ public final class AnnunciatorGroups {
         }
         for (PanelBlockEntity be : touched) {
             be.syncFull();
+        }
+        if (acknowledge && changed > 0) {
+            dev.bwr.mod.alarm.AlarmSounds.acknowledge(level, from.getBlockPos());
+            BlockPos key = hornKey(from);
+            if (!anyAlarming(level, key)) {
+                dev.bwr.mod.alarm.AlarmHorns.stop(level, key); // the last unacknowledged window of the group: the horn stops
+            }
         }
         return changed;
     }
