@@ -42,7 +42,21 @@ public class SjaeBlockEntity extends BlockEntity {
     public static void serverTick(Level l, BlockPos p, BlockState s, SjaeBlockEntity be) {
         long t = l.getGameTime();
         var facing = s.getValue(SjaeBlock.FACING);
-        if (be.surveyAt == Long.MIN_VALUE || t - be.surveyAt >= 20 || t < be.surveyAt) {
+        // A full-size machine reads its three flanges where the model has them; the compact unit uses its own faces.
+        boolean formed = s.getValue(SjaeBlock.FORMED);
+        var layout = BigLayout.SJAE;
+        BlockPos steamAt = p;
+        if (formed) {
+            var suctionPort = layout.port("SJAE_SUCTION");
+            var dischargePort = layout.port("SJAE_DISCHARGE");
+            steamAt = layout.portPos(p, facing, layout.port("STEAM"));
+            if (be.surveyAt == Long.MIN_VALUE || t - be.surveyAt >= 20 || t < be.surveyAt) {
+                be.suction = AirLineNetwork.survey(l, layout.portPos(p, facing, suctionPort), layout.portFace(suctionPort, facing));
+                be.discharge = AirLineNetwork.survey(l, layout.portPos(p, facing, dischargePort), layout.portFace(dischargePort, facing));
+                be.steamSurvey = SteamLineNetwork.survey(l, steamAt);
+                be.surveyAt = t;
+            }
+        } else if (be.surveyAt == Long.MIN_VALUE || t - be.surveyAt >= 20 || t < be.surveyAt) {
             be.suction = AirLineNetwork.survey(l, p, facing.getOpposite());
             be.discharge = AirLineNetwork.survey(l, p, facing);
             be.steamSurvey = SteamLineNetwork.survey(l, p);
@@ -61,7 +75,7 @@ public class SjaeBlockEntity extends BlockEntity {
             double want = AirRemoval.sjaeMotiveKgPerS(ps) * .05;
             if (want <= 0) continue;
             psig = ps; wantedTick = want;
-            gotTick = SteamValveRouting.claim(l, p, nozzle, want * 20) / 20;
+            gotTick = SteamValveRouting.claim(l, steamAt, nozzle, want * 20) / 20;
             break;
         }
         be.motivePsig = psig;

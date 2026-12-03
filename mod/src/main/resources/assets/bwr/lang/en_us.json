@@ -2029,5 +2029,13 @@
   "status.bwr.gas_station.refused": "that is not a spent, valved bundle that still has gas",
   "status.bwr.gas_station.no_mekanism": "The fission gas recovery station needs Mekanism to take its krypton and xenon: it does nothing without it.",
   "status.bwr.fuel_assembly_item.valved": "Plenum valve fitted: a Fission Gas Recovery Station can draw its gas off once it is spent.",
-  "status.bwr.fuel_assembly_item.valved_degassed": "Plenum valve fitted; the plenum gas has been drawn off."
+  "status.bwr.fuel_assembly_item.valved_degassed": "Plenum valve fitted; the plenum gas has been drawn off.",
+  "tooltip.bwr.sjae.3": "Full-size skid, 4 wide x 10 long x 4 high: twin first- and second-stage ejectors on an inter-condenser and an after-condenser. Suction flange on the back, discharge flange on the front, steam flange on top. Right-click an old compact unit with this item to rebuild it at full size.",
+  "tooltip.bwr.car_pump.3": "Full-size package, 3 wide x 5 long x 3 high. Suction flange on the back (high), discharge flange on the front. Right-click an old compact unit with this item to rebuild it at full size.",
+  "tooltip.bwr.off_gas.3": "Full-size plant, 8 wide x 6 deep x 9 high: four charcoal vessels and the recombiner skid. Inlet flange on the back. Right-click an old compact unit with this item to rebuild it at full size.",
+  "tooltip.bwr.gas_station.3": "Full-size station, 7 wide x 5 deep x 4 high: a shielded cell with a fuel transfer sleeve on top, and the gas processing skid. Right-click an old compact unit with this item to rebuild it at full size.",
+  "tooltip.bwr.big_machine.size": "Full size: %s wide x %s long x %s high (blocks).",
+  "tooltip.bwr.big_machine.place": "Place it on the floor: it fills that space around the block you aim at and faces you. A green outline shows the space; red means something is in the way.",
+  "status.bwr.big_machine.no_room": "Not enough room for the full-size machine here",
+  "status.bwr.big_machine.rebuilt": "Rebuilt at full size"
 }

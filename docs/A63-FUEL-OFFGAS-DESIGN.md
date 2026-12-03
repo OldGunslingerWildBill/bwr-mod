@@ -87,3 +87,41 @@ E GameTests. Each stage is committed on its own.
 - **One scale.** `OffGasSystem.MB_PER_MOL_NOBLE = 2.0e4` mB per mole for krypton and xenon, in the bed and in the station. A 60 GWd/tU bundle at
   800 C gives about 0.39 mol, **7.9 buckets**; its leaking twin 0.4 bucket; a 15 GWd/tU bundle under 1 bucket. One leaker's off-gas at the bed is about
   **1 mB per hour** (it was 53 buckets per hour at 1e9 mB/mol). Hydrogen and oxygen stay at 1000 mB per mole.
+
+## 8. Real-size machines (third round: models, sizes, formation, migration)
+1 block = 1 m. The four machines were one-block toy models. They are now Blender-authored (headless, `art/models/vacuum/`, baked by `tools-export-vacuum.py`)
+multiblocks at plant size, drawn once by the controller from one cached mesh (the condenser's way) with the collision of the real shape.
+
+**What the references give, and what is estimated.** No vendor publishes an overall drawing of a nuclear-size twin-element SJAE, so the footprints below are
+engineering estimates from the published arrangement and the owner's brief (8 to 12 m long, 3 to 4 m high skid, 1 to 1.5 m shells), not copies of a drawing.
+- *SJAE.* Arrangement: two-stage, twin-element (each first stage with its own ejector element on a common inter-condenser; both second stages on a common
+  after-condenser), shell-and-tube inter- and after-condensers, all on one skid (Schutte and Koerting bulletin 5EH, Croll Reynolds "Designing steam-jet vacuum
+  systems", HEI standards for steam jet vacuum systems). The waste-to-energy example Croll Reynolds publishes has 12 in (0.3 m) inter and 8 in after condensers
+  for a small plant; a 1 GWe condenser needs far more (condenser air in-leakage 10 scfm, section 3), so the shells scale up to the 1.4 m and 0.9 m used here.
+  **Skid 4 m wide x 10 m long x 4 m high**: inter-condenser 1.4 m diameter x 6.2 m long (2:1 dished heads, water box 0.9 m, saddles); after-condenser 0.9 m x 4.5 m; first-stage
+  ejectors 3.5 m long (0.36 m steam chest and a 0.24 m maximum diameter converging-diverging diffuser), second stage 2.5 m (0.17 m); suction manifold 0.44 m
+  with isolation valves; motive steam header 0.41 m on columns with branch drops and block valves; relief valve, gauges, service platform with caged ladder
+  (yellow trim), control cabinet. Flanges: air 0.5 m bore (the Air Line's own), steam 0.41 m bore (the MSIV and bypass valve flange).
+- *CAR pump.* A condenser exhauster is a two-stage liquid-ring vacuum pump with motor, liquid-gas separator and seal-water heat exchanger on one baseplate
+  (Nash condenser exhauster packages, Kenflo 2BW4; the AREVA EPR DCD 10.4.2 describes two electric-motor-driven two-stage liquid-ring exhausters with seal-water
+  coolers on the closed cooling water). Manufacturer complete sets run from 0.8 x 0.4 x 0.4 m (small) to 5.5 x 3.6 x 3.4 m (large 2BE sets). **Package 3 m wide x 5 m long x 3 m high**:
+  motor 0.9 m diameter x 1.8 m, coupling guard, pump drum 1.1 m x 1.35 m, horizontal separator 0.86 m x 3.4 m, seal-water cooler 0.44 m x 2 m, suction 0.5 m air line.
+- *Off-gas holdup bed.* Real charcoal adsorbers: ABWR tier 2 DCD (NRC ML110040284) 15.0 m tall x 2.5 m outside diameter (27,200 kg charcoal), guard bed 5.0 m x 2.2 m;
+  GE BWR/4 course text (NRC ML11258a351) 26 ft (7.9 m) tall tanks in two trains of five; a patent describes 6 ft x 20 ft delay beds (US5596613). **Plant 8 m wide x 6 m deep x 9 m high**:
+  four adsorbers 1.8 m x 6 m shell (7.7 m overall) on skirts with manways, pipe rack, catwalk and caged ladder, behind them the recombiner, preheater, cooler,
+  separator, dryer (with refrigeration unit) and guard bed skid (vessels 0.5 to 1.1 m).
+- *Fission gas recovery station.* No standard product (it is a game machine). Modelled after a shielded hot cell with a fuel transfer sleeve and a gas processing skid
+  (cold trap, dry vacuum pump, compressor, three krypton/xenon cylinders). **7 m wide x 5 m deep x 4 m high**: shielded cell 3.4 x 3 x 2.75 m with a viewing window, manipulator sleeves, roof rail,
+  control cabinet.
+
+**How the player builds each one.** One item each, same ids as before. Aim at the floor and place: the item fills the machine's space around the clicked block, facing the
+player (front = discharge / outlet side), when the whole space is free and permitted (a green outline of the space shows while it is held, red when blocked); otherwise
+nothing is placed. The clicked block is the controller (SJAE: under the inter-condenser; CAR: under the pump). Flanges: SJAE suction on the back at 2.5 m, discharge on the front at 1.5 m, steam on top at 4 m; CAR suction on the back at 2.5 m, discharge on the front at 1.5 m;
+bed inlet on the back at 1.5 m. A pipe run meets a flange exactly: the flange cell's collision reaches the face and the sealing face is on the cell edge (checked by a GameTest). The
+station and the CAR take power, items and (Mekanism) gas on any block of the machine; right-click any block reads or operates the controller. Breaking any block removes the whole machine and drops one item.
+
+**Migration (my choice).** The old block ids are the controllers. A block gained two properties, `formed` (default false) and `cell`. A saved old block loads with `formed=false`: it is the old compact
+one-block unit, with its old model, ports and behaviour, nothing vanishes. Right-clicking a compact unit with its own item rebuilds it in place at full size (same facing, same block entity and contents, the item is not used up
+because the compact block is the one given up), when the space is free; otherwise it says so and changes nothing. New block entity keys: none.
+
+**Cost of cells.** Cells carry no block entity (the cell number is in the block state, so a cell finds its controller from its own position and facing). The bed is the biggest (320 cells).

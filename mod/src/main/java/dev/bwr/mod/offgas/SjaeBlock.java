@@ -12,56 +12,58 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.List;
 
 /**
- * Steam jet air ejector. Steam line on top (motive steam), air line suction on the back, discharge on the front (the way it faces).
- * With motive steam it pulls the non-condensable gas from the condensers its suction run reaches; no steam, no ejection.
+ * Steam jet air ejector: the two-stage skid, 4 m wide, 10 m long, 4 m tall (twin first- and second-stage ejectors, an inter-condenser and an
+ * after-condenser, motive steam header). Steam line on the top flange (motive steam), Air Line suction on the back flange, discharge on the front
+ * flange (the way it faces). With motive steam it pulls the non-condensable gas from the condensers its suction run reaches; no steam, no ejection.
+ * An old compact one-block unit ({@code formed=false}) works as before and rebuilds at full size when right-clicked with this item.
  */
-public class SjaeBlock extends BaseEntityBlock implements SteamLinePort, AirPort {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+public class SjaeBlock extends BigMachineBlock implements SteamLinePort {
+    public static final DirectionProperty FACING = BigMachineBlock.FACING;
+    public static final IntegerProperty CELL = IntegerProperty.create("cell", 0, BigLayout.SJAE.count() - 1);
     public static final MapCodec<SjaeBlock> CODEC = simpleCodec(SjaeBlock::new);
 
     public SjaeBlock(Properties p) {
-        super(p.noOcclusion());
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        super(p);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORMED, false).setValue(CELL, 0));
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING); }
-    @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
-    @Override public boolean acceptsSteamLineOn(BlockState s, Direction face) { return face == Direction.UP; }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FORMED, CELL); }
+    @Override protected BigLayout layout() { return BigLayout.SJAE; }
+    @Override protected IntegerProperty cellProperty() { return CELL; }
 
-    @Override public AirLineNetwork.Role airPortAt(BlockState s, Direction face) {
+    @Override public boolean acceptsSteamLineOn(BlockState s, Direction face) {
+        return s.getValue(FORMED) ? hasPort(s, face, "STEAM") : face == Direction.UP;
+    }
+
+    @Override protected AirLineNetwork.Role legacyAirPort(BlockState s, Direction face) {
         Direction f = s.getValue(FACING);
         return face == f ? AirLineNetwork.Role.SJAE_DISCHARGE : face == f.getOpposite() ? AirLineNetwork.Role.SJAE_SUCTION : null;
     }
 
-    /** A block entity block is invisible unless it says it has a model. */
-    @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
-
-    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new SjaeBlockEntity(p, s); }
+    @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new SjaeBlockEntity(p, s); }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
         return l.isClientSide() ? null : createTickerHelper(t, BwrBlockEntities.SJAE.get(), SjaeBlockEntity::serverTick);
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player player, BlockHitResult hit) {
-        if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(p) instanceof SjaeBlockEntity be)
+    @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {
+        if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(root) instanceof SjaeBlockEntity be)
             sp.displayClientMessage(be.status(), true);
         return InteractionResult.sidedSuccess(l.isClientSide());
     }
@@ -69,5 +71,6 @@ public class SjaeBlock extends BaseEntityBlock implements SteamLinePort, AirPort
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext c, List<Component> lines, TooltipFlag f) {
         lines.add(Component.translatable("tooltip.bwr.sjae.1"));
         lines.add(Component.translatable("tooltip.bwr.sjae.2"));
+        lines.add(Component.translatable("tooltip.bwr.sjae.3"));
     }
 }

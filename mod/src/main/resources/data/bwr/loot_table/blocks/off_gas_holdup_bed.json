@@ -2,20 +2,37 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ],
+      "rolls": 1,
       "entries": [
         {
           "type": "minecraft:item",
           "name": "bwr:off_gas_holdup_bed"
         }
       ],
-      "rolls": 1.0
+      "conditions": [
+        {
+          "condition": "minecraft:any_of",
+          "terms": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "bwr:off_gas_holdup_bed",
+              "properties": {
+                "formed": "false"
+              }
+            },
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "bwr:off_gas_holdup_bed",
+              "properties": {
+                "cell": "35"
+              }
+            }
+          ]
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
-  ],
-  "random_sequence": "bwr:blocks/off_gas_holdup_bed"
+  ]
 }

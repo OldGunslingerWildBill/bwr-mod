@@ -1,0 +1,78 @@
+package dev.bwr.mod.offgas.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.bwr.mod.BwrMod;
+import dev.bwr.mod.client.MachineMeshCache;
+import dev.bwr.mod.offgas.*;
+import dev.bwr.mod.registry.BwrBlockEntities;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+
+/** The whole machine is drawn once, by its controller block entity, from one cached mesh (the condenser's way); the other cells draw nothing. */
+@EventBusSubscriber(modid = BwrMod.MOD_ID, value = Dist.CLIENT)
+public final class BigMachineRenderer<T extends BlockEntity> implements BlockEntityRenderer<T> {
+    private static ModelResourceLocation model(String name) {
+        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("bwr", "block/vacuum/" + name + "/body"));
+    }
+    public static final ModelResourceLocation SJAE = model("sjae"), CAR_OFF = model("car_pump_off"), CAR_ON = model("car_pump_on"),
+            BED = model("off_gas_bed"), STATION = model("fission_gas_station");
+
+    private final BigLayout layout;
+    private final java.util.function.Function<T, ModelResourceLocation> pick;
+
+    private BigMachineRenderer(BigLayout layout, java.util.function.Function<T, ModelResourceLocation> pick) {
+        this.layout = layout;
+        this.pick = pick;
+    }
+
+    @SubscribeEvent public static void models(ModelEvent.RegisterAdditional event) {
+        for (var m : new ModelResourceLocation[] {SJAE, CAR_OFF, CAR_ON, BED, STATION}) event.register(m);
+    }
+
+    @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(BwrBlockEntities.SJAE.get(), (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<SjaeBlockEntity>(BigLayout.SJAE, b -> SJAE));
+        event.registerBlockEntityRenderer(BwrBlockEntities.CAR_PUMP.get(), (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<CarPumpBlockEntity>(BigLayout.CAR,
+                b -> b.getBlockState().getValue(CarPumpBlock.RUNNING) ? CAR_ON : CAR_OFF));
+        event.registerBlockEntityRenderer(BwrBlockEntities.OFF_GAS.get(), (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<OffGasBlockEntity>(BigLayout.BED, b -> BED));
+        event.registerBlockEntityRenderer(BwrBlockEntities.FISSION_GAS_STATION.get(),
+                (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<dev.bwr.mod.recovery.FissionGasStationBlockEntity>(BigLayout.STATION, b -> STATION));
+    }
+
+    private static boolean formed(BlockEntity be) {
+        var s = be.getBlockState();
+        return s.hasProperty(BigMachineBlock.FORMED) && s.getValue(BigMachineBlock.FORMED);
+    }
+
+    @Override public void render(T be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        if (!formed(be)) return;
+        var c = layout.controller;
+        float angle = switch (be.getBlockState().getValue(BigMachineBlock.FACING)) { case EAST -> 90; case SOUTH -> 180; case WEST -> 270; default -> 0; };
+        pose.pushPose();
+        pose.translate(.5, 0, .5);
+        pose.mulPose(Axis.YP.rotationDegrees(-angle));
+        pose.translate(-.5 - c.getX(), -c.getY(), -.5 - c.getZ());
+        MachineMeshCache.model(pick.apply(be), pose, buffers, light, overlay);
+        pose.popPose();
+    }
+
+    @Override public AABB getRenderBoundingBox(T be) {
+        return formed(be) ? layout.bounds(be.getBlockPos(), be.getBlockState().getValue(BigMachineBlock.FACING)) : new AABB(be.getBlockPos());
+    }
+    @Override public int getViewDistance() { return 160; }
+    @Override public boolean shouldRenderOffScreen(T be) { return formed(be); }
+    @Override public boolean shouldRender(T be, Vec3 camera) {
+        return formed(be) && MachineMeshCache.withinDistance(getRenderBoundingBox(be), camera, getViewDistance());
+    }
+}

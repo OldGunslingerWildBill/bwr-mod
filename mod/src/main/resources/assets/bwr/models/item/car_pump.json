@@ -1,3 +1,17 @@
 {
-  "parent": "bwr:block/car_pump"
+  "parent": "bwr:block/vacuum/car_pump_off/compact",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        225,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  }
 }

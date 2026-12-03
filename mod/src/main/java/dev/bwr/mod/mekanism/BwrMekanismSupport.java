@@ -57,13 +57,19 @@ public final class BwrMekanismSupport {
         event.registerBlockEntity(MekanismSteam.CHEMICAL_HANDLER, BwrBlockEntities.CONTAINMENT_EQUIPMENT.get(),
                 (be, side) -> be.isVent() ? null : new NitrogenSupplyChemicalHandler(be));
         // The off-gas bed's separated krypton, xenon, hydrogen and oxygen (its faces except the inlet).
-        event.registerBlockEntity(MekanismSteam.CHEMICAL_HANDLER, BwrBlockEntities.OFF_GAS.get(),
-                (be, side) -> side == null || side != be.getBlockState().getValue(dev.bwr.mod.offgas.OffGasBlock.FACING).getOpposite()
-                        ? new OffGasChemicalHandler(be) : null);
+        event.registerBlock(MekanismSteam.CHEMICAL_HANDLER, (level, pos, state, be, side) -> {
+            if (!(dev.bwr.mod.offgas.BigMachineBlock.controllerOf(level, pos, state) instanceof dev.bwr.mod.offgas.OffGasBlockEntity bed)) return null;
+            if (side == null) return new OffGasChemicalHandler(bed);
+            if (state.getValue(dev.bwr.mod.offgas.BigMachineBlock.FORMED))
+                return ((dev.bwr.mod.offgas.BigMachineBlock) state.getBlock()).hasPort(state, side, "OFFGAS_INLET") ? null : new OffGasChemicalHandler(bed);
+            return side != state.getValue(dev.bwr.mod.offgas.OffGasBlock.FACING).getOpposite() ? new OffGasChemicalHandler(bed) : null;
+        }, dev.bwr.mod.registry.BwrBlocks.OFF_GAS_HOLDUP_BED.get());
         dev.bwr.mod.offgas.OffGasOutput.Hook.install(new OffGasChemicalPusher());
         // The fission gas recovery station's krypton and xenon, on every face.
-        event.registerBlockEntity(MekanismSteam.CHEMICAL_HANDLER, BwrBlockEntities.FISSION_GAS_STATION.get(),
-                (be, side) -> new RecoveryChemicalHandler(be));
+        event.registerBlock(MekanismSteam.CHEMICAL_HANDLER,
+                (level, pos, state, be, side) -> dev.bwr.mod.offgas.BigMachineBlock.controllerOf(level, pos, state) instanceof dev.bwr.mod.recovery.FissionGasStationBlockEntity station
+                        ? new RecoveryChemicalHandler(station) : null,
+                dev.bwr.mod.registry.BwrBlocks.FISSION_GAS_STATION.get());
         dev.bwr.mod.recovery.RecoveryOutput.Hook.install(new RecoveryChemicalPusher());
 
         SteamExport.install(new TurbineSteamOutletPusher());

@@ -1,6 +1,7 @@
 package dev.bwr.mod.mekanism;
 
 import dev.bwr.core.offgas.OffGasSystem;
+import dev.bwr.mod.offgas.BigMachineBlock;
 import dev.bwr.mod.offgas.OffGasBlock;
 import dev.bwr.mod.offgas.OffGasOutput;
 import mekanism.api.Action;
@@ -13,17 +14,18 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Offers the separated gases to Mekanism tanks beside the bed, once a second (a tank or machine that fills; pipes may pull too). */
 public final class OffGasChemicalPusher implements OffGasOutput {
     @Override public void push(Level level, BlockPos pos, BlockState state, OffGasSystem system) {
-        Direction inlet = state.getValue(OffGasBlock.FACING).getOpposite();
+        // A full-size bed offers its gas on every outside face except the inlet flange; the compact unit on its five faces.
+        var faces = ((BigMachineBlock) state.getBlock()).outerFaces(level, pos, state, "OFFGAS_INLET");
+        BlockPos inletNeighbour = state.getValue(BigMachineBlock.FORMED) ? null : pos.relative(state.getValue(OffGasBlock.FACING).getOpposite());
         for (int tank = 0; tank < 4; tank++) {
             var holder = OffGasChemicalHandler.chemical(tank);
             if (holder == null) continue;
-            for (Direction d : Direction.values()) {
-                if (d == inlet) continue;
+            for (var face : faces) {
                 long have = OffGasChemicalHandler.available(system, tank);
                 if (have <= 0) break;
-                BlockPos next = pos.relative(d);
-                if (!level.isLoaded(next)) continue;
-                var target = level.getCapability(MekanismSteam.CHEMICAL_HANDLER, next, d.getOpposite());
+                BlockPos next = face.neighbour();
+                if (next.equals(inletNeighbour) || !level.isLoaded(next)) continue;
+                var target = level.getCapability(MekanismSteam.CHEMICAL_HANDLER, next, face.facing());
                 if (target == null) continue;
                 var offer = new ChemicalStack(holder, have);
                 var rest = target.insertChemical(offer, Action.SIMULATE);

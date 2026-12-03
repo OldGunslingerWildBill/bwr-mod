@@ -1,19 +1,22 @@
 {
   "variants": {
-    "facing=north": {
+    "formed=false,facing=north": {
       "model": "bwr:block/off_gas_holdup_bed"
     },
-    "facing=east": {
+    "formed=false,facing=east": {
       "model": "bwr:block/off_gas_holdup_bed",
       "y": 90
     },
-    "facing=south": {
+    "formed=false,facing=south": {
       "model": "bwr:block/off_gas_holdup_bed",
       "y": 180
     },
-    "facing=west": {
+    "formed=false,facing=west": {
       "model": "bwr:block/off_gas_holdup_bed",
       "y": 270
+    },
+    "formed=true": {
+      "model": "bwr:block/vacuum/empty"
     }
   }
 }

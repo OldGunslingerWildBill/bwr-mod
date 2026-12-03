@@ -13,7 +13,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import dev.bwr.mod.offgas.BigLayout;
+import dev.bwr.mod.offgas.BigMachineBlock;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.Containers;
 import net.minecraft.world.level.block.RenderShape;
@@ -30,23 +37,30 @@ import java.util.List;
  * over half a minute into krypton and xenon buffers, which Mekanism tanks and pipes take. Right-click with an empty hand reads it,
  * sneak right-click with an empty hand takes the bundle out. Without Mekanism it does nothing and says so.
  */
-public class FissionGasStationBlock extends BaseEntityBlock {
+public class FissionGasStationBlock extends BigMachineBlock {
+    public static final DirectionProperty FACING = BigMachineBlock.FACING;
+    public static final IntegerProperty CELL = IntegerProperty.create("cell", 0, BigLayout.STATION.count() - 1);
     public static final MapCodec<FissionGasStationBlock> CODEC = simpleCodec(FissionGasStationBlock::new);
 
-    public FissionGasStationBlock(Properties p) { super(p.noOcclusion()); }
+    public FissionGasStationBlock(Properties p) {
+        super(p);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORMED, false).setValue(CELL, 0));
+    }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
-    @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
-    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new FissionGasStationBlockEntity(p, s); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FORMED, CELL); }
+    @Override protected BigLayout layout() { return BigLayout.STATION; }
+    @Override protected IntegerProperty cellProperty() { return CELL; }
+    @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new FissionGasStationBlockEntity(p, s); }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
         return l.isClientSide() ? null : createTickerHelper(t, BwrBlockEntities.FISSION_GAS_STATION.get(), FissionGasStationBlockEntity::serverTick);
     }
 
-    @Override protected ItemInteractionResult useItemOn(ItemStack held, BlockState s, Level l, BlockPos p, Player player,
-                                                        net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+    @Override protected ItemInteractionResult itemOn(ItemStack held, BlockState s, Level l, BlockPos p, Player player,
+                                                     InteractionHand hand, BlockHitResult hit) {
         if (!(held.getItem() instanceof FuelAssemblyItem)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (!l.isClientSide() && l.getBlockEntity(p) instanceof FissionGasStationBlockEntity be) {
+        if (!l.isClientSide() && controller(l, p, s) instanceof FissionGasStationBlockEntity be) {
             ItemStack one = held.copyWithCount(1);
             if (be.inventory().insertItem(0, one, true).isEmpty()) {
                 be.inventory().insertItem(0, one, false);
@@ -60,8 +74,8 @@ public class FissionGasStationBlock extends BaseEntityBlock {
         return ItemInteractionResult.sidedSuccess(l.isClientSide());
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player player, BlockHitResult hit) {
-        if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(p) instanceof FissionGasStationBlockEntity be) {
+    @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {
+        if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(root) instanceof FissionGasStationBlockEntity be) {
             if (sp.isShiftKeyDown()) {
                 ItemStack out = be.takeBundle();
                 if (!out.isEmpty() && !sp.getInventory().add(out)) sp.drop(out, false);
@@ -72,7 +86,7 @@ public class FissionGasStationBlock extends BaseEntityBlock {
     }
 
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState n, boolean moving) {
-        if (!s.is(n.getBlock()) && l.getBlockEntity(p) instanceof FissionGasStationBlockEntity be)
+        if (!s.is(n.getBlock()) && (!s.getValue(FORMED) || isController(s)) && l.getBlockEntity(p) instanceof FissionGasStationBlockEntity be)
             Containers.dropItemStack(l, p.getX(), p.getY(), p.getZ(), be.inventory().extractItem(0, 1, false));
         super.onRemove(s, l, p, n, moving);
     }
@@ -80,5 +94,6 @@ public class FissionGasStationBlock extends BaseEntityBlock {
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext c, List<Component> lines, TooltipFlag f) {
         lines.add(Component.translatable("tooltip.bwr.gas_station.1"));
         lines.add(Component.translatable("tooltip.bwr.gas_station.2"));
+        lines.add(Component.translatable("tooltip.bwr.gas_station.3"));
     }
 }
