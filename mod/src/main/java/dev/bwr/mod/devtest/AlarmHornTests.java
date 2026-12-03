@@ -75,7 +75,7 @@ public final class AlarmHornTests {
     @GameTest(template = "empty", batch = "alarm_horn_a")
     public static void theHornStartsOnANewAlarmWindowAndNothingElse(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos pos = new BlockPos(57000, 100, 57000);
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1)); // a loaded chunk: the repeat drops a horn whose block is not loaded
         try (var capture = new Capture(pos)) {
             long dark = 0L;
             long amber = AlarmSequence.step(dark, 3, AlarmSequence.CAUTION);

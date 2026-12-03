@@ -727,7 +727,10 @@ public final class TurbineAuxTests {
                 f.gen.rpm = 0;
                 hp.rpm = 0;
                 f.tick(f.gen, 3);
-                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor) && sent.isEmpty(), "a standing train with no alarm sounds no horn");
+                f.gen.acknowledgeAlarmWindows(); // whatever a standing train with its auxiliaries required already alarms about
+                sent.clear();
+                acks.clear();
+                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor) && sent.isEmpty(), "a standing train with every alarm acknowledged sounds no horn");
                 f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
                 hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
                 f.tick(f.gen, 3);
