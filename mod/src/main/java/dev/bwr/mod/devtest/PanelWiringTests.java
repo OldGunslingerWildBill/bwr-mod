@@ -593,10 +593,14 @@ public final class PanelWiringTests {
             s.operate(block, io, OperateAction.PRESS, 0);
             check(helper, valve.isDemandOpen(), "a press (output 1) opens a powered valve");
             // A non-operating fan-out target, scaled: the same output also reaches a second command.
-            check(helper, s.bind(block, io, true, 0, BindKind.PLANT, s.devices, "open", 1) == Result.OK
+            BlockPos otherValve = s.devices.west(6);
+            s.msiv(otherValve);
+            s.linker(otherValve);
+            check(helper, s.bind(block, io, true, 0, BindKind.PLANT, otherValve, "open", 1) == Result.OK
                     && io.sinks(0).size() == 2, "outputs fan out to several sinks");
             check(helper, s.bind(block, io, true, 0, BindKind.NONE, null, null, 1) == Result.OK && io.sinks(0).isEmpty(),
                     "clearing removes every sink");
+            s.removeMsiv(otherValve);
             s.removeMsiv(s.devices);
         });
     }
@@ -789,11 +793,23 @@ public final class PanelWiringTests {
             check(helper, WiringOps.bind(s.player, new PanelPayloads.Bind(block.getBlockPos(), 999, false, 0,
                     BindKind.CC.ordinal(), BlockPos.ZERO, "", BlockPos.ZERO, 0, 0, 1)) == Result.NO_SUCH_COMPONENT,
                     "an unknown component");
+            // Distinct (device, key) pairs: the same command twice is one command, not two.
             for (int i = 0; i < WiringOps.MAX_SINKS; i++) {
-                check(helper, s.bind(block, io, true, 1, BindKind.PLANT, s.devices, "open", 1) == Result.OK, "sink " + i);
+                BlockPos valve = s.devices.west(6 * i);
+                if (i > 0) {
+                    s.msiv(valve);
+                }
+                s.linker(valve);
+                check(helper, s.bind(block, io, true, 1, BindKind.PLANT, valve, "open", 1) == Result.OK, "sink " + i);
             }
-            check(helper, s.bind(block, io, true, 1, BindKind.PLANT, s.devices, "open", 1) == Result.TOO_MANY,
+            BlockPos ninth = s.devices.west(6 * WiringOps.MAX_SINKS);
+            s.msiv(ninth);
+            s.linker(ninth);
+            check(helper, s.bind(block, io, true, 1, BindKind.PLANT, ninth, "open", 1) == Result.TOO_MANY,
                     "an output fans out to at most " + WiringOps.MAX_SINKS);
+            for (int i = 1; i <= WiringOps.MAX_SINKS; i++) {
+                s.removeMsiv(s.devices.west(6 * i));
+            }
 
             // Reach.
             s.linker(s.devices);
