@@ -178,7 +178,12 @@ public final class FeedwaterHeaterStringTest {
         double in = 100.0 * h + t.reheatDutyKJ();
         double outE = t.massOutKg() * t.enthalpyOut() + t.separatedKg() * t.separatedEnthalpy();
         Check.relative(in, outE, 1e-9, "energy balance of the MSR shell side");
-        Check.greaterThan(0.0, t.workCreditKJ(), "reheat gives the LP some work");
+        Check.greaterThan(0.0, t.workCreditKJ(), "drier, hotter steam gives the LP more work per kg");
+        double lpWork = t.massOutKg() * ExtractionSteam.LP_WORK_KJ_PER_KG + t.workCreditKJ();
+        double wetWork = 100.0 * ExtractionSteam.LP_WORK_KJ_PER_KG * dev.bwr.core.turbine.PowerTurbine.moistureWorkFactor(wet);
+        Check.inRange(0.96, 1.0, lpWork / (100.0 * ExtractionSteam.LP_WORK_KJ_PER_KG), "an MSR in service does about what dry steam did, less the water it took out of the count");
+        Check.inRange(1.06, 1.20, lpWork / wetWork, "and a tenth more than the wet steam would have");
+        Check.note("LP work: dry-steam model %.0f, MSR %.0f, wet %.0f kJ per 100 kg", 100.0 * ExtractionSteam.LP_WORK_KJ_PER_KG, lpWork, wetWork);
         Check.note("MSR: wetness in %.3f, separated %.2f kg, reheat steam %.2f kg, h %.0f -> %.0f", wet, t.separatedKg(), t.reheatSteamKg(), h, t.enthalpyOut());
     }
 

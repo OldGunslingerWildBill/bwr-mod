@@ -19,8 +19,10 @@ import dev.bwr.core.thermal.Saturation;
  *   <li><b>In service</b>: the separator leaves {@value #SEPARATOR_EXIT_QUALITY} quality, the separated water drains away
  *       (it is returned to the condensate), and the reheater adds enough heat to leave the steam
  *       {@value #TARGET_SUPERHEAT_C} K superheated. The heating steam is a real draw: it condenses and drains. If the heating
- *       steam is short the reheat is short in proportion and the LP sees whatever moisture is left. The reheat heat also does
- *       a little work in the LP ({@value #REHEAT_WORK_FRACTION} of the duty, a Carnot-like conversion at LP temperatures).</li>
+ *       steam is short the reheat is short in proportion and the LP sees whatever moisture is left. The LP's work scales with the
+ *       enthalpy each kg brings above the condensate's (the turbine model's {@code specificWork} cap does the same): the MSR's drier,
+ *       hotter steam gives more work per kg, and the water it took out gives none, so a plant with an MSR in service does about what it did with dry steam, less
+ *       the reheat steam it drew, and about a tenth more than with the MSR out.</li>
  *   <li><b>Out of service</b> (isolated, steam goes round it): the LP gets the HP exhaust as it is, with the moisture that
  *       its enthalpy says it has. The wet-steam work loss and blade erosion of the turbine model then apply.</li>
  * </ul>
@@ -37,8 +39,6 @@ public final class MoistureSeparatorReheater {
     public static final double TARGET_SUPERHEAT_C = 25.0;
     /** Specific heat of the superheated steam, kJ/kg/K. */
     public static final double STEAM_CP_KJ_PER_KG_K = 2.3;
-    /** Share of the reheat duty the LP turns into shaft work. */
-    public static final double REHEAT_WORK_FRACTION = 0.33;
 
     /** Liquid mass fraction of steam of this enthalpy at this pressure (0 for dry or superheated). */
     public static double wetness(double enthalpyKJPerKg, double psia) {
@@ -61,13 +61,22 @@ public final class MoistureSeparatorReheater {
      * @param reheatDutyKJ  heat added
      * @param reheatSteamKg heating steam condensed
      * @param drainEnthalpy enthalpy of the heating steam's condensate, kJ/kg
-     * @param workCreditKJ  shaft work the reheat gives the LP
+     * @param workCreditKJ  shaft work to add to the LP's, for the drier, hotter steam ({@link #lpWorkCreditKJ})
      * @param qualityIn     steam quality entering
      * @param qualityAfterSeparator quality leaving the separator
      */
     public record Treatment(double massOutKg, double enthalpyOut, double moistureOut, double separatedKg,
                             double separatedEnthalpy, double reheatDutyKJ, double reheatSteamKg, double drainEnthalpy,
                             double workCreditKJ, double qualityIn, double qualityAfterSeparator) {
+    }
+
+    /**
+     * Shaft work, kJ, to add to what the LP's model does with {@code massOut} kg that leave the MSR at {@code hOut} instead of arriving at
+     * {@code hIn}: the LP's nominal work per kg scaled by the enthalpy each kg now has above the condensate's.
+     */
+    public static double lpWorkCreditKJ(double massOut, double hOut, double hIn) {
+        double condensate = dev.bwr.core.turbine.PowerTurbine.CONDENSATE_ENTHALPY;
+        return massOut * ExtractionSteam.LP_WORK_KJ_PER_KG * ((hOut - condensate) / Math.max(1.0, hIn - condensate) - 1.0);
     }
 
     /** Out of service: the steam goes on as it is, wet. */
@@ -110,6 +119,6 @@ public final class MoistureSeparatorReheater {
         double duty = fullDuty * fraction;
         double hOut = (afterSeparator + duty) / massOut;
         return new Treatment(massOut, hOut, wetness(hOut, psia), separated, hf, duty, fullSteam * fraction, heatingDrain,
-                REHEAT_WORK_FRACTION * duty, 1.0 - wet, vapour / (vapour + liquidLeft));
+                lpWorkCreditKJ(massOut, hOut, enthalpy), 1.0 - wet, vapour / (vapour + liquidLeft));
     }
 }
