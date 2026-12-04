@@ -123,12 +123,16 @@ public final class AnnunciatorControlType extends PanelInputType {
                 armFailsafe(context);
                 if (edge) {
                     int group = ((AnnunciatorControlData) component.data()).group;
+                    int acknowledged = 0;
                     switch (button) {
-                        case ACK -> AnnunciatorGroups.acknowledge(context.level(), context.owner(), group);
+                        case ACK -> acknowledged = AnnunciatorGroups.acknowledge(context.level(), context.owner(), group);
                         case RESET -> AnnunciatorGroups.reset(context.level(), context.owner(), group);
                         case SILENCE -> AnnunciatorGroups.silence(context.level(), context.owner());
                         default -> {
                         }
+                    }
+                    if (acknowledged == 0) { // ACK, RESET, SILENCE and TEST all click; the acknowledge sound starts with this same click: never both
+                        dev.bwr.mod.alarm.AlarmSounds.buttonClick(context.level(), context.owner().getBlockPos());
                     }
                 }
                 return true;

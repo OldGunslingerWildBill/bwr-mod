@@ -15,6 +15,10 @@
     "subtitle": "subtitle.bwr.relay_click",
     "sounds": [{"name": "bwr:relay_click", "stream": false}]
   },
+  "panel_button_click": {
+    "subtitle": "subtitle.bwr.panel_button_click",
+    "sounds": [{"name": "bwr:panel_button_click", "stream": false}]
+  },
   "contactor_click": {
     "subtitle": "subtitle.bwr.contactor_click",
     "sounds": [{"name": "bwr:contactor_click", "stream": false}]

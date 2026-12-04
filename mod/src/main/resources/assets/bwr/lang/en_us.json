@@ -1120,6 +1120,7 @@
   "subtitle.bwr.annunciator_horn": "Annunciator horn sounds",
   "subtitle.bwr.alarm_acknowledge": "Alarm acknowledged",
   "subtitle.bwr.alarm_clear": "Alarm cleared",
+  "subtitle.bwr.panel_button_click": "Button clicks",
   "subtitle.bwr.relay_click": "Relay clicks",
   "subtitle.bwr.contactor_click": "Contactor clicks",
   "subtitle.bwr.control_switch_detent": "Control switch clicks",

@@ -3,15 +3,16 @@
 
     py -3.13 tools-make-alarm-sounds.py --blender "C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"
 
-Everything is generated here from fixed-seed noise and sine waves with numpy: no recording, sample or downloaded audio is used or kept.
+Everything but the panel button click is generated here from fixed-seed noise and sine waves with numpy: no other recording or sample is used or kept.
 The parameters (pitch, pulse rate, on/off ratio) are the numbers in docs/ALARM-SOUNDS.md; the reference clip that was analysed to choose
 them is a reference only and nothing of it is copied. Encoding is done by a separate headless Blender through Audaspace (Blender ships
 FFmpeg), the way tools-make-turbine-sounds.py and tools-make-rumble-sounds.py do; the script never touches a scene or a running Blender.
 All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run writes byte-identical files (seeded noise, no clock, a fixed Ogg stream serial).
 
-  annunciator_horn.ogg        2.56 s  the annunciator horn: a clean chirp rising 574 to 773 Hz every 0.64 s, four whole cycles, a seamless loop.
-  alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: a relay click and a short falling blip.
-  alarm_clear.ogg             1.8 s  the ring-back ding: a soft bell, a 1.18 kHz fundamental with inharmonic partials at 2.76x and 5.40x, decaying in about a second, then silence to 1.8 s; the game loops it, so it dings every 1.8 s.
+  annunciator_horn.ogg        2.56 s  the annunciator horn: a chirp rising 568 to 782 Hz every 0.64 s with soft harmonics and a horn body, four whole cycles, a seamless loop.
+  alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: the panel button click and a short falling blip.
+  alarm_clear.ogg             1.8 s  the ring-back bell: a soft bell (1.18 kHz, inharmonic partials at 2.76x and 5.40x) struck every 0.9 s, the tails ringing on under the next ding and wrapped round the end of the file: a seamless loop that never falls silent.
+  panel_button_click.ogg      0.28 s a panel pushbutton: the one recorded sound here (Pixabay, Dragon Studio, see SOUND-CREDITS.md), cut, faded and peak-normalised.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
   contactor_click.ogg         0.45 s a power contactor closing: a heavy clack, the frame's low modes and the magnet's 120 Hz hum dying away.
@@ -41,18 +42,37 @@ PEAK_LIMIT, PEAK_TARGET = 0.98, 0.93
 # The annunciator horn, synthesised to the project owner's design: their own Audacity horn (art/sounds/annunciator_horn_owner.wav, kept as
 # the design reference and never read here) set the pitch, the timing and the tone. No sample of it or of any recording is used.
 #: The fundamental rises linearly from HORN_F_START to HORN_F_END (Hz) in HORN_RISE_S, then glides back (a raised cosine) in HORN_GLIDE_S.
-HORN_F_START, HORN_F_END = 574.0, 773.0
-HORN_RISE_S, HORN_GLIDE_S = 0.60, 0.04
-#: Level of the 2nd and 3rd harmonics re the fundamental (dB), phase-locked to it. Nothing above the 3rd (2.3 kHz): nothing can alias.
-HORN_HARMONICS_DB = (-16.0, -22.0)
+#: alpha.66: moved a little towards the measured station alarm (563 to 786 Hz, a drop of 20 to 30 ms); the 0.640 s cycle is the owner's.
+HORN_F_START, HORN_F_END = 568.0, 782.0
+HORN_RISE_S, HORN_GLIDE_S = 0.612, 0.028
+#: Level of the harmonics from the 2nd up, re the fundamental (dB), phase-locked to it; None: left out. The even ones lead, as measured
+#: (2nd -12.7, 3rd -21.7, 4th -25.0, 5th -30.8, 7th -33.3 dB; the 6th and everything above the 7th were under the recording's floor).
+#: Nothing above the 7th (5.5 kHz): nothing can alias.
+HORN_HARMONICS_DB = (-14.5, -21.5, -25.0, -31.0, None, -33.5)
+#: The horn body: (centre Hz, gain dB, width Hz) of three resonances, each gain / (1 + ((f - centre) / (width / 2)) ** 2) dB, applied to
+#: every harmonic at its own instantaneous frequency. They give the level its measured course over a sweep: the fundamental a little
+#: stronger near 608 Hz, weaker near 645 Hz, and the 2nd harmonic strongest near 1.3 kHz and falling above 1.45 kHz.
+HORN_BODY = ((609.0, 3.5, 46.0), (647.0, -5.5, 36.0), (1340.0, 3.5, 260.0))
+#: The short dip in level during the drop (dB), a raised cosine as long as the glide.
+HORN_DROP_DIP_DB = 4.5
 #: RMS of the file (a soft horn) and the number of whole cycles in it.
 HORN_RMS, HORN_CYCLES = 0.082, 4
 #: The horn's own Vorbis bitrate and PCM width of the encoder's input (the others: BITRATE, 16 bit).
-HORN_BITRATE, HORN_PCM_BITS = 192_000, 24
+HORN_BITRATE, HORN_PCM_BITS = 112_000, 24
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 # The alarm-cleared ding (informational: quieter than the horn).
 CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.35, 0.12)
-CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 1.0, 0.5, 0.005, 1.8, 0.25
+#: CLEAR_RING_S: the fundamental's time to fall 60 dB (2.4 s: 22.5 dB in one CLEAR_PERIOD_S, so a ding sounds over the tail of the last
+#: ones and the bell never falls silent). CLEAR_LENGTH_S: the file, a whole number of periods; the tails wrap round its end.
+CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 2.4, 0.5, 0.005, 1.8, 0.16
+CLEAR_PERIOD_S = 0.9
+#: The panel pushbutton click: a recording (Pixabay, "button-press-3" by Dragon Studio, id 386171, Pixabay Content License; see
+#: SOUND-CREDITS.md), converted to 48 kHz mono in art/sounds/panel_button_click_source.wav. The cut starts BUTTON_PRE_S before the first
+#: sample over BUTTON_ONSET of the peak and is BUTTON_LENGTH_S long (the press and the release), with BUTTON_FADE_S fades at both ends.
+BUTTON_SOURCE = "art/sounds/panel_button_click_source.wav"
+BUTTON_PRE_S, BUTTON_ONSET, BUTTON_LENGTH_S, BUTTON_FADE_S, BUTTON_PEAK = 0.006, 0.05, 0.28, 0.003, 0.80
+#: In alarm_acknowledge the blip starts this long after the start of the button click (the press itself).
+ACK_BLIP_AT_S, ACK_LENGTH_S = 0.030, 0.40
 ACK_BLIP_HZ = (720.0, 540.0)
 
 _HERE = Path(__file__).resolve().parent
@@ -136,10 +156,10 @@ def fade_end(x, fade_s):
 
 
 def horn_cycle_phase():
-    """(phase in turns of every sample of one cycle, the pitch trim in Hz, the whole turns per cycle).
+    """(phase in turns of every sample of one cycle, the pitch trim in Hz, the whole turns per cycle, the frequency of every sample in Hz).
 
     The phase is the exact integral of the instantaneous frequency (no running sum), so it has no steps. A cycle is a whole number of
-    samples, and both pitches are shifted by the same small trim (under 0.1 Hz) so that a cycle is also a whole number of turns: every
+    samples, and both pitches are shifted by the same small trim (under 0.8 Hz) so that a cycle is also a whole number of turns: every
     cycle is then the same samples, the harmonics (whole multiples of the phase) return too, and the file loops sample-exactly.
     """
     rise, glide = int(round(HORN_RISE_S * SAMPLE_RATE)), int(round(HORN_GLIDE_S * SAMPLE_RATE))
@@ -153,15 +173,30 @@ def horn_cycle_phase():
     u = np.arange(glide) / SAMPLE_RATE
     # the glide's frequency is f1 + (f0 - f1) * (1 - cos(pi u / T)) / 2: continuous with the rise at both ends
     down = (f0 + f1) / 2.0 * HORN_RISE_S + f1 * u + (f0 - f1) * (u / 2.0 - HORN_GLIDE_S / (2.0 * np.pi) * np.sin(np.pi * u / HORN_GLIDE_S))
-    return np.concatenate((up, down)), trim, turns
+    freq = np.concatenate((f0 + (f1 - f0) * t / HORN_RISE_S, f1 + (f0 - f1) * (1.0 - np.cos(np.pi * u / HORN_GLIDE_S)) / 2.0))
+    return np.concatenate((up, down)), trim, turns, freq
+
+
+def horn_body_gain(freq):
+    """The linear gain of the horn body at `freq` (Hz): the sum in dB of the HORN_BODY resonances. Smooth in frequency, so a harmonic
+    sweeping through it changes level without a step."""
+    db = np.zeros_like(freq, dtype=np.float64)
+    for centre, gain, width in HORN_BODY:
+        db += gain / (1.0 + ((freq - centre) / (width / 2.0)) ** 2)
+    return 10.0 ** (db / 20.0)
 
 
 def annunciator_horn():
-    """HORN_CYCLES whole cycles of the chirp: a sine and its 2nd and 3rd harmonics at a constant level, no noise, no envelope."""
-    phase, _, _ = horn_cycle_phase()
-    cycle = np.sin(2 * np.pi * phase)
-    for k, db in enumerate(HORN_HARMONICS_DB, start=2):
-        cycle += 10.0 ** (db / 20.0) * np.sin(2 * np.pi * k * phase)
+    """HORN_CYCLES whole cycles of the chirp: a sine and its harmonics, each shaped by the horn body at its own frequency, and a short
+    dip in level during the drop. No noise, no filter state: every cycle is the same samples."""
+    phase, _, _, freq = horn_cycle_phase()
+    cycle = np.zeros(len(phase))
+    for k, db in enumerate((0.0,) + HORN_HARMONICS_DB, start=1):
+        if db is not None:
+            cycle += 10.0 ** (db / 20.0) * horn_body_gain(k * freq) * np.sin(2 * np.pi * k * phase)
+    glide = int(round(HORN_GLIDE_S * SAMPLE_RATE))
+    dip = 1.0 - (1.0 - 10.0 ** (-HORN_DROP_DIP_DB / 20.0)) * (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(glide) / glide))
+    cycle[-glide:] *= dip
     cycle -= np.mean(cycle)
     cycle *= HORN_RMS / np.sqrt(np.mean(cycle ** 2))
     return np.tile(cycle, HORN_CYCLES)
@@ -182,26 +217,56 @@ def scram_buzzer():
 
 
 def alarm_clear():
-    """A soft bell: three inharmonic partials (a struck bell's ratios), a 5 ms raised-cosine attack (no click), exponential decays that are
-    shorter for the higher partials. Everything is under 8 kHz, so nothing needs a filter."""
-    t = tt(CLEAR_LENGTH_S)
-    x = np.zeros(len(t))
+    """The ring-back bell as a seamless loop: a soft bell ding every CLEAR_PERIOD_S whose tail rings on under the next ones. A ding is three
+    inharmonic partials (a struck bell's ratios) with a 5 ms raised-cosine attack (no click) and exponential decays that are shorter for
+    the higher partials. Each ding is written round the end of the file (its tail wraps to the start), so the file's end runs into its
+    start exactly as one ding runs into the next; CLEAR_F0 times CLEAR_PERIOD_S is a whole number of turns, so the old tail and the new
+    ding are in step. Everything is under 8 kHz, so nothing needs a filter."""
+    n = int(round(CLEAR_LENGTH_S * SAMPLE_RATE))
+    dings = int(round(CLEAR_LENGTH_S / CLEAR_PERIOD_S))
+    t = tt(3.0 * CLEAR_RING_S)  # down to -180 dB: nothing is cut
+    ding = np.zeros(len(t))
     for ratio, amp in zip(CLEAR_RATIOS, CLEAR_AMPS):
         tau = CLEAR_RING_S / np.log(1000.0) / ratio ** CLEAR_DECAY_SLOPE  # CLEAR_RING_S is the fundamental's time to fall 60 dB
-        x += amp * np.sin(2 * np.pi * CLEAR_F0 * ratio * t + 0.3 * ratio) * np.exp(-t / tau)
+        ding += amp * np.sin(2 * np.pi * CLEAR_F0 * ratio * t + 0.3 * ratio) * np.exp(-t / tau)
     attack = np.minimum(1.0, t / CLEAR_ATTACK_S)
-    x *= 0.5 - 0.5 * np.cos(np.pi * attack)
-    return fade_end(normalise_peak(x, CLEAR_PEAK), 0.05)
+    ding *= 0.5 - 0.5 * np.cos(np.pi * attack)
+    out = np.zeros(n)
+    for i in range(dings):
+        np.add.at(out, (int(round(i * CLEAR_PERIOD_S * SAMPLE_RATE)) + np.arange(len(ding))) % n, ding)
+    return normalise_peak(out, CLEAR_PEAK)
+
+
+def panel_button_click_raw():
+    """The pushbutton click cut out of the recording (BUTTON_SOURCE): the press and the release, faded at both ends, peak 1."""
+    with wave.open(str(_HERE / BUTTON_SOURCE), "rb") as w:
+        if (w.getnchannels(), w.getframerate(), w.getsampwidth()) != (1, SAMPLE_RATE, 2):
+            raise SystemExit(f"{BUTTON_SOURCE}: expected 16-bit mono 48 kHz")
+        x = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float64) / 32768.0
+    onset = int(np.argmax(np.abs(x) > BUTTON_ONSET * np.max(np.abs(x))))
+    start = max(0, onset - int(BUTTON_PRE_S * SAMPLE_RATE))
+    cut = x[start:start + int(round(BUTTON_LENGTH_S * SAMPLE_RATE))].copy()
+    cut -= np.mean(cut)
+    fade = int(BUTTON_FADE_S * SAMPLE_RATE)
+    ramp = 0.5 - 0.5 * np.cos(np.pi * np.arange(fade) / fade)
+    cut[:fade] *= ramp
+    cut[-fade:] *= ramp[::-1]
+    return cut / np.max(np.abs(cut))
+
+
+def panel_button_click():
+    return BUTTON_PEAK * panel_button_click_raw()
 
 
 def alarm_acknowledge():
-    out = np.zeros(int(0.4 * SAMPLE_RATE))
-    place(out, 0.0, 0.9 * relay_click_raw(0.05, 21))
+    """The Acknowledge pushbutton: the panel button click, and a soft falling blip that starts just after the press."""
+    out = np.zeros(int(ACK_LENGTH_S * SAMPLE_RATE))
+    place(out, 0.0, 0.9 * panel_button_click_raw())
     t = tt(0.22)
     f = ACK_BLIP_HZ[1] + (ACK_BLIP_HZ[0] - ACK_BLIP_HZ[1]) * np.exp(-t / 0.05)
     blip = np.sin(2 * np.pi * np.cumsum(f) / SAMPLE_RATE) + 0.25 * np.sin(4 * np.pi * np.cumsum(f) / SAMPLE_RATE)
     blip *= np.exp(-t / 0.07) * np.minimum(1.0, t / 0.004)
-    place(out, 0.012, 0.55 * blip)
+    place(out, ACK_BLIP_AT_S, 0.55 * blip)
     return out
 
 
@@ -290,7 +355,7 @@ def sounds():
     horn = annunciator_horn()
     scram = match_rms(scram_buzzer(), target)
     return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram), ("alarm_clear", alarm_clear()),
-            ("relay_click", relay_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()),
+            ("relay_click", relay_click()), ("panel_button_click", panel_button_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()),
             ("breaker_close", breaker_close()), ("breaker_trip", breaker_trip())]
 
 

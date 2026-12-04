@@ -42,7 +42,7 @@ not another decoder's padding convention, is the client-check expectation.
 ## Alarm and panel sounds (alpha.64): synthesised, no longer placeholders
 
 Eight events were silent placeholders until alpha.64 and are now **real sounds**: `annunciator_horn`,
-`alarm_acknowledge`, `alarm_clear` (the ring-back bell, a soft synthesised bell: partials at 1,180 Hz, 2.76x and 5.40x, decay about a second, a 1.8 s loop), `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
+`alarm_acknowledge`, `alarm_clear` (the ring-back bell, a soft synthesised bell: partials at 1,180 Hz, 2.76x and 5.40x, a ding every 0.9 s ringing on under the next, a seamless 1.8 s loop), `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
 (`annunciator_horn.ogg` and the others of the table below). **All eight are synthesised from code by the project**:
 [`tools-make-alarm-sounds.py`](tools-make-alarm-sounds.py) makes them from sine waves and fixed-seed noise with numpy, the buzzer from a
 square wave, the clicks and thumps from simple physical models (an armature impact, a struck frame's inharmonic modes,
@@ -51,13 +51,23 @@ chosen by analysing a short reference clip of a real control
 room (Columbia Generating Station), **as a reference only: nothing of that recording, or any piece of it, is in this repository or the jar**.
 The analysis of the reference clips is in [docs/ALARM-SOUNDS.md](docs/ALARM-SOUNDS.md).
 
+**`panel_button_click.ogg` (alpha.66) is a recording, not synthesised.** It is "button-press-3" by Dragon Studio on Pixabay
+(`dragon-studio-button-press-3-386171.mp3`, Pixabay id 386171), supplied by the project owner and used under the
+[Pixabay Content License](https://pixabay.com/service/license-summary/): use inside a game or mod is allowed and no attribution is required;
+the sound may not be sold or redistributed by itself as a sound file, and it is **not** under the repository's `LICENSE`.
+`art/sounds/panel_button_click_source.wav` is its 48 kHz mono conversion; `tools-make-alarm-sounds.py` cuts the click (0.28 s, press and
+release), fades 3 ms in and out, normalises the peak to that of `relay_click` and encodes it like the others. It plays when an annunciator
+button (ACK, RESET, SILENCE, TEST) is pressed. Since alpha.66 `alarm_acknowledge.ogg` is this click followed by the synthesised blip, so
+that file contains the recording too. Every statement below that the alarm sounds hold no recording excepts these two files.
+
 **`annunciator_horn.ogg` is synthesised from code by the project, to the project owner's design.** The owner
 (OldGunslingerWildBill, the mod's author) made a horn in Audacity; it set the pitch (574 to 773 Hz), the timing (a 0.60 s rise, a cycle
-of 0.64 s) and the tone (2nd and 3rd harmonics at -16 and -22 dB, a soft level). The shipped file is a new synthesis from those numbers
-(the `HORN_*` constants of the script): a phase-continuous sine sweep with two phase-locked harmonics, four identical cycles. **No sample
+of 0.64 s) and the tone (2nd and 3rd harmonics at -16 and -22 dB, a soft level). In alpha.66 the numbers were moved towards the measured
+station alarm (568 to 782 Hz, harmonics 2, 3, 4, 5 and 7, a three-resonance body, a dip at the drop; docs/ALARM-SOUNDS.md). The shipped file is a new synthesis from those numbers
+(the `HORN_*` constants of the script): a phase-continuous sine sweep with phase-locked harmonics, four identical cycles. **No sample
 of the owner's file, or of any other audio, is in it**; `art/sounds/annunciator_horn_owner.wav` (the owner's horn as processed by
 `tools-process-owner-horn.py`, the horn shipped before) stays in the repository as the design reference only and is not read by the
-generator and not in the jar. The buzzer and the clicks are design choices, not measurements. The eight are encoded to mono 48 kHz Ogg Vorbis (96 kbit/s, the horn 192 kbit/s) with the same Blender 5.2.2
+generator and not in the jar. The buzzer and the clicks are design choices, not measurements. The eight are encoded to mono 48 kHz Ogg Vorbis (96 kbit/s, the horn 112 kbit/s) with the same Blender 5.2.2
 Audaspace/FFmpeg path as above, with a fixed stream serial, so a regeneration is byte for byte the same. They are supplied under the
 repository's `LICENSE`, like the other project-authored sounds. The silent-placeholder text in this file now applies to the **eight
 remaining** placeholders (`pump_motor`, `turbine_whine`, `steam_flow`, `srv_lift`, `msiv_slam`, `edg_start`, `edg_run`, `geiger_click`);
@@ -75,6 +85,7 @@ events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.jso
 | `bwr:alarm_acknowledge` | `alarm_acknowledge.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_acknowledge` |
 | `bwr:alarm_clear` | `alarm_clear.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_clear` |
 | `bwr:relay_click` | `relay_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.relay_click` |
+| `bwr:panel_button_click` | `panel_button_click.ogg` (recording: Dragon Studio, Pixabay id 386171, Pixabay Content License; alpha.66) | `subtitle.bwr.panel_button_click` |
 | `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |
 | `bwr:control_switch_detent` | `control_switch_detent.ogg` (synthesised, alpha.64) | `subtitle.bwr.control_switch_detent` |
 | `bwr:breaker_close` | `breaker_close.ogg` (synthesised, alpha.64) | `subtitle.bwr.breaker_close` |

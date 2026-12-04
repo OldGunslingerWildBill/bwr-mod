@@ -16,7 +16,7 @@ public final class PhaseLSoundTests {
     static final List<String> PATHS = List.of("annunciator_horn", "alarm_acknowledge", "alarm_clear", "relay_click",
             "contactor_click", "control_switch_detent", "breaker_close", "breaker_trip", "pump_motor",
             "turbine_whine", "steam_flow", "srv_lift", "msiv_slam", "scram_buzzer", "edg_start",
-            "edg_run", "geiger_click");
+            "edg_run", "geiger_click", "panel_button_click");
 
     private PhaseLSoundTests() { }
 

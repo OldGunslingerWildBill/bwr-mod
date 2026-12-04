@@ -766,6 +766,72 @@ public final class PanelInputTests {
         });
     }
 
+    /** The annunciator buttons click (bwr:panel_button_click); an Acknowledge that changes something plays the acknowledge sound instead (it starts with the same click); other pushbuttons are silent. */
+    @GameTest(template = "empty", batch = "alarm_horn_click", timeoutTicks = 300)
+    public static void annunciatorButtonsClickAndAPlainPushbuttonDoesNot(GameTestHelper helper) {
+        Stage.run(helper, 32, s -> {
+            s.wall(2, 2);
+            BlockPos left = s.at(0, 0);
+            PanelBlockEntity leftBe = s.be(left);
+            PanelComponent a1 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 0, left, 0, 0);
+            PanelComponent ack = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 12, 0);
+            PanelComponent reset = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 12, 4);
+            PanelComponent plain = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 8, 4);
+            PanelComponent module = s.put(helper, BwrItems.ANNUNCIATOR_CONTROL.get(), 3, left, 0, 8);
+            helper.assertTrue(s.configure(left, ack, config("Role", PushbuttonData.ROLE_ACK, "AnnGroup", 1)), "ack button");
+            helper.assertTrue(s.configure(left, reset, config("Role", PushbuttonData.ROLE_RESET, "AnnGroup", 1)), "reset button");
+            AnnunciatorData d1 = (AnnunciatorData) a1.data();
+            var played = new java.util.ArrayList<String>();
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> { });
+            dev.bwr.mod.alarm.AlarmSounds.setObserver((sound, pos) -> {
+                if (pos.equals(left)) {
+                    played.add(sound.getLocation().getPath());
+                }
+            });
+            try {
+                leftBe.setInput(a1, 0, 0.0);
+                // nothing in alarm: every annunciator button still clicks, once per press, and only on the press
+                for (int button : new int[] {dev.bwr.mod.panel.component.AnnunciatorControlType.ACK, dev.bwr.mod.panel.component.AnnunciatorControlType.RESET,
+                        dev.bwr.mod.panel.component.AnnunciatorControlType.SILENCE, dev.bwr.mod.panel.component.AnnunciatorControlType.TEST}) {
+                    played.clear();
+                    helper.assertTrue(s.operate(left, module, OperateAction.PRESS, button), "press module button " + button);
+                    helper.assertTrue(played.equals(List.of("panel_button_click")), "module button " + button + " clicks once: " + played);
+                    s.operate(left, module, OperateAction.RELEASE, 0);
+                    helper.assertTrue(played.size() == 1, "and the release is silent: " + played);
+                }
+                for (PanelComponent button : List.of(ack, reset)) {
+                    played.clear();
+                    helper.assertTrue(s.operate(left, button, OperateAction.PRESS, 0), "press a role pushbutton");
+                    s.operate(left, button, OperateAction.RELEASE, 0);
+                    helper.assertTrue(played.equals(List.of("panel_button_click")), "an ACK or RESET pushbutton with nothing to do clicks once: " + played);
+                }
+                played.clear();
+                helper.assertTrue(s.operate(left, plain, OperateAction.PRESS, 0), "press the plain pushbutton");
+                s.operate(left, plain, OperateAction.RELEASE, 0);
+                helper.assertTrue(played.isEmpty(), "a pushbutton without an annunciator role plays no click: " + played);
+
+                // an Acknowledge that changes something: the acknowledge sound (the click and the blip), not a second click
+                leftBe.setInput(a1, 0, 1.0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.FLASH, "in alarm");
+                played.clear();
+                helper.assertTrue(s.operate(left, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK), "press ACK on the module");
+                s.operate(left, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(played.equals(List.of("alarm_acknowledge")), "the module's ACK that acknowledges plays the acknowledge sound alone: " + played);
+                leftBe.setInput(a1, 0, 0.0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.RINGBACK, "cleared: ring-back");
+                played.clear();
+                helper.assertTrue(s.operate(left, ack, OperateAction.PRESS, 0), "press the ACK pushbutton");
+                s.operate(left, ack, OperateAction.RELEASE, 0);
+                helper.assertTrue(played.equals(List.of("alarm_acknowledge")), "the ACK pushbutton that acknowledges plays the acknowledge sound alone: " + played);
+            } finally {
+                dev.bwr.mod.alarm.AlarmSounds.setObserver(null);
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
+
     @GameTest(template = "empty", batch = "alarm_horn_g", timeoutTicks = 300)
     public static void aPanelGroupRingsBackOnceUntilAcknowledgedAndNotOnLoad(GameTestHelper helper) {
         Stage.run(helper, 31, s -> {
