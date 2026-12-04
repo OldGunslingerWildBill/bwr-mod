@@ -44,9 +44,11 @@ public class MoistureSeparatorReheaterBlock extends HeatingEquipmentBlock {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FORMED, CELL); }
     @Override protected BigLayout layout() { return BigLayout.MSR; }
     @Override protected IntegerProperty cellProperty() { return CELL; }
-    @Override protected String[] steamRoles() { return new String[] {STEAM_IN, STEAM_OUT, HEATING_STEAM}; }
-    @Override protected String[] waterRoles() { return new String[] {DRAIN_OUT}; }
-    @Override protected String through(String role) { return STEAM_IN.equals(role) ? STEAM_OUT : STEAM_OUT.equals(role) ? STEAM_IN : null; }
+    @Override protected String[] steamRoles() { return new String[] {STEAM_IN, STEAM_IN_2, STEAM_OUT, STEAM_OUT_2, HEATING_STEAM_1, HEATING_STEAM_2}; }
+    @Override protected String[] waterRoles() { return new String[] {SEPARATOR_DRAIN, REHEATER_DRAIN}; }
+    @Override protected String through(String role) {
+        return role.startsWith("COLD_REHEAT_IN") ? STEAM_OUT : role.startsWith("HOT_REHEAT_OUT") ? STEAM_IN : null;
+    }
 
     @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new MoistureSeparatorReheaterBlockEntity(p, s); }
 

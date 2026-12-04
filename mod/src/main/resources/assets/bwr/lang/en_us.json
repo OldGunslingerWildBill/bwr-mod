@@ -2169,10 +2169,10 @@
   "block.bwr.lp_feedwater_heater": "Low-Pressure Feedwater Heater",
   "block.bwr.hp_feedwater_heater": "High-Pressure Feedwater Heater",
   "block.bwr.moisture_separator_reheater": "Moisture Separator Reheater (MSR)",
-  "tooltip.bwr.lp_feedwater_heater.1": "Low-pressure feedwater heater: a horizontal U-tube heater on the condensate side of the feed pumps, heated by low-pressure extraction steam. Feedwater flanges at the two ends, steam line on top, drain on the side, shell vent on top (air line).",
-  "tooltip.bwr.hp_feedwater_heater.1": "High-pressure feedwater heater: a heavier horizontal U-tube heater downstream of the feed pumps, heated by high-pressure extraction steam. Feedwater flanges at the two ends, steam line on top, drain on the side, shell vent on top (air line).",
+  "tooltip.bwr.lp_feedwater_heater.1": "Low-pressure feedwater heater: a horizontal U-tube heater on the condensate side of the feed pumps, heated by low-pressure extraction steam. Feedwater flanges on the channel (west and east), extraction steam line on top, drain out low on the west and drain in (cascade) on the east.",
+  "tooltip.bwr.hp_feedwater_heater.1": "High-pressure feedwater heater: a heavier horizontal U-tube heater downstream of the feed pumps, heated by high-pressure extraction steam. Feedwater flanges on the channel (west and east), extraction steam line on top, drain out low on the west and drain in (cascade) on the east.",
   "tooltip.bwr.feedwater_heater.2": "A plant with no heater keeps the implicit feedwater heating. Once a heater is piped to a reactor's feed path the string you built sets the feedwater temperature; its extraction steam no longer makes power.",
-  "tooltip.bwr.feedwater_heater.3": "Right-click for the readout; sneak and right-click with an empty hand to take it in or out of service. Pipe its drain to a condenser make-up flange, or it cascades to the heater below.",
+  "tooltip.bwr.feedwater_heater.3": "Right-click for the readout; sneak and right-click with an empty hand to take it in or out of service. Pipe its drain to a condenser make-up flange, or leave it: it cascades to the heater below.",
   "tooltip.bwr.moisture_separator_reheater.1": "Moisture separator reheater: a long horizontal vessel between the HP and LP turbines. The HP exhaust (about 87 percent steam) goes in on one steam flange and leaves dry and superheated by the other. The reheater takes live steam or HP extraction steam on its heating flange.",
   "tooltip.bwr.moisture_separator_reheater.2": "In service it protects the LP blades from wet steam and gives it a little more work. Taken out of service the LP gets the HP exhaust wet: less output and blade erosion. A plant with no MSR keeps today's dry LP steam.",
   "tooltip.bwr.moisture_separator_reheater.3": "Right-click for the readout; sneak and right-click with an empty hand to take it in or out of service. The separated water drains to a condenser make-up flange.",
@@ -2189,5 +2189,13 @@
   "status.bwr.msr.idle": "MSR, %1$s: no steam through it",
   "status.bwr.msr.live": "live steam",
   "status.bwr.msr.extraction": "HP extraction",
-  "status.bwr.msr.no_heating": "none piped (separator only)"
+  "status.bwr.msr.no_heating": "none piped (separator only)",
+  "block.bwr.radwaste_collector_tank": "Radwaste Collector Tank",
+  "block.bwr.radwaste_filter_demineralizer": "Radwaste Filter / Demineralizer",
+  "block.bwr.radwaste_sample_tank": "Radwaste Sample Tank",
+  "block.bwr.spent_resin_tank": "Spent Resin Tank",
+  "block.bwr.hic_dewatering_station": "HIC Dewatering Station",
+  "block.bwr.waste_drum_compactor": "Waste Drum Compactor",
+  "block.bwr.waste_drum": "Waste Drum",
+  "block.bwr.high_integrity_container": "High-Integrity Container (HIC)"
 }

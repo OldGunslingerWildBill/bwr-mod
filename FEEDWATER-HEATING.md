@@ -7,13 +7,13 @@ break one and the whole machine goes):
 
 | Block | What it is | Flanges |
 | --- | --- | --- |
-| `bwr:lp_feedwater_heater` | horizontal U-tube shell-and-tube heater on low-pressure extraction steam, on the condensate side of the feed pumps | `FW_IN`, `FW_OUT` (water pipe), `STEAM` (steam line), `DRAIN_OUT` (water pipe), `HEATER_VENT` (air line) |
+| `bwr:lp_feedwater_heater` | horizontal U-tube shell-and-tube heater on low-pressure extraction steam, on the condensate side of the feed pumps | `FEEDWATER_IN`, `FEEDWATER_OUT` (water pipe), `EXTRACTION_STEAM_IN` (steam line), `DRAIN_OUT`, `DRAIN_IN` (water pipe) |
 | `bwr:hp_feedwater_heater` | the same, heavier, on high-pressure extraction steam, downstream of the feed pumps | same |
-| `bwr:moisture_separator_reheater` | long horizontal vessel between the HP and LP turbines: chevron separator over a reheater bundle | `STEAM_IN`, `STEAM_OUT`, `HEATING_STEAM` (steam line), `DRAIN_OUT`, `HEATER_VENT` |
+| `bwr:moisture_separator_reheater` | long horizontal vessel between the HP and LP turbines: chevron separator over a reheater bundle | `COLD_REHEAT_IN_1/2`, `HOT_REHEAT_OUT_1/2`, `HEATING_STEAM_1_IN`, `HEATING_STEAM_2_IN` (steam line), `SEPARATOR_DRAIN_OUT`, `REHEATER_DRAIN_OUT` (water pipe) |
 
-The footprints are **provisional** (LP heater 2 x 6 x 2, HP heater 2 x 5 x 2, MSR 3 x 10 x 3, every cell a placeholder cube): they are
-written by `tools-make-heating-layouts.py` into `data/bwr/offgas/*.json` in the vacuum machines' layout format and are replaced
-by the models agent's real layouts and ports (`docs/A65-MODELS-SPEC.md`) when they land.
+The models are the real ones from the models branch: LP heater 3 x 12 x 4, HP heater 3 x 11 x 4, MSR 5 x 20 x 6, layouts in `data/bwr/offgas/<id>.json`, ports as in `docs/A65-MODELS-SPEC.md`. Pipes (`bwr:high_pressure_water_pipe`, `bwr:pressurised_tube`) join only the modelled flanges. The shell vents and relief valves of the real machines are model only (no air-line port).
+
+`DRAIN_IN` (cascade from the heater above) may be piped, but the cascade works without it: it follows the string order. The MSR's twin cold reheat and hot reheat nozzles are one node each (pipe either or both); the two heating steam flanges are both searched for live steam (a vessel nozzle) or HP extraction.
 
 ## The opt-in, and why it is this one
 
@@ -74,7 +74,6 @@ no MSR block is unchanged.
 * **Drains** go out at `DRAIN_OUT`. Pipe it to a condenser's *make-up* flange to return the condensed steam to the hotwell; a heater whose drain is not piped there cascades its drain to the next lower heater in service, and the lowest one's drain (nowhere to go) is counted as lost and the shell level reads 100 %.
 * **The MSR** sits in the cold reheat line (HP exhaust into `STEAM_IN`, `STEAM_OUT` to the LP: the LP finds the HP through it) or is teed onto the header by either flange. `HEATING_STEAM` takes live steam (a line to a vessel steam nozzle) or HP extraction steam
   (a line to the header). The separated water and the condensed heating steam leave at `DRAIN_OUT`.
-* **Vents** are air-line flanges (`HEATER_VENT`) to a condenser's vacuum port. They read connected or not; no penalty is modelled for an unvented shell yet.
 * **Controls.** Right-click reads the machine out (inlet and outlet temperature, TTD, DCA, shell pressure, level, extraction flow, in service). Sneak and right-click with an empty hand takes it in or out of service. The same switch is
   the CC peripheral's `setInService` (`bwr_lp_feedwater_heater`, `bwr_hp_feedwater_heater`, `bwr_moisture_separator_reheater`) and the panel signal layer's `in_service` command (SIGNALS.md). **Nothing acts automatically**:
   nothing trips, isolates or bypasses a heater for you.

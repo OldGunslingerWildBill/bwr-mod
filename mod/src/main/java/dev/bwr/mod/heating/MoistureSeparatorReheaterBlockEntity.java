@@ -45,14 +45,17 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
     public boolean working() { return level != null && treatedAt != Long.MIN_VALUE && level.getGameTime() - treatedAt <= 3; }
 
     private void survey(Level l, BlockPos p, BlockState s) {
-        var heating = machine().spot(p, s, HeatingEquipmentBlock.HEATING_STEAM);
-        var ends = HeatingPlumbing.ends(l, heating.pos(), heating.face(), true, p);
+        var ends = new java.util.ArrayList<HeatingPlumbing.End>();
+        for (String role : new String[] {HeatingEquipmentBlock.HEATING_STEAM_1, HeatingEquipmentBlock.HEATING_STEAM_2}) {
+            var heating = machine().spot(p, s, role);
+            if (heating != null) ends.addAll(HeatingPlumbing.ends(l, heating.pos(), heating.face(), true, p));
+        }
         var nozzle = HeatingPlumbing.nozzle(l, ends);
         var hp = HeatingPlumbing.hpTurbine(l, ends);
         nozzlePos = nozzle == null ? null : nozzle.getBlockPos();
         hpPos = hp == null ? null : hp.getBlockPos();
         heatingSteamConnected = nozzle != null || hp != null;
-        surveyDrainAndVent(l, p, s);
+        surveyDrain(l, p, s, HeatingEquipmentBlock.SEPARATOR_DRAIN, HeatingEquipmentBlock.REHEATER_DRAIN);
     }
 
     @Override public void serverTick(Level l, BlockPos p, BlockState s) {
@@ -100,7 +103,7 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
         double gotKg = 0;
         if (wantKg > 0) {
             if (liveSteam) {
-                var spot = machine().spot(getBlockPos(), getBlockState(), HeatingEquipmentBlock.HEATING_STEAM);
+                var spot = machine().spot(getBlockPos(), getBlockState(), liveSpot());
                 gotKg = SteamValveRouting.claim(l, spot.pos(), nozzle, wantKg * 20) / 20;
             } else if (hp != null) {
                 // Extraction steam is part of the exhaust flow the LP has just claimed: it comes out of that batch (the LP loses its work), and the
@@ -115,6 +118,11 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
         drainHoldKg += out.separatedKg() + gotKg;
         note(t, out, in.mass(), gotKg);
         return new SteamInventory.Packet(out.massOutKg(), out.enthalpyOut(), psia, out.moistureOut());
+    }
+
+    /** The heating flange the live steam is claimed through: the one whose line reaches the vessel nozzle (main steam, stage 2 by the model, either works). */
+    private String liveSpot() {
+        return HeatingEquipmentBlock.HEATING_STEAM_2;
     }
 
     private void note(long t, MoistureSeparatorReheater.Treatment out, double massIn, double heatingKg) {

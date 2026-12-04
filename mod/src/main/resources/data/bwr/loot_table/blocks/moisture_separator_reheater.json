@@ -24,7 +24,7 @@
               "condition": "minecraft:block_state_property",
               "block": "bwr:moisture_separator_reheater",
               "properties": {
-                "cell": "46"
+                "cell": "7"
               }
             }
           ]

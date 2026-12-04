@@ -78,7 +78,7 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
         var steamEnds = HeatingPlumbing.ends(l, steam.pos(), steam.face(), true, p);
         var hp = HeatingPlumbing.hpTurbine(l, steamEnds);
         hpPos = hp == null ? null : hp.getBlockPos();
-        surveyDrainAndVent(l, p, s);
+        surveyDrain(l, p, s, HeatingEquipmentBlock.DRAIN_OUT);
     }
 
     @Override public void serverTick(Level l, BlockPos p, BlockState s) {

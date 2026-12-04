@@ -915,7 +915,7 @@ Feedwater heater (LP or HP):
 | `steam_supply` | `steamSupply` | fraction | 0 to 1 | NUMBER, share of the steam it asked for that it got |
 | `drain_flow` | `drainKgPerS` | kg/s | 0 to 600 | NUMBER |
 | `in_service` | `inService` | | | BOOLEAN; command `in_service` (TOGGLE), CC `setInService(on)` |
-| `water_piped`, `steam_piped`, `drain_piped`, `vent_piped` | `waterPiped`, `steamPiped`, `drainPiped`, `ventPiped` | | | BOOLEAN, which flanges reach something useful |
+| `water_piped`, `steam_piped`, `drain_piped` | `waterPiped`, `steamPiped`, `drainPiped` | | | BOOLEAN, which flanges reach something useful |
 
 Moisture separator reheater:
 
@@ -927,7 +927,7 @@ Moisture separator reheater:
 | `separated_flow` | `waterRemovedKgPerS` | kg/s | 0 to 400 | NUMBER |
 | `reheat_power` | `reheatMW` | MW | 0 to 500 | NUMBER |
 | `in_service` | `inService` | | | BOOLEAN; command `in_service` (TOGGLE), CC `setInService(on)` |
-| `heating_steam_piped`, `live_steam`, `drain_piped`, `vent_piped` | `heatingSteamPiped`, `liveSteam`, `drainPiped`, `ventPiped` | | | BOOLEAN |
+| `heating_steam_piped`, `live_steam`, `drain_piped` | `heatingSteamPiped`, `liveSteam`, `drainPiped` | | | BOOLEAN |
 
 ## RWCU stainless steel nanofilter
 

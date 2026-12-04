@@ -1,5 +1,5 @@
 {
-  "parent": "bwr:block/heating/hp_feedwater_heater",
+  "parent": "bwr:block/fwheat/hp_feedwater_heater/compact",
   "display": {
     "gui": {
       "rotation": [
@@ -8,9 +8,9 @@
         0
       ],
       "scale": [
-        0.6,
-        0.6,
-        0.6
+        1.0,
+        1.0,
+        1.0
       ]
     }
   }

@@ -25,8 +25,11 @@ public final class BigLayout {
         public VoxelShape shape(Direction facing) { return shapes[facing.get2DDataValue()]; }
     }
 
-    /** A flange: its role name, the cell it is in and the face of that cell (as authored, facing north). */
-    public record Port(String role, int ordinal, Direction face) {}
+    /**
+     * A flange: its role name, the cell it is in, the face of that cell (as authored, facing north) and the pipe it takes
+     * ({@code water}, {@code steam}, {@code air} or {@code item}; empty for the older layouts, whose blocks know their own roles).
+     */
+    public record Port(String role, int ordinal, Direction face, String pipe) {}
 
     private static final Map<String, BigLayout> CACHE = new HashMap<>();
     public static final BigLayout SJAE = of("sjae"), CAR = of("car_pump"), BED = of("off_gas_bed"), STATION = of("fission_gas_station"),
@@ -66,7 +69,8 @@ public final class BigLayout {
             for (var e : json.getAsJsonArray("ports")) {
                 var p = e.getAsJsonObject();
                 var cell = byLocal.get(pos(p.getAsJsonArray("cell")));
-                ports.add(new Port(p.get("role").getAsString(), cell.ordinal(), Direction.byName(p.get("face").getAsString())));
+                ports.add(new Port(p.get("role").getAsString(), cell.ordinal(), Direction.byName(p.get("face").getAsString()),
+                        p.has("pipe") ? p.get("pipe").getAsString() : ""));
             }
         } catch (java.io.IOException e) {
             throw new IllegalStateException("Cannot load machine layout " + name, e);

@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -18,12 +17,15 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * What the feedwater heaters and the moisture separator reheater share: a real-size {@link BigMachineBlock} (controller block entity
  * holds the state, any cell answers for it) whose flanges take water pipe (feedwater, drains), steam line (extraction or heating
- * steam) and air line (shell vents). Right-click reads the machine out; sneak-right-click with an empty hand takes it in or out of
- * service. Until the models agent's real layouts land every cell draws its own placeholder block.
+ * steam). Right-click reads the machine out; sneak-right-click with an empty hand takes it in or out of
+ * service. The model is the models agent's, drawn from the controller by HeatingRenderer.
  */
-public abstract class HeatingEquipmentBlock extends BigMachineBlock implements SteamLinePort {
-    public static final String FW_IN = "FW_IN", FW_OUT = "FW_OUT", STEAM = "STEAM", DRAIN_OUT = "DRAIN_OUT", VENT = "HEATER_VENT",
-            STEAM_IN = "STEAM_IN", STEAM_OUT = "STEAM_OUT", HEATING_STEAM = "HEATING_STEAM";
+public abstract class HeatingEquipmentBlock extends BigMachineBlock implements SteamLinePort, dev.bwr.mod.water.WaterLinePort {
+    /** The roles of the models' flanges (docs/A65-MODELS-SPEC.md). The MSR's twin nozzles are one node each: either may be piped. */
+    public static final String FW_IN = "FEEDWATER_IN", FW_OUT = "FEEDWATER_OUT", STEAM = "EXTRACTION_STEAM_IN", DRAIN_OUT = "DRAIN_OUT", DRAIN_IN = "DRAIN_IN",
+            STEAM_IN = "COLD_REHEAT_IN_1", STEAM_IN_2 = "COLD_REHEAT_IN_2", STEAM_OUT = "HOT_REHEAT_OUT_1", STEAM_OUT_2 = "HOT_REHEAT_OUT_2",
+            HEATING_STEAM_1 = "HEATING_STEAM_1_IN", HEATING_STEAM_2 = "HEATING_STEAM_2_IN",
+            SEPARATOR_DRAIN = "SEPARATOR_DRAIN_OUT", REHEATER_DRAIN = "REHEATER_DRAIN_OUT";
 
     protected HeatingEquipmentBlock(Properties p) { super(p); }
 
@@ -46,7 +48,7 @@ public abstract class HeatingEquipmentBlock extends BigMachineBlock implements S
         return false;
     }
 
-    public boolean acceptsWaterLineOn(BlockState s, Direction face) {
+    @Override public boolean acceptsWaterLineOn(BlockState s, Direction face) {
         String role = roleAt(s, face);
         if (role != null) for (String r : waterRoles()) if (r.equals(role)) return true;
         return false;
@@ -72,8 +74,6 @@ public abstract class HeatingEquipmentBlock extends BigMachineBlock implements S
         String other = role == null ? null : through(role);
         return other == null ? null : spot(root(cell, s), s, other);
     }
-
-    @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
 
     @Override protected abstract InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit);
 

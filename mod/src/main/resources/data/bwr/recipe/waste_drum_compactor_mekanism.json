@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "category": "misc",
+  "key": {
+    "I": {
+      "tag": "c:ingots/steel"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "B": {
+      "tag": "c:storage_blocks/steel"
+    }
+  },
+  "pattern": [
+    "IPI",
+    "I I",
+    "IBI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bwr:waste_drum_compactor"
+  }
+}

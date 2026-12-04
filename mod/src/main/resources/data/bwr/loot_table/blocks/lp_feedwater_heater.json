@@ -24,7 +24,7 @@
               "condition": "minecraft:block_state_property",
               "block": "bwr:lp_feedwater_heater",
               "properties": {
-                "cell": "8"
+                "cell": "3"
               }
             }
           ]

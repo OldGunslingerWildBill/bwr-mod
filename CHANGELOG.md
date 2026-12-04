@@ -2,12 +2,27 @@
 
 ## Unreleased: feedwater heaters and moisture separator reheaters
 
-- **Three real-size machines** (`bwr:lp_feedwater_heater`, `bwr:hp_feedwater_heater`, `bwr:moisture_separator_reheater`) on the `BigMachineBlock` framework, with feedwater flanges (water pipe), extraction or heating steam (steam line), drains (water pipe) and shell vents (air line). The footprints and cell layouts are provisional placeholders until the models agent's land ([FEEDWATER-HEATING.md](FEEDWATER-HEATING.md)). Recipes in both tiers (iron and copper; steel and bronze with Mekanism), lang, loot, tags, creative tab, a guide chapter ("Feedwater heating"), SIGNALS.md entries and CC peripherals (`getStatus`, `setInService`).
+- **Three real-size machines** (`bwr:lp_feedwater_heater`, `bwr:hp_feedwater_heater`, `bwr:moisture_separator_reheater`) on the `BigMachineBlock` framework, with the models agent's real layouts and ports: LP heater 3 x 12 x 4, HP heater 3 x 11 x 4, MSR 5 x 20 x 6; feedwater, extraction or heating steam, drain and cascade-drain flanges ([FEEDWATER-HEATING.md](FEEDWATER-HEATING.md)). Recipes in both tiers (iron and copper; steel and bronze with Mekanism), lang, loot, tags, creative tab, a guide chapter ("Feedwater heating"), SIGNALS.md entries and CC peripherals (`getStatus`, `setInService`).
 - **Real feedwater temperature, opt-in.** A plant with no heater block keeps the implicit heating exactly. The first heater piped to a reactor's feed path switches that reactor's bus (`ReactorEccsBus.reportHeater`) to the real string (`FeedwaterHeaterString`): five stages (three LP, two HP), terminal temperature difference 2.8 / 2.2 C, drain cooler approach 5.6 / 5.0 C, drains cascading to the next lower heater or to a condenser make-up flange, shell pressure following turbine load. A full string at rated flow gives 215.6 C; a heater out of service (sneak-right-click, CC `setInService`, the `in_service` signal command) passes the water through and the feedwater is colder: the top HP heater costs 36.7 C, a low heater about 9 C. A reactor then runs hotter by the existing subcooling physics (loss of feedwater heating: 1.004 to 1.246 of rated power in two minutes in the core test). Nothing acts automatically.
 - **Extraction steam costs the turbine.** Each heater asks the HP turbine it is piped to for its steam each tick; the turbine serves the requests from its exhaust buffer after the HP step and books the shaft work the steam no longer does (`ExtractionSteam`: a debit for an HP tap, a credit for a low LP tap). A full string draws about 32 % of the feedwater flow and costs the train about 18 % of its work at constant steam flow.
 - **Moisture separator reheater.** HP exhaust is 13.5 % water by its enthalpy (86.5 % quality); in service the MSR separates to 99.5 % quality, reheats 25 K with live or HP extraction steam and gives the LP dry steam; the LP finds the HP through an in-line MSR. Out of service the LP gets the HP exhaust wet and the existing wet-steam work loss and blade erosion apply (about a tenth of the LP work). A plant with no MSR is unchanged.
-- Water and steam walks pass through the heaters and the MSR (`HeatingPlumbing`); `AssemblyPlumbing.trace` and `PowerSteamNetwork.sources` continue from the far flange, and only when one is in the line. New `AirLineNetwork.Role.HEATER_VENT`. New NBT only when not default (`OutOfService`).
+- Water and steam walks pass through the heaters and the MSR (`HeatingPlumbing`); `AssemblyPlumbing.trace` and `PowerSteamNetwork.sources` continue from the far flange, and only when one is in the line. New NBT only when not default (`OutOfService`).
 - New core tests `FeedwaterHeaterStringTest` (11), new GameTest namespace `bwrfwheat` (`FeedwaterHeatingTests`: no heaters changes nothing, a heater string, a heater out of service, the MSR, drains cascade, save/load).
+## Unreleased: a65 models (feedwater heaters, moisture separator reheater, radwaste)
+
+- **Real-size models for the a65 round**, built headless in Blender and documented with sizes, sources and every port in
+  [docs/A65-MODELS-SPEC.md](docs/A65-MODELS-SPEC.md): Low-Pressure Feedwater Heater (3 x 12 x 4), High-Pressure Feedwater Heater (3 x 11 x 4),
+  Moisture Separator Reheater (5 x 20 x 6), Radwaste Collector Tank (5 x 5 x 7), Radwaste Filter / Demineralizer skid (5 x 4 x 4), Radwaste Sample
+  Tank (3 x 4 x 6), Spent Resin Tank (5 x 5 x 8), HIC Dewatering Station (4 x 3 x 5, empty and loaded), Waste Drum Compactor (2 x 2 x 3, empty and
+  with a drum), Waste Drum (one block) and High-Integrity Container (2 x 2 x 2).
+- Sources: `art/models/a65_build.py`, `art/models/a65kit.py`, `art/models/fwheat/`, `art/models/radwaste/`; export `tools-export-a65.py` (`--check`).
+  Every pipe flange is on a cell-face centre and the layout says which pipe it takes (`pipe`: `water`, `steam` or `item`).
+- **The models can be placed, but do nothing yet.** `dev.bwr.mod.a65.A65Models` registers the eleven block ids provisionally (no behaviour;
+  placeholder crafting recipe pairs, vanilla and Mekanism tier, because every item must be craftable), so the models can be walked round and piped up. Water and steam pipes join exactly the modelled flanges.
+- Shared code: `BigLayout.Port` gained `pipe`; new `WaterLinePort` interface (the water twin of `SteamLinePort`) read first by
+  `WaterLineNetwork.acceptsLineOn`. `tools-audit-assets.py` (section 3b) and `tools-audit-recipes.py` read the provisional registry.
+- New client check `a65models` (`A65ModelsCheck`): places every model, checks every cell and every pipe flange, saves 26 pictures
+  (`art/a65-models/`).
 
 ## Unreleased: control-room alarm sounds
 

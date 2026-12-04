@@ -33,7 +33,7 @@
     {
       "title": "Piping a heater",
       "text": [
-        "Feedwater goes in at one end flange and out at the other: a heater is a machine in the water line, between the condensate tank or pump and the reactor. Pipe the steam flange on top to the turbine's cold reheat line (the steam line from the HP exhaust). The drain flange on the side goes to a condenser's make-up flange, or to the next heater down.",
+        "Feedwater goes in at one end flange and out at the other: a heater is a machine in the water line, between the condensate tank or pump and the reactor. Pipe the steam flange on top to the turbine's cold reheat line (the steam line from the HP exhaust). The drain flange low on the side goes to a condenser's make-up flange, or to the next heater down.",
         "",
         "Right-click for the readout."
       ],
@@ -107,7 +107,7 @@
       "text": [
         "Each machine has a ComputerCraft peripheral (bwr_lp_feedwater_heater, bwr_hp_feedwater_heater, bwr_moisture_separator_reheater): getStatus() and setInService(). The same values are panel signals, with the in_service command (SIGNALS.md).",
         "",
-        "The shell vent flange is an Air Line connection to a condenser's vacuum port; its readout says whether it is piped."
+        "Pipes join only the modelled flanges: water pipe on the feedwater and drain flanges, steam tube on the steam ones."
       ],
       "icons": [
         "bwr:lp_feedwater_heater",

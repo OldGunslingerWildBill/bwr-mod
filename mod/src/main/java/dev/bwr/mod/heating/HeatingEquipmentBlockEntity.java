@@ -23,7 +23,6 @@ public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
     /** Condensed steam and separated water waiting to leave through the drain flange this tick, kg; water that had nowhere to go, kg. */
     protected double drainHoldKg, lostKg;
     protected BlockPos condenserPos;
-    protected boolean ventConnected;
     protected long surveyAt = Long.MIN_VALUE;
 
     protected HeatingEquipmentBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
@@ -37,7 +36,6 @@ public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
         if (level != null && !level.isClientSide()) level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
     }
 
-    public final boolean ventConnected() { return ventConnected; }
     public final boolean drainConnected() { return condenserPos != null; }
     public final double lostDrainKg() { return lostKg; }
 
@@ -48,18 +46,15 @@ public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
 
     protected final HeatingEquipmentBlock machine() { return (HeatingEquipmentBlock) getBlockState().getBlock(); }
 
-    /** The drain and vent flanges: which condenser the drain reaches, and whether the vent run reaches a condenser's vacuum port. */
-    protected final void surveyDrainAndVent(Level l, BlockPos root, BlockState rs) {
-        var m = machine();
-        var drain = m.spot(root, rs, HeatingEquipmentBlock.DRAIN_OUT);
+    /** Which condenser a drain flange of this machine reaches: the first of {@code roles} whose run ends at a condenser make-up flange. */
+    protected final void surveyDrain(Level l, BlockPos root, BlockState rs, String... roles) {
         condenserPos = null;
-        if (drain != null) {
+        for (String role : roles) {
+            var drain = machine().spot(root, rs, role);
+            if (drain == null) continue;
             var c = HeatingPlumbing.condenser(l, HeatingPlumbing.ends(l, drain.pos(), drain.face(), false, root));
-            if (c != null) condenserPos = c.getBlockPos();
+            if (c != null) { condenserPos = c.getBlockPos(); return; }
         }
-        var vent = m.spot(root, rs, HeatingEquipmentBlock.VENT);
-        ventConnected = vent != null && !dev.bwr.mod.offgas.AirRemovalSupport.condensers(l,
-                dev.bwr.mod.offgas.AirLineNetwork.survey(l, vent.pos(), vent.face())).isEmpty();
     }
 
     /** Return {@code kg} of drain water at {@code tempC} to the condenser hotwell through the make-up flange; what does not arrive is lost. */

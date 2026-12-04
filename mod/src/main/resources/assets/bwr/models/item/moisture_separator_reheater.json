@@ -1,5 +1,5 @@
 {
-  "parent": "bwr:block/heating/moisture_separator_reheater",
+  "parent": "bwr:block/fwheat/moisture_separator_reheater/compact",
   "display": {
     "gui": {
       "rotation": [
@@ -8,9 +8,9 @@
         0
       ],
       "scale": [
-        0.6,
-        0.6,
-        0.6
+        1.0,
+        1.0,
+        1.0
       ]
     }
   }

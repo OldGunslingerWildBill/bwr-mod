@@ -18,14 +18,14 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.List;
 
-/** The two feedwater heater blocks: a horizontal shell-and-tube heater, low pressure or high pressure. Flanges: FW_IN, FW_OUT, STEAM, DRAIN_OUT, HEATER_VENT. */
+/** The two feedwater heater blocks: a horizontal shell-and-tube heater, low pressure or high pressure. Flanges: FEEDWATER_IN, FEEDWATER_OUT, EXTRACTION_STEAM_IN, DRAIN_OUT, DRAIN_IN. */
 public abstract class FeedwaterHeaterBlock extends HeatingEquipmentBlock {
     protected FeedwaterHeaterBlock(Properties p) { super(p); }
 
     public abstract FeedwaterHeaterString.Kind kind();
 
     @Override protected String[] steamRoles() { return new String[] {STEAM}; }
-    @Override protected String[] waterRoles() { return new String[] {FW_IN, FW_OUT, DRAIN_OUT}; }
+    @Override protected String[] waterRoles() { return new String[] {FW_IN, FW_OUT, DRAIN_OUT, DRAIN_IN}; }
     @Override protected String through(String role) { return FW_IN.equals(role) ? FW_OUT : FW_OUT.equals(role) ? FW_IN : null; }
 
     @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new FeedwaterHeaterBlockEntity(p, s); }

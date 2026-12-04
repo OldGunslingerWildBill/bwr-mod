@@ -25,7 +25,6 @@ final class HeatingSignals {
             .bool("water_piped", "Feedwater flanges piped", FeedwaterHeaterBlockEntity::feedwaterConnected)
             .bool("steam_piped", "Extraction steam piped to an HP turbine", FeedwaterHeaterBlockEntity::steamConnected)
             .bool("drain_piped", "Drain piped to a condenser make-up flange", FeedwaterHeaterBlockEntity::drainConnected)
-            .bool("vent_piped", "Shell vent piped to a condenser", FeedwaterHeaterBlockEntity::ventConnected)
             .toggle("in_service", "Take in / out of service", (be, v) -> { be.setInService(v >= 0.5); return true; });
 
     static final Schema<MoistureSeparatorReheaterBlockEntity> MSR = new Schema<MoistureSeparatorReheaterBlockEntity>()
@@ -40,6 +39,5 @@ final class HeatingSignals {
             .bool("heating_steam_piped", "Heating steam piped", MoistureSeparatorReheaterBlockEntity::heatingSteamConnected)
             .bool("live_steam", "Heated with live steam", MoistureSeparatorReheaterBlockEntity::liveHeatingSteam)
             .bool("drain_piped", "Drain piped to a condenser make-up flange", MoistureSeparatorReheaterBlockEntity::drainConnected)
-            .bool("vent_piped", "Shell vent piped to a condenser", MoistureSeparatorReheaterBlockEntity::ventConnected)
             .toggle("in_service", "Take in / out of service", (be, v) -> { be.setInService(v >= 0.5); return true; });
 }

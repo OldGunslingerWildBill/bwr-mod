@@ -26,7 +26,7 @@ public final class HeatingPeripherals {
             m.put("shellPressurePsia", be.shellPsia()); m.put("level", be.level());
             m.put("extractionSteamKgPerS", be.extractionKgPerS()); m.put("steamSupply", be.steamSupply()); m.put("drainKgPerS", be.drainKgPerS());
             m.put("waterPiped", be.feedwaterConnected()); m.put("steamPiped", be.steamConnected());
-            m.put("drainPiped", be.drainConnected()); m.put("ventPiped", be.ventConnected());
+            m.put("drainPiped", be.drainConnected());
             m.put("problem", be.problem());
             return m;
         }
@@ -47,7 +47,7 @@ public final class HeatingPeripherals {
             m.put("inletTemperatureC", be.inletC()); m.put("outletTemperatureC", be.outletC());
             m.put("heatingSteamKgPerS", be.reheatSteamKgPerS()); m.put("waterRemovedKgPerS", be.separatedKgPerS()); m.put("reheatMW", be.reheatMW());
             m.put("heatingSteamPiped", be.heatingSteamConnected()); m.put("liveSteam", be.liveHeatingSteam());
-            m.put("drainPiped", be.drainConnected()); m.put("ventPiped", be.ventConnected());
+            m.put("drainPiped", be.drainConnected());
             return m;
         }
         @LuaFunction(mainThread = true) public boolean isInService() { return be.inService(); }

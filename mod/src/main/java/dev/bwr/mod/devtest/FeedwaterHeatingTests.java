@@ -74,7 +74,7 @@ public final class FeedwaterHeatingTests {
         final BlockPos pump = new BlockPos(1, 1, 1);
         ReactorCore core = new ReactorCore(new CoreConfig());
         BlockPos headerFrom, headerTo;
-        int headerX;
+        int headerX, tapX;
 
         Plant(ServerLevel l, boolean withVessel, String... heaterKinds) {
             this.l = l;
@@ -111,6 +111,7 @@ public final class FeedwaterHeatingTests {
                 hi = Math.max(hi, e.getX());
             }
             headerX = hi + 3;
+            tapX = lo;
             PowerModuleRuntimeCheck.pipe(l, new BlockPos(lo, HY + 5, z), new BlockPos(headerX, HY + 5, z));
             if (heaterKinds.length > 0) column(heaterKinds);
         }
@@ -137,48 +138,60 @@ public final class FeedwaterHeatingTests {
         }
 
         /**
-         * Heaters from cold (south) to hot (north) in a straight chain facing north, a water pipe between each pair, the steam flanges teed onto a
-         * branch of the header that runs north over them, and the hot end's feedwater flange piped round to the vessel's injection port.
+         * Heaters from cold (west) to hot (east) side by side facing north, one pipe block between each pair (the hot end of one lines up with the
+         * cold end of the next), the extraction steam flanges teed onto a branch of the header that runs over them, and the last feedwater flange
+         * piped round to the vessel's injection port.
          */
         void column(String... kinds) {
-            int x0 = headerX, y0 = HY + 2, zc = HZ - 12;
-            PowerModuleRuntimeCheck.pipe(l, new BlockPos(x0, HY + 5, HZ - 6), new BlockPos(x0, HY + 5, HZ - 6 - 5 - 7 * kinds.length));
+            int xw = tapX, y0 = HY, zr = HZ - 21, zs = zr + 1; // zr: every heater's feedwater flanges are on this row; zs: the branch
+            // a branch from the main header north to the heaters' row, then east over them
+            PowerModuleRuntimeCheck.pipe(l, new BlockPos(xw, HY + 5, HZ - 6), new BlockPos(xw, HY + 5, zs));
+            PowerModuleRuntimeCheck.pipe(l, new BlockPos(xw, HY + 5, zs), new BlockPos(xw + 4 * kinds.length, HY + 5, zs));
             BlockPos hotOut = null;
             for (int i = 0; i < kinds.length; i++) {
                 var block = kinds[i].equals("HP") ? BwrBlocks.HP_FEEDWATER_HEATER.get() : BwrBlocks.LP_FEEDWATER_HEATER.get();
-                int length = block.layoutSize().getZ();
-                BlockPos root = new BlockPos(x0, y0, zc - (length - 1) + 2);
+                var lay = block.layoutOf();
+                BlockPos root = new BlockPos(xw + 1 + 4 * i, y0, zr);
                 place(block, root, Direction.NORTH);
-                var spot = block.spot(root, l.getBlockState(root), HeatingEquipmentBlock.STEAM);
-                l.setBlock(spot.pos().above(), BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, spot.pos().above()), 3);
-                var out = block.spot(root, l.getBlockState(root), HeatingEquipmentBlock.FW_OUT);
-                var in = block.spot(root, l.getBlockState(root), HeatingEquipmentBlock.FW_IN);
+                var s = l.getBlockState(root);
+                var spot = block.spot(root, s, HeatingEquipmentBlock.STEAM);
+                // one pipe block from the flange up to the branch
+                for (BlockPos p = spot.pos().above(); p.getY() <= HY + 5; p = p.above()) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
+                // the HP's flange is a row off the branch: a short run at the branch level joins it
+                if (spot.pos().getZ() != zs) PowerModuleRuntimeCheck.pipe(l, new BlockPos(spot.pos().getX(), HY + 5, Math.min(spot.pos().getZ(), zs)), new BlockPos(spot.pos().getX(), HY + 5, Math.max(spot.pos().getZ(), zs)));
+                var in = block.spot(root, s, HeatingEquipmentBlock.FW_IN);
+                var out = block.spot(root, s, HeatingEquipmentBlock.FW_OUT);
                 if (i > 0) waterPipe(l, in.pos().relative(in.face()), in.pos().relative(in.face()));
                 hotOut = out.pos().relative(out.face());
                 heaters.add((FeedwaterHeaterBlockEntity) l.getBlockEntity(root));
-                zc = zc - (length - 1) - 2;
             }
-            // The header branch passes over the steam stubs; the water leaves the hot end, runs east over the vessel's side and comes down to the port.
-            int alt = y0;
-            waterPipe(l, hotOut, new BlockPos(172, alt, hotOut.getZ()));
-            waterPipe(l, new BlockPos(172, alt, hotOut.getZ()), new BlockPos(172, RPV_PORT_OUTSIDE.getY(), hotOut.getZ()));
+            // east over the vessel's side, down to the injection port
+            waterPipe(l, hotOut, new BlockPos(172, hotOut.getY(), hotOut.getZ()));
+            waterPipe(l, new BlockPos(172, hotOut.getY(), hotOut.getZ()), new BlockPos(172, RPV_PORT_OUTSIDE.getY(), hotOut.getZ()));
             waterPipe(l, new BlockPos(172, RPV_PORT_OUTSIDE.getY(), hotOut.getZ()), new BlockPos(172, RPV_PORT_OUTSIDE.getY(), RPV_PORT_OUTSIDE.getZ()));
             waterPipe(l, new BlockPos(172, RPV_PORT_OUTSIDE.getY(), RPV_PORT_OUTSIDE.getZ()), RPV_PORT_OUTSIDE);
         }
 
-        /** An MSR teed onto the header by its cold reheat flange and its heating steam flange. */
+        /** An MSR teed onto the header by one cold reheat flange and the second heating steam flange. */
         void addMsr() {
             var block = BwrBlocks.MOISTURE_SEPARATOR_REHEATER.get();
-            int x0 = headerX, y0 = HY + 2;
-            PowerModuleRuntimeCheck.pipe(l, new BlockPos(x0, HY + 5, HZ - 6), new BlockPos(x0, HY + 5, HZ - 30));
-            // STEAM_IN is 3 cells south of the controller and one to the west; HEATING_STEAM is 4 north of it.
-            BlockPos root = new BlockPos(x0 + 1, y0, HZ - 16);
+            var lay = block.layoutOf();
+            int xw = tapX, zN = HZ - 30;
+            // branch from the main header north past the MSR's north end
+            PowerModuleRuntimeCheck.pipe(l, new BlockPos(xw, HY + 5, HZ - 6), new BlockPos(xw, HY + 5, zN - 1));
+            // root: the west face of the cold reheat cell outside is x = xw; its floor-level pipe rises to the branch
+            var cold = lay.port(HeatingEquipmentBlock.STEAM_IN);
+            BlockPos offset = lay.portPos(BlockPos.ZERO, Direction.NORTH, cold);
+            BlockPos root = new BlockPos(xw + 1, HY, HZ - 25).subtract(new BlockPos(offset.getX(), 0, offset.getZ()));
             place(block, root, Direction.NORTH);
-            var hs = block.spot(root, l.getBlockState(root), HeatingEquipmentBlock.HEATING_STEAM);
-            BlockPos stub = hs.pos().above();
-            l.setBlock(stub, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, stub), 3);
-            var in = block.spot(root, l.getBlockState(root), HeatingEquipmentBlock.STEAM_IN);
-            l.setBlock(in.pos().above(), BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, in.pos().above()), 3);
+            var s = l.getBlockState(root);
+            var in = block.spot(root, s, HeatingEquipmentBlock.STEAM_IN);
+            for (BlockPos p = in.pos().relative(in.face()); p.getY() <= HY + 5; p = p.above()) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
+            var heating = block.spot(root, s, HeatingEquipmentBlock.HEATING_STEAM_2);
+            BlockPos stub = heating.pos().relative(heating.face());
+            // from the heating flange (north face) up to the branch level, then west to the branch
+            for (BlockPos p = stub; p.getY() <= HY + 5; p = p.above()) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
+            for (int x = stub.getX() - 1; x >= xw; x--) { var p = new BlockPos(x, HY + 5, stub.getZ()); l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3); }
             msr = (MoistureSeparatorReheaterBlockEntity) l.getBlockEntity(root);
         }
 
@@ -390,8 +403,8 @@ public final class FeedwaterHeatingTests {
             var plant = p[0] = new Plant(h.getLevel(), false);
             plant.addMsr();
             // a heater of its own, away from the MSR and unpiped: a save does not need pipes
-            plant.place(BwrBlocks.LP_FEEDWATER_HEATER.get(), new BlockPos(plant.headerX + 10, HY + 2, HZ - 12), Direction.NORTH);
-            var heater = (FeedwaterHeaterBlockEntity) plant.l.getBlockEntity(new BlockPos(plant.headerX + 10, HY + 2, HZ - 12));
+            plant.place(BwrBlocks.LP_FEEDWATER_HEATER.get(), new BlockPos(plant.headerX + 10, HY, HZ - 12), Direction.NORTH);
+            var heater = (FeedwaterHeaterBlockEntity) plant.l.getBlockEntity(new BlockPos(plant.headerX + 10, HY, HZ - 12));
             var msr = plant.msr;
             var l = plant.l;
             h.assertTrue(!heater.saveWithoutMetadata(l.registryAccess()).contains("OutOfService"), "a heater in service wrote a new key");
