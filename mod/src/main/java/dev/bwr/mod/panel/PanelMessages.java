@@ -14,20 +14,20 @@ public final class PanelMessages {
     public static Component wiringResult(WiringOps.Result result) {
         return switch (result) {
             case OK -> BwrText.tr("message.bwr.panel_bind.result.ok", "Connected");
-            case NOT_HOLDING_LINKER -> BwrText.tr("message.bwr.panel_bind.result.not_holding_linker", "Hold a panel linker");
+            case NOT_HOLDING_LINKER -> BwrText.tr("message.bwr.panel_bind.result.not_holding_linker", "Hold the Networking Wrench or the Panel Linker");
             case OUT_OF_REACH -> BwrText.tr("message.bwr.panel_bind.result.out_of_reach", "The panel is out of reach");
             case NOT_PERMITTED -> BwrText.tr("message.bwr.panel_bind.result.not_permitted", "You cannot modify this device");
             case NO_SUCH_COMPONENT -> BwrText.tr("message.bwr.panel_bind.result.no_such_component", "The component is no longer present");
             case BAD_PORT -> BwrText.tr("message.bwr.panel_bind.result.bad_port", "This port is not available");
-            case BAD_VALUE -> BwrText.tr("message.bwr.panel_bind.result.bad_value", "The binding value is outside the supported range");
-            case NO_LINK -> BwrText.tr("message.bwr.panel_bind.result.no_link", "Link a plant device first");
+            case BAD_VALUE -> BwrText.tr("message.bwr.panel_bind.result.bad_value", "That number won't work: the scale can't be 0, and a fixed value must be inside the command's allowed range");
+            case NO_LINK -> BwrText.tr("message.bwr.panel_bind.result.no_link", "Select a machine first: right-click it with the Networking Wrench");
             case WRONG_DIMENSION -> BwrText.tr("message.bwr.panel_bind.result.wrong_dimension", "The linked device is in another dimension");
             case OUT_OF_RANGE -> BwrText.tr("message.bwr.panel_bind.result.out_of_range", "The linked device is out of range");
             case DEVICE_MISMATCH -> BwrText.tr("message.bwr.panel_bind.result.device_mismatch", "The linked device has changed; select it again");
             case NO_DEVICE -> BwrText.tr("message.bwr.panel_bind.result.no_device", "The linked device is not loaded or no longer there");
             case NO_SUCH_KEY -> BwrText.tr("message.bwr.panel_bind.result.no_such_key", "The device no longer provides this signal or command");
             case NOT_IN_GROUP -> BwrText.tr("message.bwr.panel_bind.result.not_in_group", "Choose a component in the same panel group");
-            case TOO_MANY -> BwrText.tr("message.bwr.panel_bind.result.too_many", "This output already has the maximum number of connections");
+            case TOO_MANY -> BwrText.tr("message.bwr.panel_bind.result.too_many", "This output already drives 8 things. Remove one first");
             case REFUSED -> BwrText.tr("message.bwr.panel_bind.result.refused", "This component cannot take that device");
             case MEASURES_MISMATCH -> BwrText.tr("message.bwr.panel_bind.result.measures_mismatch", "This gauge measures a different quantity");
             case NO_CC -> BwrText.tr("message.bwr.panel_bind.result.no_cc", "CC:Tweaked is not installed");
