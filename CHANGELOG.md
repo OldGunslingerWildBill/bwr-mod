@@ -9,10 +9,10 @@
   with a drum), Waste Drum (one block) and High-Integrity Container (2 x 2 x 2).
 - Sources: `art/models/a65_build.py`, `art/models/a65kit.py`, `art/models/fwheat/`, `art/models/radwaste/`; export `tools-export-a65.py` (`--check`).
   Every pipe flange is on a cell-face centre and the layout says which pipe it takes (`pipe`: `water`, `steam` or `item`).
-- **The models can be placed, but do nothing yet.** `dev.bwr.mod.a65.A65Models` registers the eleven block ids provisionally (no behaviour, no
-  recipes), from the creative tab, so the models can be walked round and piped up. Water and steam pipes join exactly the modelled flanges.
+- **The models can be placed, but do nothing yet.** `dev.bwr.mod.a65.A65Models` registers the eleven block ids provisionally (no behaviour;
+  placeholder crafting recipe pairs, vanilla and Mekanism tier, because every item must be craftable), so the models can be walked round and piped up. Water and steam pipes join exactly the modelled flanges.
 - Shared code: `BigLayout.Port` gained `pipe`; new `WaterLinePort` interface (the water twin of `SteamLinePort`) read first by
-  `WaterLineNetwork.acceptsLineOn`. `tools-audit-assets.py` checks the provisional blocks' files (section 3b).
+  `WaterLineNetwork.acceptsLineOn`. `tools-audit-assets.py` (section 3b) and `tools-audit-recipes.py` read the provisional registry.
 - New client check `a65models` (`A65ModelsCheck`): places every model, checks every cell and every pipe flange, saves 26 pictures
   (`art/a65-models/`).
 

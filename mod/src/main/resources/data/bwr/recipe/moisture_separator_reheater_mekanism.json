@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "category": "misc",
+  "key": {
+    "T": {
+      "item": "bwr:pressurised_tube"
+    },
+    "B": {
+      "tag": "c:storage_blocks/steel"
+    },
+    "K": {
+      "tag": "c:storage_blocks/bronze"
+    },
+    "P": {
+      "item": "bwr:high_pressure_water_pipe"
+    }
+  },
+  "pattern": [
+    "TBT",
+    "BKB",
+    "PBP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bwr:moisture_separator_reheater"
+  }
+}

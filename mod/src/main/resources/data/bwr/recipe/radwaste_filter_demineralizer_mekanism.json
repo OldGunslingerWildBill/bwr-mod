@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "category": "misc",
+  "key": {
+    "P": {
+      "item": "bwr:high_pressure_water_pipe"
+    },
+    "R": {
+      "item": "bwr:demineralizer_resin"
+    },
+    "I": {
+      "tag": "c:ingots/steel"
+    }
+  },
+  "pattern": [
+    "PRP",
+    "IRI",
+    "III"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bwr:radwaste_filter_demineralizer"
+  }
+}

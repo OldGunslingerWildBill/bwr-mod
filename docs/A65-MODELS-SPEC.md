@@ -33,7 +33,7 @@ Resin slurry, drains and decant water all travel in the water pipe: the mod has 
 | Export | `python tools-export-a65.py` (`--check` verifies byte for byte) |
 | Models | `assets/bwr/models/block/fwheat/<model>/` and `.../radwaste/<model>/`: `body.obj` + `body.json` (the full-size mesh), `compact.*` (the one-block copy the item shows), `materials.mtl` |
 | Layouts | `data/bwr/offgas/<block id>.json`: `size`, `controller`, `ports` (`role`, `cell`, `face`, `pipe`), `cells` (`cell`, `ordinal`, `bounds` = the collision box in that cell). Load with `BigLayout.of("<block id>")` |
-| Blockstates, item models, loot tables | `assets/bwr/blockstates/<id>.json`, `assets/bwr/models/item/<id>.json`, `data/bwr/loot_table/blocks/<id>.json` |
+| Blockstates, item models, loot tables, placeholder recipes | `assets/bwr/blockstates/<id>.json`, `assets/bwr/models/item/<id>.json`, `data/bwr/loot_table/blocks/<id>.json`, `data/bwr/recipe/<id>.json` + `<id>_mekanism.json` |
 | In-game pictures | `art/a65-models/` (1920 x 1080, player model for scale, front and rear) |
 
 No texture files: like the vacuum machines, every surface is a flat plant colour from the MTL on `minecraft:block/white_concrete`.
@@ -243,7 +243,7 @@ cell and all go, one controller block entity to hold the contents. The framework
 
 ## What is registered in this branch (provisional)
 
-Only what is needed to place the models and photograph them. No behaviour, no recipes, no tags, no capabilities.
+Only what is needed to place the models and photograph them. No behaviour, no tags, no capabilities.
 
 - `dev.bwr.mod.a65.A65Models`: its **own** `DeferredRegister`s (not BwrBlocks / BwrItems / BwrBlockEntities), called once from `BwrMod`
   (`dev.bwr.mod.a65.A65Models.register(modBus)`). It registers
@@ -259,19 +259,25 @@ Only what is needed to place the models and photograph them. No behaviour, no re
   - `dev.bwr.mod.water.WaterLinePort` (the water-side twin of `SteamLinePort`) and one line at the top of `WaterLineNetwork.acceptsLineOn`.
     `ModelMachineBlock` implements both interfaces from the layout's `pipe` values, so pipes join exactly the modelled flanges.
 - `en_us.json`: the eleven block names.
+- `data/bwr/recipe/<id>.json` and `<id>_mekanism.json`: eleven **placeholder** crafting recipe pairs (iron, copper, pipes, a dye; with
+  Mekanism: steel and bronze), written by `tools-export-a65.py` with the functions of `tools-generate-mekanism-recipes.py`, whose table lists the
+  ids. They exist only because every item must be craftable, in both installs (GameTests `everyCraftableItemHasARecipeAndTheRestDoNot` and
+  `exactlyOneRecipeIsLiveForEveryTieredItemAndTheTierNamesMekanism`). The behaviour branches or the owner should replace them with considered
+  ones: change the `RECIPES` table in `tools-export-a65.py`, or take a block out of it and write its recipe elsewhere.
 - `devtest/A65ModelsCheck` and its `a65models` entry in `BatchCheck`.
 
 **To adopt a block:** register the real block under the same id in BwrBlocks / BwrItems / BwrBlockEntities as usual, give it
 `BigLayout.of("<id>")`, delete its `machine(...)` line in `A65Models` (or the two waste drum fields), and register a renderer for its block
 entity that draws `A65ModelRenderer.model(group, model)` the way `A65ModelRenderer.render` does. The blockstates written by
 `tools-export-a65.py` cover `facing`, `formed`, `cell` and ignore any further property (so `loaded`, `running` and the like need no blockstate
-change). Keep the loot table: it drops one item from the controller cell. The real blocks need recipes, the `mineable/pickaxe` tag and
-whatever capabilities they expose; none of that is here. Until a block is adopted, `A65ModelsCheck` uses the provisional one; a block that has been
+change). Keep the loot table: it drops one item from the controller cell. The real blocks need the `mineable/pickaxe` tag, proper recipes in
+place of the placeholders and whatever capabilities they expose; none of that is here. Until a block is adopted, `A65ModelsCheck` uses the provisional one; a block that has been
 adopted must be taken out of that check's list or the check pointed at the new class.
 
 `tools-audit-assets.py` (section 3b) reads `A65Models.java`: every provisional block must have its blockstate, item model, loot table, layout
-and name, and a block that is in BwrBlocks as well is reported, so a forgotten line here cannot survive adoption. Recipes, tags and blockstate
-coverage are checked the usual way once a block is in BwrBlocks. Until then the game checks the blockstates: the client check loads and places
+and name, and a block that is in BwrBlocks as well is reported, so a forgotten line here cannot survive adoption. `tools-audit-recipes.py`
+reads it too, so the provisional items need their recipes like any other item. Tags and blockstate coverage are checked the usual way once a
+block is in BwrBlocks. Until then the game checks the blockstates: the client check loads and places
 every one.
 
 ## Checks

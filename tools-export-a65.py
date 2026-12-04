@@ -3,7 +3,7 @@
 Blender side:  blender --background --factory-startup --python art/models/a65_build.py -- all
 For every block it writes the OBJ models (block/<group>/<variant>/body, and the one-block copy `compact` that the item shows), the sparse cell layout
 in the vacuum machines' format (data/bwr/offgas/<block id>.json: the occupied cells with their collision box, and the ports with face and pipe type),
-the blockstate, the item model and the loot table. The big ones are BigMachineBlock machines: a controller block with `formed` and `cell`
+the blockstate, the item model, the loot table and a placeholder crafting recipe pair (vanilla and Mekanism tier). The big ones are BigMachineBlock machines: a controller block with `formed` and `cell`
 (`formed=false` is the one-block compact form the framework keeps; nothing places it). The waste drum is a plain one-block model.
 docs/A65-MODELS-SPEC.md lists the sizes, sources and ports. Standard library only (loads tools-export-modern.py for the OBJ/MTL writers)."""
 import importlib.util
@@ -164,6 +164,39 @@ for block, (group, variants) in MACHINES.items():
         else:
             first = m.read(variants[0] + '.json')
             assert s['size'] == first['size'] and s['ports'] == first['ports'] and s['controller'] == first['controller'], (v, 'variants must share size, ports and controller')
+
+# ---- placeholder crafting recipes (every bwr item must be craftable; the Mekanism tier makes the same thing from steel and bronze).
+# The pairs are written with the functions of tools-generate-mekanism-recipes.py, whose TABLE lists these ids, so both tools agree byte for byte.
+mspec = importlib.util.spec_from_file_location('mekanism_recipes', ROOT / 'tools-generate-mekanism-recipes.py')
+mek = importlib.util.module_from_spec(mspec)
+mspec.loader.exec_module(mek)
+_P, _T, _I, _C = 'bwr:high_pressure_water_pipe', 'bwr:pressurised_tube', 'minecraft:iron_ingot', 'minecraft:copper_ingot'
+_B, _K = 'minecraft:iron_block', 'minecraft:copper_block'
+RECIPES = {
+    'lp_feedwater_heater': (['PCP', 'ITI', 'ICI'], {'P': _P, 'C': _C, 'I': _I, 'T': _T}, 1),
+    'hp_feedwater_heater': (['PCP', 'BTB', 'ICI'], {'P': _P, 'C': _C, 'I': _I, 'T': _T, 'B': _B}, 1),
+    'moisture_separator_reheater': (['TBT', 'BKB', 'PBP'], {'T': _T, 'B': _B, 'K': _K, 'P': _P}, 1),
+    'radwaste_collector_tank': (['IGI', 'IPI', 'III'], {'I': _I, 'G': 'minecraft:green_dye', 'P': _P}, 1),
+    'radwaste_sample_tank': (['ILI', 'IPI', 'III'], {'I': _I, 'L': 'minecraft:light_blue_dye', 'P': _P}, 1),
+    'spent_resin_tank': (['IPI', 'I I', 'IHI'], {'I': _I, 'P': _P, 'H': 'minecraft:hopper'}, 1),
+    'radwaste_filter_demineralizer': (['PRP', 'IRI', 'III'], {'P': _P, 'R': 'bwr:demineralizer_resin', 'I': _I}, 1),
+    'hic_dewatering_station': (['ICI', 'PHP', 'SSS'], {'I': _I, 'C': 'minecraft:chain', 'P': _P, 'H': 'minecraft:hopper', 'S': 'minecraft:smooth_stone'}, 1),
+    'waste_drum_compactor': (['IPI', 'I I', 'IBI'], {'I': _I, 'P': 'minecraft:piston', 'B': _B}, 1),
+    'waste_drum': (['IYI', 'I I', 'III'], {'I': _I, 'Y': 'minecraft:yellow_dye'}, 4),
+    'high_integrity_container': (['DID', 'I I', 'DSD'], {'D': 'minecraft:black_dye', 'I': _I, 'S': 'minecraft:smooth_stone_slab'}, 1),
+}
+assert set(RECIPES) == set(MACHINES) == set(mek.A65_MODELS)
+RECIPE_DIR = m.RES / 'data/bwr/recipe'
+for name, (pattern, key, count) in RECIPES.items():
+    vanilla = {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'key': {k: {'item': v} for k, v in key.items()}, 'pattern': pattern,
+               'result': {'count': count, 'id': 'bwr:' + name}}
+    text = mek.gate_vanilla(json.dumps(vanilla, indent=2) + chr(10))
+    path = RECIPE_DIR / (name + '.json')
+    if '--check' not in sys.argv and (not path.is_file() or path.read_bytes() != text.encode()):
+        path.write_bytes(text.encode())        # the variant is built from the vanilla file on disk
+    m.OUTPUTS[path] = text.encode()
+    assert path.is_file(), 'Missing a65 recipe ' + str(path)
+    m.OUTPUTS[RECIPE_DIR / (name + '_mekanism.json')] = mek.render(mek.build(name, mek.TABLE[name])).encode()
 for p, data in m.OUTPUTS.items():
     if '--check' in sys.argv:
         assert p.is_file() and p.read_bytes() == data, 'Stale a65 asset ' + str(p)
