@@ -39,8 +39,7 @@ HP heater alone makes about 70 K of rise, not 183 K). Build the string you want.
 Each stage has a design shell pressure (saturation of its outlet plus its terminal temperature difference): 4.4, 20.4, 63.5, 155 and 329 psia.
 
 * **Terminal temperature difference** 2.8 C (LP) and 2.2 C (HP); **drain cooler approach** 5.6 C and 5.0 C (the drain leaves at the feedwater
-  *inlet* temperature plus the approach). Real heaters: TTD 0-3 C for a heater with a desuperheating zone, DCA 5-6 C
-  (EPRI feedwater heater guidelines; GE BWR/6 heat balance practice).
+  *inlet* temperature plus the approach). Real closed heaters are specified this way (the Heat Exchange Institute's convention): TTD about 0-3 C with a desuperheating zone, DCA about 5.5 C (10 F). These are textbook design values, not a vendor's data sheet; the mod's other source figures (rated feedwater 215.6 C, 15.4 Mlb/hr, 1015 psia) are the ones in `REFERENCE-DATA.md`.
 * The heater is one exchanger of fixed area: `T_out = T_in + (1 - exp(-NTU)) (T_sat - T_in)`, with NTU fixed by the design TTD and rising as flow falls
   (UA goes with flow to the 0.8). The design TTD therefore holds only at the design duty. A heater cannot add more than 1.25 times the rise it makes at
   its design duty (its extraction line is sized for it): that is what keeps one heater from doing the work of a missing string.
