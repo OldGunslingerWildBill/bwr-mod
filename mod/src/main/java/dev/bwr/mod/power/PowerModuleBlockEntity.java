@@ -430,8 +430,6 @@ public class PowerModuleBlockEntity extends BlockEntity {
         }
         setChanged();
     }
-    /** Steam taken straight from the HP exhaust buffer (the MSR's extraction reheat), kg actually taken; its lost LP work is the caller's to book. */
-    public double takeExhaustNow(double kg){return Double.isFinite(kg)&&kg>0?exhaust.take(Math.min(kg,exhaust.mass())).mass():0;}
     /** Shaft work (kJ, negative for a debit) for the next expansion to add. */
     public void addWorkAdjustment(double kJ){if(Double.isFinite(kJ))pendingWorkKJ+=kJ;}
     private double takePendingWork(){double w=pendingWorkKJ;pendingWorkKJ=0;return w;}

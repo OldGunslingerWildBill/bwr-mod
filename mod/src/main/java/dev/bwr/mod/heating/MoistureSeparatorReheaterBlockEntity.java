@@ -103,11 +103,14 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
                 var spot = machine().spot(getBlockPos(), getBlockState(), HeatingEquipmentBlock.HEATING_STEAM);
                 gotKg = SteamValveRouting.claim(l, spot.pos(), nozzle, wantKg * 20) / 20;
             } else if (hp != null) {
-                gotKg = hp.takeExhaustNow(wantKg);
-                lp.addWorkAdjustment(gotKg * ExtractionSteam.workAdjustmentKJPerKg(pHeat));
+                // Extraction steam is part of the exhaust flow the LP has just claimed: it comes out of that batch (the LP loses its work), and the
+                // tap it is drawn at is mid-HP, so the work it would still have done in the HP is booked against the train.
+                gotKg = Math.min(wantKg, 0.25 * in.mass());
+                lp.addWorkAdjustment(gotKg * (ExtractionSteam.workAdjustmentKJPerKg(pHeat)));
             }
         }
-        var out = MoistureSeparatorReheater.separateAndReheat(in.mass(), in.enthalpy(), psia, gotKg, hHeat, pHeat);
+        double passing = in.mass() - (liveSteam ? 0 : gotKg);
+        var out = MoistureSeparatorReheater.separateAndReheat(passing, in.enthalpy(), psia, gotKg, hHeat, pHeat);
         lp.addWorkAdjustment(out.workCreditKJ());
         drainHoldKg += out.separatedKg() + gotKg;
         note(t, out, in.mass(), gotKg);
@@ -115,13 +118,14 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
     }
 
     private void note(long t, MoistureSeparatorReheater.Treatment out, double massIn, double heatingKg) {
+        if (t != treatedAt) separatedKgPerS = reheatSteamKgPerS = reheatMW = 0; // each LP of the train brings its own batch in a tick: they add up
         treatedAt = t;
         inletQuality = out.qualityIn();
         outletQuality = 1 - out.moistureOut();
         outletMoisture = out.moistureOut();
-        separatedKgPerS = out.separatedKg() * 20;
-        reheatSteamKgPerS = heatingKg * 20;
-        reheatMW = out.reheatDutyKJ() * 20 / 1000;
+        separatedKgPerS += out.separatedKg() * 20;
+        reheatSteamKgPerS += heatingKg * 20;
+        reheatMW += out.reheatDutyKJ() * 20 / 1000;
         // superheated steam leaves hotter than it came in: saturation temperature plus what the reheat added
         double superheat = out.reheatDutyKJ() > 0 && out.massOutKg() > 0 && outletMoisture <= 0
                 ? Math.max(0, (out.enthalpyOut() - Saturation.vapourEnthalpyKJPerKg(Saturation.pressurePsiaFromTemperatureCelsius(inletC))) / MoistureSeparatorReheater.STEAM_CP_KJ_PER_KG_K) : 0;
