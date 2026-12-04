@@ -9,7 +9,7 @@ them is a reference only and nothing of it is copied. Encoding is done by a sepa
 FFmpeg), the way tools-make-turbine-sounds.py and tools-make-rumble-sounds.py do; the script never touches a scene or a running Blender.
 All files are mono, 48 kHz, 96 kbit/s Vorbis. Every run writes byte-identical files (seeded noise, no clock, a fixed Ogg stream serial).
 
-  annunciator_horn.ogg        2.54 s  a seamless loop of four 0.635 s cycles of a soft, nearly pure tone rising 570 to 772 Hz, then dropping in 25 ms.
+  annunciator_horn.ogg        2.56 s  the project owner's own horn (art/sounds/annunciator_horn_owner.wav, from tools-process-owner-horn.py): four whole cycles, not synthesised here.
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: a relay click and a short falling blip.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
@@ -18,7 +18,7 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis. Every run writes byte-identical fi
   breaker_close.ogg           0.6 s  a breaker closing: latch clack, then the closing thud and the cabinet ringing.
   breaker_trip.ogg            0.7 s  a breaker tripping: a sharp crack, the cabinet ringing and the mechanism rattling.
 
-The sustained sounds (scram buzzer, and the horn 5 dB below) are matched in RMS to the turbine pseudo-loops (turbine_overspeed_whine, the fires); the
+The scram buzzer is matched in RMS to the turbine pseudo-loops (turbine_overspeed_whine, the fires); the
 impulsive ones are peak-normalised (clicks 0.80, thumps 0.90). --report prints each sound's length, peak, RMS and dominant frequency.
 """
 import argparse
@@ -37,12 +37,8 @@ BITRATE = 96_000
 PEAK_LIMIT, PEAK_TARGET = 0.98, 0.93
 
 # ---- the numbers of docs/ALARM-SOUNDS.md
-# The annunciator horn, from the second reference clip (docs/ALARM-SOUNDS.md, measured): a soft, nearly pure tone that rises linearly from
-# HORN_F_START to HORN_F_END, then drops back in a HORN_DROP_S glide, every HORN_CYCLE_S; the file holds HORN_CYCLES whole cycles.
-# Harmonics are in dB re the fundamental (measured -13 and -21; the reference is itself soft). HORN_LEVEL_DB is the owner's choice (the
-# alarm is 5 dB under the other sustained sounds), as is the 3 kHz low-pass.
-HORN_F_START, HORN_F_END, HORN_CYCLE_S, HORN_CYCLES, HORN_DROP_S = 570.0, 772.0, 0.635, 4, 0.05
-HORN_H2_DB, HORN_H3_DB, HORN_LOWPASS_HZ, HORN_LEVEL_DB = -22.0, -34.0, 2000.0, -10.0
+# The annunciator horn is the project owner's own sound: it is read from HORN_SOURCE (made by tools-process-owner-horn.py), never synthesised here.
+HORN_SOURCE = Path(__file__).resolve().parent / "art/sounds/annunciator_horn_owner.wav"
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 ACK_BLIP_HZ = (720.0, 540.0)
 
@@ -126,30 +122,12 @@ def fade_end(x, fade_s):
 # ---------------------------------------------------------------------------------------------------- alarms
 
 
-def horn_cycle(seed):
-    """One cycle of the horn: a nearly pure tone rising linearly from HORN_F_START to HORN_F_END, then a smooth glide back down over
-    HORN_DROP_S, with a faint 2nd and 3rd harmonic (HORN_H2_DB, HORN_H3_DB) rolled off above HORN_LOWPASS_HZ. It starts and ends at zero
-    amplitude (a sine-squared fade over the glide's last half and the next cycle's first), so cycles join without a click."""
-    n = int(round(HORN_CYCLE_S * SAMPLE_RATE))
-    t = np.arange(n) / SAMPLE_RATE
-    rise = HORN_CYCLE_S - HORN_DROP_S
-    glide = np.clip((t - rise) / HORN_DROP_S, 0.0, 1.0)
-    freq = np.where(t < rise, HORN_F_START + (HORN_F_END - HORN_F_START) * t / rise,
-                    HORN_F_END + (HORN_F_START - HORN_F_END) * (0.5 - 0.5 * np.cos(np.pi * glide)))
-    phase = 2 * np.pi * np.cumsum(freq) / SAMPLE_RATE
-    x = np.sin(phase)
-    for k, db in ((2, HORN_H2_DB), (3, HORN_H3_DB)):
-        fk = k * freq
-        x += 10 ** (db / 20) * np.sin(k * phase + 0.4 * k) / (1.0 + (fk / HORN_LOWPASS_HZ) ** 4)
-    fade = int(0.5 * HORN_DROP_S * SAMPLE_RATE)
-    env = np.ones(n)
-    env[:fade] = np.sin(0.5 * np.pi * np.arange(fade) / fade) ** 2
-    env[-fade:] = np.sin(0.5 * np.pi * np.arange(fade, 0, -1) / fade) ** 2
-    return x * env
-
-
 def annunciator_horn():
-    return np.tile(horn_cycle(11), HORN_CYCLES)  # whole cycles: the file loops seamlessly
+    """The owner's horn: 16-bit mono 48 kHz PCM of a whole number of cycles (tools-process-owner-horn.py), used exactly as it is."""
+    with wave.open(str(HORN_SOURCE), "rb") as w:
+        if (w.getnchannels(), w.getsampwidth(), w.getframerate()) != (1, 2, SAMPLE_RATE):
+            raise SystemExit(f"{HORN_SOURCE} must be 16-bit mono {SAMPLE_RATE} Hz")
+        return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float64) / 32767.0
 
 
 def scram_buzzer():
@@ -241,7 +219,7 @@ def breaker_trip():
 
 
 def reference_rms():
-    """RMS of the turbine pseudo-loops (the mod's other sustained synthesised sounds): what the horn and the buzzer are matched to."""
+    """RMS of the turbine pseudo-loops (the mod's other sustained synthesised sounds): what the buzzer is matched to."""
     tools = _turbine_tools()
     levels = [float(np.sqrt(np.mean(x ** 2))) for name, x in tools.sounds() if name in ("turbine_overspeed_whine", "turbine_fire_oil_a", "turbine_fire_hydrogen_a")]
     return float(np.mean(levels))
@@ -259,7 +237,7 @@ def match_rms(x, rms, limit=0.9):
 def sounds():
     """(name, samples) of everything a run writes."""
     target = reference_rms()
-    horn = match_rms(annunciator_horn(), target * 10 ** (HORN_LEVEL_DB / 20))
+    horn = annunciator_horn()
     scram = match_rms(scram_buzzer(), target)
     return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram),
             ("relay_click", relay_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()),
