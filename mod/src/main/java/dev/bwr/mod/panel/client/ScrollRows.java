@@ -58,6 +58,19 @@ final class ScrollRows {
         return true;
     }
 
+    /** How far the rows are scrolled, to put a rebuilt screen back where it was. */
+    int scrolled() {
+        return scroll;
+    }
+
+    /** Scrolls to {@code offset} (clamped to what this layout can scroll). */
+    void scrollTo(int offset) {
+        scroll = Math.max(0, Math.min(layout.maxScroll, offset));
+        for (int i = 0; i < widgets.size(); i++) {
+            place(i);
+        }
+    }
+
     private void place(int index) {
         AbstractWidget widget = widgets.get(index);
         int y = baseY.get(index) - scroll;

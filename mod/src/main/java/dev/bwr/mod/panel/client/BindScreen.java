@@ -78,7 +78,6 @@ public final class BindScreen extends Screen {
                 PacketDistributor.sendToServer(new PanelPayloads.Configure(model.owner, model.componentId, BindModel.fitRangeEdit()));
             }
         } else if (alarm) {
-            model.cleared(); // waits for the state; the line below replaces its text
             model.awaitAlarm();
         }
         if (alarm) {

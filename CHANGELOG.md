@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased: linking screens (linking fix round, screens)
+
+- **The Interlock Relay has its own settings screen** (Panel Wrench): "Channels in use", how many must agree, what happens after a trip, then only the channels in use, each with what it reads (in plain words), its live value with unit and what the channel is doing (clear, condition present, timing, blocked), next to its direction, setpoint, deadband, delay and lamp name. The reset and bypass inputs and what the trip output sends are listed below. Same settings and the same `Configure` edit as before.
+- **Relay face:** the status word sits in the middle of its window; lamp names are larger; a lamp shows its channel (dim amber: condition present, flashing amber: delay running, grey bar: blocked, amber outline: wired but above "Channels in use"); a line under the status word says RESET READY / CONDITION IN / TIMING / BLOCKED; a trip made with TEST reads TEST TRIP.
+- **The wiring screen stays open on the same port after Apply, Clear and Remove**, and says "Connected: machine → signal" once the server has made the link. The port's connections are in plain words ("Reads Dome pressure from RX-1", "Sends Open = 1 to MSIV A, once, on trip") with the live value and unit; commands show what they take (button press, on / off, a range); each connection of an output has its own Remove button; Enter applies; Apply's tooltip says why it is grey; an empty list says why.
+- **A relay's outputs default to "Send once, on trip"** (they used to follow the relay, which sent the command's off value on reset). A line under the send controls says what the link will do on trip and on reset.
+- **An annunciator window's alarm direction and setpoint (with the unit) are on the wiring screen**, so the Panel Wrench is not needed for them.
+- **A gauge's or bar's first machine link fits its range** to the signal's (it stayed 0 to 100 and pinned at full scale); "Fit range" is offered for every linked gauge and bar, not only power.
+- **Preselection (Networking Wrench) is more careful:** nothing for a relay; an alarm-like signal for an annunciator window (never "formed"), or nothing; the breaker for a pushbutton on a Grid Tie; the matching scram channel for an RPS trip unit's outputs a and b; a pushbutton on the reactor still gets Scram.
+- The "CC" mode is hidden without CC:Tweaked. The "no machine selected" line gives the gesture of the tool in hand.
+- **Settings screen:** Done sends "keep" for inputs the player did not touch (it could wipe a link another player had just made); the Measures warning uses the translated names; tooltips for annunciator group, button role, reset mode, alarm direction and setpoint.
+- **Outlines:** the selection, hover and link outlines box the whole machine (every cell of a big machine or assembly). A link whose machine is gone draws in pink with a cross, and its line in pink.
+- The lamp TEST of an annunciator control module lights the windows of its group on every connected panel block, as ACK and RESET reach them.
+
 ## Unreleased: loss of feedwater heating towards the real range
 
 - **`VoidModel.FEEDWATER_DEPARTURE_EFFECTIVENESS` = 0.55**: only that share of a feedwater temperature departure from the design value reaches the core inlet as subcooling (zero at the design temperature, so rated operation and every transient that leaves the feedwater temperature alone are unchanged; void, Doppler and the transit lags are untouched). A 55 K loss of feedwater heating now gives +20 % power (was +37 %), one heater (36.7 K) +13 % (was +24 %), with rods fixed and pressure held; the FSAR chapter 15 analyses show +15 to +25 % for the 100 F case. The 183 K of a plant with no heater now reads 1.6 of rated at 60 s with pressure held, no longer an escape to 3.65 and 1787 psig. Details and the table: [FEEDWATER-HEATING.md](FEEDWATER-HEATING.md).

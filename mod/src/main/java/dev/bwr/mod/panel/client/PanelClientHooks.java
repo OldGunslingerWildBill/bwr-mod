@@ -69,8 +69,11 @@ public final class PanelClientHooks {
         PanelComponent component = be.component(id);
         if (component != null && component.type() != null) {
             // A recorder has far more settings than the generic screen can show: it has its own, with tabs.
+            // So does the interlock relay: only its channels in use, each input next to its setpoint, with live values.
             minecraft.setScreen(component.data() instanceof dev.bwr.mod.panel.component.PaperlessRecorderData
-                    ? new RecorderSetupScreen(be, component) : new ConfigScreen(be, component));
+                    ? new RecorderSetupScreen(be, component)
+                    : component.data() instanceof dev.bwr.mod.panel.component.RelayData
+                    ? new RelaySetupScreen(be, component) : new ConfigScreen(be, component));
         }
     }
 }

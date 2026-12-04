@@ -452,10 +452,15 @@ public final class BindModel {
 
     /** Whether an on/off signal reads as an alarm by its key: a trip, an alarm, a fault, a high or a low. */
     static boolean alarmLike(String key) {
-        for (String word : new String[] {"alarm", "trip", "fault", "fail", "trouble", "high", "low", "leak", "block", "scram",
-                "overspeed", "overheat", "isolat"}) {
-            if (key.contains(word)) {
+        for (String token : key.split("_")) {
+            if (token.equals("high") || token.equals("low") || token.equals("hi") || token.equals("lo")) {
                 return true;
+            }
+            for (String stem : new String[] {"alarm", "trip", "fault", "fail", "trouble", "leak", "block", "scram", "overspeed",
+                    "overheat", "isolat"}) {
+                if (token.startsWith(stem)) {
+                    return true;
+                }
             }
         }
         return false;

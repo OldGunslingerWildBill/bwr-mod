@@ -99,6 +99,11 @@ public final class MimicBindScreen extends Screen {
         Component status = usable()
                 ? Component.translatable("screen.bwr.panel_bind.device",
                         Component.translatable(device.deviceName()).getString() + " " + device.device().toShortString())
+                : device.status() == PanelPayloads.LINK_NONE
+                // The two tools pick a machine with different gestures: say the one for the tool in hand.
+                ? Component.translatable(minecraft != null && minecraft.player != null
+                        && !dev.bwr.mod.panel.LinkTools.heldWrench(minecraft.player).isEmpty()
+                        ? "screen.bwr.panel_bind.no_machine.wrench" : "screen.bwr.panel_bind.no_machine.linker")
                 : Component.translatable("screen.bwr.panel_bind.link." + device.status());
         graphics.drawString(font, status, left, 24, usable() ? 0x9FE0FF : 0xFFB070);
         graphics.drawString(font, Component.translatable("screen.bwr.panel_bind.current", current), left, 38, 0xCCCCCC);

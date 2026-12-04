@@ -70,6 +70,11 @@ public final class ConfigModel {
         public final Component bound;
         /** Yellow warning that the wired signal is not what the component measures, or null (old saves can hold one). */
         public final Component warning;
+        /**
+         * Whether the player changed this row on this screen. Only a touched row is sent; an untouched one goes as "keep",
+         * so pressing Done cannot wipe a link another player made on this input while the screen was open.
+         */
+        public boolean touched;
 
         InputRow(PortSpec port, boolean constant, String valueText, Component bound, Component warning) {
             this.port = port;
@@ -97,6 +102,11 @@ public final class ConfigModel {
     public final boolean lineLinked;
     /** Whether the Power units setting applies: the component has it and input 0 is line-linked to a power or energy signal. */
     public final boolean powerApplicable;
+    /**
+     * Whether "Fit range" is offered: a gauge or bar with an input wired to a machine, whatever it measures (a pressure
+     * dial left at 0 to 100 sits pinned at full scale).
+     */
+    public final boolean fitApplicable;
     /** "Fit range" was pressed: the server sets Min and Max from the signal range on Done. */
     public boolean fitRange;
     private final PanelComponent component;
@@ -114,6 +124,13 @@ public final class ConfigModel {
         boolean power = component.data().powerState() != null
                 && (bound == dev.bwr.mod.signal.Quantity.POWER || bound == dev.bwr.mod.signal.Quantity.ENERGY);
         this.powerApplicable = power;
+        boolean ranged = component.data() instanceof dev.bwr.mod.panel.component.GaugeData
+                || component.data() instanceof dev.bwr.mod.panel.component.BarGraphData;
+        boolean wiredToMachine = false;
+        for (int i = 0; i < component.inputCount(); i++) {
+            wiredToMachine |= component.source(i) instanceof dev.bwr.mod.panel.wiring.PlantSource;
+        }
+        this.fitApplicable = power || ranged && wiredToMachine;
         boolean ambiguous = power && bound == dev.bwr.mod.signal.Quantity.POWER && component.boundUnit(0).equals("FE");
         for (ConfigField field : type.configSchema()) {
             if (field.key().equals(dev.bwr.mod.panel.component.PowerUnitsState.UNITS_KEY)) {
@@ -140,7 +157,9 @@ public final class ConfigModel {
             dev.bwr.mod.signal.Quantity measured = component.data().measures(i);
             dev.bwr.mod.signal.Quantity wired = dev.bwr.mod.signal.Quantity.byId(component.mismatch(i));
             Component warning = measured != null && wired != null
-                    ? Component.translatable("screen.bwr.panel_config.measures_warning", measured.name(), wired.name()) : null;
+                    ? Component.translatable("screen.bwr.panel_config.measures_warning",
+                            Component.translatable("component.bwr.option.Measures." + measured.name()),
+                            Component.translatable("component.bwr.option.Measures." + wired.name())) : null;
             inputs.add(new InputRow(ports.get(i), constant, constant ? format(source.getDouble("Value")) : "0",
                     editable ? null : BindModel.describeSource(component.source(i)), warning));
         }
@@ -151,7 +170,7 @@ public final class ConfigModel {
         for (InputRow row : inputs) {
             warnings += row.warning != null ? 1 : 0;
         }
-        return 2 + fields.size() + inputs.size() + warnings + (lineLinked ? 1 : 0) + (powerApplicable ? 2 : 0);
+        return 2 + fields.size() + inputs.size() + warnings + (lineLinked ? 1 : 0) + (powerApplicable ? 1 : 0) + (fitApplicable ? 1 : 0);
     }
 
     private static String textOf(ConfigField field, CompoundTag data) {
@@ -269,7 +288,7 @@ public final class ConfigModel {
         ListTag sources = new ListTag();
         for (InputRow row : inputs) {
             CompoundTag source = new CompoundTag();
-            if (row.bound != null) {
+            if (row.bound != null || !row.touched) {
                 source.putString("Kind", "keep");
             } else if (row.constant) {
                 source.putString("Kind", InputSources.KIND_CONSTANT);

@@ -153,6 +153,18 @@ final class RelayModel implements ComponentModel {
         float pitch = windowW(w) / RelayLogic.CHANNELS;
         float nameTop = lampY(h, lamp) + lamp * 1.12f;
         float nameH = h * NAMES_BOTTOM - nameTop;
+        for (int i = 0; i < RelayLogic.CHANNELS; i++) {
+            if (status.wiredOutside(i)) {
+                // Wired but not in use: an amber outline around the dark lamp, so the ignored channel can be found.
+                float lx = lampX(w, i, lamp);
+                float ly = lampY(h, lamp);
+                float t = lamp * 0.14f;
+                context.box(lx, ly, lamp, t, HOUSING_TOP, HOUSING_TOP + 0.7f, ModelDraw.AMBER, true);
+                context.box(lx, ly + lamp - t, lamp, t, HOUSING_TOP, HOUSING_TOP + 0.7f, ModelDraw.AMBER, true);
+                context.box(lx, ly + t, t, lamp - 2 * t, HOUSING_TOP, HOUSING_TOP + 0.7f, ModelDraw.AMBER, true);
+                context.box(lx + lamp - t, ly + t, t, lamp - 2 * t, HOUSING_TOP, HOUSING_TOP + 0.7f, ModelDraw.AMBER, true);
+            }
+        }
         for (int i = 0; i < RelayLogic.CHANNELS && nameH > 0; i++) {
             String name = data.names[i].isEmpty() ? NUMBERS[i] : data.names[i];
             ModelDraw.centreText(context, name, windowX(w) + pitch * i + pitch * 0.03f, nameTop, pitch * 0.94f, nameH, HOUSING_TOP + 0.05f,
@@ -168,12 +180,13 @@ final class RelayModel implements ComponentModel {
 
     /**
      * The small line under the status word: whether a tripped relay would take a RESET, and, while it is not tripped,
-     * whether a delay is running, a channel is blocked or a condition is present. Empty when there is nothing to say or
-     * the relay's live state does not reach this client.
+     * whether a delay is running, a channel is blocked or a condition is present. A channel wired above "Channels in
+     * use" comes first: the relay ignores it, which is the commonest reason a relay "does not trip". Empty when there is
+     * nothing to say.
      */
     private static String underLine(RelayStatusView status, RelayData data, int mode) {
-        if (!status.known()) {
-            return "";
+        if (status.anyWiredOutside()) {
+            return "CH NOT IN USE"; // an input is wired above "Channels in use": the relay ignores it
         }
         if (mode == 2) {
             return status.resetReady() ? "RESET READY" : "CONDITION IN";

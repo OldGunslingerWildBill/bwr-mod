@@ -7,30 +7,21 @@ import dev.bwr.mod.panel.component.RelayType;
 
 /**
  * What the relay's face and its settings screen show of each channel, behind small accessors so the drawing does not
- * care where the data comes from.
- *
- * <p>STUB: the per-channel live state (condition present, timing, blocked, reset ready) is being added to
- * {@code RelayData} / {@code RelayLogic} and their network tag on the alarms branch. Until those names are here, only
- * what already reaches the client is real: the trip, the first-out lamps, the bypass input and whether the trip came from
- * the TEST button. Everything else reads {@link #known()} false and is not drawn. Swap the bodies marked STUB for the
- * real accessors; nothing else changes.
+ * care where the data comes from. The trip, the first-out lamps and the bypass are the relay's synced outputs and input;
+ * the per-channel live state (condition present, timing, blocked, active), reset-ready and the "wired outside Channels in
+ * use" warning are the {@link RelayData} accessors that travel in its data tag.
  */
 public final class RelayStatusView {
     private final PanelComponent component;
-    private final RelayLogic logic;
+    private final RelayData data;
 
-    private RelayStatusView(PanelComponent component, RelayLogic logic) {
+    private RelayStatusView(PanelComponent component, RelayData data) {
         this.component = component;
-        this.logic = logic;
+        this.data = data;
     }
 
     public static RelayStatusView of(PanelComponent component) {
-        return new RelayStatusView(component, ((RelayData) component.data()).logic);
-    }
-
-    /** Whether the per-channel live state reaches this client at all. STUB: false until the alarms branch syncs it. */
-    public boolean known() {
-        return false;
+        return new RelayStatusView(component, (RelayData) component.data());
     }
 
     public boolean tripped() {
@@ -42,9 +33,9 @@ public final class RelayStatusView {
         return !Double.isNaN(bypass) && bypass >= 0.5;
     }
 
-    /** The trip came from the TEST button, not from the channels. Real today: saved with the trip. */
+    /** The trip came from the TEST button, not from the channels. */
     public boolean byTest() {
-        return tripped() && logic.isByTest();
+        return tripped() && data.byTest();
     }
 
     /** The channel's first-out lamp is lit. */
@@ -52,33 +43,42 @@ public final class RelayStatusView {
         return component.output(1 + channel) > 0.5;
     }
 
-    /** The channel's condition holds now (before its delay). STUB. */
+    /** The channel's condition holds now (before its delay). */
     public boolean conditionPresent(int channel) {
-        return known() && logic.condition(channel);
+        return data.conditionPresent(channel);
     }
 
-    /** The condition holds and the channel's delay is still running. STUB. */
+    /** The condition holds and the channel's delay is still running. */
     public boolean timing(int channel) {
-        return false;
+        return data.timing(channel);
     }
 
-    /** Seconds left of the channel's delay, or -1 when not known. STUB. */
+    /** Seconds left of the channel's delay (0 when it is not timing). */
     public double timingSecondsLeft(int channel) {
-        return -1.0;
+        return data.timingRemainingSeconds(channel);
     }
 
-    /** The channel cannot trip until its condition has cleared once (it was already there on a load, a wiring or an edit). STUB. */
+    /** The channel cannot trip until its condition has cleared once (it was already there on a load, a wiring or an edit). */
     public boolean blocked(int channel) {
-        return known() && logic.blocked(channel);
+        return data.blocked(channel);
     }
 
-    /** The channel counts toward the trip: its condition has held for its delay. STUB. */
+    /** The channel counts toward the trip: its condition has held for its delay. */
     public boolean active(int channel) {
-        return false;
+        return data.active(channel);
     }
 
-    /** A tripped relay would accept RESET now. STUB. */
+    /** A tripped relay would accept RESET now. */
     public boolean resetReady() {
-        return known() && tripped() && !logic.demand();
+        return tripped() && data.resetReady();
+    }
+
+    /** The channel has an input wired but lies above "Channels in use", so the relay ignores it. */
+    public boolean wiredOutside(int channel) {
+        return channel >= 0 && channel < RelayLogic.CHANNELS && data.wiredOutsideCount(channel);
+    }
+
+    public boolean anyWiredOutside() {
+        return data.anyWiredOutsideCount();
     }
 }
