@@ -226,7 +226,9 @@ decorative windows to label: it is a plain board that takes these.)
 pushbuttons in one part. Each output (`ack`, `reset`, `silence`, `test`) is 1 while held, like a pushbutton, and only
 one button is held at a time; the quarter of the face a click lands on picks the button. ACK and RESET do what a
 pushbutton with that role does (`AnnunciatorGroups`, once per press, for the module's **Annunciator group**), nothing
-more. SILENCE has no horn to silence, so it is an output only. TEST lights every window of the module's group while it
+more. SILENCE mutes the board's horn and the ring-back bell without acknowledging anything. ACK and RESET reach every window with
+the same group number on the module's joined board and on any connected panel block of another type (a header strip above a desk
+counts); panels that do not touch are separate. TEST lights every window of the module's group while it
 is held (a lamp test the client draws from the synced output); it changes no alarm state and sends nothing to the plant.
 
 **Distance fade of text.** Small printed text (annunciator legends, gauge numbers, captions) turns to speckle from across
@@ -392,7 +394,7 @@ or with `setPort(n)` (read with `getPort()`; `setPort(10000)` and `setPort(-1)` 
 number only when set; a machine with no port cannot be reached through CC.
 
 On the panel side the binding screen has a **CC network** mode: type a port, press *Look up*, pick a signal of the machine
-that answers there and press Apply. The panel joins a CC wired network when a wired modem or network cable touches it; the
+that answers there and press Apply. The panel joins a CC wired network when a wired modem or network cable touches any block of its joined wall (a block of the same joined panel can use the port); the
 machines are the ones on that network (a modem next to them, right-clicked to connect). A port nobody answers on, or that
 two machines share, reads **no signal** and says so ("Port 0042 is used by 2 machines"); nothing is guessed. Gauge
 compatibility and power units apply in full; `linkRange` and the panel's dimension apply; an unloaded machine reads no
@@ -1009,10 +1011,14 @@ wiring, which is identical for every type.
    * Green lamp (closed): input *state*, mode *Plant*, signal `position` on a second lamp plus a nameplate
      `CLOSED`; or, to show the demand rather than the valve, mode *Component* reading the switch's output.
    * Label the lamps with nameplates: colour is never the only cue.
-5. **High-pressure annunciator** (annunciator window). Input *condition*: mode *Plant*, signal `pressure`,
-   and set the alarm test (input above a setpoint such as 1050) in its wrench screen. It flashes, a
-   pushbutton wired to its acknowledge input (mode *Component*, the pushbutton's output) makes it steady, and
-   it goes out when the condition clears. The annunciator only displays; it never commands.
+5. **High-pressure annunciator** (annunciator window). The window has one input, port *Input*: mode *Plant*, signal
+   `pressure`. In its wrench screen set *Alarm when input is* **Above** and *Alarm setpoint* 1050 (the setpoint is in the units of
+   the wired signal, here psig; the default of 0.5 suits an on/off signal only). Put an Annunciator Control Module on the same
+   joined board, with the same *Annunciator group* number as the window (both default to 1), or a pushbutton whose *Button role* is
+   ACK. A new alarm flashes fast and the board's horn sounds; ACK makes the window steady and stops the horn; when the pressure
+   falls back the window flashes slowly with a bell (ring-back) until you press ACK a second time, and then it goes out. With *Reset*
+   set to Manual it stays steady after the first ACK and RESET clears it. The window has no acknowledge input of its own. The
+   annunciator only displays; it never commands.
 6. **Scram pushbutton** under a `SCRAM` nameplate: *output*, mode *Plant*, command `scram` on the reactor
    controller. `scram` is a PULSE command, so it fires on press only.
 7. **Horn via redstone.** A toggle switch `HORN`: *output*, mode *Redstone*, scale 15. Switch it on and the
@@ -1089,14 +1095,26 @@ that group's name.
 
 ```lua
 local panel = peripheral.find("bwr_panel")
+local reactor = peripheral.find("bwr_reactor")
 panel.setText("NP-2", "TURBINE ONLINE")
-while true do
-  local _, name, label, value, port = os.pullEvent("bwr_panel_input")
-  if name == peripheral.getName(panel) and label == "SW-MSIV" then
-    peripheral.find("bwr_msiv").setOpen(value >= 0.5)
+
+local function refresh()          -- the display follows the plant, not the switches
+  while true do
+    panel.set("DISP-POWER", reactor.getAprmPercent())
+    sleep(1)
   end
-  panel.set("DISP-POWER", peripheral.find("bwr_reactor").getAprmPercent())
 end
+
+local function controls()         -- the controls act only when someone operates them
+  while true do
+    local _, name, label, value, port = os.pullEvent("bwr_panel_input")
+    if name == peripheral.getName(panel) and label == "SW-MSIV" then
+      peripheral.find("bwr_msiv").setOpen(value >= 0.5)
+    end
+  end
+end
+
+parallel.waitForAny(refresh, controls)
 ```
 
 Several panels on one computer (two walls through modems):
@@ -1273,11 +1291,16 @@ that is bypassed *and* already tripped says TRIPPED (a trip that is in stays unt
   channels were in the trip (and any that join it while it is tripped).
 * **Reset** is the **rising edge of the `reset` input** (wire a pushbutton) or the face RESET button. It works **only once fewer
   than K conditions hold**, that is once the demand to trip has cleared; before that it is refused (the action bar says so) and the
-  relay stays tripped. It can be reset under bypass. **Auto reset**, off unless you switch it on, resets by itself once the demand
+  relay stays tripped. **Under bypass a reset is allowed even while the trip condition still holds**, as in a real plant where the
+  trip signal is bypassed for maintenance; the relay then reads BYPASSED. **Auto reset**, off unless you switch it on, resets by itself once the demand
   has cleared (a trip made with TEST is never auto-reset).
 * **Bypass.** While the `bypass` input is 1 or more the relay never trips, TEST included, and no delay runs. A trip that is already
   in stays until reset. Lifting the bypass with the condition still there trips it (after its delay), live.
-* **TEST** trips the relay, fires its sinks and lights no first-out lamp, so you can check the wiring end to end.
+* **TEST** trips the relay, fires its sinks and lights no first-out lamp, so you can check the wiring end to end. **It really sends
+  its commands**: a relay wired to `scram_channel_a` scrams, one wired to an MSIV closes it. Test at shutdown, or bypass the relay first
+  (TEST is refused under bypass).
+* **Settings screen.** The relay has its own settings screen (Panel Wrench): **Channels in use** with each input beside its setpoint,
+  units and live value. A channel wired above *Channels in use* is ignored, so the count rises when you wire one and the screen warns you.
 * **What it fires.** The relay's outputs go through the same sinks as any control, each once per **change** of that output:
   a plant command (**momentary** sinks fit best: the fixed value on a rise, nothing on the reset), a redstone signal, the CC event
   `bwr_panel_input`. A momentary sink on `state`: MSIV `open` = 0 closes a valve, the reactor's `scram_channel_a` = 1 trips channel A, the
@@ -1302,7 +1325,7 @@ tripped scram the reactor, and the reactor's reset (`reset_scram`) clears both. 
 
 1. **One relay per sensor.** Place relays *A1*, *A2* (and *B1*, *B2*). Each takes one channel: bind `trip1` to the sensor (for example the reactor's `pressure`, or its `power` with scale 100 for percent power) and type your own setpoint and delay.
 2. **One relay per trip system.** Place *TRIP-A*: Channels 2, K = 1, channel 1 and 2 comparison **true**; bind `trip1` to *A1*'s `state`
-   and `trip2` to *A2*'s `state` (the linker's component mode). K = 1 is an OR: any of channel A's sensors trips trip system A. (Use K = 2 and three sensor relays for 2 out of 3 voting.)
+   and `trip2` to *A2*'s `state` (the binding screen's Component mode). K = 1 is an OR: any of channel A's sensors trips trip system A. (Use K = 2 and three sensor relays for 2 out of 3 voting.)
 3. **Drive the reactor.** Link the reactor with the Panel Linker, bind *TRIP-A*'s `state` output to the reactor's **`scram_channel_a`**
    with mode **momentary** and value 1. Do the same for *TRIP-B* and `scram_channel_b`.
 4. **Reset.** Put a pushbutton on each relay's `reset` input (or use the face RESET), reset the sensor relays and trip relays once their

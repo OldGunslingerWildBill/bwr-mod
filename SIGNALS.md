@@ -55,8 +55,10 @@ This file is generated from the adapter sources in `dev.bwr.mod.signal.adapters`
 signal is added. Coverage: reactor controller, MSIV, SRV, turbine valves, motor-operated water valve, lube oil valve, turbine steam outlet, RPV steam
 outlet, feedwater pump, recirculation pump, ECCS pumps, suppression pool, RHR heat exchanger, condenser,
 condensate tank, cooling, power module, feedwater heaters and moisture separator reheater (below), RWCU stainless steel nanofilter (below), new fuel elevator (below), containment controller, penetrations, vault door, airlock, and
-containment atmosphere equipment, and the ADS controller (its three switch inputs, below). The SLC tank, water
-discharge and other passive hardware have CC peripherals but are not in v1 coverage.
+containment atmosphere equipment, the ADS controller (its three switch inputs, below), and, added in the linking fix round, the SJAE,
+the CAR pump, the holdup bed, the fission gas station, the dry cask, the RWCU pump and both RWCU heat exchangers, and the recombiner
+(each mirrors its CC reads and commands; per-machine tables to follow once the adapters are merged), with the spent fuel pool, SLC tank
+and water discharge and cavity ports. Other passive hardware has CC peripherals but is not in coverage.
 
 ## Reactor controller
 
