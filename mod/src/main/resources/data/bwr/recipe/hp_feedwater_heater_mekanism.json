@@ -11,23 +11,20 @@
     "P": {
       "item": "bwr:high_pressure_water_pipe"
     },
-    "C": {
-      "tag": "c:ingots/bronze"
-    },
     "I": {
       "tag": "c:ingots/steel"
     },
-    "T": {
-      "item": "bwr:pressurised_tube"
+    "C": {
+      "tag": "c:ingots/bronze"
     },
     "B": {
       "tag": "c:storage_blocks/steel"
     }
   },
   "pattern": [
-    "PCP",
-    "BTB",
-    "ICI"
+    "PIP",
+    "CIC",
+    "BBB"
   ],
   "result": {
     "count": 1,

@@ -409,6 +409,47 @@ public class PowerModuleBlockEntity extends BlockEntity {
         var packet=exhaust.take(Math.min(wanted,Math.max(0,exhaustOfferedKg*share-already)));
         exhaustClaims.put(consumer,already+packet.mass());setChanged();return packet;
     }
+    // ---- steam taken for the feedwater heaters and the MSR's reheat (FEEDWATER-HEATING.md). Standing requests from the heaters, served from the HP exhaust
+    // buffer once per HP step; the shaft work the extracted steam does not do (or does, for a low tap) and an MSR's reheat work wait here until the
+    // next expansion returns them. Not saved: a heater asks again every tick, and a world with none of them never touches any of this.
+    private static final class Extraction { double demandKg,tapPsia,grantedKg;long tick; }
+    private final Map<BlockPos,Extraction> extractions=new HashMap<>();
+    private double pendingWorkKJ;
+    private BlockPos msrCache;private long msrCheckedAt=Long.MIN_VALUE;
+    /** A heater's standing request for {@code kgPerTick} of extraction steam at a tap of {@code tapPsia}; keep it up every tick. */
+    public void requestExtraction(BlockPos who,double kgPerTick,double tapPsia,long tick){
+        var e=extractions.computeIfAbsent(who.immutable(),k->new Extraction());
+        e.demandKg=Double.isFinite(kgPerTick)?Math.max(0,kgPerTick):0;e.tapPsia=tapPsia;e.tick=tick;
+    }
+    /** The extraction steam delivered to {@code who} since it last asked, kg. */
+    public double collectExtraction(BlockPos who){var e=extractions.get(who);if(e==null)return 0;double g=e.grantedKg;e.grantedKg=0;return g;}
+    public void dropExtraction(BlockPos who){extractions.remove(who);}
+    public int extractionRequests(){return extractions.size();}
+    /** Serve the standing requests from what the HP stage just put in its exhaust. */
+    private void serveExtractions(){
+        if(extractions.isEmpty())return;
+        long now=level.getGameTime();
+        var it=extractions.values().iterator();
+        while(it.hasNext()){
+            var e=it.next();
+            if(now-e.tick>5){it.remove();continue;}
+            double got=e.demandKg>0?exhaust.take(Math.min(e.demandKg,exhaust.mass())).mass():0;
+            e.grantedKg+=got;
+            pendingWorkKJ+=got*dev.bwr.core.feedwater.ExtractionSteam.workAdjustmentKJPerKg(e.tapPsia);
+        }
+        setChanged();
+    }
+    /** Shaft work (kJ, negative for a debit) for the next expansion to add. */
+    public void addWorkAdjustment(double kJ){if(Double.isFinite(kJ))pendingWorkKJ+=kJ;}
+    private double takePendingWork(){double w=pendingWorkKJ;pendingWorkKJ=0;return w;}
+    /** The moisture separator reheater between the HP exhaust and this LP, looked for about once a second. Null for a plant without one. */
+    private dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity msr(){
+        long now=level.getGameTime();
+        if(msrCheckedAt==Long.MIN_VALUE||now-msrCheckedAt>=20||now<msrCheckedAt){
+            msrCheckedAt=now;var found=PowerSteamNetwork.msr(this);msrCache=found==null?null:found.getBlockPos();
+        }
+        return msrCache!=null&&dev.bwr.mod.world.LoadedWorld.blockEntity(level,msrCache) instanceof dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity m?m:null;
+    }
     // ---- the GridSource API (docs/GRID-SOURCE-API.md): an add-on consumer takes this generator's power in watts and loads the shaft with it.
     /** The last tick a consumer reported a load, the total reported in it, and the same for the tick before (a consumer may report after this generator ticked). Not saved. */
     private long extTick=Long.MIN_VALUE,extPrevTick=Long.MIN_VALUE;
@@ -492,6 +533,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         double rate=admissionCapacityKgPerS();
         double wanted=Math.min(rate/20,room);
         var sources=PowerSteamNetwork.sources(this);
+        var msr=stage==PowerTurbine.Stage.LP?msr():null;
         // Rotate the first source each tick when several HPs or nozzles share a header.
         for(int i=0;i<sources.size();i++) {
             var source=sources.get((i+(int)Math.floorMod(level.getGameTime(),sources.size()))%sources.size());
@@ -500,7 +542,14 @@ public class PowerModuleBlockEntity extends BlockEntity {
             if(source.entity() instanceof PowerModuleBlockEntity hp) {
                 double raw=hp.exhaustOffered();
                 var packet=hp.claimExhaust(worldPosition,source.limit(Math.min(need,raw*source.share()*source.opening()),raw),source.share());
-                inlet.offer(packet);source.record(packet.mass());
+                double claimed=packet.mass();
+                if(msr!=null)packet=msr.treat(this,packet);
+                else if(stage==PowerTurbine.Stage.LP&&dev.bwr.mod.config.GameplayConfig.realisticFeedwaterHeating()) {
+                    // no MSR in the line: the HP exhaust reaches the LP as wet as its enthalpy says (FEEDWATER-HEATING.md)
+                    var wet=dev.bwr.core.feedwater.MoistureSeparatorReheater.bypassed(packet.mass(),packet.enthalpy(),packet.pressurePsia());
+                    packet=new SteamInventory.Packet(packet.mass(),packet.enthalpy(),packet.pressurePsia(),Math.max(packet.moisture(),wet.moistureOut()));
+                }
+                inlet.offer(packet);source.record(claimed);
             } else if(source.entity() instanceof RpvSteamOutletBlockEntity nozzle) {
                 var pos=nozzle.getControllerPos();
                 if(pos!=null&&dev.bwr.mod.world.LoadedWorld.blockEntity(level, pos) instanceof ReactorControllerBlockEntity c&&c.isFormed()) {
@@ -528,6 +577,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         }
         double inletMoisture=inlet.moisture();
         var result=PowerTurbine.expand(stage,inlet,stage==PowerTurbine.Stage.HP?exhaust:condenser.plant().steam,wanted,workBudgetKJ,stage==PowerTurbine.Stage.HP?PowerTurbine.outletPressure(stage,inlet.pressure()):condenser.plant().backpressurePsia());
+        if(stage==PowerTurbine.Stage.HP)serveExtractions();
         if(stage==PowerTurbine.Stage.HP && exhaustLedgerTick==level.getGameTime())exhaustOfferedKg+=result.mass();
         if(stage==PowerTurbine.Stage.LP&&result.mass()>0)condenser.setChanged();
         flowKgPerS=result.mass()*20;shaftMW=result.workKJ()*20/1000;
@@ -542,7 +592,9 @@ public class PowerModuleBlockEntity extends BlockEntity {
         rejectedMW=result.rejectedHeatKJ()*20/1000;
         running=flowKgPerS>0;
         status=running?"Steam flowing":sources.isEmpty()?"Steam path closed or disconnected":"Waiting for steam";
-        return result.workKJ();
+        // What the heaters' extraction and the MSR's reheat do to the work: nothing, and exactly 0.0 added, in a plant with neither.
+        double adjustment=takePendingWork();
+        return adjustment==0?result.workKJ():Math.max(0,result.workKJ()+adjustment);
     }
     // Valve opening and pressure determine admission. Keep the existing rated
     // capacities as game calibration; remove the former RPM-dependent demand

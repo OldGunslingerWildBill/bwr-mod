@@ -54,7 +54,7 @@ when nothing is there or the chunk is not loaded. It never loads a chunk and nev
 This file is generated from the adapter sources in `dev.bwr.mod.signal.adapters`; keep it in step when a
 signal is added. Coverage: reactor controller, MSIV, SRV, turbine valves, motor-operated water valve, lube oil valve, turbine steam outlet, RPV steam
 outlet, feedwater pump, recirculation pump, ECCS pumps, suppression pool, RHR heat exchanger, condenser,
-condensate tank, cooling, power module, RWCU stainless steel nanofilter (below), new fuel elevator (below), containment controller, penetrations, vault door, airlock, and
+condensate tank, cooling, power module, feedwater heaters and moisture separator reheater (below), RWCU stainless steel nanofilter (below), new fuel elevator (below), containment controller, penetrations, vault door, airlock, and
 containment atmosphere equipment, and the ADS controller (its three switch inputs, below). The SLC tank, water
 discharge and other passive hardware have CC peripherals but are not in v1 coverage.
 
@@ -892,6 +892,42 @@ Block entity `AreaRadiationMonitorBlockEntity`; CC peripheral `bwr_radiation_mon
 Command: `alarm_setpoint` (0.001 to 1,000,000 mSv/h), the writable half of the signal of the same key. CC methods:
 `getDoseRate`, `isHighRadiation`, `isAlert`, `getAlarmSetpoint`, `getAlertSetpoint`, `setAlarmSetpoint(mSvPerHour)` and
 `getStatus` (which also splits the dose rate into `airborne`, `deposited`, `release`, `core` and `other`).
+
+## Feedwater heaters and the moisture separator reheater
+
+Block entities `FeedwaterHeaterBlockEntity` (block ids `lp_feedwater_heater`, `hp_feedwater_heater`) and `MoistureSeparatorReheaterBlockEntity`
+(`moisture_separator_reheater`); CC peripherals `bwr_lp_feedwater_heater`, `bwr_hp_feedwater_heater` and `bwr_moisture_separator_reheater`. Any
+cell of a machine resolves to its controller. The one command is `in_service`, taking the machine in or out of service (extraction steam isolated and
+feedwater bypassed; the MSR's steam goes round it); nothing takes a machine out for you ([FEEDWATER-HEATING.md](FEEDWATER-HEATING.md)). Readings are 0
+for a heater that has no stage on a reactor's feedwater path (not piped to a reactor, or a surplus heater).
+
+Feedwater heater (LP or HP):
+
+| Signal key | CC status key | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `inlet_temperature` | `inletTemperatureC` | degC | 0 to 250 | NUMBER, feedwater in |
+| `outlet_temperature` | `outletTemperatureC` | degC | 0 to 250 | NUMBER, feedwater out |
+| `ttd` | `terminalTemperatureDifferenceC` | degC | 0 to 50 | NUMBER, shell saturation minus feedwater out |
+| `dca` | `drainCoolerApproachC` | degC | 0 to 50 | NUMBER, drain out minus feedwater in |
+| `shell_pressure` | `shellPressurePsia` | psia | 0 to 400 | NUMBER, follows turbine load |
+| `shell_level` | `level` | fraction | 0 to 1 | NUMBER, 0.5 is the normal band, 1 a drain with nowhere to go |
+| `extraction_flow` | `extractionSteamKgPerS` | kg/s | 0 to 300 | NUMBER, steam drawn from the turbine |
+| `steam_supply` | `steamSupply` | fraction | 0 to 1 | NUMBER, share of the steam it asked for that it got |
+| `drain_flow` | `drainKgPerS` | kg/s | 0 to 600 | NUMBER |
+| `in_service` | `inService` | | | BOOLEAN; command `in_service` (TOGGLE), CC `setInService(on)` |
+| `water_piped`, `steam_piped`, `drain_piped` | `waterPiped`, `steamPiped`, `drainPiped` | | | BOOLEAN, which flanges reach something useful |
+
+Moisture separator reheater:
+
+| Signal key | CC status key | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `inlet_quality`, `outlet_quality` | `inletQualityPercent`, `outletQualityPercent` | % | 0 to 100 | NUMBER, steam quality in and out |
+| `inlet_temperature`, `outlet_temperature` | `inletTemperatureC`, `outletTemperatureC` | degC | 0 to 350 | NUMBER |
+| `reheat_steam_flow` | `heatingSteamKgPerS` | kg/s | 0 to 200 | NUMBER |
+| `separated_flow` | `waterRemovedKgPerS` | kg/s | 0 to 400 | NUMBER |
+| `reheat_power` | `reheatMW` | MW | 0 to 500 | NUMBER |
+| `in_service` | `inService` | | | BOOLEAN; command `in_service` (TOGGLE), CC `setInService(on)` |
+| `heating_steam_piped`, `live_steam`, `drain_piped` | `heatingSteamPiped`, `liveSteam`, `drainPiped` | | | BOOLEAN |
 
 ## RWCU stainless steel nanofilter
 

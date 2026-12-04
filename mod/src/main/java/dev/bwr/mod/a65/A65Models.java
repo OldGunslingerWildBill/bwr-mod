@@ -41,9 +41,6 @@ public final class A65Models {
     public static final Map<String, Entry> MACHINES = new LinkedHashMap<>();
 
     static {
-        machine("lp_feedwater_heater", "fwheat");
-        machine("hp_feedwater_heater", "fwheat");
-        machine("moisture_separator_reheater", "fwheat");
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModelMachineBlockEntity>> MODEL_MACHINE =

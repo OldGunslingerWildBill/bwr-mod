@@ -195,6 +195,23 @@ public final class VoidModel {
      */
     public static final double DEFAULT_VOID_TRANSIT_TIME_S = 1.0;
 
+    /**
+     * Share of a feedwater temperature <i>departure from design</i> that reaches the core inlet as extra (or less) subcooling, 0.55.
+     *
+     * <p>The mixing energy balance below, {@code rise (h_f - h_fw)/(h_g - h_fw)}, is exact for feedwater that mixes completely with the
+     * core flow before the core inlet, and it is what the rated point comes from (52.5 kJ/kg: unchanged, this term is zero at the design
+     * feedwater temperature). A feedwater temperature <i>transient</i> does not reach the core that completely: the cold sparger water
+     * first meets the separator return flow and the carryunder steam in the annulus and downcomer, which it condenses (heat taken from the
+     * very subcooling the cold water brought), and it reaches the jet pump suction mixed and warmed. With the full balance a 55 K loss of
+     * feedwater heating (the design case of the FSAR chapter 15 analyses, 100 F) gave +37 % power with rods fixed and pressure held; the
+     * safety analyses (for example the loss of feedwater heating events of GESSAR-II and ABWR DCD section 15.1.1; this figure was set from
+     * their order of magnitude, +15 to +25 %, not re-read from them) show a rise of that order before protection acts. Void and Doppler
+     * feedback, the void coefficient and the void transit are untouched: only the path from feedwater enthalpy to inlet subcooling is
+     * scaled, so every transient that does not change the feedwater temperature is exactly as before. With 0.55 the core gives +3.8 %,
+     * +7.4 %, +13.4 % and +20.1 % for 10, 20, 36.7 and 55 K.
+     */
+    public static final double FEEDWATER_DEPARTURE_EFFECTIVENESS = 0.55;
+
     /** Default axial integration nodes across the boiling length. */
     public static final int DEFAULT_AXIAL_NODES = 20;
 
@@ -401,12 +418,15 @@ public final class VoidModel {
 
         double liquidEnthalpy = Saturation.liquidEnthalpyKJPerKg(psia);
         double vapourEnthalpy = Saturation.vapourEnthalpyKJPerKg(psia);
-        double feedwaterRise = vapourEnthalpy - feedwaterEnthalpyKJPerKg;
+        // only FEEDWATER_DEPARTURE_EFFECTIVENESS of the departure from the design feedwater enthalpy reaches the inlet (see there)
+        double effectiveFeedwater = DEFAULT_FEEDWATER_ENTHALPY_KJ_PER_KG
+                + FEEDWATER_DEPARTURE_EFFECTIVENESS * (feedwaterEnthalpyKJPerKg - DEFAULT_FEEDWATER_ENTHALPY_KJ_PER_KG);
+        double feedwaterRise = vapourEnthalpy - effectiveFeedwater;
         if (!(feedwaterRise > 0.0)) {
             return 0.0;
         }
         double rise = power * config.ratedThermalMW * 1000.0 / (flow * ratedCoreFlowKgPerS);
-        double subcooling = rise * (liquidEnthalpy - feedwaterEnthalpyKJPerKg) / feedwaterRise;
+        double subcooling = rise * (liquidEnthalpy - effectiveFeedwater) / feedwaterRise;
         if (subcoolingAdjustmentKJPerKg != 0.0) {
             subcooling += subcoolingAdjustmentKJPerKg;
         }

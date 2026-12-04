@@ -15,19 +15,19 @@
       "item": "bwr:pressurised_tube"
     },
     "B": {
-      "item": "minecraft:iron_block"
+      "item": "minecraft:iron_bars"
     },
-    "K": {
-      "item": "minecraft:copper_block"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
-    "P": {
-      "item": "bwr:high_pressure_water_pipe"
+    "C": {
+      "item": "minecraft:copper_ingot"
     }
   },
   "pattern": [
     "TBT",
-    "BKB",
-    "PBP"
+    "CCC",
+    "III"
   ],
   "result": {
     "count": 1,

@@ -1,0 +1,118 @@
+{
+  "title": "Feedwater heating",
+  "docs": [
+    "FEEDWATER-HEATING.md",
+    "MODULAR-TURBINES.md",
+    "WATER-PLUMBING.md"
+  ],
+  "pages": [
+    {
+      "title": "Why the feedwater is heated",
+      "text": [
+        "A real plant does not feed the reactor cold water. Steam is taken out of the turbine, condensed on the outside of tubes in feedwater heaters, and the feedwater leaves them at about 215 C. Cold feedwater adds reactivity (it collapses voids) and costs a quarter of the reactor's power just to heat it.",
+        "",
+        "In a new world, with no heaters built the feedwater arrives cold and the reactor cannot be run at rated power: build the string. Existing worlds keep the old free heating; /bwr feedwaterheating realistic|simplified switches a world."
+      ],
+      "icons": [
+        "bwr:lp_feedwater_heater",
+        "bwr:hp_feedwater_heater"
+      ]
+    },
+    {
+      "title": "The string you build",
+      "text": [
+        "A full string is three Low-Pressure Feedwater Heaters (on the condensate side of the feed pumps) and two High-Pressure Feedwater Heaters (after them). Each takes a fifth of the temperature rise, from the lowest steam pressure to the highest.",
+        "",
+        "Built fewer, the string heats less: one LP and one HP heater cannot make 215 C. A sixth heater of a kind is surplus and says so. The order follows the pipes."
+      ],
+      "icons": [
+        "bwr:lp_feedwater_heater",
+        "bwr:hp_feedwater_heater"
+      ]
+    },
+    {
+      "title": "Piping a heater",
+      "text": [
+        "Feedwater goes in at one end flange and out at the other: a heater is a machine in the water line, between the condensate tank or pump and the reactor. Pipe the steam flange on top to the turbine's cold reheat line (the steam line from the HP exhaust). The drain flange low on the side goes to a condenser's make-up flange, or to the next heater down.",
+        "",
+        "Right-click for the readout."
+      ],
+      "icons": [
+        "bwr:lp_feedwater_heater",
+        "bwr:high_pressure_water_pipe",
+        "bwr:pressurised_tube"
+      ]
+    },
+    {
+      "title": "What it costs the turbine",
+      "text": [
+        "The steam a heater takes does not make power. A full string takes about a third of the steam flow from the cold reheat line and costs the generator roughly a fifth of its output at the same reactor power. That is real: it is what pays for 215 C feedwater.",
+        "",
+        "A heater that is not getting steam (no steam pipe, a closed valve, a turbine at low load) heats less. Shell pressure follows turbine load, so feedwater is colder at low power."
+      ],
+      "icons": [
+        "bwr:hp_feedwater_heater",
+        "bwr:nuclear_generator"
+      ]
+    },
+    {
+      "title": "Taking a heater out",
+      "text": [
+        "Sneak and right-click a heater with an empty hand to take it out of service: its steam is isolated and its water bypassed. Do it again to put it back. A computer or a panel does the same with the in_service command.",
+        "",
+        "Nothing takes a heater out for you, and nothing puts it back."
+      ],
+      "icons": [
+        "bwr:lp_feedwater_heater"
+      ]
+    },
+    {
+      "title": "Loss of feedwater heating",
+      "text": [
+        "Take the top HP heater out at power and the feedwater arrives about 37 C colder. Colder water adds reactivity: reactor power goes up by itself, a tenth or more in two minutes, with every control rod where it was. Real plants are analysed for this transient.",
+        "",
+        "The mod does not respond for you. Watch power, feedwater temperature and the APRMs, and decide."
+      ],
+      "icons": [
+        "bwr:hp_feedwater_heater",
+        "bwr:reactor_controller"
+      ]
+    },
+    {
+      "title": "The moisture separator reheater",
+      "text": [
+        "The HP turbine's exhaust is about 13 % water. Sent to the LP, that water does no work and eats the blades. The Moisture Separator Reheater sits between them: it takes the water out, boils off the rest with live or extraction steam and sends the LP dry, slightly superheated steam.",
+        "",
+        "In a new world with no MSR the LP gets the wet steam: about a tenth less LP work and eroding blades. An MSR in service is a gain."
+      ],
+      "icons": [
+        "bwr:moisture_separator_reheater",
+        "bwr:lp_turbine"
+      ]
+    },
+    {
+      "title": "Piping the MSR",
+      "text": [
+        "Steam from the HP exhaust goes in at the first steam flange and leaves at the second for the LP inlet; or tee the machine onto the line by either. The heating steam flange takes live steam (a line to a vessel steam nozzle) or the header's extraction steam. Its drain flange goes to a condenser make-up flange.",
+        "",
+        "Right-click for quality in and out, reheat steam and water removed. Sneak-click to take it in or out of service."
+      ],
+      "icons": [
+        "bwr:moisture_separator_reheater",
+        "bwr:pressurised_tube"
+      ]
+    },
+    {
+      "title": "Readouts and computers",
+      "text": [
+        "Each machine has a ComputerCraft peripheral (bwr_lp_feedwater_heater, bwr_hp_feedwater_heater, bwr_moisture_separator_reheater): getStatus() and setInService(). The same values are panel signals, with the in_service command (SIGNALS.md).",
+        "",
+        "Pipes join only the modelled flanges: water pipe on the feedwater and drain flanges, steam tube on the steam ones."
+      ],
+      "icons": [
+        "bwr:lp_feedwater_heater",
+        "bwr:moisture_separator_reheater"
+      ]
+    }
+  ]
+}

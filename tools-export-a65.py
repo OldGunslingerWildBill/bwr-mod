@@ -190,7 +190,11 @@ RECIPES = {
 }
 assert set(RECIPES) == set(mek.A65_MODELS) and set(RECIPES) <= set(MACHINES)  # the radwaste blocks have their own recipes (radwaste branch)
 RECIPE_DIR = m.RES / 'data/bwr/recipe'
+# the feedwater heating blocks are adopted by a65-fwheat, which owns their recipe pairs (data/bwr/recipe/*, FEEDWATER-HEATING.md)
+ADOPTED = ('lp_feedwater_heater', 'hp_feedwater_heater', 'moisture_separator_reheater')
 for name, (pattern, key, count) in RECIPES.items():
+    if name in ADOPTED:
+        continue
     vanilla = {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'key': {k: {'item': v} for k, v in key.items()}, 'pattern': pattern,
                'result': {'count': count, 'id': 'bwr:' + name}}
     text = mek.gate_vanilla(json.dumps(vanilla, indent=2) + chr(10))

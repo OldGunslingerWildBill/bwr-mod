@@ -1,0 +1,615 @@
+package dev.bwr.mod.devtest;
+
+import dev.bwr.core.CoreConfig;
+import dev.bwr.core.PhysicalConstants;
+import dev.bwr.core.ReactorCore;
+import dev.bwr.core.feedwater.FeedwaterDesign;
+import dev.bwr.core.feedwater.FeedwaterHeaterString;
+import dev.bwr.core.feedwater.FeedwaterHeating;
+import dev.bwr.core.harness.TransientHarness;
+import dev.bwr.core.turbine.ShaftDynamics;
+import dev.bwr.mod.condenser.CondenserBlockEntity;
+import dev.bwr.mod.config.FeedwaterWorldSetting;
+import dev.bwr.mod.config.GameplayConfig;
+import dev.bwr.mod.eccs.AssemblyPort;
+import dev.bwr.mod.eccs.EccsNetwork;
+import dev.bwr.mod.eccs.ReactorEccsBus;
+import dev.bwr.mod.heating.FeedwaterHeaterBlock;
+import dev.bwr.mod.heating.FeedwaterHeaterBlockEntity;
+import dev.bwr.mod.heating.HeatingEquipmentBlock;
+import dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity;
+import dev.bwr.mod.offgas.BigMachineBlock;
+import dev.bwr.mod.power.PowerModuleBlockEntity;
+import dev.bwr.mod.power.PowerSteamNetwork;
+import dev.bwr.mod.power.PowerTrain;
+import dev.bwr.mod.reactor.ReactorControllerBlockEntity;
+import dev.bwr.mod.registry.BwrBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Real feedwater heaters and the moisture separator reheater in a world (namespace {@code bwrfwheat}; no client types here). Each test builds
+ * an HP turbine, an LP with its condenser and a generator on one shaft, the cold reheat header between the HP exhaust and the LP inlet, and
+ * (where it wants them) a column of heaters or an MSR teed onto that header, with their feedwater flanges piped in a straight chain to the
+ * formed test vessel's injection port. Steam is seeded into the HP inlet every tick (a fixed flow) and the machines are stepped by hand, a game
+ * tick at a time, so a run is exact. The tests that use the vessel are in their own batches because it stands at a fixed place.
+ */
+@GameTestHolder("bwrfwheat")
+@PrefixGameTestTemplate(false)
+public final class FeedwaterHeatingTests {
+    private FeedwaterHeatingTests() {}
+
+    private static void note(String format, Object... args) {
+        com.mojang.logging.LogUtils.getLogger().info("FWHEAT " + String.format(java.util.Locale.ROOT, format, args));
+    }
+
+    /** The model the next plant runs under: these tests are REALISTIC unless one says otherwise (the rest of the suite runs SIMPLIFIED). */
+    private static GameplayConfig.FeedwaterHeatingModel mode = GameplayConfig.FeedwaterHeatingModel.REALISTIC;
+
+    private static final int HX = 130, HY = 245, HZ = 132;
+    /** Steam seeded into the HP inlet each tick, kg: 82 kg a tick is 1640 kg/s, 85 % of rated flow. */
+    private static final double STEAM_PER_TICK = 82.0;
+    private static final BlockPos RPV_PORT_OUTSIDE = new BlockPos(171, 199, 133);
+
+    /** A turbine hall, optionally a column of heaters or an MSR, and the real tick loop. */
+    private static final class Plant {
+        final ServerLevel l;
+        final PowerModuleBlockEntity hp, lp, gen;
+        final List<PowerModuleBlockEntity> lps = new ArrayList<>();
+        final List<CondenserBlockEntity> condensers = new ArrayList<>();
+        final ReactorControllerBlockEntity reactor;
+        final List<FeedwaterHeaterBlockEntity> heaters = new ArrayList<>();
+        MoistureSeparatorReheaterBlockEntity msr;
+        final long startTime;
+        long t;
+        double steamPerTick = STEAM_PER_TICK;
+        double feedwaterKgPerS = FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S;
+        final BlockPos pump = new BlockPos(1, 1, 1);
+        ReactorCore core = new ReactorCore(new CoreConfig());
+        BlockPos headerFrom, headerTo;
+        int headerX, tapX;
+
+        Plant(ServerLevel l, boolean withVessel, String... heaterKinds) {
+            this.l = l;
+            GameplayConfig.overrideFeedwaterHeatingModel(mode);
+            startTime = l.getGameTime();
+            t = startTime;
+            for (int cx = 6; cx <= 12; cx++) for (int cz = 3; cz <= 9; cz++) { l.setChunkForced(cx, cz, true); l.getChunk(cx, cz); }
+            for (var p : BlockPos.betweenClosed(new BlockPos(121, 237, 84), new BlockPos(181, 256, 150))) if (!l.getBlockState(p).isAir()) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+            for (var p : BlockPos.betweenClosed(new BlockPos(172, 199, 84), new BlockPos(172, 256, 140))) if (!l.getBlockState(p).isAir()) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+            reactor = withVessel ? PumpAssemblyRuntimeCheck.vessel(l) : null;
+            if (reactor != null) reactor.core().initialiseHotShutdown();
+            hp = PowerModuleRuntimeCheck.place(l, BwrBlocks.HP_TURBINE.get(), new BlockPos(HX, HY, HZ), Direction.EAST);
+            // One HP feeds three LPs, as a real plant's does: an LP passes 750 kg/s, the rated flow is 1940.
+            for (int i = 0; i < 3; i++) {
+                var lpi = PowerModuleRuntimeCheck.place(l, BwrBlocks.LP_TURBINE.get(), new BlockPos(HX + 8 + 7 * i, HY, HZ), Direction.EAST);
+                lps.add(lpi);
+                condensers.add(PowerModuleRuntimeCheck.attachCondenser(lpi));
+            }
+            lp = lps.get(0);
+            gen = PowerModuleRuntimeCheck.place(l, BwrBlocks.NUCLEAR_GENERATOR.get(), new BlockPos(HX + 30, HY, HZ), Direction.EAST);
+            var all = new ArrayList<>(lps);
+            all.add(hp);
+            all.add(gen);
+            for (var m : all) edit(m, tag -> { tag.putDouble("RPM", ShaftDynamics.RATED_RPM); tag.putBoolean("Running", true); });
+            // The cold reheat header: HP exhaust out, every LP inlet in, one run at y + 5 on the north side.
+            int z = HZ - 6;
+            List<BlockPos> ends = new ArrayList<>();
+            ends.add(outside(hp, AssemblyPort.STEAM_EXHAUST));
+            for (var m : lps) ends.add(outside(m, AssemblyPort.STEAM_INLET));
+            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+            for (BlockPos e : ends) {
+                PowerModuleRuntimeCheck.pipe(l, e, new BlockPos(e.getX(), e.getY(), z));
+                PowerModuleRuntimeCheck.pipe(l, new BlockPos(e.getX(), e.getY(), z), new BlockPos(e.getX(), HY + 5, z));
+                lo = Math.min(lo, e.getX());
+                hi = Math.max(hi, e.getX());
+            }
+            headerX = hi + 3;
+            tapX = lo;
+            PowerModuleRuntimeCheck.pipe(l, new BlockPos(lo, HY + 5, z), new BlockPos(headerX, HY + 5, z));
+            if (heaterKinds.length > 0) column(heaterKinds);
+        }
+
+        BlockPos outside(PowerModuleBlockEntity m, AssemblyPort role) {
+            return m.block().portPosition(m.getBlockPos(), m.getBlockState(), role).relative(m.block().portFace(m.getBlockState(), role));
+        }
+
+        void edit(PowerModuleBlockEntity m, java.util.function.Consumer<CompoundTag> change) {
+            var tag = m.saveWithoutMetadata(l.registryAccess());
+            change.accept(tag);
+            m.loadWithComponents(tag, l.registryAccess());
+        }
+
+        BlockPos place(BigMachineBlock b, BlockPos root, Direction facing) {
+            var s = b.controllerState(facing);
+            l.setBlock(root, s, 3);
+            b.setPlacedBy(l, root, s, null, new ItemStack(b));
+            return root;
+        }
+
+        private static void waterPipe(ServerLevel l, BlockPos a, BlockPos b) {
+            for (var p : BlockPos.betweenClosed(a, b)) l.setBlock(p, BwrBlocks.HIGH_PRESSURE_WATER_PIPE.get().stateWithConnections(l, p), 3);
+        }
+
+        /**
+         * Heaters from cold (west) to hot (east) side by side facing north, one pipe block between each pair (the hot end of one lines up with the
+         * cold end of the next), the extraction steam flanges teed onto a branch of the header that runs over them, and the last feedwater flange
+         * piped round to the vessel's injection port.
+         */
+        void column(String... kinds) {
+            int xw = tapX, y0 = HY, zr = HZ - 21, zs = zr + 1; // zr: every heater's feedwater flanges are on this row; zs: the branch
+            // a branch from the main header north to the heaters' row, then east over them
+            PowerModuleRuntimeCheck.pipe(l, new BlockPos(xw, HY + 5, HZ - 6), new BlockPos(xw, HY + 5, zs));
+            PowerModuleRuntimeCheck.pipe(l, new BlockPos(xw, HY + 5, zs), new BlockPos(xw + 4 * kinds.length, HY + 5, zs));
+            BlockPos hotOut = null;
+            for (int i = 0; i < kinds.length; i++) {
+                var block = kinds[i].equals("HP") ? BwrBlocks.HP_FEEDWATER_HEATER.get() : BwrBlocks.LP_FEEDWATER_HEATER.get();
+                var lay = block.layoutOf();
+                BlockPos root = new BlockPos(xw + 1 + 4 * i, y0, zr);
+                place(block, root, Direction.NORTH);
+                var s = l.getBlockState(root);
+                var spot = block.spot(root, s, HeatingEquipmentBlock.STEAM);
+                // one pipe block from the flange up to the branch
+                for (BlockPos p = spot.pos().above(); p.getY() <= HY + 5; p = p.above()) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
+                // the HP's flange is a row off the branch: a short run at the branch level joins it
+                if (spot.pos().getZ() != zs) PowerModuleRuntimeCheck.pipe(l, new BlockPos(spot.pos().getX(), HY + 5, Math.min(spot.pos().getZ(), zs)), new BlockPos(spot.pos().getX(), HY + 5, Math.max(spot.pos().getZ(), zs)));
+                var in = block.spot(root, s, HeatingEquipmentBlock.FW_IN);
+                var out = block.spot(root, s, HeatingEquipmentBlock.FW_OUT);
+                if (i > 0) waterPipe(l, in.pos().relative(in.face()), in.pos().relative(in.face()));
+                hotOut = out.pos().relative(out.face());
+                heaters.add((FeedwaterHeaterBlockEntity) l.getBlockEntity(root));
+            }
+            // east over the vessel's side, down to the injection port
+            waterPipe(l, hotOut, new BlockPos(172, hotOut.getY(), hotOut.getZ()));
+            waterPipe(l, new BlockPos(172, hotOut.getY(), hotOut.getZ()), new BlockPos(172, RPV_PORT_OUTSIDE.getY(), hotOut.getZ()));
+            waterPipe(l, new BlockPos(172, RPV_PORT_OUTSIDE.getY(), hotOut.getZ()), new BlockPos(172, RPV_PORT_OUTSIDE.getY(), RPV_PORT_OUTSIDE.getZ()));
+            waterPipe(l, new BlockPos(172, RPV_PORT_OUTSIDE.getY(), RPV_PORT_OUTSIDE.getZ()), RPV_PORT_OUTSIDE);
+        }
+
+        /** An MSR teed onto the header by one cold reheat flange and the second heating steam flange. */
+        void addMsr() {
+            var block = BwrBlocks.MOISTURE_SEPARATOR_REHEATER.get();
+            var lay = block.layoutOf();
+            int xw = tapX, zN = HZ - 30;
+            // branch from the main header north past the MSR's north end
+            PowerModuleRuntimeCheck.pipe(l, new BlockPos(xw, HY + 5, HZ - 6), new BlockPos(xw, HY + 5, zN - 1));
+            // root: the west face of the cold reheat cell outside is x = xw; its floor-level pipe rises to the branch
+            var cold = lay.port(HeatingEquipmentBlock.STEAM_IN);
+            BlockPos offset = lay.portPos(BlockPos.ZERO, Direction.NORTH, cold);
+            BlockPos root = new BlockPos(xw + 1, HY, HZ - 25).subtract(new BlockPos(offset.getX(), 0, offset.getZ()));
+            place(block, root, Direction.NORTH);
+            var s = l.getBlockState(root);
+            var in = block.spot(root, s, HeatingEquipmentBlock.STEAM_IN);
+            for (BlockPos p = in.pos().relative(in.face()); p.getY() <= HY + 5; p = p.above()) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
+            var heating = block.spot(root, s, HeatingEquipmentBlock.HEATING_STEAM_2);
+            BlockPos stub = heating.pos().relative(heating.face());
+            // from the heating flange (north face) up to the branch level, then west to the branch
+            for (BlockPos p = stub; p.getY() <= HY + 5; p = p.above()) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
+            for (int x = stub.getX() - 1; x >= xw; x--) { var p = new BlockPos(x, HY + 5, stub.getZ()); l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3); }
+            msr = (MoistureSeparatorReheaterBlockEntity) l.getBlockEntity(root);
+        }
+
+        ReactorEccsBus bus() {
+            return EccsNetwork.busFor(l, reactor.getBlockPos());
+        }
+
+        void tick(int n) {
+            for (int i = 0; i < n; i++) {
+                ((ServerLevelData) l.getLevelData()).setGameTime(++t);
+                edit(hp, tag -> {
+                    var steam = new CompoundTag();
+                    steam.putDouble("Mass", steamPerTick);
+                    steam.putDouble("Enthalpy", 2770);
+                    steam.putDouble("Pressure", 1015);
+                    tag.put("Inlet", steam);
+                });
+                for (var c : condensers) c.plant().steam.take(c.plant().steam.mass());
+                if (reactor != null) bus().reportFeedwater(pump, t, feedwaterKgPerS, 32.0, 0, false);
+                for (var h : heaters) h.serverTick(l, h.getBlockPos(), h.getBlockState());
+                if (msr != null) msr.serverTick(l, msr.getBlockPos(), msr.getBlockState());
+                PowerTrain.tick(gen);
+                gen.energy.extractEnergy(Integer.MAX_VALUE, false);
+                if (reactor != null) bus().applyTo(core, t);
+            }
+        }
+
+        /** The steam work on the shaft, MW. */
+        double work() { return gen.trainMW; }
+
+        double feedwaterC() { return bus().getTotalFeedwaterTemperatureC(); }
+
+        void finish() {
+            GameplayConfig.overrideFeedwaterHeatingModel(null);
+            ((ServerLevelData) l.getLevelData()).setGameTime(startTime);
+            if (reactor != null) { EccsNetwork.withdraw(l, reactor.getBlockPos(), pump); for (var h : heaters) EccsNetwork.withdraw(l, reactor.getBlockPos(), h.getBlockPos()); }
+            for (int cx = 6; cx <= 12; cx++) for (int cz = 3; cz <= 9; cz++) l.setChunkForced(cx, cz, false);
+        }
+    }
+
+    @FunctionalInterface
+    private interface Body { void run(GameTestHelper h) throws Exception; }
+
+    private static void guarded(GameTestHelper h, Plant[] holder, Body body) {
+        try {
+            body.run(h);
+            h.succeed();
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        } finally {
+            if (holder[0] != null) holder[0].finish();
+        }
+    }
+
+    // --------------------------------------------------------------------------------------------------------------------------------------
+
+    /** SIMPLIFIED (the old rules): with no heater and no MSR the bus gives the same temperature as today's interpolation, the turbine does exactly the arithmetic it did, and nothing is requested of it. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_none", timeoutTicks = 600)
+    public static void aPlantWithNoHeatersOrMsrBehavesAsBefore(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            mode = GameplayConfig.FeedwaterHeatingModel.SIMPLIFIED;
+            GameplayConfig.overrideFeedwaterHeatingModel(mode);
+            var bus = new ReactorEccsBus();
+            var core = new ReactorCore(new CoreConfig());
+            BlockPos pump = new BlockPos(5, 5, 5);
+            long now = 100;
+            for (double fraction : new double[] {0.0, 0.1, 0.4, 0.75, 1.0, 1.3}) {
+                double flow = fraction * FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S;
+                bus.reportFeedwater(pump, now, flow, 32.0, 0, false);
+                bus.applyTo(core, now);
+                double expected = FeedwaterHeating.finalTemperatureC(32.0, flow / FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S);
+                h.assertTrue(bus.getTotalFeedwaterTemperatureC() == expected, "feedwater temperature with no heater moved at " + fraction + ": " + bus.getTotalFeedwaterTemperatureC() + " vs " + expected);
+                h.assertTrue(!bus.realHeating() && bus.heaterCount() == 0, "the real heater string is on with no heater");
+                now++;
+            }
+            bus.reportFeedwater(pump, now, FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S, 32.0, 0, false);
+            bus.applyTo(core, now);
+            h.assertTrue(bus.getTotalFeedwaterTemperatureC() == PhysicalConstants.RATED_FEEDWATER_TEMPERATURE_C, "rated flow must still give rated feedwater temperature");
+
+            p[0] = new Plant(h.getLevel(), false);
+            p[0].tick(120);
+            double expectedMw = STEAM_PER_TICK * 850.0 * 20 / 1000;
+            h.assertTrue(Math.abs(p[0].work() - expectedMw) < 0.005 * expectedMw, "turbine work with no heaters is not the old arithmetic: " + p[0].work() + " vs " + expectedMw);
+            h.assertTrue(p[0].hp.extractionRequests() == 0, "something asked the HP turbine for extraction steam");
+            h.assertTrue(PowerSteamNetwork.msr(p[0].lp) == null, "an MSR was found in a plant with none");
+            h.assertTrue(p[0].lp.inletMoisturePercent < 0.01, "the LP steam is wet in a plant with no MSR: " + p[0].lp.inletMoisturePercent);
+        });
+        mode = GameplayConfig.FeedwaterHeatingModel.REALISTIC;
+        GameplayConfig.overrideFeedwaterHeatingModel(null);
+    }
+
+    /** The option defaults to WORLD, and a world's own setting is decided by its age on first load, kept, and never flips by itself. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_config", timeoutTicks = 200)
+    public static void aWorldGetsItsFeedwaterModelFromItsAgeOnFirstLoad(GameTestHelper h) {
+        try {
+            h.assertTrue(GameplayConfig.FEEDWATER_HEATING_MODEL.getDefault() == GameplayConfig.FeedwaterHeatingModel.WORLD, "the option does not default to the world's own setting");
+            GameplayConfig.overrideFeedwaterHeatingModel(GameplayConfig.FeedwaterHeatingModel.REALISTIC);
+            h.assertTrue(GameplayConfig.realisticFeedwaterHeating(), "REALISTIC override ignored");
+            GameplayConfig.overrideFeedwaterHeatingModel(GameplayConfig.FeedwaterHeatingModel.SIMPLIFIED);
+            h.assertTrue(!GameplayConfig.realisticFeedwaterHeating(), "SIMPLIFIED override ignored");
+            GameplayConfig.overrideFeedwaterHeatingModel(null);
+            h.assertTrue(FeedwaterWorldSetting.initialChoice(0) && !FeedwaterWorldSetting.initialChoice(1) && !FeedwaterWorldSetting.initialChoice(24000), "a level with no ticks played is new, any other is old");
+            var access = h.getLevel().registryAccess();
+            var fixer = net.minecraft.util.datafix.DataFixers.getDataFixer();
+            java.nio.file.Path newWorld = java.nio.file.Files.createTempDirectory("bwr-new-world"), oldWorld = java.nio.file.Files.createTempDirectory("bwr-old-world");
+            // a new world: no entry, no ticks: REALISTIC, kept; a hundred days later (same storage) it is still REALISTIC
+            var s1 = new net.minecraft.world.level.storage.DimensionDataStorage(newWorld.toFile(), fixer, access);
+            h.assertTrue(FeedwaterWorldSetting.decide(s1, 0), "a new world did not start REALISTIC");
+            h.assertTrue(FeedwaterWorldSetting.decide(s1, 2_400_000), "a new world flipped when it was loaded again");
+            // an old world: no entry, ticks played: SIMPLIFIED, kept; seen again with a game time of zero it is still SIMPLIFIED
+            var s2 = new net.minecraft.world.level.storage.DimensionDataStorage(oldWorld.toFile(), fixer, access);
+            h.assertTrue(!FeedwaterWorldSetting.decide(s2, 72_000), "an existing world did not start SIMPLIFIED");
+            h.assertTrue(!FeedwaterWorldSetting.decide(s2, 0), "an existing world flipped when it was loaded again");
+            // and the entry survives the save format
+            h.assertTrue(FeedwaterWorldSetting.throughTag(true, access) && !FeedwaterWorldSetting.throughTag(false, access), "the saved flag did not round-trip");
+            h.succeed();
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        } finally {
+            GameplayConfig.overrideFeedwaterHeatingModel(null);
+        }
+    }
+
+    /** REALISTIC with no heater: the feedwater arrives at the condensate temperature at every flow, and a reactor fed that water cannot be held at rated power (unprotected excursion). */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_cold", timeoutTicks = 600)
+    public static void aPlantWithNoHeatersHasColdFeedwaterAndCannotHoldRatedPower(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            GameplayConfig.overrideFeedwaterHeatingModel(GameplayConfig.FeedwaterHeatingModel.REALISTIC);
+            var bus = new ReactorEccsBus();
+            var core = new ReactorCore(new CoreConfig());
+            BlockPos pump = new BlockPos(5, 5, 5);
+            long now = 100;
+            for (double fraction : new double[] {0.1, 0.5, 1.0, 1.3}) {
+                bus.reportFeedwater(pump, now, fraction * FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S, 32.0, 0, false);
+                bus.applyTo(core, now);
+                h.assertTrue(bus.getTotalFeedwaterTemperatureC() == 32.0 && !bus.realHeating(), "feedwater with no heater is not at the condensate temperature at " + fraction + ": " + bus.getTotalFeedwaterTemperatureC());
+                now++;
+            }
+            h.assertTrue(core.getFeedwaterTemperatureC() == 32.0, "the core was not given the cold water: " + core.getFeedwaterTemperatureC());
+            ReactorCore rated = TransientHarness.ratedCore();
+            var operator = new TransientHarness.PlantOperator(rated);
+            TransientHarness.runSeconds(rated, operator, 20.0, null);
+            TransientHarness.runSeconds(rated, operator, 60.0, () -> rated.setFeedwaterTemperatureC(32.0));
+            double power = rated.getTotalPowerFractionOfRated();
+            note("no heaters, REALISTIC: feedwater 32 C; 183 K of lost heating drives the unprotected core (nothing scrams in the fixture) to an overpower: power after 60 s %.2f of rated (steam %.0f kg/s, %.0f psig held by the fixture's sink)", power, rated.getSteamGenerationKgPerS(), rated.getPressurePsig());
+            h.assertTrue(Math.abs(power - 1.0) > 0.2, "cold feedwater at rated flow left the unprotected core at rated power: " + power);
+        });
+    }
+
+    /** REALISTIC with no MSR the LP gets the HP exhaust wet and makes less; with an MSR in service the plant gains it back. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_wet", timeoutTicks = 1200)
+    public static void withoutAnMsrTheLpSteamIsWetAndAnMsrIsANetGain(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            mode = GameplayConfig.FeedwaterHeatingModel.SIMPLIFIED;
+            var dry = new Plant(h.getLevel(), false);
+            dry.tick(150);
+            double dryMw = dry.work();
+            dry.finish();
+            mode = GameplayConfig.FeedwaterHeatingModel.REALISTIC;
+            var wet = p[0] = new Plant(h.getLevel(), false);
+            wet.tick(150);
+            double wetMw = wet.work(), wetPercent = wet.lp.inletMoisturePercent;
+            h.assertTrue(PowerSteamNetwork.msr(wet.lp) == null, "an MSR in a plant with none");
+            h.assertTrue(wetPercent > 8 && wetPercent < 18, "no MSR: the LP steam should be about 13 % wet: " + wetPercent);
+            h.assertTrue(wetMw < dryMw * 0.97, "wet LP steam did not cost output: dry model " + dryMw + " MW, no MSR " + wetMw + " MW");
+            wet.addMsr();
+            wet.tick(150);
+            double msrMw = wet.work();
+            note("LP steam: SIMPLIFIED %.1f MW dry; REALISTIC no MSR %.1f MW (%.1f %% wet, %.1f %% less); with the MSR %.1f MW (+%.1f %%)", dryMw, wetMw, wetPercent, 100 * (1 - wetMw / dryMw), msrMw, 100 * (msrMw / wetMw - 1));
+            h.assertTrue(wet.lp.inletMoisturePercent < 1.0, "the MSR left the LP steam wet: " + wet.lp.inletMoisturePercent);
+            h.assertTrue(msrMw > wetMw * 1.03, "the MSR was not a gain: " + wetMw + " -> " + msrMw);
+        });
+    }
+
+    /** A full string: out of service it passes the water and takes no steam; in service the feedwater is rated and the generator loses what the extraction no longer does. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_string", timeoutTicks = 1200)
+    public static void aHeaterStringRaisesFeedwaterTemperatureAndCostsTheGeneratorTheExtraction(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), true, "LP", "LP", "LP", "HP", "HP");
+            plant.steamPerTick = 97.0; // rated flow: the shell pressures are the design ones
+            for (var heater : plant.heaters) heater.setInService(false);
+            plant.tick(150);
+            double isolatedC = plant.feedwaterC(), isolatedMw = plant.work();
+            h.assertTrue(plant.bus().realHeating() && plant.bus().heaterCount() == 5, "the five heaters are not on the bus: " + plant.bus().heaterCount()
+                    + " problems " + plant.heaters.stream().map(FeedwaterHeaterBlockEntity::problem).toList());
+            h.assertTrue(Math.abs(isolatedC - 32.0) < 1.0, "isolated heaters changed the water: " + isolatedC);
+            h.assertTrue(plant.hp.extractionRequests() == 0, "an isolated heater still asked for steam");
+            for (var heater : plant.heaters) heater.setInService(true);
+            plant.tick(250);
+            double c = plant.feedwaterC(), mw = plant.work();
+            h.assertTrue(Math.abs(c - PhysicalConstants.RATED_FEEDWATER_TEMPERATURE_C) < 4.0,
+                    "a full string at rated flow did not give rated feedwater: " + c + " (heaters " + plant.heaters.stream().map(x -> x.inletC() + ">" + x.outletC() + " sup " + x.steamSupply() + " " + x.problem()).toList() + ")");
+            double loss = 1 - mw / isolatedMw;
+            note("string: feedwater %.2f C (isolated %.2f), work %.1f MW vs %.1f MW isolated (loss %.1f %%), extraction %s kg/s", c, isolatedC, mw, isolatedMw, 100 * loss,
+                    plant.heaters.stream().map(x -> String.format("%.0f", x.extractionKgPerS())).toList());
+            h.assertTrue(loss > 0.15 && loss < 0.205, "extraction should cost the generator a good part of its work: isolated " + isolatedMw + " MW, in service " + mw + " MW (" + loss + ")");
+            double extracted = plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::extractionKgPerS).sum();
+            h.assertTrue(extracted > 0.15 * 97.0 * 20 && extracted < 0.40 * 97.0 * 20, "string extraction " + extracted + " kg/s");
+            for (var heater : plant.heaters) {
+                h.assertTrue(heater.steamSupply() > 0.9, "a heater is starved of steam: " + heater.steamSupply() + " " + heater.problem());
+                h.assertTrue(heater.ttdC() > 1.5 && heater.ttdC() < 4.5, "terminal temperature difference " + heater.ttdC());
+            }
+        });
+    }
+
+    /** The top HP heater taken out of service: feedwater is colder by about a stage, and a reactor given that water runs hotter. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_loss", timeoutTicks = 2400)
+    public static void aHeaterOutOfServiceLowersFeedwaterTemperatureAndRaisesReactorPower(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), true, "LP", "LP", "LP", "HP", "HP");
+            plant.steamPerTick = 97.0;
+            plant.tick(250);
+            double full = plant.feedwaterC();
+            var top = plant.heaters.get(4);
+            top.setInService(false);
+            plant.tick(60);
+            double lost = plant.feedwaterC();
+            note("loss of heating: feedwater %.2f -> %.2f C", full, lost);
+            h.assertTrue(full - lost > 25 && full - lost < 45, "losing the top heater should cost about one stage of rise: " + full + " -> " + lost);
+            h.assertTrue(top.extractionKgPerS() == 0 && top.problem().equals("out_of_service"), "an out-of-service heater drew steam or hid why: " + top.extractionKgPerS() + " " + top.problem());
+            double[] power = new double[2];
+            for (int run = 0; run < 2; run++) {
+                ReactorCore core = TransientHarness.ratedCore();
+                var operator = new TransientHarness.PlantOperator(core);
+                TransientHarness.runSeconds(core, operator, 20.0, null);
+                double temperature = run == 0 ? full : lost;
+                TransientHarness.runSeconds(core, operator, 90.0, () -> core.setFeedwaterTemperatureC(temperature));
+                power[run] = core.getTotalPowerFractionOfRated();
+            }
+            note("reactor power %.4f -> %.4f of rated", power[0], power[1]);
+            h.assertTrue(power[1] > power[0] + 0.05, "colder feedwater did not raise reactor power: " + power[0] + " -> " + power[1]);
+            // And the plant itself is told: the bus hands the colder water to a pump-fed core.
+            plant.bus().applyTo(plant.core, plant.t);
+            h.assertTrue(Math.abs(plant.core.getFeedwaterTemperatureC() - lost) < 1e-9, "the core was not given the string's temperature: " + plant.core.getFeedwaterTemperatureC());
+        });
+    }
+
+    /** An MSR in service dries and reheats the HP exhaust; out of service the LP gets it wet and does less work. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_msr", timeoutTicks = 1200)
+    public static void anMsrImprovesLpTurbineOutputOverWetSteam(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), false);
+            plant.addMsr();
+            plant.msr.setInService(false);
+            plant.tick(150);
+            double wetMw = plant.work(), wetPercent = plant.lp.inletMoisturePercent;
+            h.assertTrue(PowerSteamNetwork.msr(plant.lp) == plant.msr, "the LP did not find the MSR on its header");
+            h.assertTrue(wetPercent > 8 && wetPercent < 18, "HP exhaust should reach the LP about 13 % wet with the MSR out: " + wetPercent);
+            plant.msr.setInService(true);
+            plant.tick(150);
+            double dryMw = plant.work(), dryPercent = plant.lp.inletMoisturePercent;
+            h.assertTrue(dryPercent < 1.0, "the MSR left the LP steam wet: " + dryPercent);
+            note("MSR: LP steam %.1f %% wet -> %.2f %%, train %.1f MW -> %.1f MW, water removed %.0f kg/s, reheat steam %.1f kg/s", wetPercent, dryPercent, wetMw, dryMw, plant.msr.separatedKgPerS(), plant.msr.reheatSteamKgPerS());
+            h.assertTrue(dryMw > wetMw * 1.03 && dryMw < wetMw * 1.12, "the MSR did not raise the turbine output: wet " + wetMw + " MW, dried " + dryMw + " MW");
+            h.assertTrue(plant.msr.separatedKgPerS() > 100 && plant.msr.reheatSteamKgPerS() > 20, "MSR flows: water " + plant.msr.separatedKgPerS() + " reheat steam " + plant.msr.reheatSteamKgPerS());
+            h.assertTrue(plant.msr.outletQuality() > 0.995 && plant.msr.outletC() > plant.msr.inletC(), "the MSR did not leave the steam dry and superheated: " + plant.msr.outletQuality() + " " + plant.msr.inletC() + "->" + plant.msr.outletC());
+        });
+    }
+
+    /** Two LP heaters: the upper one's drain cascades down to the lower one, and the lower one sends it on. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_drain", timeoutTicks = 1200)
+    public static void heaterDrainsCascadeToTheNextLowerHeater(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), true, "LP", "LP");
+            plant.steamPerTick = 97.0;
+            plant.tick(250);
+            var lower = plant.heaters.get(0);
+            var upper = plant.heaters.get(1);
+            var result = plant.bus().heaterResult(lower.getBlockPos());
+            var resultUpper = plant.bus().heaterResult(upper.getBlockPos());
+            h.assertTrue(result != null && resultUpper != null, "both heaters should have a stage: " + plant.heaters.stream().map(FeedwaterHeaterBlockEntity::problem).toList());
+            h.assertTrue(resultUpper.drainInKgPerS() == 0 && !resultUpper.drainToCondenser(), "the upper heater should cascade, bringing nothing in");
+            h.assertTrue(result.drainInKgPerS() > 10 && result.drainInKgPerS() == resultUpper.drainOutKgPerS(), "the lower heater's drain in is not the upper's drain out: " + result.drainInKgPerS() + " vs " + resultUpper.drainOutKgPerS());
+            h.assertTrue(plant.bus().lowerHeaterOf(upper.getBlockPos()) != null && plant.bus().lowerHeaterOf(upper.getBlockPos()).equals(lower.getBlockPos()), "the string does not send the upper drain to the lower heater");
+            // The water really moved: the upper heater lost none (it cascaded) and the lower one's drain flow is its own steam plus the cascade.
+            h.assertTrue(upper.lostDrainKg() == 0, "the upper heater lost drain water instead of cascading it: " + upper.lostDrainKg());
+            h.assertTrue(lower.drainKgPerS() > upper.drainKgPerS() * 1.5, "the lower heater did not pass on the cascade: " + lower.drainKgPerS() + " vs " + upper.drainKgPerS());
+            h.assertTrue(lower.lostDrainKg() > 0 && !lower.drainConnected(), "the terminal drain (no condenser piped) should read as lost, not vanish silently");
+            note("drains: upper %.0f kg/s out, lower %.0f kg/s in %.0f out, lower lost %.2f kg", upper.drainKgPerS(), lower.drainKgPerS(), result.drainInKgPerS(), lower.lostDrainKg());
+            double granted = plant.heaters.stream().mapToDouble(x -> x.extractionKgPerS()).sum();
+            h.assertTrue(lower.drainKgPerS() > 0.6 * granted, "the drain out of the string should carry the extraction steam: " + lower.drainKgPerS() + " vs " + granted);
+        });
+    }
+
+    /** The out-of-service switch and everything else a save has to carry. A default heater writes nothing new; an isolated one comes back isolated. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_save", timeoutTicks = 400)
+    public static void heaterAndMsrServiceStateSurvivesASave(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), false);
+            plant.addMsr();
+            // a heater of its own, away from the MSR and unpiped: a save does not need pipes
+            plant.place(BwrBlocks.LP_FEEDWATER_HEATER.get(), new BlockPos(plant.headerX + 10, HY, HZ - 12), Direction.NORTH);
+            var heater = (FeedwaterHeaterBlockEntity) plant.l.getBlockEntity(new BlockPos(plant.headerX + 10, HY, HZ - 12));
+            var msr = plant.msr;
+            var l = plant.l;
+            h.assertTrue(!heater.saveWithoutMetadata(l.registryAccess()).contains("OutOfService"), "a heater in service wrote a new key");
+            h.assertTrue(!msr.saveWithoutMetadata(l.registryAccess()).contains("OutOfService"), "an MSR in service wrote a new key");
+            heater.setInService(false);
+            msr.setInService(false);
+            var heaterTag = heater.saveWithoutMetadata(l.registryAccess());
+            var msrTag = msr.saveWithoutMetadata(l.registryAccess());
+            h.assertTrue(heaterTag.getBoolean("OutOfService") && msrTag.getBoolean("OutOfService"), "out of service was not saved");
+            heater.setInService(true);
+            msr.setInService(true);
+            heater.loadWithComponents(heaterTag, l.registryAccess());
+            msr.loadWithComponents(msrTag, l.registryAccess());
+            h.assertTrue(!heater.inService() && !msr.inService(), "out of service did not survive a load");
+            heater.loadWithComponents(new CompoundTag(), l.registryAccess());
+            h.assertTrue(heater.inService(), "an old save (no key) did not load in service");
+            // The block entity types, and any cell answers for the controller.
+            var block = (FeedwaterHeaterBlock) l.getBlockState(heater.getBlockPos()).getBlock();
+            for (var cell : block.layoutOf().cells) {
+                var at = block.layoutOf().world(heater.getBlockPos(), Direction.NORTH, cell);
+                h.assertTrue(block.controller(l, at, l.getBlockState(at)) == heater, "a cell does not answer for its controller");
+            }
+        });
+    }
+
+    /** A startup ramp with the real string built: the heaters' own feedwater temperature at each load, then a reactor raised from 5 % to rated on it. No excursion. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_ramp", timeoutTicks = 2400)
+    public static void aStartupRampWithTheStringBuiltHasNoExcursion(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), true, "LP", "LP", "LP", "HP", "HP");
+            double rated = FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S;
+            double[] loads = {0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1.0};
+            double[] temps = new double[loads.length];
+            for (int i = 0; i < loads.length; i++) {
+                plant.steamPerTick = 97.0 * loads[i];
+                plant.feedwaterKgPerS = rated * loads[i];
+                plant.tick(i == 0 ? 250 : 150);
+                temps[i] = plant.feedwaterC();
+            }
+            note("string feedwater temperature by load %s: %s C", java.util.Arrays.toString(loads), java.util.Arrays.stream(temps).mapToObj(x -> String.format("%.0f", x)).toList());
+            for (int i = 1; i < loads.length; i++) h.assertTrue(temps[i] > temps[i - 1], "feedwater temperature does not rise with load at " + loads[i]);
+            h.assertTrue(temps[0] < 120 && Math.abs(temps[temps.length - 1] - PhysicalConstants.RATED_FEEDWATER_TEMPERATURE_C) < 4, "the string at low and at rated load: " + temps[0] + ", " + temps[temps.length - 1]);
+            ReactorCore core = new ReactorCore(new CoreConfig());
+            core.setNeutronSourceStrengthPerSecond(TransientHarness.CALIBRATED_SOURCE_PER_SECOND);
+            core.initialiseAtTotalPowerFraction(0.05);
+            var operator = new TransientHarness.PlantOperator(core);
+            operator.setRodControlEnabled(true);
+            operator.setFlowControlEnabled(true);
+            operator.setTargetTotalPowerFraction(1.0);
+            double lag = temps[0], peak = 0, peakPsig = 0;
+            while (core.getElapsedSeconds() < 3000.0) {
+                operator.tick();
+                double load = Math.min(1.0, core.getSteamGenerationKgPerS() / rated);
+                double target = temps[temps.length - 1];
+                for (int i = 1; i < loads.length; i++) if (load <= loads[i]) { target = temps[i - 1] + (temps[i] - temps[i - 1]) * Math.max(0, (load - loads[i - 1]) / (loads[i] - loads[i - 1])); break; }
+                if (load <= loads[0]) target = temps[0];
+                lag += (target - lag) * (0.05 / 10.0);
+                core.setFeedwaterTemperatureC(lag);
+                core.step();
+                peak = Math.max(peak, core.getTotalPowerFractionOfRated());
+                peakPsig = Math.max(peakPsig, core.getPressurePsig());
+                if (core.getTotalPowerFractionOfRated() > 0.995 && operator.isPowerSettled()) break;
+            }
+            note("startup ramp with the built string: peak power %.3f of rated, peak %.0f psig, feedwater %.1f C at rated after %.0f s", peak, peakPsig, lag, core.getElapsedSeconds());
+            h.assertTrue(peak < 1.03, "the ramp overshot: " + peak);
+            h.assertTrue(peakPsig < 1060, "pressure rose during the ramp: " + peakPsig);
+            h.assertTrue(core.getTotalPowerFractionOfRated() > 0.99, "the ramp did not reach rated power: " + core.getTotalPowerFractionOfRated());
+        });
+    }
+
+    /** The command, through the server's own dispatcher: report, set both ways, refuse anyone under permission level 2, refuse nonsense. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_command", timeoutTicks = 200)
+    public static void theFeedwaterHeatingCommandSetsReportsAndChecksPermission(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var overworld = server.overworld();
+        boolean stored = FeedwaterWorldSetting.decide(overworld.getDataStorage(), overworld.getGameTime());
+        var said = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+        var source = new net.minecraft.commands.CommandSource() {
+            @Override public void sendSystemMessage(net.minecraft.network.chat.Component c) { said.add(c); }
+            @Override public boolean acceptsSuccess() { return true; }
+            @Override public boolean acceptsFailure() { return true; }
+            @Override public boolean shouldInformAdmins() { return false; }
+        };
+        java.util.function.IntFunction<net.minecraft.commands.CommandSourceStack> as = level -> new net.minecraft.commands.CommandSourceStack(source, net.minecraft.world.phys.Vec3.ZERO,
+                net.minecraft.world.phys.Vec2.ZERO, overworld, level, "test", net.minecraft.network.chat.Component.literal("test"), server, null);
+        var dispatcher = server.getCommands().getDispatcher();
+        try {
+            for (int level : new int[] {0, 1}) {
+                boolean refused = false;
+                try { dispatcher.execute("bwr feedwaterheating realistic", as.apply(level)); } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { refused = true; }
+                h.assertTrue(refused, "permission level " + level + " was allowed to change the model");
+            }
+            h.assertTrue(dispatcher.execute("bwr feedwaterheating realistic", as.apply(2)) == 1, "set realistic did not succeed at level 2");
+            h.assertTrue(FeedwaterWorldSetting.realisticWorld() && FeedwaterWorldSetting.decide(overworld.getDataStorage(), 0), "the world did not become REALISTIC in memory and in its saved data");
+            h.assertTrue(dispatcher.execute("bwr feedwaterheating simplified", as.apply(2)) == 1, "set simplified did not succeed");
+            h.assertTrue(!FeedwaterWorldSetting.realisticWorld() && !FeedwaterWorldSetting.decide(overworld.getDataStorage(), 99999), "the world did not become SIMPLIFIED in memory and in its saved data");
+            said.clear();
+            h.assertTrue(dispatcher.execute("bwr feedwaterheating", as.apply(2)) == 1, "report failed");
+            var report = (net.minecraft.network.chat.contents.TranslatableContents) said.get(0).getContents();
+            h.assertTrue(report.getKey().equals("command.bwr.feedwaterheating.is") && report.getArgs()[1].equals("SIMPLIFIED"), "the report did not say the world is SIMPLIFIED: " + report.getKey() + " " + java.util.Arrays.toString(report.getArgs()));
+            h.assertTrue(dispatcher.execute("bwr feedwaterheating nonsense", as.apply(2)) == 0, "a nonsense model was accepted");
+            h.assertTrue(!FeedwaterWorldSetting.realisticWorld(), "a refused command changed the model");
+            note("command: levels 0 and 1 refused, level 2 set REALISTIC then SIMPLIFIED, reported SIMPLIFIED, refused 'nonsense'");
+            h.succeed();
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new RuntimeException(e);
+        } finally {
+            FeedwaterWorldSetting.set(overworld, stored);
+        }
+    }
+}

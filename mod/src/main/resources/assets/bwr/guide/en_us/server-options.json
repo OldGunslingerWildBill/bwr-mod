@@ -50,6 +50,14 @@
       ]
     },
     {
+      "title": "bwr-gameplay.toml, part 3",
+      "text": [
+        "feedwaterHeatingModel = \"WORLD\" (or REALISTIC or SIMPLIFIED for every world)",
+        "",
+        "WORLD: each world's own setting: REALISTIC for a world created with this version, SIMPLIFIED for an existing one; /bwr feedwaterheating realistic|simplified changes it. See the Feedwater heating chapter."
+      ]
+    },
+    {
       "title": "bwr-grid.toml and bwr-server.toml",
       "text": [
         "bwr-grid.toml (per world):",

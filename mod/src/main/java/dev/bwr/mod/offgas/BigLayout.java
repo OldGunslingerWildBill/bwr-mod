@@ -33,7 +33,8 @@ public final class BigLayout {
 
     private static final Map<String, BigLayout> CACHE = new HashMap<>();
     public static final BigLayout SJAE = of("sjae"), CAR = of("car_pump"), BED = of("off_gas_bed"), STATION = of("fission_gas_station"),
-            RWCU_PUMP = of("rwcu_pump");
+            RWCU_PUMP = of("rwcu_pump"), LP_HEATER = of("lp_feedwater_heater"), HP_HEATER = of("hp_feedwater_heater"),
+            MSR = of("moisture_separator_reheater");
 
     public final BlockPos size, controller;
     public final List<Cell> cells = new ArrayList<>();

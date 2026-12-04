@@ -35,7 +35,8 @@ public final class AssemblyPlumbing {
                 dynamicWater.put(role,!role.isSteam()&&graph.edges().keySet().stream().anyMatch(node ->
                         node.state()!=null && (node.state().getBlock()
                                 instanceof dev.bwr.mod.containment.ContainmentPenetrationBlock
-                                || node.state().getBlock() instanceof dev.bwr.mod.water.MotorOperatedWaterValveBlock)));
+                                || node.state().getBlock() instanceof dev.bwr.mod.water.MotorOperatedWaterValveBlock
+                                || node.state().getBlock() instanceof dev.bwr.mod.heating.HeatingEquipmentBlock)));
             }
             if(!role.isSteam()&&!dynamicWater.getOrDefault(role,false)&&waterLines.containsKey(role))
                 return waterLines.get(role);
@@ -72,9 +73,25 @@ public final class AssemblyPlumbing {
         boolean throttled=!role.isSteam()&&graph.edges().keySet().stream().anyMatch(node ->
                 node.state()!=null&&node.state().getBlock() instanceof dev.bwr.mod.water.MotorOperatedWaterValveBlock);
         var ends=new LinkedHashSet<BlockPos>();boolean valid=true;double opening=role.isSteam()||throttled?0:1;
-        for(var route:dev.bwr.mod.piping.PipeTopology.routes(level,graph)) {
+        // A feedwater heater is in the line: the water goes in at one flange and out at the other, so the line goes on from there.
+        var routes=new ArrayList<>(dev.bwr.mod.piping.PipeTopology.routes(level,graph));
+        if(!role.isSteam()&&!jet) {
+            var through=new ArrayList<dev.bwr.mod.heating.HeatingPlumbing.End>();
+            for(var route:routes) {
+                var node=route.node();
+                if(node.kind()==dev.bwr.mod.piping.PipeTopology.Kind.END&&route.opening()>0&&node.state().getBlock() instanceof dev.bwr.mod.heating.HeatingEquipmentBlock machine) {
+                    var other=machine.passThrough(node.pos(),node.state(),node.face());
+                    if(other!=null) through.addAll(dev.bwr.mod.heating.HeatingPlumbing.ends(level,other.pos(),other.face(),false,machine.root(node.pos(),node.state())));
+                }
+            }
+            if(!through.isEmpty())opening=0; // beyond a heater the line's opening is what the valves past it allow
+            for(var e:through) if(!(e.state().getBlock() instanceof dev.bwr.mod.heating.HeatingEquipmentBlock))
+                routes.add(new dev.bwr.mod.piping.PipeTopology.Route(new dev.bwr.mod.piping.PipeTopology.Node(e.pos(),e.face(),dev.bwr.mod.piping.PipeTopology.Kind.END,e.state()),e.opening(),List.of()));
+        }
+        for(var route:routes) {
             var node=route.node();if(node.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END||route.opening()<=0)continue;
             var next=node.pos();var s=node.state();
+            if(s.getBlock() instanceof dev.bwr.mod.heating.HeatingEquipmentBlock)continue;
             if(s.getBlock() instanceof dev.bwr.mod.suppression.RhrHeatExchangerBlock) {
                 // The exchanger's tube inlet; the end is its controller, the cell that holds the block entity.
                 if(role==AssemblyPort.WATER_DISCHARGE&&dev.bwr.mod.suppression.RhrHeatExchangerBlock.portOf(s,node.face())==dev.bwr.mod.suppression.RhrHeatExchangerBlock.HxPort.TUBE_IN)

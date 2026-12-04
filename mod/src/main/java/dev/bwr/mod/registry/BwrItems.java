@@ -421,6 +421,9 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> AIR_LINE = ITEMS.registerSimpleBlockItem(BwrBlocks.AIR_LINE);
     public static final DeferredItem<BlockItem> VACUUM_PORT = ITEMS.registerSimpleBlockItem(BwrBlocks.VACUUM_PORT);
     public static final DeferredItem<BlockItem> STEAM_JET_AIR_EJECTOR = ITEMS.register("steam_jet_air_ejector", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.STEAM_JET_AIR_EJECTOR.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> LP_FEEDWATER_HEATER = ITEMS.register("lp_feedwater_heater", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.LP_FEEDWATER_HEATER.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> HP_FEEDWATER_HEATER = ITEMS.register("hp_feedwater_heater", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.HP_FEEDWATER_HEATER.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> MOISTURE_SEPARATOR_REHEATER = ITEMS.register("moisture_separator_reheater", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.MOISTURE_SEPARATOR_REHEATER.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> RADWASTE_COLLECTOR_TANK = ITEMS.register("radwaste_collector_tank", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.RADWASTE_COLLECTOR_TANK.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> RADWASTE_FILTER_DEMINERALIZER = ITEMS.register("radwaste_filter_demineralizer", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.RADWASTE_FILTER_DEMINERALIZER.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> RADWASTE_SAMPLE_TANK = ITEMS.register("radwaste_sample_tank", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.RADWASTE_SAMPLE_TANK.get(), new Item.Properties()));
@@ -758,6 +761,9 @@ public final class BwrItems {
                         output.accept(VACUUM_PORT.get());
                         output.accept(STEAM_JET_AIR_EJECTOR.get());
                         output.accept(CAR_PUMP.get());
+                        output.accept(LP_FEEDWATER_HEATER.get());
+                        output.accept(HP_FEEDWATER_HEATER.get());
+                        output.accept(MOISTURE_SEPARATOR_REHEATER.get());
                         output.accept(RADWASTE_COLLECTOR_TANK.get());
                         output.accept(RADWASTE_FILTER_DEMINERALIZER.get());
                         output.accept(RADWASTE_SAMPLE_TANK.get());
