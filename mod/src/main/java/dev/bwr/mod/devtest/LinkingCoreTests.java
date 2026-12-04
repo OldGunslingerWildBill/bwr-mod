@@ -146,30 +146,31 @@ public final class LinkingCoreTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void unlinkWorksFromTheNetworkingScreenRangeButNotBeyondIt(GameTestHelper helper) {
         NetStage.run(helper, 13, s -> {
-            s.wall(1, 1);
+            s.wall(2, 1);
+            PanelBlockEntity other = s.be(s.at(1, 0));
             PanelBlockEntity block = s.be(s.at(0, 0));
             PanelComponent gauge = s.gauge(block.getBlockPos(), 1, 1);
-            PanelComponent button = s.control(block.getBlockPos(), 20, 1);
+            PanelComponent button = s.control(other.getBlockPos(), 1, 1);
             var valve = s.msiv(s.devices);
             s.wrench(s.devices);
             s.wire(s.plantIn(block, gauge, 0, s.devices, "position", 1, 0));
-            s.wire(s.plantOut(block, button, 0, s.devices, "open"));
+            s.wire(s.plantOut(other, button, 0, s.devices, "open"));
             s.standBy(s.devices);
-            s.check(!PanelOps.inReach(s.player, block.getBlockPos()), "fixture: the panel is out of arm's reach");
+            s.check(!PanelOps.inReach(s.player, block.getBlockPos()) && !PanelOps.inReach(s.player, other.getBlockPos()), "fixture: the panels are out of arm's reach");
             s.wire(new PanelPayloads.Bind(block.getBlockPos(), gauge.id(), false, 0, WiringOps.BindKind.NONE.ordinal(),
                     BlockPos.ZERO, "", BlockPos.ZERO, 0, 0, 1.0));
             s.check(!(gauge.source(0) instanceof PlantSource), "the input was unlinked from across the room");
-            s.wire(remove(block, button, new BlockPosHolder(s.devices)));
+            s.wire(remove(other, button, new BlockPosHolder(s.devices)));
             s.check(button.sinks(0).isEmpty(), "the command was unlinked from across the room");
             // Binding is still arm's reach only.
-            s.wire(s.plantOut(block, button, 0, s.devices, "open"));
+            s.wire(s.plantOut(other, button, 0, s.devices, "open"));
             s.check(button.sinks(0).isEmpty(), "a new link still needs reach");
             // A player past the range cannot unlink.
             s.standAtPanels();
-            s.wire(s.plantOut(block, button, 0, s.devices, "open"));
+            s.wire(s.plantOut(other, button, 0, s.devices, "open"));
             s.check(button.sinks(0).size() == 1, "fixture: relinked at the panel");
             s.player.setPos(s.origin.getX() + 500, s.origin.getY(), s.origin.getZ());
-            s.wire(remove(block, button, new BlockPosHolder(s.devices)));
+            s.wire(remove(other, button, new BlockPosHolder(s.devices)));
             s.check(button.sinks(0).size() == 1, "a player 500 blocks away cannot unlink");
             s.standAtPanels();
             s.removeMsiv(s.devices);
