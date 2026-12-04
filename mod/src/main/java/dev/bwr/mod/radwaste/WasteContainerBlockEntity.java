@@ -26,6 +26,7 @@ public class WasteContainerBlockEntity extends BlockEntity implements WasteSourc
     @Override public double transmission() { return ((WasteContainerBlock) getBlockState().getBlock()).transmission(); }
 
     @Override public void onLoad() { super.onLoad(); WasteSources.add(level, this); }
+    @Override public void setLevel(net.minecraft.world.level.Level l) { super.setLevel(l); if (!isRemoved()) WasteSources.add(l, this); }
     @Override public void setRemoved() { WasteSources.remove(level, this); super.setRemoved(); }
     @Override public void onChunkUnloaded() { WasteSources.remove(level, this); super.onChunkUnloaded(); }
 

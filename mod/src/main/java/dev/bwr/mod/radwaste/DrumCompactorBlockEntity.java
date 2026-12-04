@@ -27,14 +27,14 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import java.util.List;
 
 /**
- * The drum compactor. Dry active waste goes into its four slots by hand or hopper; an empty waste drum is put in the bay by hand. While the player
+ * The drum compactor. Dry active waste goes into its nine slots by hand or hopper; an empty waste drum is put in the bay by hand. While the player
  * has it switched on and it has power (22 kW) it packs one item every 40 ticks into the drum (20 L loose to 5 L, 32 to a drum), adding the item's
  * activity to the drum's. A full drum simply takes no more. TAKE DRUM gives the drum back as an item with its load.
  */
 public class DrumCompactorBlockEntity extends RadwasteBlockEntity {
     public static final TagKey<Item> DRY_ACTIVE_WASTE = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("bwr", "dry_active_waste"));
 
-    private final ItemStackHandler inputs = new ItemStackHandler(4) {
+    private final ItemStackHandler inputs = new ItemStackHandler(9) {
         @Override public boolean isItemValid(int slot, ItemStack stack) { return isWaste(stack); }
         @Override protected void onContentsChanged(int slot) { setChanged(); }
     };
