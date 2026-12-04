@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bwr:block/radwaste/waste_drum/body"
+    },
+    "facing=east": {
+      "model": "bwr:block/radwaste/waste_drum/body",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bwr:block/radwaste/waste_drum/body",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bwr:block/radwaste/waste_drum/body",
+      "y": 270
+    }
+  }
+}
