@@ -74,8 +74,7 @@ public class CollectorTankBlockEntity extends RadwasteBlockEntity {
         double frac = tank.limitFraction();
         return new Readout(tank.kg() <= 0 ? "Empty" : "Holding contaminated water", tank.kg() <= 0 ? 0 : 1, List.of(
                 line("Water held", n(tank.kg(), 0), "kg of " + (int) CAPACITY_KG, tank.room() < 2000 ? 2 : 0),
-                line("Activity", e(tank.bank().totalBq()), "Bq", tank.bank().totalBq() > 0 ? 2 : 0),
-                line("Activity", WasteText.curies(tank.bank().totalBq()), "", 0),
+                line("Activity", e(tank.bank().totalBq()), "Bq, " + WasteText.curies(tank.bank().totalBq()), tank.bank().totalBq() > 0 ? 2 : 0),
                 line("Concentration", e(tank.bqPerKg()), "Bq/kg", 0),
                 line("Times the discharge limit", n(frac, 1), "x", frac > 1 ? 2 : 0),
                 line("Conductivity", n(tank.conductivityUsPerCm(), 2), "uS/cm", 0),

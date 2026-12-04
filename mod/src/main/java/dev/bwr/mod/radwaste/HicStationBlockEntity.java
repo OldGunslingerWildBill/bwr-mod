@@ -163,10 +163,8 @@ public class HicStationBlockEntity extends RadwasteBlockEntity {
                 line("Container", present ? "in the bay" : "none", "", 0),
                 line("Resin in it", n(hic.litres, 0), "L of " + (int) (WastePackage.HIC_LITRES * WastePackage.HIC_FILL), 0),
                 line("Free water", n(hic.freeWaterKg, 0), "kg", hic.freeWaterKg > 0 && job == Job.IDLE ? 2 : 0),
-                line("Dewatered", hic.dewatered ? "yes" : "no", "", present && hic.litres > 0 && !hic.dewatered ? 2 : 0),
-                line("Dewatering", job == Job.DEWATER ? n(100 * progressFraction(), 0) : "-", "%", 0),
-                line("Activity", e(b.totalBq()), "Bq", b.totalBq() > 0 ? 2 : 0),
-                line("Activity", WasteText.curies(b.totalBq()), "", 0),
+                line("Dewatered", hic.dewatered ? "yes" : job == Job.DEWATER ? n(100 * progressFraction(), 0) + " % done" : "no", "", present && hic.litres > 0 && !hic.dewatered ? 2 : 0),
+                line("Activity", e(b.totalBq()), "Bq, " + WasteText.curies(b.totalBq()), b.totalBq() > 0 ? 2 : 0),
                 line("Gamma power", n(b.gammaWatts(), 4), "W", 0),
                 line("Filled", WasteText.day(hic.fillTick), "", 0)));
     }

@@ -182,14 +182,10 @@ public class SampleTankBlockEntity extends RadwasteBlockEntity {
                 line("Water held", n(tank.kg(), 0), "kg of " + (int) CAPACITY_KG, 0),
                 line("Last sample", !sampled() ? "none" : WasteText.day(sampleTick), "", sampleStale() ? 2 : 0),
                 line("Sample concentration", !sampled() ? "-" : e(sampleBqPerKg), "Bq/kg", 0),
-                line("Sample activity", !sampled() ? "-" : e(sampleBqPerKg / 3.7e4), "uCi/mL", 0),
                 line("Sample against the limit", !sampled() ? "-" : n(fraction, 2), "x limit", fraction > 1 ? 3 : 0),
                 line("Sample conductivity", !sampled() ? "-" : n(sampleConductivity, 2), "uS/cm", 0),
-                line("Released off site", e(ledger.totalBq()), "Bq", ledger.totalBq() > 0 ? 2 : 0),
-                line("Released water", n(ledger.totalKg(), 0), "kg", 0),
-                line("Batches over the limit", ledger.overLimitBatches() + " of " + ledger.batches(), "", ledger.overLimitBatches() > 0 ? 3 : 0),
-                line("Released over the limit", e(ledger.overLimitBq()), "Bq", ledger.overLimitBq() > 0 ? 3 : 0),
-                line("Recycled (residual)", e(recycledBq), "Bq", 0)));
+                line("Released off site", e(ledger.totalBq()), "Bq in " + n(ledger.totalKg(), 0) + " kg", ledger.totalBq() > 0 ? 2 : 0),
+                line("Batches over the limit", ledger.overLimitBatches() + " of " + ledger.batches(), e(ledger.overLimitBq()) + " Bq", ledger.overLimitBatches() > 0 ? 3 : 0)));
     }
 
     @Override protected void saveState(CompoundTag tag) {

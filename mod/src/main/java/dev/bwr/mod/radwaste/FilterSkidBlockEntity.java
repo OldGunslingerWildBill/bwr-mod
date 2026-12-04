@@ -155,12 +155,9 @@ public class FilterSkidBlockEntity extends RadwasteBlockEntity {
                 line("Resin used", n(100 * bed.exhaustion(), 1), "%", bed.exhaustion() > 0.8 ? 2 : 0),
                 line("Prefilter cartridge", bed.cartridge() ? n(100 * Math.min(1, bed.cartridgeKg() / ResinBed.CARTRIDGE_LIFE_KG), 0) + " % loaded" : "none", "", bed.cartridge() ? 0 : 2),
                 line("Water through the skid", n(flowKgPerS(), 1), "kg/s", 0),
-                line("Removal efficiency", n(100 * bed.lastEfficiency(), 0), "%", 0),
-                line("Treated since built", String.valueOf(treatedKg), "kg", 0),
                 line("Activity on the resin", e(bed.resinBank().totalBq()), "Bq", bed.resinBank().totalBq() > 0 ? 2 : 0),
                 line("Activity on the cartridge", e(bed.cartridgeBank().totalBq()), "Bq", 0),
-                line("Gamma power", n(bankGammaWatts(), 4), "W", 0),
-                line("Power stored", String.valueOf(energy.getEnergyStored()), "FE", 0)));
+                line("Gamma power", n(bankGammaWatts(), 4), "W", 0)));
     }
 
     @Override protected void saveState(CompoundTag tag) {

@@ -1539,31 +1539,23 @@ public final class GuiScreenCheck {
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Water held", "18250", "kg of 25000", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Last sample", "Day 12", "", kind == 1 ? 2 : 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Sample concentration", "5.00e+02", "Bq/kg", 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Sample activity", "1.35e-02", "uCi/mL", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Sample against the limit", kind == 1 ? "4.80" : "0.42", "x limit", kind == 1 ? 3 : 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Sample conductivity", "0.46", "uS/cm", 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Released off site", kind == 1 ? "3.20e+09" : "0.00e+00", "Bq", kind == 1 ? 2 : 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Released water", kind == 1 ? "6400" : "0", "kg", 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Batches over the limit", kind == 1 ? "320 of 320" : "0 of 0", "", kind == 1 ? 3 : 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Released over the limit", kind == 1 ? "3.20e+09" : "0.00e+00", "Bq", kind == 1 ? 3 : 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Recycled (residual)", "1.10e+06", "Bq", 0));
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Released off site", kind == 1 ? "3.20e+09" : "0.00e+00", "Bq in 6400 kg", kind == 1 ? 2 : 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Batches over the limit", kind == 1 ? "320 of 320" : "0 of 0", "", kind == 1 ? 3 : 0));
             case 2 -> java.util.List.of(
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Resin", "4 of 8", "charges (400 L)", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Resin used", "37.5", "%", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Prefilter cartridge", "64 % loaded", "", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Water through the skid", "20.0", "kg/s", 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Removal efficiency", "100", "%", 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Treated since built", "128400", "kg", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Activity on the resin", "2.10e+12", "Bq", 2),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Activity on the cartridge", "8.00e+10", "Bq", 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Gamma power", "0.8900", "W", 0),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Power stored", "8000", "FE", 0));
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Gamma power", "0.8900", "W", 0));
             default -> java.util.List.of(
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Drum", "in the bay", "", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Packs in the drum", "21 of 32", "", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Waste items waiting", "40", "", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Activity in the drum", "7.8e+08", "Bq", 2),
-                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Activity in the drum", "21.08 mCi", "", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Gamma power", "0.00031", "W", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Filled", "Day 12", "", 0),
                     new dev.bwr.mod.rwcu.RwcuUnit.Line("Power stored", "9000", "FE", 0));

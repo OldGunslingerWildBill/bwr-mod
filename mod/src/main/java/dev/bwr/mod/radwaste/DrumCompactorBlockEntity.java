@@ -169,8 +169,7 @@ public class DrumCompactorBlockEntity extends RadwasteBlockEntity {
                 line("Drum", hasDrum ? "in the bay" : "none", "", 0),
                 line("Packs in the drum", drum.packs + " of " + WastePackage.DRUM_PACKS, "", drum.packs >= WastePackage.DRUM_PACKS ? 2 : 0),
                 line("Waste items waiting", String.valueOf(waiting), "", 0),
-                line("Activity in the drum", e(b.totalBq()), "Bq", b.totalBq() > 0 ? 2 : 0),
-                line("Activity in the drum", WasteText.curies(b.totalBq()), "", 0),
+                line("Activity in the drum", e(b.totalBq()), "Bq, " + WasteText.curies(b.totalBq()), b.totalBq() > 0 ? 2 : 0),
                 line("Gamma power", n(b.gammaWatts(), 5), "W", 0),
                 line("Filled", WasteText.day(drum.fillTick), "", 0),
                 line("Power stored", String.valueOf(energy.getEnergyStored()), "FE", 0)));

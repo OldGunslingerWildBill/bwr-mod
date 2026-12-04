@@ -14,11 +14,11 @@ import java.util.List;
 
 /** The radwaste machines' readout: a headline, the readings and the buttons the machine names (labels come from the machine). */
 public class RadwasteScreen extends BwrScreen<RadwasteMenu> {
-    private static final int ROWS = 12;
+    private static final int ROWS = 8;
     private final BwrButton[] buttons = new BwrButton[RadwasteMenu.MAX_BUTTONS];
 
     public RadwasteScreen(RadwasteMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 380, 252);
+        super(menu, inventory, title, 380, 232);
     }
 
     private static Status status(int s) {
@@ -51,8 +51,7 @@ public class RadwasteScreen extends BwrScreen<RadwasteMenu> {
         return Layout.column(BwrStyle.SP2,
                 Layout.statusLine(() -> status(menu.headlineStatus), () -> menu.headline.isEmpty() ? "Waiting for the machine to report" : menu.headline, null),
                 Layout.card("Readings", rows.toArray(new UiElement[0])),
-                controls.showIf(() -> !menu.buttons.isEmpty()),
-                Layout.note("Water lines join the flanges. Nothing here acts on its own."));
+                controls.showIf(() -> !menu.buttons.isEmpty()));
     }
 
     @Override
