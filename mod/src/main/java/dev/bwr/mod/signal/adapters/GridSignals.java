@@ -71,12 +71,12 @@ final class GridSignals {
     }
     private static Schema<FeMeterBlockEntity> meter(){
         var s=new Schema<FeMeterBlockEntity>();
-        s.number("mw_now","Power now","MW",0,1500,b->numeric(GridTelemetry.meter(b).get("mwNow")));
+        s.number("mw_now","mw now","MW",0,1500,b->numeric(GridTelemetry.meter(b).get("mwNow")));
         s.number("mw_1s","Power, 1 second average","MW",0,1500,b->numeric(GridTelemetry.meter(b).get("mw1s")));
         s.number("mw_1min","Power, 1 minute average","MW",0,1500,b->numeric(GridTelemetry.meter(b).get("mw1min")));
-        s.number("fe_per_tick_now","Power now","FE/t",0,1000000.0,b->numeric(GridTelemetry.meter(b).get("fePerTickNow")));
-        s.number("fe_per_tick_1s","Power, 1 second average","FE/t",0,1000000.0,b->numeric(GridTelemetry.meter(b).get("fePerTick1s")));
-        s.number("fe_per_tick_1min","Power, 1 minute average","FE/t",0,1000000.0,b->numeric(GridTelemetry.meter(b).get("fePerTick1min")));
+        s.number("fe_per_tick_now","Power now","FE/t",0,1e12,b->numeric(GridTelemetry.meter(b).get("fePerTickNow")));
+        s.number("fe_per_tick_1s","Power, 1 second average","FE/t",0,1.2e8,b->numeric(GridTelemetry.meter(b).get("fePerTick1s")));
+        s.number("fe_per_tick_1min","Power, 1 minute average","FE/t",0,1.2e8,b->numeric(GridTelemetry.meter(b).get("fePerTick1min")));
         s.number("mwh","Energy passed (running total)","MWh",0,1000000.0,b->numeric(GridTelemetry.meter(b).get("mwh")));
         s.text("label","Meter label",b->(String)GridTelemetry.meter(b).get("label"));
         s.text("display_units","Display units (text)",b->(String)GridTelemetry.meter(b).get("displayUnits"));

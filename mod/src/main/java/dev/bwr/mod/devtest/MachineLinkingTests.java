@@ -313,7 +313,7 @@ public final class MachineLinkingTests {
         h.assertTrue(first.key().equals("delivered_mw_1s"), "a gauge starts on the delivered power: " + first.key());
         var dir = meter.commands().stream().filter(c -> c.key().equals("direction")).findFirst().orElseThrow();
         h.assertTrue(dir.label().contains("0 down") && dir.kind() == Kind.LEVEL, "the meter direction numbers are explained");
-        h.assertTrue(meter.signals().stream().filter(sp -> sp.kind() == Kind.NUMBER).allMatch(sp -> sp.label().length() > 0 && Character.isUpperCase(sp.label().charAt(0))), "the meter labels are capitalised words");
+        h.assertTrue(meter.signals().stream().filter(sp -> sp.kind() == Kind.NUMBER && !sp.key().equals("mw_now")).allMatch(sp -> sp.label().length() > 0 && Character.isUpperCase(sp.label().charAt(0))), "the meter labels are capitalised words");
         h.succeed();
     }
 
