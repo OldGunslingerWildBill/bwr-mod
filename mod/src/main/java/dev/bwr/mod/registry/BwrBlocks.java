@@ -254,6 +254,13 @@ public final class BwrBlocks {
             BLOCKS.register("steam_jet_air_ejector", () -> new dev.bwr.mod.offgas.SjaeBlock(machine()));
     public static final DeferredBlock<dev.bwr.mod.offgas.CarPumpBlock> CAR_PUMP =
             BLOCKS.register("car_pump", () -> new dev.bwr.mod.offgas.CarPumpBlock(machine()));
+    /** Feedwater heating (a65): real heaters and the moisture separator reheater. */
+    public static final DeferredBlock<dev.bwr.mod.heating.LpFeedwaterHeaterBlock> LP_FEEDWATER_HEATER =
+            BLOCKS.register("lp_feedwater_heater", () -> new dev.bwr.mod.heating.LpFeedwaterHeaterBlock(machine()));
+    public static final DeferredBlock<dev.bwr.mod.heating.HpFeedwaterHeaterBlock> HP_FEEDWATER_HEATER =
+            BLOCKS.register("hp_feedwater_heater", () -> new dev.bwr.mod.heating.HpFeedwaterHeaterBlock(machine()));
+    public static final DeferredBlock<dev.bwr.mod.heating.MoistureSeparatorReheaterBlock> MOISTURE_SEPARATOR_REHEATER =
+            BLOCKS.register("moisture_separator_reheater", () -> new dev.bwr.mod.heating.MoistureSeparatorReheaterBlock(machine()));
     public static final DeferredBlock<dev.bwr.mod.offgas.OffGasBlock> OFF_GAS_HOLDUP_BED =
             BLOCKS.register("off_gas_holdup_bed", () -> new dev.bwr.mod.offgas.OffGasBlock(machine()));
     public static final DeferredBlock<dev.bwr.mod.recovery.FissionGasStationBlock> FISSION_GAS_STATION =

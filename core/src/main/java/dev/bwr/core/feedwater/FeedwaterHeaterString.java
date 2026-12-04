@@ -128,11 +128,25 @@ public final class FeedwaterHeaterString {
     }
 
     private static void fill(Spec[] slots, List<Spec> built, int capacity, int offset) {
-        int n = Math.min(capacity, built.size());
-        // The hottest n of what was built (the end of the list) take the top n slots of the class.
-        for (int i = 0; i < n; i++) {
-            slots[offset + capacity - n + i] = built.get(built.size() - n + i);
+        Kind kind = offset == 0 ? Kind.LP : Kind.HP;
+        for (int i = 0; i < built.size(); i++) {
+            int slot = slotOf(kind, i, built.size());
+            if (slot >= 0) {
+                slots[slot] = built.get(i);
+            }
         }
+    }
+
+    /**
+     * The stage slot of the {@code index}th (coldest first) of {@code built} heaters of a kind: the hottest {@code capacity} of them take the
+     * top slots of the kind, and a heater beyond the stages the string has gets -1.
+     */
+    public static int slotOf(Kind kind, int index, int built) {
+        int capacity = kind == Kind.LP ? LP_STAGES : HP_STAGES;
+        int offset = kind == Kind.LP ? 0 : LP_STAGES;
+        int n = Math.min(capacity, built);
+        int first = built - n;
+        return index < first ? -1 : offset + capacity - n + (index - first);
     }
 
     /**

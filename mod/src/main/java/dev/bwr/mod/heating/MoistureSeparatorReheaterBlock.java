@@ -1,0 +1,66 @@
+package dev.bwr.mod.heating;
+
+import com.mojang.serialization.MapCodec;
+import dev.bwr.mod.offgas.BigLayout;
+import dev.bwr.mod.registry.BwrBlockEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+
+import java.util.List;
+
+/**
+ * The moisture separator reheater: a long horizontal vessel between the HP and LP turbines (chevron separator over a reheater tube
+ * bundle). Cold reheat steam from the HP exhaust enters at STEAM_IN and the dried, reheated steam leaves at STEAM_OUT for the LP
+ * (a machine in the line: the LP finds the HP through it), or the machine is teed onto the line at either flange. HEATING_STEAM takes
+ * live steam or HP extraction steam for the reheater; DRAIN_OUT takes the separated water and the condensed heating steam to a
+ * condenser make-up flange. 3 wide x 10 long x 3 high (provisional).
+ */
+public class MoistureSeparatorReheaterBlock extends HeatingEquipmentBlock {
+    public static final IntegerProperty CELL = IntegerProperty.create("cell", 0, BigLayout.MSR.count() - 1);
+    public static final MapCodec<MoistureSeparatorReheaterBlock> CODEC = simpleCodec(MoistureSeparatorReheaterBlock::new);
+
+    public MoistureSeparatorReheaterBlock(Properties p) {
+        super(p);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORMED, false).setValue(CELL, 0));
+    }
+
+    @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FORMED, CELL); }
+    @Override protected BigLayout layout() { return BigLayout.MSR; }
+    @Override protected IntegerProperty cellProperty() { return CELL; }
+    @Override protected String[] steamRoles() { return new String[] {STEAM_IN, STEAM_OUT, HEATING_STEAM}; }
+    @Override protected String[] waterRoles() { return new String[] {DRAIN_OUT}; }
+    @Override protected String through(String role) { return STEAM_IN.equals(role) ? STEAM_OUT : STEAM_OUT.equals(role) ? STEAM_IN : null; }
+
+    @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new MoistureSeparatorReheaterBlockEntity(p, s); }
+
+    @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
+        return ticker(l, t, BwrBlockEntities.MOISTURE_SEPARATOR_REHEATER.get());
+    }
+
+    @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {
+        return clickMachine(l, root, player);
+    }
+
+    @Override public void appendHoverText(ItemStack stack, Item.TooltipContext c, List<Component> lines, TooltipFlag f) {
+        lines.add(Component.translatable("tooltip.bwr.moisture_separator_reheater.1"));
+        lines.add(Component.translatable("tooltip.bwr.moisture_separator_reheater.2"));
+        lines.add(Component.translatable("tooltip.bwr.moisture_separator_reheater.3"));
+    }
+}

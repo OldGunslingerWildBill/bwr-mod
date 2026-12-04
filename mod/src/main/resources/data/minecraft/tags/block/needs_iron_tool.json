@@ -95,6 +95,9 @@
     "bwr:car_pump",
     "bwr:off_gas_holdup_bed",
     "bwr:fission_gas_station",
-    "bwr:cask_pad"
+    "bwr:cask_pad",
+    "bwr:lp_feedwater_heater",
+    "bwr:hp_feedwater_heater",
+    "bwr:moisture_separator_reheater"
   ]
 }

@@ -421,6 +421,9 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> AIR_LINE = ITEMS.registerSimpleBlockItem(BwrBlocks.AIR_LINE);
     public static final DeferredItem<BlockItem> VACUUM_PORT = ITEMS.registerSimpleBlockItem(BwrBlocks.VACUUM_PORT);
     public static final DeferredItem<BlockItem> STEAM_JET_AIR_EJECTOR = ITEMS.register("steam_jet_air_ejector", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.STEAM_JET_AIR_EJECTOR.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> LP_FEEDWATER_HEATER = ITEMS.register("lp_feedwater_heater", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.LP_FEEDWATER_HEATER.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> HP_FEEDWATER_HEATER = ITEMS.register("hp_feedwater_heater", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.HP_FEEDWATER_HEATER.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> MOISTURE_SEPARATOR_REHEATER = ITEMS.register("moisture_separator_reheater", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.MOISTURE_SEPARATOR_REHEATER.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> CAR_PUMP = ITEMS.register("car_pump", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.CAR_PUMP.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> OFF_GAS_HOLDUP_BED = ITEMS.register("off_gas_holdup_bed", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.OFF_GAS_HOLDUP_BED.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> LUBE_OIL_VALVE = ITEMS.registerSimpleBlockItem(BwrBlocks.LUBE_OIL_VALVE);
@@ -748,6 +751,9 @@ public final class BwrItems {
                         output.accept(VACUUM_PORT.get());
                         output.accept(STEAM_JET_AIR_EJECTOR.get());
                         output.accept(CAR_PUMP.get());
+                        output.accept(LP_FEEDWATER_HEATER.get());
+                        output.accept(HP_FEEDWATER_HEATER.get());
+                        output.accept(MOISTURE_SEPARATOR_REHEATER.get());
                         output.accept(OFF_GAS_HOLDUP_BED.get());
                         output.accept(FISSION_GAS_STATION.get());
                         output.accept(PLENUM_VALVE_KIT.get());

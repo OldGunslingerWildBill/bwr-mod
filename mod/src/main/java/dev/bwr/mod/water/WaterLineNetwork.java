@@ -42,6 +42,7 @@ public final class WaterLineNetwork {
         if (state.getBlock() instanceof dev.bwr.mod.containment.ContainmentPenetrationBlock penetration)
             return penetration.acceptsWaterLineOn(state, face);
         if(state.getBlock() instanceof MotorOperatedWaterValveBlock valve)return valve.acceptsWaterLineOn(state,face);
+        if(state.getBlock() instanceof dev.bwr.mod.heating.HeatingEquipmentBlock heating)return heating.acceptsWaterLineOn(state,face);
         if(state.getBlock() instanceof dev.bwr.mod.power.TurbineAuxBlock aux)return aux.acceptsWaterLineOn(state,face);
         if(state.getBlock() instanceof dev.bwr.mod.reactor.CavityDrainPortBlock)return face==state.getValue(dev.bwr.mod.reactor.CavityDrainPortBlock.FACING);
         if(state.getBlock() instanceof dev.bwr.mod.reactor.CavityFillPortBlock)return face==state.getValue(dev.bwr.mod.reactor.CavityFillPortBlock.FACING);

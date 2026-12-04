@@ -21,7 +21,7 @@ public final class AirLineNetwork {
 
     public static final int MAX_LINE_BLOCKS = 256;
 
-    public enum Role { VACUUM_PORT, SJAE_SUCTION, SJAE_DISCHARGE, CAR_SUCTION, CAR_DISCHARGE, OFFGAS_INLET }
+    public enum Role { VACUUM_PORT, SJAE_SUCTION, SJAE_DISCHARGE, CAR_SUCTION, CAR_DISCHARGE, OFFGAS_INLET, HEATER_VENT }
 
     public record End(BlockPos pos, Direction face, Role role) {}
 

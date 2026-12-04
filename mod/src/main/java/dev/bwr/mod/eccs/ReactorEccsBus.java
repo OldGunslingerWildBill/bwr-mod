@@ -3,11 +3,15 @@ package dev.bwr.mod.eccs;
 import dev.bwr.core.PhysicalConstants;
 import dev.bwr.core.ReactorCore;
 import dev.bwr.core.feedwater.FeedwaterDesign;
+import dev.bwr.core.feedwater.FeedwaterHeaterString;
 import dev.bwr.core.feedwater.FeedwaterHeating;
 import net.minecraft.core.BlockPos;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -86,7 +90,12 @@ public final class ReactorEccsBus {
         boolean claimsInjectionChannels;
         boolean claimsReliefChannel;
         boolean claimsFeedwaterChannel;
+        /** A feedwater heater's standing report; null for every other kind of machine. */
+        HeaterReport heater;
     }
+
+    /** What one feedwater heater says about itself: where it stands in the string, whether it is in service and how much of its steam it is getting. */
+    public record HeaterReport(FeedwaterHeaterString.Kind kind, int rank, boolean inService, double steamSupply, double load, boolean drainsToCondenser) {}
 
     private final Map<BlockPos, Contribution> contributions = new HashMap<>();
     // Remember ownership until its final zero has reached the core. Otherwise
@@ -187,6 +196,21 @@ public final class ReactorEccsBus {
         c.claimsInjectionChannels = false;
     }
 
+    /**
+     * Post what one feedwater heater is doing. The first heater to report on a reactor's bus switches that reactor from the implicit heater
+     * string ({@link FeedwaterHeating}) to the real one ({@link FeedwaterHeaterString}); when the last one stops reporting (broken, or its chunk
+     * gone) the implicit string is back. Nothing else about the bus changes.
+     *
+     * @param rank   how many heaters of its kind are downstream of it on the water path: the coldest of a kind has the most
+     * @param load   turbine steam flow as a fraction of rated, from the HP turbine the heater is piped to
+     */
+    public void reportHeater(BlockPos machine, long gameTime, FeedwaterHeaterString.Kind kind, int rank, boolean inService,
+                             double steamSupply, double load, boolean drainsToCondenser) {
+        Contribution c = contributions.computeIfAbsent(machine.immutable(), p -> new Contribution());
+        c.tick = gameTime;
+        c.heater = new HeaterReport(kind, rank, inService, finite(steamSupply), finite(load), drainsToCondenser);
+    }
+
     /** Forget a machine entirely — it was broken, or it is going away. */
     public void withdraw(BlockPos machine) {
         contributions.remove(machine);
@@ -257,8 +281,10 @@ public final class ReactorEccsBus {
         // reported at the condensate temperature a stopped plant would have.
         double mixedSuctionC = feedwater > 0.0
                 ? feedwaterHeat / feedwater : CondensateStorageTankBlockEntity.STORED_TEMPERATURE_C;
-        totalFeedwaterTemperatureC = FeedwaterHeating.finalTemperatureC(mixedSuctionC,
-                feedwater / FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S);
+        if (!solveHeaters(mixedSuctionC, feedwater)) {
+            totalFeedwaterTemperatureC = FeedwaterHeating.finalTemperatureC(mixedSuctionC,
+                    feedwater / FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S);
+        }
 
         if (anyInjectionClaim || appliedInjection) {
             core.setInjectionFlowKgPerS(injection);
@@ -281,6 +307,92 @@ public final class ReactorEccsBus {
         appliedInjection=anyInjectionClaim;
         appliedRelief=anyReliefClaim;
         appliedFeedwater=anyFeedwaterClaim;
+    }
+
+    private Map<BlockPos, FeedwaterHeaterString.Heater> heaterResults = Map.of();
+    private Map<BlockPos, BlockPos> lowerHeaters = Map.of();
+    private int heaterCount;
+    private FeedwaterHeaterString.Result heaterString;
+
+    /**
+     * Work out the real heater string from the heaters that are reporting. False (and nothing touched) when there are none, so the caller
+     * keeps the implicit heating exactly as it was.
+     */
+    private boolean solveHeaters(double condensateC, double flowKgPerS) {
+        List<Map.Entry<BlockPos, HeaterReport>> lp = new ArrayList<>(), hp = new ArrayList<>();
+        for (Map.Entry<BlockPos, Contribution> e : contributions.entrySet()) {
+            HeaterReport r = e.getValue().heater;
+            if (r == null) continue;
+            (r.kind() == FeedwaterHeaterString.Kind.LP ? lp : hp).add(Map.entry(e.getKey(), r));
+        }
+        heaterCount = lp.size() + hp.size();
+        if (heaterCount == 0) {
+            heaterResults = Map.of();
+            lowerHeaters = Map.of();
+            heaterString = null;
+            return false;
+        }
+        // Coldest first: the heater with the most heaters downstream of it, then by position so that equal heaters keep their order.
+        Comparator<Map.Entry<BlockPos, HeaterReport>> coldFirst = Comparator
+                .<Map.Entry<BlockPos, HeaterReport>>comparingInt(e -> -e.getValue().rank()).thenComparing(Map.Entry::getKey);
+        lp.sort(coldFirst);
+        hp.sort(coldFirst);
+        FeedwaterHeaterString.Spec[] slots = new FeedwaterHeaterString.Spec[FeedwaterHeaterString.STAGES];
+        BlockPos[] at = new BlockPos[FeedwaterHeaterString.STAGES];
+        double load = 0.0;
+        for (List<Map.Entry<BlockPos, HeaterReport>> list : List.of(lp, hp)) {
+            for (int i = 0; i < list.size(); i++) {
+                HeaterReport r = list.get(i).getValue();
+                load = Math.max(load, r.load());
+                int slot = FeedwaterHeaterString.slotOf(r.kind(), i, list.size());
+                if (slot < 0) continue;
+                slots[slot] = new FeedwaterHeaterString.Spec(r.kind(), r.inService(), r.steamSupply(), r.drainsToCondenser());
+                at[slot] = list.get(i).getKey();
+            }
+        }
+        FeedwaterHeaterString.Result result = FeedwaterHeaterString.solve(condensateC, flowKgPerS, load, slots);
+        Map<BlockPos, FeedwaterHeaterString.Heater> results = new HashMap<>();
+        Map<BlockPos, BlockPos> lower = new HashMap<>();
+        BlockPos below = null;
+        for (int stage = 0; stage < slots.length; stage++) {
+            if (slots[stage] == null) continue;
+            for (FeedwaterHeaterString.Heater h : result.heaters()) {
+                if (h.stage() == stage) results.put(at[stage], h);
+            }
+            // The cascade skips a heater that is out of service; the drain goes to the next in-service one below.
+            if (below != null) lower.put(at[stage], below);
+            if (slots[stage].inService()) below = at[stage];
+        }
+        heaterResults = results;
+        lowerHeaters = lower;
+        heaterString = result;
+        totalFeedwaterTemperatureC = result.finalC();
+        return true;
+    }
+
+    /** What the string says about one heater, or null: not reporting, a surplus one the string has no stage for, or no heater has reported yet. */
+    public FeedwaterHeaterString.Heater heaterResult(BlockPos machine) {
+        return heaterResults.get(machine);
+    }
+
+    /** The heater whose drain the heater at {@code machine} cascades to (the next lower one in service), or null: it drains to the condenser. */
+    public BlockPos lowerHeaterOf(BlockPos machine) {
+        return lowerHeaters.get(machine);
+    }
+
+    /** Heaters reporting on this bus. */
+    public int heaterCount() {
+        return heaterCount;
+    }
+
+    /** True while the real heater string, not the implicit one, is setting this reactor's feedwater temperature. */
+    public boolean realHeating() {
+        return heaterString != null;
+    }
+
+    /** The last solved string, or null (implicit heating). */
+    public FeedwaterHeaterString.Result heaterString() {
+        return heaterString;
     }
 
     private void expire(long gameTime) {

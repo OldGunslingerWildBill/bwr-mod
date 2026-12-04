@@ -143,6 +143,9 @@ e("lube_oil_pipe")  # small bore: steel nuggets for the iron ones (the lining of
 e("air_line")  # small bore, steel nuggets for the iron ones, as the lube oil pipe
 e("vacuum_port")
 e("steam_jet_air_ejector")
+e("lp_feedwater_heater")
+e("hp_feedwater_heater")
+e("moisture_separator_reheater")
 e("car_pump", sub={RS: C1})  # the motor controller takes a signal
 e("off_gas_holdup_bed")
 e("fission_gas_station", sub={RS: C1})

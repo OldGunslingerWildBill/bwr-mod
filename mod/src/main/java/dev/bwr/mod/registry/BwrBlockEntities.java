@@ -157,6 +157,12 @@ public final class BwrBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.offgas.SjaeBlockEntity>> SJAE =
             BLOCK_ENTITIES.register("steam_jet_air_ejector", () -> BlockEntityType.Builder.of(dev.bwr.mod.offgas.SjaeBlockEntity::new,
                     BwrBlocks.STEAM_JET_AIR_EJECTOR.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.heating.FeedwaterHeaterBlockEntity>> FEEDWATER_HEATER =
+            BLOCK_ENTITIES.register("feedwater_heater", () -> BlockEntityType.Builder.of(dev.bwr.mod.heating.FeedwaterHeaterBlockEntity::new,
+                    BwrBlocks.LP_FEEDWATER_HEATER.get(), BwrBlocks.HP_FEEDWATER_HEATER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity>> MOISTURE_SEPARATOR_REHEATER =
+            BLOCK_ENTITIES.register("moisture_separator_reheater", () -> BlockEntityType.Builder.of(dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity::new,
+                    BwrBlocks.MOISTURE_SEPARATOR_REHEATER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.offgas.CarPumpBlockEntity>> CAR_PUMP =
             BLOCK_ENTITIES.register("car_pump", () -> BlockEntityType.Builder.of(dev.bwr.mod.offgas.CarPumpBlockEntity::new,
                     BwrBlocks.CAR_PUMP.get()).build(null));

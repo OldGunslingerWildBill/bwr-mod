@@ -1,0 +1,17 @@
+{
+  "parent": "bwr:block/heating/lp_feedwater_heater",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        225,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    }
+  }
+}

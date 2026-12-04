@@ -20,6 +20,23 @@ public final class PowerSteamNetwork {
         public void record(double kg){for(var v:valves)v.record(entity.getBlockPos(),kg);}
     }
     private record Node(BlockPos pos,double opening,List<TurbineValveBlockEntity> valves) {}
+    /** The moisture separator reheater in the line between the HP exhaust and this LP, or null (a plant without one: the steam is as it always was). */
+    public static dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity msr(PowerModuleBlockEntity module) {
+        Level level=module.getLevel();var block=module.block();var state=module.getBlockState();
+        if(block.generator()||block.highPressure())return null;
+        var start=block.portPosition(module.getBlockPos(),state,AssemblyPort.STEAM_INLET);
+        var graph=dev.bwr.mod.piping.PipeTopology.get(level,start,block.portFace(state,AssemblyPort.STEAM_INLET),true,false);
+        if(graph.truncated())return null;
+        dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity found=null;
+        for(var route:dev.bwr.mod.piping.PipeTopology.routes(level,graph)) {
+            var node=route.node();
+            if(node.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END||route.opening()<=0)continue;
+            if(node.state().getBlock() instanceof dev.bwr.mod.heating.MoistureSeparatorReheaterBlock b
+                    &&b.controller(level,node.pos(),node.state()) instanceof dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity be
+                    &&(found==null||be.inService()&&!found.inService()))found=be;
+        }
+        return found;
+    }
     public static List<Source> sources(PowerModuleBlockEntity module) {
         Level level=module.getLevel();var block=module.block();var state=module.getBlockState();
         if(block.generator())return List.of();
@@ -29,7 +46,22 @@ public final class PowerSteamNetwork {
         if(graph.truncated())return List.of();
         Map<BlockPos,Source> sources=new TreeMap<>();
         Map<BlockPos,PowerModuleBlockEntity> consumers=new HashMap<>();consumers.put(module.getBlockPos(),module);
-        for(var route:dev.bwr.mod.piping.PipeTopology.routes(level,graph)) {
+        // A moisture separator reheater in the line takes the exhaust in at one flange and gives it out at the other: the LP finds the HP through it.
+        var routes=new ArrayList<>(dev.bwr.mod.piping.PipeTopology.routes(level,graph));
+        Set<BlockPos> hopped=new HashSet<>();
+        for(int i=0;i<routes.size()&&hopped.size()<dev.bwr.mod.heating.HeatingPlumbing.MAX_MACHINES_IN_SERIES;i++) {
+            var r=routes.get(i);var n=r.node();
+            if(n.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END||r.opening()<=0||!(n.state().getBlock() instanceof dev.bwr.mod.heating.MoistureSeparatorReheaterBlock msr))continue;
+            var other=msr.passThrough(n.pos(),n.state(),n.face());
+            if(other==null||!hopped.add(msr.root(n.pos(),n.state())))continue;
+            var behind=dev.bwr.mod.piping.PipeTopology.get(level,other.pos(),other.face(),true,false);
+            if(behind.truncated())continue;
+            for(var r2:dev.bwr.mod.piping.PipeTopology.routes(level,behind)) {
+                var valves=new ArrayList<>(r.valves());valves.addAll(r2.valves());
+                routes.add(new dev.bwr.mod.piping.PipeTopology.Route(r2.node(),Math.min(r.opening(),r2.opening()),List.copyOf(valves)));
+            }
+        }
+        for(var route:routes) {
             var node=route.node();if(node.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END||route.opening()<=0)continue;
             var next=node.pos();if(!level.isLoaded(next))continue;
             var s=level.getBlockState(next);var be=level.getBlockEntity(next);
