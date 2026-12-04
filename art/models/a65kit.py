@@ -238,7 +238,6 @@ def manway(c, d, r=.26, neck=.14, mat='steel', davit=None, nb=16):
         pipe([p0 + dv * (r * 1.5), p0 + dv * (r * 1.5) + d * (.16), p0 + dv * (r * 1.5) + d * .16 - side * (r * 1.32 + .05)], .022, 'steel_dark', bend=.05, n=6, seg=2)
         q = c + d * (neck + .1)
         cyl(q + d * .0, q + d * .0 + dv * 0 + d * .06, .02, 'steel_dark', n=6)
-        cyl(q + d * .06, q + d * .06 + dv * (r * 1.5), .012, 'steel_dark', n=6) if False else None
 
 
 def relief_valve(base, up=(0, 1, 0), out=(1, 0, 0), s=1.0, cap='valve_red'):
@@ -303,7 +302,6 @@ def lagged_band(a, b, r, mat='cladding_band', w=.035, n=32):
     a, b = V(a), V(b)
     d = (b - a).normalized()
     cyl(a - d * w / 2, a + d * w / 2, r, mat, n=n, caps=False)
-    ring(a - d * w / 2, a + d * w / 2, r, r - .012, mat, n) if False else None
 
 
 def support_saddle(cx, cy, z, r, y0, half=.8, thick=.05, ribs=3, mat='frame', wrap=(200, 340), wrap_w=.34):
@@ -331,7 +329,6 @@ def support_saddle(cx, cy, z, r, y0, half=.8, thick=.05, ribs=3, mat='frame', wr
 
 def pier(x0, x1, z0, z1, h, mat='concrete'):
     box((x0, 0, z0), (x1, h, z1), mat)
-    box((x0 - .0, h - .0, z0), (x1, h + .0, z1), mat) if False else None
     col((x0, 0, z0), (x1, h, z1))
 
 

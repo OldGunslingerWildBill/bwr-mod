@@ -582,6 +582,18 @@ def hic_station(loaded):
         box((x - .005, .15, .245), (x + .365, 2.25, .26), 'yellow')
     trefoil((.32, 1.7, .244), (0, 0, -1), Y, .28)
     trefoil((2.68, 1.7, .244), (0, 0, -1), Y, .28)
+    # the outside of the shield: signs on the west and rear walls, formwork joints, a cable tray with conduit drops along the rear wall
+    trefoil((.139, 1.6, 1.5), (-1, 0, 0), Y, .4)
+    trefoil((1.5, 1.6, 2.861), (0, 0, 1), Y, .4)
+    for yy in (.85, 1.55):
+        box((.136, yy - .008, .25), (.14, yy + .008, 2.86), 'steel_dark')
+        box((.14, yy - .008, 2.86), (2.86, yy + .008, 2.864), 'steel_dark')
+    box((.5, 2.3, 2.87), (2.5, 2.36, 2.99), 'steel_dark')
+    for x in (.7, 1.5, 2.3):
+        box((x - .03, 2.28, 2.86), (x + .03, 2.36, 2.88), 'frame')
+    cyl((2.3, .5, 2.9), (2.3, 2.3, 2.9), .02, 'steel', n=6)
+    box((2.22, 1.1, 2.865), (2.38, 1.3, 2.93), 'panel_grey')       # junction box
+    col((.5, 2.28, 2.86), (2.5, 2.38, 3.0))
     # bay floor: a low steel turntable and the chain barrier across the opening
     cyl((hx, .158, hz), (hx, .19, hz), .86, 'steel_dark', n=32)
     for x in (.62, 2.38):

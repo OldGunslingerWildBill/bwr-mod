@@ -78,7 +78,6 @@ def heater(hp):
         # thermowell and test connection on the neck
         gx = (xw + xe) / 2 + s * .05
         cyl((gx, cy + rn - .01, 1.5), (gx, cy + rn + .09, 1.5), .014, 'bolt', n=6)
-        cyl((gx, cy + rn + .09, 1.5), (gx, cy + rn + .11, 1.5), .05, 'black', n=12) if False else None
         gauge((gx, cy + rn + .17, 1.5), (0, 0, -1), .06) if s < 0 else None
         cyl((gx, cy + rn + .09, 1.5), (gx, cy + rn + .17, 1.5), .014, 'bolt', n=6) if s < 0 else None
     # ---------------- shell under its aluminium jacket
@@ -233,7 +232,6 @@ def msr():
         col((cx - .56, yy - .5, 0), (cx + .56, yy + .5, 1.3))
         # condensate outlet of the bundle header and its vent
         s = -1 if yy < cy else 1
-        pipe([(cx + .3, yy - .34, .7), (cx + .3, yy - .34 - .1, .7)], .06, 'steel', n=10) if False else None
         cyl((cx + .43, yy, .68), (cx + .62, yy, .68), .03, 'steel', n=8)
         gauge((cx + .62, yy + .1, .68), (0, 0, -1), .06)
         cyl((cx + .62, yy, .68), (cx + .62, yy + .1, .68), .014, 'bolt', n=6)
@@ -295,8 +293,6 @@ def msr():
     col((hx - .12, sy + .3, 11.95), (sx + .12, hy + .12, 13.25))
     level_column((sx + .45, sy + .25, 13.2), (sx + .45, sy - .22, 13.2), .2, (1, 0, 0))
     transmitter((sx + .3, sy + .34, 11.6), (0, 1, 0), up=(0, 0, 1))
-    pipe([(sx, sy - .43, 12.5), (sx, .5, 12.5), (4.88, .5, 12.5)], .2, 'steel', bend=.3, n=16) if False else None
-    pipe([(sx + .1, sy - .2, 12.5), (4.88, .5, 12.5)], .2, 'steel', n=16) if False else None
     pipe([(sx, sy - .3, 12.5), (sx, .5, 12.5), (4.88, .5, 12.5)], .2, 'steel', bend=.22, n=16)
     water_port('SEPARATOR_DRAIN_OUT', (4, 0, 12), 'east', (5.0, .5, 12.5))
     col((sx - .2, .28, 12.18), (5.0, .82, 12.82))
@@ -341,9 +337,20 @@ def msr():
     transmitter((cx - r * math.cos(.5) - .0, cy + r * math.sin(.5), 4.2), (-math.cos(.5), math.sin(.5), 0), up=(0, 0, 1))
     transmitter((cx - r * math.cos(.5) - .0, cy + r * math.sin(.5), 12.9), (-math.cos(.5), math.sin(.5), 0), up=(0, 0, 1))
     # shell level column (separator sump), west side
-    level_column((cx - r * math.cos(math.radians(-38)), cy + r * math.sin(math.radians(-38)), 12.0), (cx - r * math.cos(math.radians(-38)), cy - r * .95 + .0, 12.0), .0, (-1, 0, 0)) if False else None
+    # ---------------- local instrument rack on the west side by the front pier: stand, three transmitters, junction box, impulse lines to the shell
+    box((.12, 0, 2.3), (.2, 1.5, 2.38), 'frame'); box((.12, 0, 3.1), (.2, 1.5, 3.18), 'frame')
+    box((.1, 1.0, 2.3), (.22, 1.08, 3.18), 'frame'); box((.1, 1.42, 2.3), (.22, 1.5, 3.18), 'frame')
+    box((.06, 0, 2.24), (.26, .03, 2.44), 'frame'); box((.06, 0, 3.04), (.26, .03, 3.24), 'frame')
+    for k, zz in enumerate((2.5, 2.74, 2.98)):
+        cyl((.16, 1.08, zz), (.16, 1.2, zz), .02, 'steel_dark', n=6)
+        cyl((.09, 1.26, zz), (.23, 1.26, zz), .06, 'motor_blue', n=12)
+        cyl((.16, 1.2, zz), (.16, 1.26, zz), .035, 'steel_dark', n=8)
+        sweep([(.16, 1.32, zz), (.16, 1.9, zz), (.5, 2.3 + k * .05, zz), (cx - math.sqrt(r * r - (1.2 - k * .05) ** 2) + .02, 2.3 + k * .05, zz)], .012, 'stainless_dark', n=5)
+    box((.1, .5, 2.55), (.24, .86, 2.95), 'panel_grey')
+    cyl((.17, .86, 2.75), (.17, 1.0, 2.75), .015, 'steel', n=6)
+    col((.06, 0, 2.24), (.6, 2.5, 3.24))
     # ---------------- blank data plate, lifting trunnions
-    nameplate((cx - r - .08, cy - .2, 3.0), (-1, 0, 0), (0, 1, 0), w=.5, h=.32, standoff=.075)
+    nameplate((cx - r - .08, cy + .1, 6.6), (-1, 0, 0), (0, 1, 0), w=.5, h=.32, standoff=.075)
     for zz in (4.3, 15.7):
         for s in (-1, 1):
             cyl((cx + s * (r - .04), cy + .0, zz), (cx + s * (r + .22), cy, zz), .16, 'steel', n=16)

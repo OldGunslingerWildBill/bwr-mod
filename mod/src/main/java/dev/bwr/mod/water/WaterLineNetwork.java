@@ -39,6 +39,7 @@ public final class WaterLineNetwork {
     }
 
     public static boolean acceptsLineOn(BlockState state, Direction face) {
+        if (state.getBlock() instanceof WaterLinePort port) return port.acceptsWaterLineOn(state, face);
         if (state.getBlock() instanceof dev.bwr.mod.containment.ContainmentPenetrationBlock penetration)
             return penetration.acceptsWaterLineOn(state, face);
         if(state.getBlock() instanceof MotorOperatedWaterValveBlock valve)return valve.acceptsWaterLineOn(state,face);

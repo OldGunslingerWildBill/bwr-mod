@@ -2165,5 +2165,16 @@
   "message.bwr.relay.reset_refused": "Reset refused: the trip condition is still there",
   "message.bwr.relay.not_tripped": "The relay is not tripped",
   "message.bwr.relay.test_bypassed": "Test refused: the relay is bypassed",
-  "message.bwr.relay.test_tripped": "The relay is already tripped"
+  "message.bwr.relay.test_tripped": "The relay is already tripped",
+  "block.bwr.lp_feedwater_heater": "Low-Pressure Feedwater Heater",
+  "block.bwr.hp_feedwater_heater": "High-Pressure Feedwater Heater",
+  "block.bwr.moisture_separator_reheater": "Moisture Separator Reheater (MSR)",
+  "block.bwr.radwaste_collector_tank": "Radwaste Collector Tank",
+  "block.bwr.radwaste_filter_demineralizer": "Radwaste Filter / Demineralizer",
+  "block.bwr.radwaste_sample_tank": "Radwaste Sample Tank",
+  "block.bwr.spent_resin_tank": "Spent Resin Tank",
+  "block.bwr.hic_dewatering_station": "HIC Dewatering Station",
+  "block.bwr.waste_drum_compactor": "Waste Drum Compactor",
+  "block.bwr.waste_drum": "Waste Drum",
+  "block.bwr.high_integrity_container": "High-Integrity Container (HIC)"
 }
