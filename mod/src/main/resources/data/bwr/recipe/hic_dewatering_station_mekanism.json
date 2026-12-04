@@ -11,23 +11,26 @@
     "I": {
       "tag": "c:ingots/steel"
     },
-    "C": {
-      "item": "minecraft:chain"
-    },
     "P": {
       "item": "bwr:high_pressure_water_pipe"
     },
     "H": {
       "item": "minecraft:hopper"
     },
+    "R": {
+      "tag": "c:circuits/basic"
+    },
     "S": {
-      "item": "minecraft:smooth_stone"
+      "item": "bwr:shield_plug_concrete"
+    },
+    "D": {
+      "item": "minecraft:piston"
     }
   },
   "pattern": [
-    "ICI",
-    "PHP",
-    "SSS"
+    "IPI",
+    "HRH",
+    "SDS"
   ],
   "result": {
     "count": 1,

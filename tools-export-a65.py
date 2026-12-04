@@ -31,6 +31,17 @@ MACHINES = {
     'high_integrity_container': ('radwaste', ['high_integrity_container']),
     'waste_drum': ('radwaste', ['waste_drum']),
 }
+# the radwaste drum and HIC drop with the load they carry (bwr:waste_load, from the block entity)
+WASTE_LOAD_BLOCKS = {'waste_drum', 'high_integrity_container'}
+
+
+def item_entry(block):
+    e = {'type': 'minecraft:item', 'name': 'bwr:' + block}
+    if block in WASTE_LOAD_BLOCKS:
+        e['functions'] = [{'function': 'minecraft:copy_components', 'source': 'block_entity', 'include': ['bwr:waste_load']}]
+    return e
+
+
 HORIZONTAL = tuple(zip(('north', 'east', 'south', 'west'), (0, 90, 180, 270)))
 FACE_BOUND = {'down': (1, 0), 'up': (1, 1), 'north': (2, 0), 'south': (2, 1), 'west': (0, 0), 'east': (0, 1)}
 FACE_AXES = {'down': (0, 2), 'up': (0, 2), 'north': (0, 1), 'south': (0, 1), 'west': (2, 1), 'east': (2, 1)}
@@ -131,7 +142,7 @@ for block, (group, variants) in MACHINES.items():
             m.put(m.RES / f'assets/bwr/models/item/{block}.json', {'parent': f'bwr:block/{group}/{v}/body', 'display': DISPLAY_DRUM})
             m.put(m.RES / f'data/bwr/loot_table/blocks/{block}.json', {
                 'type': 'minecraft:block',
-                'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'bwr:' + block}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+                'pools': [{'rolls': 1, 'entries': [item_entry(block)], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
             summary.append((block, 1, len(s['faces'])))
             continue
         flanges_on_face_centres(s)
@@ -156,7 +167,7 @@ for block, (group, variants) in MACHINES.items():
             ordinal = next(c['ordinal'] for c in lay['cells'] if c['cell'] == lay['controller'])
             m.put(m.RES / f'data/bwr/loot_table/blocks/{block}.json', {
                 'type': 'minecraft:block',
-                'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'bwr:' + block}],
+                'pools': [{'rolls': 1, 'entries': [item_entry(block)],
                            'conditions': [{'condition': 'minecraft:any_of', 'terms': [
                                {'condition': 'minecraft:block_state_property', 'block': 'bwr:' + block, 'properties': {'formed': 'false'}},
                                {'condition': 'minecraft:block_state_property', 'block': 'bwr:' + block, 'properties': {'cell': str(ordinal)}}]},
@@ -176,16 +187,8 @@ RECIPES = {
     'lp_feedwater_heater': (['PCP', 'ITI', 'ICI'], {'P': _P, 'C': _C, 'I': _I, 'T': _T}, 1),
     'hp_feedwater_heater': (['PCP', 'BTB', 'ICI'], {'P': _P, 'C': _C, 'I': _I, 'T': _T, 'B': _B}, 1),
     'moisture_separator_reheater': (['TBT', 'BKB', 'PBP'], {'T': _T, 'B': _B, 'K': _K, 'P': _P}, 1),
-    'radwaste_collector_tank': (['IGI', 'IPI', 'III'], {'I': _I, 'G': 'minecraft:green_dye', 'P': _P}, 1),
-    'radwaste_sample_tank': (['ILI', 'IPI', 'III'], {'I': _I, 'L': 'minecraft:light_blue_dye', 'P': _P}, 1),
-    'spent_resin_tank': (['IPI', 'I I', 'IHI'], {'I': _I, 'P': _P, 'H': 'minecraft:hopper'}, 1),
-    'radwaste_filter_demineralizer': (['PRP', 'IRI', 'III'], {'P': _P, 'R': 'bwr:demineralizer_resin', 'I': _I}, 1),
-    'hic_dewatering_station': (['ICI', 'PHP', 'SSS'], {'I': _I, 'C': 'minecraft:chain', 'P': _P, 'H': 'minecraft:hopper', 'S': 'minecraft:smooth_stone'}, 1),
-    'waste_drum_compactor': (['IPI', 'I I', 'IBI'], {'I': _I, 'P': 'minecraft:piston', 'B': _B}, 1),
-    'waste_drum': (['IYI', 'I I', 'III'], {'I': _I, 'Y': 'minecraft:yellow_dye'}, 4),
-    'high_integrity_container': (['DID', 'I I', 'DSD'], {'D': 'minecraft:black_dye', 'I': _I, 'S': 'minecraft:smooth_stone_slab'}, 1),
 }
-assert set(RECIPES) == set(MACHINES) == set(mek.A65_MODELS)
+assert set(RECIPES) == set(mek.A65_MODELS) and set(RECIPES) <= set(MACHINES)  # the radwaste blocks have their own recipes (radwaste branch)
 RECIPE_DIR = m.RES / 'data/bwr/recipe'
 # the feedwater heating blocks are adopted by a65-fwheat, which owns their recipe pairs (data/bwr/recipe/*, FEEDWATER-HEATING.md)
 ADOPTED = ('lp_feedwater_heater', 'hp_feedwater_heater', 'moisture_separator_reheater')

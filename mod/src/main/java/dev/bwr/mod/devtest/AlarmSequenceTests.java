@@ -58,8 +58,9 @@ public final class AlarmSequenceTests {
 
         // the condition clears: dark, and the state is the empty one again (nothing to save)
         s = AlarmSequence.step(s, w, DARK);
-        helper.assertTrue(AlarmSequence.look(s, w, DARK) == Look.DARK, "cleared, it is dark");
-        helper.assertTrue(s == 0L, "a board with nothing in is the zero state: " + s);
+        helper.assertTrue(AlarmSequence.look(s, w, DARK) == Look.RINGBACK, "cleared, it rings back (acknowledged or not)");
+        s = AlarmSequence.acknowledge(s);
+        helper.assertTrue(s == 0L, "Acknowledge takes the ring-back window dark: a board with nothing in is the zero state: " + s);
 
         // it comes in again: new, so it flashes again
         s = AlarmSequence.step(s, w, ALARM);
@@ -67,7 +68,8 @@ public final class AlarmSequenceTests {
 
         // cleared without ever being acknowledged: dark all the same (sequence A without lock-in)
         s = AlarmSequence.step(s, w, DARK);
-        helper.assertTrue(AlarmSequence.look(s, w, DARK) == Look.DARK && s == 0L, "an alarm that clears unacknowledged goes dark");
+        helper.assertTrue(AlarmSequence.look(s, w, DARK) == Look.RINGBACK && s != 0L, "an alarm that clears unacknowledged rings back");
+        helper.assertTrue(AlarmSequence.acknowledge(s) == 0L, "and Acknowledge takes it dark");
         helper.succeed();
     }
 
@@ -100,9 +102,9 @@ public final class AlarmSequenceTests {
         s = AlarmSequence.step(s, new int[]{ALARM, CAUTION, CAUTION});
         helper.assertTrue(AlarmSequence.look(s, 0, ALARM) == Look.STEADY && AlarmSequence.look(s, 1, CAUTION) == Look.FLASHING
                 && AlarmSequence.look(s, 2, CAUTION) == Look.STEADY, "an acknowledge does not cover an alarm that comes in after it");
-        // window 0 clears: only it goes dark
+        // window 0 clears: only it rings back
         s = AlarmSequence.step(s, new int[]{DARK, CAUTION, CAUTION});
-        helper.assertTrue(AlarmSequence.look(s, 0, DARK) == Look.DARK && AlarmSequence.look(s, 1, CAUTION) == Look.FLASHING
+        helper.assertTrue(AlarmSequence.look(s, 0, DARK) == Look.RINGBACK && AlarmSequence.look(s, 1, CAUTION) == Look.FLASHING
                 && AlarmSequence.look(s, 2, CAUTION) == Look.STEADY, "a window clearing leaves the others as they were");
         // the last window a state holds works like the first, and numbers outside it are ignored
         int last = AlarmSequence.MAX_WINDOWS - 1;
@@ -235,7 +237,7 @@ public final class AlarmSequenceTests {
 
         // reset: the condition clears, the window goes dark, and a later scram is new again
         press(first, be, ReactorPanelMenu.CMD_RESET_SCRAM, 0);
-        helper.assertTrue(scramWindow(synced(be)) == Look.DARK, "reset: the SCRAM window goes dark");
+        helper.assertTrue(scramWindow(synced(be)) == Look.RINGBACK, "reset: the SCRAM window rings back");
         helper.assertTrue(AlarmSequence.level(be.alarmWindowState(), SCRAM) == DARK, "and the controller forgets the acknowledgement");
         press(first, be, ReactorPanelMenu.CMD_SCRAM, 0);
         helper.assertTrue(scramWindow(synced(be)) == Look.FLASHING, "the next scram flashes again");

@@ -36,9 +36,11 @@ SYNTHESISED = {
     "turbine_fire_hydrogen": (("turbine_fire_hydrogen_a", "turbine_fire_hydrogen_b"), 1.5, 1.7, 60_000),
     # The control-room alarm and panel sounds (tools-make-alarm-sounds.py, docs/ALARM-SOUNDS.md). They were silent placeholders until alpha.64; the fifth
     # figure is their own smallest size: a 4 kB file is a silent placeholder (3,981 bytes), a real click of a quarter second is 4.9 kB or more.
-    "annunciator_horn": (("annunciator_horn",), 2.50, 2.58, 40_000, 8_000),
+    # The horn is a seamless loop of four whole 0.64 s cycles: exactly 2.56 s (122,880 samples), nothing else loops without a click.
+    "annunciator_horn": (("annunciator_horn",), 2.56, 2.56, 20_000, 8_000),
     "alarm_acknowledge": (("alarm_acknowledge",), 0.35, 0.45, 12_000, 4_600),
     "scram_buzzer": (("scram_buzzer",), 2.9, 3.1, 40_000, 8_000),
+    "alarm_clear": (("alarm_clear",), 1.75, 1.85, 24_000, 4_600),
     "relay_click": (("relay_click",), 0.2, 0.3, 10_000, 4_600),
     "contactor_click": (("contactor_click",), 0.4, 0.5, 14_000, 4_600),
     "control_switch_detent": (("control_switch_detent",), 0.15, 0.25, 10_000, 4_600),
@@ -275,6 +277,7 @@ def synthesised_negative_checks(definitions, language, files):
     must_fail("a wrong length", fls=dict(files, **{"turbine_fire_oil_a.ogg": files["turbine_excursion.ogg"]}))
     must_fail("a silent placeholder in place of a sound", name="turbine_overspeed_whine", fls=dict(files, **{"turbine_overspeed_whine.ogg": files["turbine_whine.ogg"]}))
     must_fail("a silent placeholder in place of the alarm horn", name="annunciator_horn", fls=dict(files, **{"annunciator_horn.ogg": files["turbine_whine.ogg"]}))
+    must_fail("a horn that is not four whole cycles long", name="annunciator_horn", fls=dict(files, **{"annunciator_horn.ogg": files["scram_buzzer.ogg"]}))
     must_fail("a silent-sized file in place of a click", name="relay_click", fls=dict(files, **{"relay_click.ogg": files["turbine_whine.ogg"]}))
     return cases
 

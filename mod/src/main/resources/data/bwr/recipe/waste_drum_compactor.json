@@ -17,14 +17,17 @@
     "P": {
       "item": "minecraft:piston"
     },
-    "B": {
-      "item": "minecraft:iron_block"
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "R": {
+      "item": "minecraft:redstone"
     }
   },
   "pattern": [
     "IPI",
-    "I I",
-    "IBI"
+    "HRH",
+    "III"
   ],
   "result": {
     "count": 1,

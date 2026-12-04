@@ -11,20 +11,23 @@
   ],
   "category": "misc",
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "S": {
+      "item": "bwr:shield_plug_concrete"
     },
     "P": {
       "item": "bwr:high_pressure_water_pipe"
     },
-    "H": {
-      "item": "minecraft:hopper"
+    "C": {
+      "item": "minecraft:cauldron"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
     }
   },
   "pattern": [
-    "IPI",
-    "I I",
-    "IHI"
+    "SSS",
+    "PCP",
+    "SIS"
   ],
   "result": {
     "count": 1,

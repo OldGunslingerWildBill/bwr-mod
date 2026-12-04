@@ -7,15 +7,16 @@ package dev.bwr.mod.gui;
  * <ul>
  *   <li>a condition comes in: its window <b>flashes</b>;</li>
  *   <li>a player presses Acknowledge while it is in: the window goes <b>steady</b>;</li>
- *   <li>the condition clears: the window goes <b>dark</b>, acknowledged or not, and the next time it comes in it is new
- *       again.</li>
+ *   <li>the condition clears: the window goes to <b>ring-back</b>, whether it was acknowledged or not (ISA-18.1 sequence R): it
+ *       flashes slowly, and the machine rings a softer bell, until a player presses Acknowledge, which takes it <b>dark</b>;</li>
+ *   <li>the condition comes back while in ring-back: that is a new alarm, and it flashes (fast) again.</li>
  * </ul>
  *
  * A window has a level, 0 dark, 1 caution (amber) or 2 alarm (red). A window that was acknowledged at caution and then
  * rises to alarm is a new alarm and flashes again; one that falls from alarm to caution stays acknowledged.
  *
  * <p>The whole row is one {@code long}, three bits a window (two for the level it was last seen at, one for
- * "acknowledged"), so 0 is "nothing in, nothing acknowledged" and a machine that never alarmed saves nothing. It is
+ * "acknowledged"; the level code 3 is ring-back, and its third bit then says the alarm that cleared was red), so 0 is "nothing in, nothing acknowledged" and a machine that never alarmed saves nothing. It is
  * kept on the machine, on the server, so every player sees the same windows flashing and one press steadies them for
  * all of them.
  *
@@ -36,7 +37,7 @@ public final class AlarmSequence {
 
     /** What a window looks like. */
     public enum Look {
-        DARK, FLASHING, STEADY
+        DARK, FLASHING, STEADY, RINGBACK
     }
 
     private static long allAcknowledged() {
@@ -57,13 +58,35 @@ public final class AlarmSequence {
         return state & ~(7L << shift) | bits << shift;
     }
 
+    /** The two-bit code of a window in ring-back. */
+    private static final int RINGBACK_CODE = 3;
+
+    private static long withRingback(long state, int window, boolean wasAlarm) {
+        int shift = 3 * window;
+        return state & ~(7L << shift) | (RINGBACK_CODE | (wasAlarm ? 4L : 0L)) << shift;
+    }
+
     private static boolean valid(int window) {
         return window >= 0 && window < MAX_WINDOWS;
     }
 
     /** The level that window was last seen at. */
     public static int level(long state, int window) {
-        return valid(window) ? clamp((int) (state >>> 3 * window) & 3) : DARK;
+        if (!valid(window)) {
+            return DARK;
+        }
+        int code = (int) (state >>> 3 * window) & 3;
+        return code == RINGBACK_CODE ? DARK : code;
+    }
+
+    /** True if that window's condition has cleared and nobody has acknowledged it yet: it is ringing back. */
+    public static boolean ringback(long state, int window) {
+        return valid(window) && ((int) (state >>> 3 * window) & 3) == RINGBACK_CODE;
+    }
+
+    /** The level a ringing-back window lit at when it was in (CAUTION or ALARM); DARK if it is not ringing back. */
+    public static int ringbackLevel(long state, int window) {
+        return !ringback(state, window) ? DARK : (state >>> 3 * window & 4L) != 0 ? ALARM : CAUTION;
     }
 
     /** True if that window is in and has been acknowledged. */
@@ -77,7 +100,12 @@ public final class AlarmSequence {
             return state;
         }
         int now = clamp(levelNow);
-        // cleared: dark and forgotten. Higher than it was acknowledged at: a new alarm. Otherwise the acknowledgement stands.
+        if (now == DARK) {
+            // cleared: a window that was in rings back (and stays ringing back, or dark, as it is)
+            int was = level(state, window);
+            return was != DARK ? withRingback(state, window, was == ALARM) : state;
+        }
+        // in again while ringing back, or higher than it was acknowledged at: a new alarm. Otherwise the acknowledgement stands.
         boolean keep = now != DARK && now <= level(state, window) && acknowledged(state, window);
         return with(state, window, now, keep);
     }
@@ -90,21 +118,23 @@ public final class AlarmSequence {
         return state;
     }
 
-    /** A player presses Acknowledge: every window that is in goes steady. Windows that are dark stay as they are. */
+    /** A player presses Acknowledge: every window that is in goes steady, every window that is ringing back goes dark. */
     public static long acknowledge(long state) {
         for (int w = 0; w < MAX_WINDOWS; w++) {
             int level = level(state, w);
             if (level != DARK) {
                 state = with(state, w, level, true);
+            } else if (ringback(state, w)) {
+                state = with(state, w, DARK, false);
             }
         }
         return state;
     }
 
-    /** True while any window is in and not acknowledged: there is something for the Acknowledge button to do. */
+    /** True while any window is in and not acknowledged, or ringing back: there is something for the Acknowledge button to do. */
     public static boolean anyUnacknowledged(long state) {
         for (int w = 0; w < MAX_WINDOWS; w++) {
-            if (level(state, w) != DARK && !acknowledged(state, w)) {
+            if (level(state, w) != DARK && !acknowledged(state, w) || ringback(state, w)) {
                 return true;
             }
         }
@@ -122,6 +152,17 @@ public final class AlarmSequence {
         return mask;
     }
 
+    /** One bit per window: set while that window is ringing back (its condition cleared and nobody has acknowledged it). The ring-back bell runs while this is not 0. */
+    public static int ringbackMask(long state) {
+        int mask = 0;
+        for (int w = 0; w < MAX_WINDOWS; w++) {
+            if (ringback(state, w)) {
+                mask |= 1 << w;
+            }
+        }
+        return mask;
+    }
+
     /**
      * How a window that the screen lights at {@code shownLevel} looks: dark when it is not lit, steady when the machine
      * has it acknowledged at that level or a higher one, flashing otherwise (so a window the machine has not seen yet
@@ -130,7 +171,7 @@ public final class AlarmSequence {
     public static Look look(long state, int window, int shownLevel) {
         int shown = clamp(shownLevel);
         if (shown == DARK) {
-            return Look.DARK;
+            return ringback(state, window) ? Look.RINGBACK : Look.DARK;
         }
         return acknowledged(state, window) && level(state, window) >= shown ? Look.STEADY : Look.FLASHING;
     }

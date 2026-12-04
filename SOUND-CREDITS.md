@@ -41,17 +41,23 @@ not another decoder's padding convention, is the client-check expectation.
 
 ## Alarm and panel sounds (alpha.64): synthesised, no longer placeholders
 
-Eight events were silent placeholders until alpha.64 and are now **real, procedurally synthesised sounds**: `annunciator_horn`,
-`alarm_acknowledge`, `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
-(`annunciator_horn.ogg` and the others of the table below). They are made by
-[`tools-make-alarm-sounds.py`](tools-make-alarm-sounds.py) from fixed-seed noise and sine waves with numpy, the horn and buzzer from a
-harmonic series and a square wave, the clicks and thumps from simple physical models (an armature impact, a struck frame's inharmonic modes,
-a falling-pitch thump). The parameters (pitch, pulse rate, on/off ratio) were chosen by analysing a short reference clip of a real control
+Eight events were silent placeholders until alpha.64 and are now **real sounds**: `annunciator_horn`,
+`alarm_acknowledge`, `alarm_clear` (the ring-back bell, a soft synthesised bell: partials at 1,180 Hz, 2.76x and 5.40x, decay about a second, a 1.8 s loop), `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
+(`annunciator_horn.ogg` and the others of the table below). **All eight are synthesised from code by the project**:
+[`tools-make-alarm-sounds.py`](tools-make-alarm-sounds.py) makes them from sine waves and fixed-seed noise with numpy, the buzzer from a
+square wave, the clicks and thumps from simple physical models (an armature impact, a struck frame's inharmonic modes,
+a falling-pitch thump). No recording, sample or downloaded audio is in any of them. The parameters (pitch, pulse rate, on/off ratio) were
+chosen by analysing a short reference clip of a real control
 room (Columbia Generating Station), **as a reference only: nothing of that recording, or any piece of it, is in this repository or the jar**.
-The analysis is in [docs/ALARM-SOUNDS.md](docs/ALARM-SOUNDS.md); the horn follows a second reference clip, a clean recording of an old board's
-alarm (reference only: its licence is unverified, so none of its audio is copied, filtered or pitch-shifted): a soft chirp rising linearly
-570 to 772 Hz in 0.61 s and dropping in 25 ms, every 0.635 s, harmonics -13 and -21 dB, all measured and re-synthesised from sine waves. The
-buzzer and the clicks are design choices, not measurements. They are encoded to mono 48 kHz Ogg Vorbis (96 kbit/s) with the same Blender 5.2.2
+The analysis of the reference clips is in [docs/ALARM-SOUNDS.md](docs/ALARM-SOUNDS.md).
+
+**`annunciator_horn.ogg` is synthesised from code by the project, to the project owner's design.** The owner
+(OldGunslingerWildBill, the mod's author) made a horn in Audacity; it set the pitch (574 to 773 Hz), the timing (a 0.60 s rise, a cycle
+of 0.64 s) and the tone (2nd and 3rd harmonics at -16 and -22 dB, a soft level). The shipped file is a new synthesis from those numbers
+(the `HORN_*` constants of the script): a phase-continuous sine sweep with two phase-locked harmonics, four identical cycles. **No sample
+of the owner's file, or of any other audio, is in it**; `art/sounds/annunciator_horn_owner.wav` (the owner's horn as processed by
+`tools-process-owner-horn.py`, the horn shipped before) stays in the repository as the design reference only and is not read by the
+generator and not in the jar. The buzzer and the clicks are design choices, not measurements. The eight are encoded to mono 48 kHz Ogg Vorbis (96 kbit/s, the horn 192 kbit/s) with the same Blender 5.2.2
 Audaspace/FFmpeg path as above, with a fixed stream serial, so a regeneration is byte for byte the same. They are supplied under the
 repository's `LICENSE`, like the other project-authored sounds. The silent-placeholder text in this file now applies to the **eight
 remaining** placeholders (`pump_motor`, `turbine_whine`, `steam_flow`, `srv_lift`, `msiv_slam`, `edg_start`, `edg_run`, `geiger_click`);
@@ -67,6 +73,7 @@ events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.jso
 | --- | --- | --- |
 | `bwr:annunciator_horn` | `annunciator_horn.ogg` (synthesised, alpha.64) | `subtitle.bwr.annunciator_horn` |
 | `bwr:alarm_acknowledge` | `alarm_acknowledge.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_acknowledge` |
+| `bwr:alarm_clear` | `alarm_clear.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_clear` |
 | `bwr:relay_click` | `relay_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.relay_click` |
 | `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |
 | `bwr:control_switch_detent` | `control_switch_detent.ogg` (synthesised, alpha.64) | `subtitle.bwr.control_switch_detent` |

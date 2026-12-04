@@ -6,7 +6,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "bwr:waste_drum"
+          "name": "bwr:waste_drum",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "bwr:waste_load"
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

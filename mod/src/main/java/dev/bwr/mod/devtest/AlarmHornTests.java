@@ -195,4 +195,104 @@ public final class AlarmHornTests {
             helper.succeed();
         }
     }
+    private static AlarmHornPayload last(java.util.List<AlarmHornPayload> sent, boolean ringback) {
+        for (int i = sent.size() - 1; i >= 0; i--) {
+            if (sent.get(i).ringback() == ringback) {
+                return sent.get(i);
+            }
+        }
+        return null;
+    }
+
+    @GameTest(template = "empty", batch = "alarm_horn_f", timeoutTicks = 400)
+    public static void aClearedWindowRingsBackUntilAcknowledgedAndComesBackAsANewAlarm(GameTestHelper helper) throws Exception {
+        var be = reactor(helper, 2);
+        var level = helper.getLevel();
+        var pos = be.getBlockPos();
+        int scram = dev.bwr.mod.gui.ReactorAlarmWindows.SCRAM;
+        try (var capture = new Capture(pos)) {
+            be.stepAlarmWindows();
+            be.tripManualScramChannel(ReactorControllerBlockEntity.SCRAM_CHANNEL_A);
+            be.stepAlarmWindows();
+            helper.assertTrue(AlarmHorns.sounding(level, pos) && !AlarmHorns.ringing(level, pos), "a new alarm sounds the horn, not the ring-back bell");
+            be.acknowledgeAlarmWindows();
+            helper.assertTrue(!AlarmHorns.sounding(level, pos) && !AlarmHorns.ringing(level, pos), "acknowledged: quiet, and no bell: the alarm is still in");
+
+            // the condition clears: ring-back, slow flash, the bell rings (repeats every second) until Acknowledge
+            be.resetScram();
+            be.stepAlarmWindows();
+            helper.assertTrue(AlarmSequence.ringback(be.alarmWindowState(), scram)
+                    && AlarmSequence.look(be.alarmWindowState(), scram, AlarmSequence.DARK) == AlarmSequence.Look.RINGBACK, "the cleared window rings back");
+            helper.assertTrue(AlarmHorns.ringing(level, pos) && !AlarmHorns.sounding(level, pos), "and the bell rings, not the horn");
+            var on = last(capture.sent, true);
+            helper.assertTrue(on != null && on.on() && on.key() == pos.asLong(), "the clients are told, once, as a ring-back loop");
+            int told = capture.sent.size();
+            for (int i = 0; i < 40; i++) {
+                be.stepAlarmWindows();
+            }
+            helper.assertTrue(capture.sent.size() == told && AlarmHorns.ringing(level, pos), "the every-tick step does not start it again");
+            AlarmHorns.step();
+            helper.assertTrue(capture.sent.size() == told + 1 && last(capture.sent, true).on(), "each repeat tells the clients again, so a client that joined late hears it");
+            helper.assertTrue(capture.count("alarm_acknowledge") == 1, "ringing back is not an acknowledge");
+
+            // Acknowledge: dark and silent
+            be.acknowledgeAlarmWindows();
+            helper.assertTrue(be.alarmWindowState() == 0L && !AlarmHorns.ringing(level, pos) && !last(capture.sent, true).on(), "Acknowledge takes the ring-back window dark and stops the bell");
+            helper.assertTrue(capture.count("alarm_acknowledge") == 2, "and plays the acknowledge sound");
+
+            // a window that clears unacknowledged rings back too, and the horn stops
+            be.tripManualScramChannel(ReactorControllerBlockEntity.SCRAM_CHANNEL_A);
+            be.stepAlarmWindows();
+            helper.assertTrue(AlarmHorns.sounding(level, pos), "in again: the horn");
+            be.resetScram();
+            be.stepAlarmWindows();
+            helper.assertTrue(!AlarmHorns.sounding(level, pos) && AlarmHorns.ringing(level, pos), "cleared unacknowledged: the horn stops and the bell rings");
+
+            // the condition comes back while ringing back: a new alarm (horn, fast flash), no bell
+            be.tripManualScramChannel(ReactorControllerBlockEntity.SCRAM_CHANNEL_A);
+            be.stepAlarmWindows();
+            helper.assertTrue(AlarmSequence.level(be.alarmWindowState(), scram) == AlarmSequence.CAUTION && !AlarmSequence.ringback(be.alarmWindowState(), scram)
+                    && AlarmSequence.look(be.alarmWindowState(), scram, AlarmSequence.CAUTION) == AlarmSequence.Look.FLASHING, "in again while ringing back is a new alarm: it flashes");
+            helper.assertTrue(AlarmHorns.sounding(level, pos) && !AlarmHorns.ringing(level, pos), "the horn sounds and the bell stops");
+            be.resetScram();
+            be.stepAlarmWindows();
+            be.acknowledgeAlarmWindows();
+            helper.succeed();
+        }
+    }
+
+    @GameTest(template = "empty", batch = "alarm_horn_h", timeoutTicks = 400)
+    public static void aWindowRingingBackSurvivesSaveAndLoadSilently(GameTestHelper helper) throws Exception {
+        var be = reactor(helper, 3);
+        var level = helper.getLevel();
+        var pos = be.getBlockPos();
+        int scram = dev.bwr.mod.gui.ReactorAlarmWindows.SCRAM;
+        try (var capture = new Capture(pos)) {
+            be.tripManualScramChannel(ReactorControllerBlockEntity.SCRAM_CHANNEL_A);
+            be.stepAlarmWindows();
+            be.resetScram();
+            be.stepAlarmWindows();
+            helper.assertTrue(AlarmHorns.ringing(level, pos), "ringing back before the save");
+            long state = be.alarmWindowState();
+            var block = level.getBlockState(pos);
+            var saved = be.saveWithFullMetadata(level.registryAccess());
+            helper.assertTrue(saved.getLong("AlarmWindows") == state && AlarmSequence.ringback(state, scram), "ring-back is saved with the window state");
+            AlarmHorns.clearAll(); // the server restarts
+            capture.sent.clear();
+            level.removeBlockEntity(pos);
+            var loaded = (ReactorControllerBlockEntity) BlockEntity.loadStatic(pos, block, saved, level.registryAccess());
+            level.setBlockEntity(loaded);
+            var revalidate = ReactorControllerBlockEntity.class.getDeclaredMethod("revalidate", Level.class);
+            revalidate.setAccessible(true);
+            revalidate.invoke(loaded, level);
+            for (int i = 0; i < 5; i++) {
+                loaded.stepAlarmWindows();
+            }
+            helper.assertTrue(loaded.alarmWindowState() == state, "the loaded controller is still ringing back");
+            helper.assertTrue(!AlarmHorns.ringing(level, pos) && !AlarmHorns.sounding(level, pos) && capture.sent.isEmpty(), "and the load starts no bell and no horn");
+            loaded.acknowledgeAlarmWindows();
+            helper.assertTrue(loaded.alarmWindowState() == 0L, "Acknowledge takes it dark");
+            helper.succeed();
+        }
+    }
 }

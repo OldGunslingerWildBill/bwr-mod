@@ -166,6 +166,20 @@ public final class BwrBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.offgas.CarPumpBlockEntity>> CAR_PUMP =
             BLOCK_ENTITIES.register("car_pump", () -> BlockEntityType.Builder.of(dev.bwr.mod.offgas.CarPumpBlockEntity::new,
                     BwrBlocks.CAR_PUMP.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.radwaste.CollectorTankBlockEntity>> RW_COLLECTOR =
+            BLOCK_ENTITIES.register("radwaste_collector_tank", () -> BlockEntityType.Builder.of(dev.bwr.mod.radwaste.CollectorTankBlockEntity::new, BwrBlocks.RADWASTE_COLLECTOR_TANK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.radwaste.FilterSkidBlockEntity>> RW_SKID =
+            BLOCK_ENTITIES.register("radwaste_filter_demineralizer", () -> BlockEntityType.Builder.of(dev.bwr.mod.radwaste.FilterSkidBlockEntity::new, BwrBlocks.RADWASTE_FILTER_DEMINERALIZER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.radwaste.SampleTankBlockEntity>> RW_SAMPLE =
+            BLOCK_ENTITIES.register("radwaste_sample_tank", () -> BlockEntityType.Builder.of(dev.bwr.mod.radwaste.SampleTankBlockEntity::new, BwrBlocks.RADWASTE_SAMPLE_TANK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.radwaste.SpentResinTankBlockEntity>> RW_RESIN_TANK =
+            BLOCK_ENTITIES.register("spent_resin_tank", () -> BlockEntityType.Builder.of(dev.bwr.mod.radwaste.SpentResinTankBlockEntity::new, BwrBlocks.SPENT_RESIN_TANK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.radwaste.HicStationBlockEntity>> RW_HIC_STATION =
+            BLOCK_ENTITIES.register("hic_dewatering_station", () -> BlockEntityType.Builder.of(dev.bwr.mod.radwaste.HicStationBlockEntity::new, BwrBlocks.HIC_DEWATERING_STATION.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.radwaste.DrumCompactorBlockEntity>> RW_COMPACTOR =
+            BLOCK_ENTITIES.register("waste_drum_compactor", () -> BlockEntityType.Builder.of(dev.bwr.mod.radwaste.DrumCompactorBlockEntity::new, BwrBlocks.WASTE_DRUM_COMPACTOR.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.radwaste.WasteContainerBlockEntity>> WASTE_CONTAINER =
+            BLOCK_ENTITIES.register("waste_container", () -> BlockEntityType.Builder.of(dev.bwr.mod.radwaste.WasteContainerBlockEntity::new, BwrBlocks.WASTE_DRUM.get(), BwrBlocks.HIGH_INTEGRITY_CONTAINER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.offgas.OffGasBlockEntity>> OFF_GAS =
             BLOCK_ENTITIES.register("off_gas_holdup_bed", () -> BlockEntityType.Builder.of(dev.bwr.mod.offgas.OffGasBlockEntity::new,
                     BwrBlocks.OFF_GAS_HOLDUP_BED.get()).build(null));

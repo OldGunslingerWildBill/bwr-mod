@@ -11,20 +11,17 @@
   ],
   "category": "misc",
   "key": {
-    "D": {
-      "item": "minecraft:black_dye"
-    },
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "S": {
-      "item": "minecraft:smooth_stone_slab"
+    "C": {
+      "item": "minecraft:cauldron"
     }
   },
   "pattern": [
-    "DID",
-    "I I",
-    "DSD"
+    "III",
+    "ICI",
+    "III"
   ],
   "result": {
     "count": 1,

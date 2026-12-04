@@ -14,16 +14,19 @@
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "L": {
-      "item": "minecraft:light_blue_dye"
+    "G": {
+      "item": "minecraft:glass"
     },
     "P": {
       "item": "bwr:high_pressure_water_pipe"
+    },
+    "C": {
+      "item": "minecraft:cauldron"
     }
   },
   "pattern": [
-    "ILI",
-    "IPI",
+    "IGI",
+    "PCP",
     "III"
   ],
   "result": {

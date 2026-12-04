@@ -8,20 +8,17 @@
   ],
   "category": "misc",
   "key": {
-    "D": {
-      "item": "minecraft:black_dye"
+    "H": {
+      "item": "mekanism:hdpe_sheet"
     },
-    "I": {
-      "tag": "c:ingots/steel"
-    },
-    "S": {
-      "item": "minecraft:smooth_stone_slab"
+    "C": {
+      "item": "minecraft:cauldron"
     }
   },
   "pattern": [
-    "DID",
-    "I I",
-    "DSD"
+    "HHH",
+    "HCH",
+    "HHH"
   ],
   "result": {
     "count": 1,

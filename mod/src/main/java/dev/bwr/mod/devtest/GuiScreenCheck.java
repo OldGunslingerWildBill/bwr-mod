@@ -328,14 +328,23 @@ public final class GuiScreenCheck {
      */
     private static void alarmSequence(Screen screen, String name) {
         boolean fresh = name.contains("-unacknowledged");
-        Ui.flashOverride = !name.endsWith("-unacknowledged-dark");
+        boolean ring = name.contains("-ringback");
+        Ui.flashOverride = !name.endsWith("-dark");
+        long state = ring ? ringingBack() : fresh ? 0L : AlarmSequence.ALL_ACKNOWLEDGED;
         if (screen instanceof AbstractContainerScreen<?> s) {
             if (s.getMenu() instanceof ReactorPanelMenu m) {
-                m.alarmState = fresh ? 0L : AlarmSequence.ALL_ACKNOWLEDGED;
+                m.alarmState = state;
             } else if (s.getMenu() instanceof PowerModuleMenu m) {
-                m.alarmState = fresh ? 0L : AlarmSequence.ALL_ACKNOWLEDGED;
+                m.alarmState = state;
             }
         }
+    }
+
+    /** Every window ringing back in red: each was in at alarm and its condition has cleared (a scenario named "...-ringback" shows them on a healthy plant, in the lit half of the slow flash; "...-ringback-dark" in the dark half). */
+    private static long ringingBack() {
+        int[] in = new int[AlarmSequence.MAX_WINDOWS];
+        java.util.Arrays.fill(in, AlarmSequence.ALARM);
+        return AlarmSequence.step(AlarmSequence.step(0L, in), new int[0]);
     }
 
     private static void reactorLive(ReactorPanelMenu m, boolean alarms) {
@@ -721,6 +730,10 @@ public final class GuiScreenCheck {
         s.add(new Scenario("aux-cooling-skid-unpowered", i -> new TurbineAuxScreen(auxMenu(i, 2, true), i, t("Generator Cooling Skid"))));
         s.add(new Scenario("rwcu-nanofilter", i -> new RwcuUnitScreen(nanofilterMenu(i, false), i, t("RWCU Stainless Steel Nanofilter"))));
         s.add(new Scenario("rwcu-nanofilter-spent", i -> new RwcuUnitScreen(nanofilterMenu(i, true), i, t("RWCU Stainless Steel Nanofilter"))));
+        s.add(new Scenario("radwaste-sample-tank", i -> new dev.bwr.mod.gui.client.RadwasteScreen(radwasteMenu(i, 0), i, t("Radwaste Sample Tank"))));
+        s.add(new Scenario("radwaste-sample-tank-discharging", i -> new dev.bwr.mod.gui.client.RadwasteScreen(radwasteMenu(i, 1), i, t("Radwaste Sample Tank"))));
+        s.add(new Scenario("radwaste-filter-skid", i -> new dev.bwr.mod.gui.client.RadwasteScreen(radwasteMenu(i, 2), i, t("Radwaste Filter / Demineralizer"))));
+        s.add(new Scenario("radwaste-compactor", i -> new dev.bwr.mod.gui.client.RadwasteScreen(radwasteMenu(i, 3), i, t("Waste Drum Compactor"))));
         // The fabrication desk (FABRICATION-DESK.md): a gauge with some of its materials, a switch with all of them and the answer to a
         // craft, and the longest tab (a scrolled list, a long name, nothing held, "not enough materials").
         s.add(new Scenario("fabrication-desk-gauges", i -> new FabricationDeskScreen(new FabricationDeskMenu(99, i, P), i, t("Fabrication Desk")),
@@ -1381,6 +1394,19 @@ public final class GuiScreenCheck {
         }));
         s.add(new Scenario("power-generator-aux-alarms-unacknowledged", i -> new PowerModuleScreen(powerAux(i, 2, true), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
         s.add(new Scenario("power-generator-aux-alarms-unacknowledged-dark", i -> new PowerModuleScreen(powerAux(i, 2, true), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
+        // ring-back: windows whose condition has cleared flash slowly until acknowledged (a healthy plant, every window ringing back), in each half of the slow flash
+        s.add(new Scenario("reactor-alarms-ringback", i -> {
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, false);
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
+        s.add(new Scenario("reactor-alarms-ringback-dark", i -> {
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, false);
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
+        s.add(new Scenario("power-generator-aux-alarms-ringback", i -> new PowerModuleScreen(powerAux(i, 2, false), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
+        s.add(new Scenario("power-generator-aux-alarms-ringback-dark", i -> new PowerModuleScreen(powerAux(i, 2, false), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
         // GUI makeover phase 3: a Terry turbine that has not reported (its instruments without readings, the controls locked)
         s.add(new Scenario("terry-waiting", i -> new TerryTurbineScreen(new TerryTurbineMenu(99, i, P, P), i, t("HPCI Terry Turbine Pump"))));
         return s;
@@ -1524,6 +1550,51 @@ public final class GuiScreenCheck {
         m.h2Psig = alarms ? 17.5 : 30.0;
         m.coolantC = alarms ? 83 : 46;
         m.alarms = alarms ? 1 | 2 | 4 | 8 | 16 | 32 | 64 : 0;
+        return m;
+    }
+
+    /** A radwaste machine's screen: 0 the sample tank with a sample, 1 the sample tank discharging over the limit, 2 the filter skid, 3 the compactor. */
+    private static dev.bwr.mod.gui.RadwasteMenu radwasteMenu(Inventory i, int kind) {
+        var m = new dev.bwr.mod.gui.RadwasteMenu(99, i, P);
+        java.util.List<dev.bwr.mod.rwcu.RwcuUnit.Line> lines = switch (kind) {
+            case 0, 1 -> java.util.List.of(
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Water held", "18250", "kg of 25000", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Last sample", "Day 12", "", kind == 1 ? 2 : 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Sample concentration", "5.00e+02", "Bq/kg", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Sample against the limit", kind == 1 ? "4.80" : "0.42", "x limit", kind == 1 ? 3 : 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Sample conductivity", "0.46", "uS/cm", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Released off site", kind == 1 ? "3.20e+09" : "0.00e+00", "Bq in 6400 kg", kind == 1 ? 2 : 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Batches over the limit", kind == 1 ? "320 of 320" : "0 of 0", "", kind == 1 ? 3 : 0));
+            case 2 -> java.util.List.of(
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Resin", "4 of 8", "charges (400 L)", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Resin used", "37.5", "%", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Prefilter cartridge", "64 % loaded", "", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Water through the skid", "20.0", "kg/s", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Activity on the resin", "2.10e+12", "Bq", 2),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Activity on the cartridge", "8.00e+10", "Bq", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Gamma power", "0.8900", "W", 0));
+            default -> java.util.List.of(
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Drum", "in the bay", "", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Packs in the drum", "21 of 32", "", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Waste items waiting", "40", "", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Activity in the drum", "7.8e+08", "Bq", 2),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Gamma power", "0.00031", "W", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Filled", "Day 12", "", 0),
+                    new dev.bwr.mod.rwcu.RwcuUnit.Line("Power stored", "9000", "FE", 0));
+        };
+        m.headline = switch (kind) { case 0 -> "Sampled"; case 1 -> "Discharging to the canal"; case 2 -> "Filtering"; default -> "Compacting"; };
+        m.headlineStatus = kind == 1 ? 2 : 1;
+        m.lines = lines;
+        m.buttons = switch (kind) {
+            case 0, 1 -> java.util.List.of(new dev.bwr.mod.radwaste.RadwasteBlockEntity.Button("Sample", "Take a grab sample.", false),
+                    new dev.bwr.mod.radwaste.RadwasteBlockEntity.Button("Recycle", "Pump to condensate.", false),
+                    new dev.bwr.mod.radwaste.RadwasteBlockEntity.Button(kind == 1 ? "Stop discharge" : "Discharge", "Pump to the canal.", kind == 1));
+            case 2 -> java.util.List.of(new dev.bwr.mod.radwaste.RadwasteBlockEntity.Button("Stop", "Start or stop the skid.", true),
+                    new dev.bwr.mod.radwaste.RadwasteBlockEntity.Button("Sluice resin", "Send the resin to a spent resin tank.", false),
+                    new dev.bwr.mod.radwaste.RadwasteBlockEntity.Button("Remove cartridge", "Take the cartridge out.", false));
+            default -> java.util.List.of(new dev.bwr.mod.radwaste.RadwasteBlockEntity.Button("Stop", "Switch the press off.", true),
+                    new dev.bwr.mod.radwaste.RadwasteBlockEntity.Button("Take drum", "Take the drum out.", false));
+        };
         return m;
     }
 

@@ -98,6 +98,14 @@
     "bwr:cask_pad",
     "bwr:lp_feedwater_heater",
     "bwr:hp_feedwater_heater",
-    "bwr:moisture_separator_reheater"
+    "bwr:moisture_separator_reheater",
+    "bwr:radwaste_collector_tank",
+    "bwr:radwaste_filter_demineralizer",
+    "bwr:radwaste_sample_tank",
+    "bwr:spent_resin_tank",
+    "bwr:hic_dewatering_station",
+    "bwr:waste_drum_compactor",
+    "bwr:waste_drum",
+    "bwr:high_integrity_container"
   ]
 }

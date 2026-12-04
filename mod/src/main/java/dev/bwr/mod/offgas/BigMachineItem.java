@@ -9,7 +9,7 @@ import net.minecraft.world.item.TooltipFlag;
 import java.util.List;
 
 /** The item of a full-size machine: places the whole machine around the block clicked (a green outline shows the space), and says how big it is. */
-public final class BigMachineItem extends BlockItem {
+public class BigMachineItem extends BlockItem {
     private final BigMachineBlock machine;
 
     public BigMachineItem(BigMachineBlock block, Properties p) {

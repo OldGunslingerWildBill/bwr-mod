@@ -2040,9 +2040,18 @@ public final class Layout {
                     && dev.bwr.mod.gui.AlarmSequence.look(sequence.getAsLong(), t.window, level(st)) == dev.bwr.mod.gui.AlarmSequence.Look.FLASHING;
         }
 
+        /** The status a window that has cleared and is ringing back is lit in (the colour it had), or null if it is not ringing back. */
+        private Status ringback(Tile t, Status st) {
+            if (sequence == null || t.window < 0 || level(st) != dev.bwr.mod.gui.AlarmSequence.DARK
+                    || dev.bwr.mod.gui.AlarmSequence.look(sequence.getAsLong(), t.window, dev.bwr.mod.gui.AlarmSequence.DARK) != dev.bwr.mod.gui.AlarmSequence.Look.RINGBACK) {
+                return null;
+            }
+            return dev.bwr.mod.gui.AlarmSequence.ringbackLevel(sequence.getAsLong(), t.window) == dev.bwr.mod.gui.AlarmSequence.ALARM ? Status.ALARM : Status.CAUTION;
+        }
+
         private boolean anyFlashing() {
             for (Tile t : tiles) {
-                if (t.fitted.getAsBoolean() && flashing(t, t.lit.get())) {
+                if (t.fitted.getAsBoolean() && (flashing(t, t.lit.get()) || ringback(t, t.lit.get()) != null)) {
                     return true;
                 }
             }
@@ -2141,7 +2150,7 @@ public final class Layout {
         public void render(GuiGraphics g, int mx, int my) {
             arrange(w);
             if (ack != null) {
-                // there is something to acknowledge only while a window flashes
+                // there is something to acknowledge only while a window flashes or rings back
                 ack.active = anyFlashing();
             }
             for (int i = 0; i < shown.size(); i++) {
@@ -2154,12 +2163,15 @@ public final class Layout {
                 int ty = y + row * (tileH + GAP);
                 Status st = t.lit.get();
                 boolean flashing = flashing(t, st);
+                Status ring = ringback(t, st);
                 if (flashing) {
                     Ui.tileFlashing(g, tx, ty, tw, tileH, st);
+                } else if (ring != null) {
+                    Ui.tileRingback(g, tx, ty, tw, tileH, ring);
                 } else {
                     Ui.tile(g, tx, ty, tw, tileH, st);
                 }
-                int ink = flashing ? Ui.flashInk(st) : Ui.windowInk(st);
+                int ink = flashing ? Ui.flashInk(st) : ring != null ? Ui.ringbackInk(ring) : Ui.windowInk(st);
                 int top = ty + (tileH - (t.legend.length * 9 - 1)) / 2;
                 for (int l = 0; l < t.legend.length; l++) {
                     String line = Ui.fit(t.legend[l], Type.CAPTION, tw - 4);
@@ -2188,7 +2200,9 @@ public final class Layout {
                     Status st = t.lit.get();
                     List<Component> out = new ArrayList<>();
                     out.add(Component.literal(t.meaning.get()));
-                    out.add(lit(st) ? Component.literal(st.label + sequenceWord(t, st)).withStyle(Style.EMPTY.withColor(st.colour & 0xFFFFFF))
+                    Status ring = ringback(t, st);
+                    out.add(ring != null ? Component.literal(ring.label + ", cleared, not acknowledged").withStyle(Style.EMPTY.withColor(ring.colour & 0xFFFFFF))
+                            : lit(st) ? Component.literal(st.label + sequenceWord(t, st)).withStyle(Style.EMPTY.withColor(st.colour & 0xFFFFFF))
                             : Component.literal("Not lit").withStyle(Style.EMPTY.withColor(BwrStyle.TEXT_SECONDARY & 0xFFFFFF)));
                     return out;
                 }
@@ -2208,7 +2222,10 @@ public final class Layout {
         public void narrate(List<String> out) {
             for (Tile t : tiles) {
                 Status st = t.lit.get();
-                if (t.fitted.getAsBoolean() && lit(st)) {
+                Status ring = ringback(t, st);
+                if (t.fitted.getAsBoolean() && ring != null) {
+                    out.add(t.meaning.get() + ", " + (ring.label + ", cleared, not acknowledged").toLowerCase(java.util.Locale.ROOT));
+                } else if (t.fitted.getAsBoolean() && lit(st)) {
                     out.add(t.meaning.get() + ", " + (st.label + sequenceWord(t, st)).toLowerCase(java.util.Locale.ROOT));
                 }
             }

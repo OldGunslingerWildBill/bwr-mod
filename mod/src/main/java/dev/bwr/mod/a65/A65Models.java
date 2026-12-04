@@ -41,17 +41,7 @@ public final class A65Models {
     public static final Map<String, Entry> MACHINES = new LinkedHashMap<>();
 
     static {
-        machine("radwaste_collector_tank", "radwaste");
-        machine("radwaste_filter_demineralizer", "radwaste");
-        machine("radwaste_sample_tank", "radwaste");
-        machine("spent_resin_tank", "radwaste");
-        machine("hic_dewatering_station", "radwaste", "hic_dewatering_station_empty", "hic_dewatering_station_loaded");
-        machine("waste_drum_compactor", "radwaste", "waste_drum_compactor_empty", "waste_drum_compactor_loaded");
-        machine("high_integrity_container", "radwaste");
     }
-
-    public static final DeferredBlock<WasteDrumBlock> WASTE_DRUM = BLOCKS.register("waste_drum", () -> new WasteDrumBlock(properties()));
-    public static final DeferredItem<BlockItem> WASTE_DRUM_ITEM = ITEMS.registerSimpleBlockItem(WASTE_DRUM);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ModelMachineBlockEntity>> MODEL_MACHINE =
             BLOCK_ENTITIES.register("a65_model_machine", () -> BlockEntityType.Builder.of(ModelMachineBlockEntity::new,
@@ -80,6 +70,5 @@ public final class A65Models {
     private static void tab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() != BwrItems.TAB.get()) return;
         for (Entry e : MACHINES.values()) event.accept(e.item().get());
-        event.accept(WASTE_DRUM_ITEM.get());
     }
 }

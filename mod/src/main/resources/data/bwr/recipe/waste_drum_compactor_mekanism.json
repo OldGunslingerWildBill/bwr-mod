@@ -14,14 +14,17 @@
     "P": {
       "item": "minecraft:piston"
     },
-    "B": {
-      "tag": "c:storage_blocks/steel"
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "R": {
+      "tag": "c:circuits/basic"
     }
   },
   "pattern": [
     "IPI",
-    "I I",
-    "IBI"
+    "HRH",
+    "III"
   ],
   "result": {
     "count": 1,

@@ -1250,7 +1250,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         }
         boolean scram = levels[dev.bwr.mod.gui.ReactorAlarmWindows.SCRAM] == dev.bwr.mod.gui.AlarmSequence.ALARM;
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
-            dev.bwr.mod.alarm.AlarmHorns.windows(server, worldPosition, before, next, this::hornStillWanted);
+            dev.bwr.mod.alarm.AlarmHorns.windows(server, worldPosition, before, next, this::hornStillWanted, this::ringbackStillWanted);
             if (scramSeen != null && scram && !scramSeen) {
                 dev.bwr.mod.alarm.AlarmSounds.scram(server, worldPosition); // the scram buzzer, once, when the scram comes in
             }
@@ -1260,7 +1260,12 @@ public class ReactorControllerBlockEntity extends BlockEntity {
 
     /** The horn's repeat asks: is an alarm here still unacknowledged (and is this still the controller)? */
     private boolean hornStillWanted() {
-        return !isRemoved() && dev.bwr.mod.gui.AlarmSequence.anyUnacknowledged(alarmWindows);
+        return !isRemoved() && dev.bwr.mod.gui.AlarmSequence.unacknowledgedMask(alarmWindows) != 0;
+    }
+
+    /** The ring-back bell's repeat asks: is a window here still ringing back? */
+    private boolean ringbackStillWanted() {
+        return !isRemoved() && dev.bwr.mod.gui.AlarmSequence.ringbackMask(alarmWindows) != 0;
     }
 
     /** The panel's Acknowledge button: every window that is in goes steady, for every player. */
@@ -1272,7 +1277,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             alarmWindows = next;
             setChanged();
             if (level instanceof net.minecraft.server.level.ServerLevel server) {
-                dev.bwr.mod.alarm.AlarmHorns.windows(server, worldPosition, before, next, this::hornStillWanted);
+                dev.bwr.mod.alarm.AlarmHorns.windows(server, worldPosition, before, next, this::hornStillWanted, this::ringbackStillWanted);
                 dev.bwr.mod.alarm.AlarmSounds.acknowledge(server, worldPosition);
             }
         }

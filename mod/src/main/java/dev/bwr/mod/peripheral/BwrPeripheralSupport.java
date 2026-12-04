@@ -141,6 +141,13 @@ public final class BwrPeripheralSupport {
         if(be instanceof dev.bwr.mod.offgas.SjaeBlockEntity b)return new AirRemovalPeripherals.Sjae(b);
         if(be instanceof dev.bwr.mod.offgas.CarPumpBlockEntity b)return new AirRemovalPeripherals.CarPump(b);
         if(be instanceof dev.bwr.mod.offgas.OffGasBlockEntity b)return new AirRemovalPeripherals.OffGas(b);
+        if(be instanceof dev.bwr.mod.radwaste.WasteContainerBlockEntity b)return new RadwastePeripherals.Container(b);
+        if(be instanceof dev.bwr.mod.radwaste.CollectorTankBlockEntity b)return new RadwastePeripherals.Collector(b);
+        if(be instanceof dev.bwr.mod.radwaste.FilterSkidBlockEntity b)return new RadwastePeripherals.Skid(b);
+        if(be instanceof dev.bwr.mod.radwaste.SampleTankBlockEntity b)return new RadwastePeripherals.Sample(b);
+        if(be instanceof dev.bwr.mod.radwaste.SpentResinTankBlockEntity b)return new RadwastePeripherals.ResinTank(b);
+        if(be instanceof dev.bwr.mod.radwaste.HicStationBlockEntity b)return new RadwastePeripherals.Hic(b);
+        if(be instanceof dev.bwr.mod.radwaste.DrumCompactorBlockEntity b)return new RadwastePeripherals.Compactor(b);
         if(be instanceof RhrHeatExchangerBlockEntity b)return new HeatExchangerPeripheral(b);
         if(be instanceof dev.bwr.mod.rwcu.RwcuPumpBlockEntity b)return new RwcuPumpPeripheral(b);
         if(be instanceof dev.bwr.mod.rwcu.RwcuRegenBlockEntity b)return rwcuUnit("bwr_rwcu_regenerative_heat_exchanger",b);

@@ -146,9 +146,18 @@ e("steam_jet_air_ejector")
 e("car_pump", sub={RS: C1})  # the motor controller takes a signal
 e("off_gas_holdup_bed")
 e("fission_gas_station", sub={RS: C1})
+e("radwaste_collector_tank")
+e("radwaste_filter_demineralizer", sub={RS: C1})
+e("radwaste_sample_tank")
+e("spent_resin_tank")
+e("hic_dewatering_station", sub={RS: C1})
+e("waste_drum_compactor", sub={RS: C1})
+e("waste_drum")
+e("high_integrity_container", pattern=["HHH", "HCH", "HHH"], key={"H": HDPE_SHEET, "C": "minecraft:cauldron"})
+e("ion_exchange_resin", sub={"minecraft:clay_ball": HDPE_PELLET})
+e("radwaste_prefilter_cartridge")
 # the a65 round's model blocks (docs/A65-MODELS-SPEC.md): placeholder recipes, written as pairs by tools-export-a65.py with this file's functions
-A65_MODELS = ("lp_feedwater_heater", "hp_feedwater_heater", "moisture_separator_reheater", "radwaste_collector_tank", "radwaste_filter_demineralizer",
-              "radwaste_sample_tank", "spent_resin_tank", "hic_dewatering_station", "waste_drum_compactor", "waste_drum", "high_integrity_container")
+A65_MODELS = ("lp_feedwater_heater", "hp_feedwater_heater", "moisture_separator_reheater")
 for n in A65_MODELS:
     e(n)
 e("plenum_valve_kit")

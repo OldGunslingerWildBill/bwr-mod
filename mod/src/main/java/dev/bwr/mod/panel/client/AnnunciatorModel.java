@@ -104,6 +104,7 @@ final class AnnunciatorModel implements ComponentModel {
         AnnunciatorLogic.Display display = data.logic.display();
         boolean lit = display == AnnunciatorLogic.Display.STEADY
                 || display == AnnunciatorLogic.Display.FLASH && context.blinkOn(4.0f)
+                || display == AnnunciatorLogic.Display.RINGBACK && context.blinkOn(0.5f) // ring-back: a slow flash, an eighth of the alarm's pace
                 || AnnunciatorBoxes.testing(cache, data.group);
         if (lit) {
             context.box(in[0], in[1], w - in[0] - in[2], h - in[1] - in[3], TILE_Z, LIT_Z, data.color, true);

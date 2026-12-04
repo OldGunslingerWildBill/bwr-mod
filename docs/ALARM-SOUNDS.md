@@ -2,7 +2,7 @@
 
 The control-room sounds of the plant: the annunciator horn, the acknowledge sound, the reactor scram buzzer and the clicks of panel
 controls. All eight were silent placeholders until alpha.64. They are now **synthesised from code**
-([`tools-make-alarm-sounds.py`](../tools-make-alarm-sounds.py)); no recording is used or kept in the repository or the jar.
+([`tools-make-alarm-sounds.py`](../tools-make-alarm-sounds.py)); no recording is used in them or kept in the jar (the owner's own Audacity horn is kept in `art/sounds` as the horn's design reference).
 
 ## What the reference clip contains (measured)
 
@@ -59,12 +59,13 @@ from the numbers below. The alarm is plainly visible from 0 to 4.7 s as a **sawt
 | Level | the fundamental peaks near 0.013-0.02 (about -38 dBFS), 15-20 dB under the speech peaks (0.27); the horn is set to our own loudness scale (below) instead |
 | Acknowledge / clear sound | **none in the clip**: no tonal event other than the chirp and the voice, so `alarm_acknowledge` keeps its design (relay click and a falling blip) |
 
-## The sounds (all mono, 48 kHz, Ogg Vorbis 96 kbit/s, fixed seeds)
+## The sounds (all mono, 48 kHz, Ogg Vorbis 96 kbit/s, the horn 192 kbit/s, fixed seeds)
 
 | Event | Length | What it is |
 | --- | --- | --- |
-| `annunciator_horn` | 2.54 s loop | The measured alarm of the second reference clip: a soft, nearly pure tone, a sine rising linearly from 570 to 772 Hz in 0.61 s, then a 50 ms glide back down, repeating every 0.635 s (4 whole cycles in the file, so it loops seamlessly). Pitch and timing are the measured ones; on the owner's request ("softer") the tone is softer than the reference: 2nd harmonic at -22 dB and 3rd at -34 dB (measured: -13 and -21), rolled off above 2 kHz; no buzz, no ripple, no bell boost. A sine-squared fade through each cycle boundary keeps the joins click-free (the reference only dips by 5-9 dB there). RMS 10 dB below the other sustained sounds (owner's choice), 0.081. Constants `HORN_*` at the top of the script. |
+| `annunciator_horn` | 2.56 s loop | **Synthesised from code, to the project owner's design** (their Audacity horn, `art/sounds/annunciator_horn_owner.wav`, set the pitch, timing and tone; none of its samples are used). A clean chirp: the fundamental rises linearly from 574 to 773 Hz in 0.60 s and glides back in 0.04 s, a cycle of 0.640 s with no pause; 2nd and 3rd harmonics at -16 and -22 dB; constant level, RMS 0.082. Four identical cycles. See "The horn" below. |
 | `alarm_acknowledge` | 0.40 s | A relay click (the Acknowledge pushbutton's contact) then a soft falling blip, 720 Hz down to 540 Hz (time constant 50 ms) with a 25 % second harmonic, decaying with 70 ms. |
+| `alarm_clear` | 1.80 s loop | The ring-back bell: a soft bell ding, repeated by looping the file (a ding every 1.8 s: the bell rings for 1.2 s and is silent to 1.8 s). Fundamental 1,180 Hz with inharmonic partials at 2.76x and 5.40x (amplitudes 1, 0.35, 0.12), exponential decays (the fundamental falls 60 dB in 1.0 s, the higher partials faster), a 5 ms raised-cosine attack (no click), everything under 8 kHz, peak 0.25 (RMS 0.033: much quieter than the horn). Constants `CLEAR_*` at the top of the script. Designed, not measured. |
 | `scram_buzzer` | 3.00 s | Twelve beeps at 4 Hz (125 ms on, 125 ms off) of a 1.1 kHz square wave (odd harmonics, 1/k), 4 ms attack, 6 ms release: faster, higher and drier than the horn, so a scram is never mistaken for an ordinary alarm. **Not in the reference; invented.** |
 | `relay_click` | 0.25 s | A small relay armature: 0.9 ms noise burst at 1.8-9 kHz, the frame ringing at 2.25, 3.1 and 4.7 kHz (decay 4-9 ms), a 260 to 140 Hz thud, and one bounce 1.9 ms later. |
 | `contactor_click` | 0.45 s | A power contactor closing: a clack burst, the frame's modes at 680, 1330, 2380 and 3550 Hz (decay 30 to 8 ms), a 190 to 72 Hz thump, the armature seating 11 ms later and the magnet's 120 Hz hum dying over 90 ms. |
@@ -78,13 +79,59 @@ from the numbers below. The alarm is plainly visible from 0 to 4.7 s as a **sawt
 keeps every decoded peak under 0.98 as in the turbine sounds). `py tools-make-alarm-sounds.py --report` prints each sound's length, peak,
 RMS and strongest line.
 
+## The horn (how it is made, and how clean it is)
+
+The owner made a horn in Audacity after the second clip, and that horn is the design: a smooth linear rise from about 574 to 773 Hz in
+about 0.60 s, a very fast drop back, no pause, a period of about 0.64 s; a nearly pure tone (2nd harmonic about -16 dB, 3rd about -22 dB);
+soft (RMS 0.082). Its file (`art/sounds/annunciator_horn_owner.wav`, made by `tools-process-owner-horn.py`) was shipped for a while; it
+carries a noise bed and is now **only the design reference**: the generator does not read it and it is not in the jar. The shipped horn is
+synthesised from these constants of `tools-make-alarm-sounds.py`:
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `HORN_F_START`, `HORN_F_END` | 574, 773 Hz | the fundamental at the start and the end of the rise |
+| `HORN_RISE_S` | 0.60 s | the linear rise (28,800 samples) |
+| `HORN_GLIDE_S` | 0.04 s | the drop: a raised-cosine glide in **frequency** from 773 back to 574 Hz (1,920 samples; 10 to 90 % of it in 24 ms), not a cut, and no dip in level |
+| `HORN_HARMONICS_DB` | -16, -22 dB | the 2nd and 3rd harmonics re the fundamental, phase-locked to it (sines of 2 and 3 times the same phase). Nothing above the 3rd (2,319 Hz), so nothing can alias |
+| `HORN_RMS` | 0.082 | the level (peak 0.115) |
+| `HORN_CYCLES` | 4 | whole cycles in the file (2.56 s, 122,880 samples) |
+| `HORN_BITRATE`, `HORN_PCM_BITS` | 192 kbit/s, 24 bit | the horn's own Vorbis bitrate, and the PCM handed to the encoder |
+
+* **Phase.** The phase is the exact integral of the instantaneous frequency (a closed formula, no running sum), so the wave has no step
+  anywhere, and the frequency is continuous where the rise meets the glide.
+* **Loop.** A cycle is 30,720 samples exactly. Both pitches are shifted by the same trim of -0.0625 Hz (573.9375 to 772.9375 Hz), which
+  makes a cycle exactly 431 turns of the fundamental: every cycle is then the same 30,720 samples, harmonics included, and the end of the
+  file runs into its start exactly as one cycle runs into the next.
+* **No noise, no envelope, no filter.** Three sines at a constant level; the mean is removed (it was -145 dB).
+
+**Measured (alpha.64, analysis scripts outside the repository; spectrogram `sound-ref\annunciator_horn_synth_spectrogram.png`).**
+"Order spectrum" means the signal resampled onto equal steps of its own phase, which turns the sweeping harmonics into three single lines,
+so that everything else is noise or distortion.
+
+| Measure | Before encoding (24-bit PCM) | The shipped file, decoded |
+| --- | --- | --- |
+| 2nd, 3rd harmonic re the fundamental | -16.00, -22.00 dB | -16.01, -22.02 dB |
+| Largest line that is not one of the three harmonics | -159 dB | -61 dB (within 0.5 % of the fundamental: the codec's slow modulation of the tone) |
+| Everything that is not a harmonic, summed (THD + noise) | **-127 dB** (16-bit PCM would give -78 dB) | -48.7 dB, all of it close to the three harmonics; -39.8 dB at 96 kbit/s |
+| 4th and higher harmonics | under -163 dB | under -122 dB |
+| Floor above 3 kHz (8192-point frames in the rise) | -140 dB | -139 dB |
+| DC | -145 dB | -105 dB |
+| Pitch from the upward zero crossings | 574.2 to 772.8 Hz (whole turns), within 0.011 Hz of the design in the rise | 574.1 to 772.8 Hz, within 0.38 Hz in the rise (0.09 Hz rms); 2.2 Hz at 96 kbit/s |
+| Largest sample-to-sample step | 0.01792 (the tone's own steepest slope allows 0.01797) | 0.01810 |
+| Peak, RMS | 0.1150, 0.0820 | 0.1178, 0.0829 |
+| Loop: the file played twice | the 4,000 samples around the join equal those around an inner cycle boundary bit for bit; no content between the lines of the doubled file's spectrum (-320 dB) | step across the join 0.0129 (the source's own step there is 0.0133: a jump of 0.0004, 49 dB under the tone's amplitude); in a 43 ms frame on the join the spectrum above 3 kHz is at most -83 dB re the tone (above 6 kHz -94 dB); the three inner cycle boundaries decode as the source does (-121 dB) |
+
+So the source is clean far beyond the 70 dB asked for; what is left in the game's file is what Ogg Vorbis does to a sweeping tone. **Vorbis
+quality:** the bitrate was raised from 96 to 192 kbit/s for the horn alone because it measurably helps (non-harmonic content -39.8 to
+-48.7 dB, pitch wobble 2.2 to 0.4 Hz, the join's jump 0.0028 to 0.0004 in the second difference); 208 to 240 kbit/s measured the same within
+1.5 dB, and above 240 kbit/s this encoder silently falls back to a lower quality (-38 dB). The file is 15.8 kB.
+
 ## Where they play
 
 * **Horn.** `AlarmHorns` (server) keeps one looping horn per **reactor controller**, per **turbine train** (at its first section) and per
   **panel group** (at the group's first block). It starts when a *new* alarm window comes in (a window in the machine's `AlarmSequence`, or
   an annunciator window of a panel going into alarm) and stops when the last unacknowledged window is acknowledged, when a machine's windows
-  clear, or when SILENCE is pressed on an annunciator control module. A panel window that clears before anyone acknowledges it keeps
-  flashing, so its horn keeps sounding until ACK, as in the ISA-18.1 sequence the panel follows. One horn per key however many windows alarm.
+  clear, or when SILENCE is pressed on an annunciator control module. A panel window that clears before anyone acknowledges it rings back (see below), so its horn stops at the clear. One horn per key however many windows alarm.
   It is a **positional loop**: the server sends the players within 48 blocks an "on" when it starts and again every second; each client plays
   a looping sound at the horn's position with a 24 block attenuation distance (`sounds.json`), and lets it lapse 70 ticks after the repeats
   stop, so a lost "off", a broken block or an unloaded chunk cannot leave it ringing (the horn also asks its owner every second whether an
@@ -92,6 +139,7 @@ RMS and strongest line.
   it: only a new alarm seen while the world runs does. Horns are not saved. At most 256 horns sound at once.
 * **Acknowledge sound.** Played at the machine or the panel block when an Acknowledge changes something: the reactor panel's and the turbine
   screen's ACK button, a panel pushbutton with the ACK role, the annunciator control module's ACK. No sound when there is nothing to acknowledge.
+* **Ring-back (alarm cleared).** The windows follow ISA-18.1 sequence R. When a window's condition clears, whether it was acknowledged or not, it does not go dark but **rings back**: it flashes slowly (0.5 Hz, against the 1.25 Hz of a new alarm) and a **ring-back bell**, the looped `alarm_clear` ding (every 1.8 s), sounds at the same place as the group's horn until a player presses Acknowledge, which takes every ring-back window dark and silences the bell. If the condition returns while ringing back it is a new alarm (fast flash, horn). Machines: reactor controller and turbine train windows (`AlarmSequence`: level code 3 of a window's bits is ring-back, saved in the same `AlarmWindows` value, only while a window is in or ringing back); panels: `AnnunciatorLogic` states `RINGBACK` (saved as state 3). One bell per machine or panel group like the horn (`AlarmHorns`, kind ring-back), sent to the players within 48 blocks when it starts and every second after, lapsing on the client when the repeats stop, never started by a world or chunk load, a panel re-read or a rebind, and played at the **`alarmHornVolume` option** (0 silences it). A horn and a bell can sound at once when a group has a new alarm and a cleared one. SILENCE on an annunciator control module silences both. With `alarmWindowFlash` off a ring-back window is steadily lit with a black mark in each *bottom* corner (an unacknowledged alarm's marks are at the top).
 * **Scram buzzer.** Played once at the reactor controller when its SCRAM window goes red (the scram signal comes in; a half scram is not a
   scram). A scram already in progress when the world loads makes no sound.
 * **Relay click**: an interlock relay trips or is reset. **Control switch detent**: a panel control switch handle moves to a new position.
@@ -108,4 +156,4 @@ RMS and strongest line.
 
 `py -3.13 tools-make-alarm-sounds.py --blender "C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"` rewrites the eight files
 byte for byte (fixed seeds, fixed Ogg serial). `tools-audit-sounds.py` checks them (mono, 48 kHz, length, size floor that a silent placeholder
-cannot meet).
+cannot meet; the horn must be exactly 2.56 s, four whole cycles).

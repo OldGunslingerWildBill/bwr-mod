@@ -2,7 +2,8 @@
   "title": "Reactor water cleanup",
   "docs": [
     "RWCU.md",
-    "WATER-PLUMBING.md"
+    "WATER-PLUMBING.md",
+    "docs/A65-RADWASTE-DESIGN.md"
   ],
   "pages": [
     {
@@ -77,6 +78,67 @@
       "icons": [
         "bwr:motor_operated_water_valve",
         "bwr:rwcu_pump"
+      ]
+    },
+    {
+      "title": "Radioactive waste",
+      "text": [
+        "The plant makes waste: contaminated drain water, spent resin and used filters. The radwaste blocks give it somewhere to go. None of it works until you build it, and none of it acts on its own.",
+        "",
+        "Liquid goes collector tank, filter skid, sample tank. Wet solids go spent resin tank, HIC station. Dry solids go drum compactor. Read docs/A65-RADWASTE-DESIGN.md for the numbers."
+      ],
+      "icons": [
+        "bwr:radwaste_collector_tank",
+        "bwr:waste_drum"
+      ]
+    },
+    {
+      "title": "Liquid radwaste",
+      "text": [
+        "Pipe drain water, or an RWCU reject line, to the collector tank's inlet. The reject brings the reactor water's crud activity. Pipe the tank's outlet to the filter skid, and the skid's clean flange to a sample tank.",
+        "",
+        "Give the skid FE, Ion Exchange Resin Charges and a Prefilter Cartridge, then start it on its screen. The activity it takes out stays on the resin and the cartridge."
+      ],
+      "icons": [
+        "bwr:radwaste_filter_demineralizer",
+        "bwr:ion_exchange_resin",
+        "bwr:radwaste_prefilter_cartridge"
+      ]
+    },
+    {
+      "title": "Sample, recycle or discharge",
+      "text": [
+        "Take a sample on the sample tank's screen: it reads the activity concentration, how many times the discharge limit that is, and the conductivity. Adding or taking water makes the sample stale.",
+        "",
+        "Recycle pumps the water to a Condensate Storage Tank or the condenser. Discharge sends it off site, and every Bq of it goes on the release ledger. Above the limit the ledger says so; nothing stops you."
+      ],
+      "icons": [
+        "bwr:radwaste_sample_tank"
+      ]
+    },
+    {
+      "title": "Spent resin and HICs",
+      "text": [
+        "Sluice the skid's resin to a spent resin tank, or empty spent RWCU elements into it by hand. Pipe the tank to a HIC station, load an empty HIC and press Fill, then Dewater (the water goes to a collector tank).",
+        "",
+        "Take HIC gives a container carrying its resin, activity and fill day. It shines like any source: shield it and store it."
+      ],
+      "icons": [
+        "bwr:spent_resin_tank",
+        "bwr:hic_dewatering_station",
+        "bwr:high_integrity_container"
+      ]
+    },
+    {
+      "title": "Dry active waste and drums",
+      "text": [
+        "The drum compactor packs items tagged dry active waste, such as spent prefilter cartridges and turbine scrap, 32 to a 55-gallon drum. Load an empty drum, load the waste, give it FE and switch it on.",
+        "",
+        "A filled drum carries the activity of everything in it. Activity decays with the mixed half-life of the corrosion products: iodine and iron in days, cobalt-60 for years. A game day is one day."
+      ],
+      "icons": [
+        "bwr:waste_drum_compactor",
+        "bwr:waste_drum"
       ]
     }
   ]

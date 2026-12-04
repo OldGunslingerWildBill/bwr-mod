@@ -10,18 +10,15 @@
   "key": {
     "I": {
       "tag": "c:ingots/steel"
-    },
-    "Y": {
-      "item": "minecraft:yellow_dye"
     }
   },
   "pattern": [
-    "IYI",
+    "III",
     "I I",
     "III"
   ],
   "result": {
-    "count": 4,
+    "count": 2,
     "id": "bwr:waste_drum"
   }
 }

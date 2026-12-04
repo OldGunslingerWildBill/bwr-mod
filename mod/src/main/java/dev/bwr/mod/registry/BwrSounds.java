@@ -12,6 +12,7 @@ public final class BwrSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> ANNUNCIATOR_HORN = register("annunciator_horn");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALARM_ACKNOWLEDGE = register("alarm_acknowledge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ALARM_CLEAR = register("alarm_clear");
     public static final DeferredHolder<SoundEvent, SoundEvent> RELAY_CLICK = register("relay_click");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONTACTOR_CLICK = register("contactor_click");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONTROL_SWITCH_DETENT = register("control_switch_detent");

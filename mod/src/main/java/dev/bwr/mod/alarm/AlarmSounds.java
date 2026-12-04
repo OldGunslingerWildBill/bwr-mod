@@ -22,7 +22,6 @@ public final class AlarmSounds {
     public static final float ACKNOWLEDGE_VOLUME = 0.9f, RELAY_VOLUME = 0.6f, SWITCH_VOLUME = 0.5f, BREAKER_VOLUME = 1.0f;
 
     private static volatile BiConsumer<SoundEvent, BlockPos> observer;
-
     /** Tests: told of every sound this class plays (or {@code null}). */
     public static void setObserver(BiConsumer<SoundEvent, BlockPos> next) {
         observer = next;

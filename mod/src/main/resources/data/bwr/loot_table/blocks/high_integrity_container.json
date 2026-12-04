@@ -6,7 +6,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "bwr:high_integrity_container"
+          "name": "bwr:high_integrity_container",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "bwr:waste_load"
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

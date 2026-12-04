@@ -7,10 +7,11 @@ Everything is generated here from fixed-seed noise and sine waves with numpy: no
 The parameters (pitch, pulse rate, on/off ratio) are the numbers in docs/ALARM-SOUNDS.md; the reference clip that was analysed to choose
 them is a reference only and nothing of it is copied. Encoding is done by a separate headless Blender through Audaspace (Blender ships
 FFmpeg), the way tools-make-turbine-sounds.py and tools-make-rumble-sounds.py do; the script never touches a scene or a running Blender.
-All files are mono, 48 kHz, 96 kbit/s Vorbis. Every run writes byte-identical files (seeded noise, no clock, a fixed Ogg stream serial).
+All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run writes byte-identical files (seeded noise, no clock, a fixed Ogg stream serial).
 
-  annunciator_horn.ogg        2.54 s  a seamless loop of four 0.635 s cycles of a soft, nearly pure tone rising 570 to 772 Hz, then dropping in 25 ms.
+  annunciator_horn.ogg        2.56 s  the annunciator horn: a clean chirp rising 574 to 773 Hz every 0.64 s, four whole cycles, a seamless loop.
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: a relay click and a short falling blip.
+  alarm_clear.ogg             1.8 s  the ring-back ding: a soft bell, a 1.18 kHz fundamental with inharmonic partials at 2.76x and 5.40x, decaying in about a second, then silence to 1.8 s; the game loops it, so it dings every 1.8 s.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
   contactor_click.ogg         0.45 s a power contactor closing: a heavy clack, the frame's low modes and the magnet's 120 Hz hum dying away.
@@ -18,7 +19,7 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis. Every run writes byte-identical fi
   breaker_close.ogg           0.6 s  a breaker closing: latch clack, then the closing thud and the cabinet ringing.
   breaker_trip.ogg            0.7 s  a breaker tripping: a sharp crack, the cabinet ringing and the mechanism rattling.
 
-The sustained sounds (scram buzzer, and the horn 5 dB below) are matched in RMS to the turbine pseudo-loops (turbine_overspeed_whine, the fires); the
+The scram buzzer is matched in RMS to the turbine pseudo-loops (turbine_overspeed_whine, the fires); the
 impulsive ones are peak-normalised (clicks 0.80, thumps 0.90). --report prints each sound's length, peak, RMS and dominant frequency.
 """
 import argparse
@@ -37,13 +38,21 @@ BITRATE = 96_000
 PEAK_LIMIT, PEAK_TARGET = 0.98, 0.93
 
 # ---- the numbers of docs/ALARM-SOUNDS.md
-# The annunciator horn, from the second reference clip (docs/ALARM-SOUNDS.md, measured): a soft, nearly pure tone that rises linearly from
-# HORN_F_START to HORN_F_END, then drops back in a HORN_DROP_S glide, every HORN_CYCLE_S; the file holds HORN_CYCLES whole cycles.
-# Harmonics are in dB re the fundamental (measured -13 and -21; the reference is itself soft). HORN_LEVEL_DB is the owner's choice (the
-# alarm is 5 dB under the other sustained sounds), as is the 3 kHz low-pass.
-HORN_F_START, HORN_F_END, HORN_CYCLE_S, HORN_CYCLES, HORN_DROP_S = 570.0, 772.0, 0.635, 4, 0.05
-HORN_H2_DB, HORN_H3_DB, HORN_LOWPASS_HZ, HORN_LEVEL_DB = -22.0, -34.0, 2000.0, -10.0
+# The annunciator horn, synthesised to the project owner's design: their own Audacity horn (art/sounds/annunciator_horn_owner.wav, kept as
+# the design reference and never read here) set the pitch, the timing and the tone. No sample of it or of any recording is used.
+#: The fundamental rises linearly from HORN_F_START to HORN_F_END (Hz) in HORN_RISE_S, then glides back (a raised cosine) in HORN_GLIDE_S.
+HORN_F_START, HORN_F_END = 574.0, 773.0
+HORN_RISE_S, HORN_GLIDE_S = 0.60, 0.04
+#: Level of the 2nd and 3rd harmonics re the fundamental (dB), phase-locked to it. Nothing above the 3rd (2.3 kHz): nothing can alias.
+HORN_HARMONICS_DB = (-16.0, -22.0)
+#: RMS of the file (a soft horn) and the number of whole cycles in it.
+HORN_RMS, HORN_CYCLES = 0.082, 4
+#: The horn's own Vorbis bitrate and PCM width of the encoder's input (the others: BITRATE, 16 bit).
+HORN_BITRATE, HORN_PCM_BITS = 192_000, 24
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
+# The alarm-cleared ding (informational: quieter than the horn).
+CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.35, 0.12)
+CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 1.0, 0.5, 0.005, 1.8, 0.25
 ACK_BLIP_HZ = (720.0, 540.0)
 
 _HERE = Path(__file__).resolve().parent
@@ -126,30 +135,36 @@ def fade_end(x, fade_s):
 # ---------------------------------------------------------------------------------------------------- alarms
 
 
-def horn_cycle(seed):
-    """One cycle of the horn: a nearly pure tone rising linearly from HORN_F_START to HORN_F_END, then a smooth glide back down over
-    HORN_DROP_S, with a faint 2nd and 3rd harmonic (HORN_H2_DB, HORN_H3_DB) rolled off above HORN_LOWPASS_HZ. It starts and ends at zero
-    amplitude (a sine-squared fade over the glide's last half and the next cycle's first), so cycles join without a click."""
-    n = int(round(HORN_CYCLE_S * SAMPLE_RATE))
-    t = np.arange(n) / SAMPLE_RATE
-    rise = HORN_CYCLE_S - HORN_DROP_S
-    glide = np.clip((t - rise) / HORN_DROP_S, 0.0, 1.0)
-    freq = np.where(t < rise, HORN_F_START + (HORN_F_END - HORN_F_START) * t / rise,
-                    HORN_F_END + (HORN_F_START - HORN_F_END) * (0.5 - 0.5 * np.cos(np.pi * glide)))
-    phase = 2 * np.pi * np.cumsum(freq) / SAMPLE_RATE
-    x = np.sin(phase)
-    for k, db in ((2, HORN_H2_DB), (3, HORN_H3_DB)):
-        fk = k * freq
-        x += 10 ** (db / 20) * np.sin(k * phase + 0.4 * k) / (1.0 + (fk / HORN_LOWPASS_HZ) ** 4)
-    fade = int(0.5 * HORN_DROP_S * SAMPLE_RATE)
-    env = np.ones(n)
-    env[:fade] = np.sin(0.5 * np.pi * np.arange(fade) / fade) ** 2
-    env[-fade:] = np.sin(0.5 * np.pi * np.arange(fade, 0, -1) / fade) ** 2
-    return x * env
+def horn_cycle_phase():
+    """(phase in turns of every sample of one cycle, the pitch trim in Hz, the whole turns per cycle).
+
+    The phase is the exact integral of the instantaneous frequency (no running sum), so it has no steps. A cycle is a whole number of
+    samples, and both pitches are shifted by the same small trim (under 0.1 Hz) so that a cycle is also a whole number of turns: every
+    cycle is then the same samples, the harmonics (whole multiples of the phase) return too, and the file loops sample-exactly.
+    """
+    rise, glide = int(round(HORN_RISE_S * SAMPLE_RATE)), int(round(HORN_GLIDE_S * SAMPLE_RATE))
+    period_s = (rise + glide) / SAMPLE_RATE
+    mean = (HORN_F_START + HORN_F_END) / 2.0  # the mean pitch of the rise and of the glide alike
+    turns = round(mean * period_s)
+    trim = turns / period_s - mean
+    f0, f1 = HORN_F_START + trim, HORN_F_END + trim
+    t = np.arange(rise) / SAMPLE_RATE
+    up = f0 * t + (f1 - f0) * t * t / (2.0 * HORN_RISE_S)
+    u = np.arange(glide) / SAMPLE_RATE
+    # the glide's frequency is f1 + (f0 - f1) * (1 - cos(pi u / T)) / 2: continuous with the rise at both ends
+    down = (f0 + f1) / 2.0 * HORN_RISE_S + f1 * u + (f0 - f1) * (u / 2.0 - HORN_GLIDE_S / (2.0 * np.pi) * np.sin(np.pi * u / HORN_GLIDE_S))
+    return np.concatenate((up, down)), trim, turns
 
 
 def annunciator_horn():
-    return np.tile(horn_cycle(11), HORN_CYCLES)  # whole cycles: the file loops seamlessly
+    """HORN_CYCLES whole cycles of the chirp: a sine and its 2nd and 3rd harmonics at a constant level, no noise, no envelope."""
+    phase, _, _ = horn_cycle_phase()
+    cycle = np.sin(2 * np.pi * phase)
+    for k, db in enumerate(HORN_HARMONICS_DB, start=2):
+        cycle += 10.0 ** (db / 20.0) * np.sin(2 * np.pi * k * phase)
+    cycle -= np.mean(cycle)
+    cycle *= HORN_RMS / np.sqrt(np.mean(cycle ** 2))
+    return np.tile(cycle, HORN_CYCLES)
 
 
 def scram_buzzer():
@@ -164,6 +179,19 @@ def scram_buzzer():
     for i in range(SCRAM_BEEPS):
         place(out, i * beep, wave_)
     return out
+
+
+def alarm_clear():
+    """A soft bell: three inharmonic partials (a struck bell's ratios), a 5 ms raised-cosine attack (no click), exponential decays that are
+    shorter for the higher partials. Everything is under 8 kHz, so nothing needs a filter."""
+    t = tt(CLEAR_LENGTH_S)
+    x = np.zeros(len(t))
+    for ratio, amp in zip(CLEAR_RATIOS, CLEAR_AMPS):
+        tau = CLEAR_RING_S / np.log(1000.0) / ratio ** CLEAR_DECAY_SLOPE  # CLEAR_RING_S is the fundamental's time to fall 60 dB
+        x += amp * np.sin(2 * np.pi * CLEAR_F0 * ratio * t + 0.3 * ratio) * np.exp(-t / tau)
+    attack = np.minimum(1.0, t / CLEAR_ATTACK_S)
+    x *= 0.5 - 0.5 * np.cos(np.pi * attack)
+    return fade_end(normalise_peak(x, CLEAR_PEAK), 0.05)
 
 
 def alarm_acknowledge():
@@ -241,7 +269,7 @@ def breaker_trip():
 
 
 def reference_rms():
-    """RMS of the turbine pseudo-loops (the mod's other sustained synthesised sounds): what the horn and the buzzer are matched to."""
+    """RMS of the turbine pseudo-loops (the mod's other sustained synthesised sounds): what the buzzer is matched to."""
     tools = _turbine_tools()
     levels = [float(np.sqrt(np.mean(x ** 2))) for name, x in tools.sounds() if name in ("turbine_overspeed_whine", "turbine_fire_oil_a", "turbine_fire_hydrogen_a")]
     return float(np.mean(levels))
@@ -259,9 +287,9 @@ def match_rms(x, rms, limit=0.9):
 def sounds():
     """(name, samples) of everything a run writes."""
     target = reference_rms()
-    horn = match_rms(annunciator_horn(), target * 10 ** (HORN_LEVEL_DB / 20))
+    horn = annunciator_horn()
     scram = match_rms(scram_buzzer(), target)
-    return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram),
+    return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram), ("alarm_clear", alarm_clear()),
             ("relay_click", relay_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()),
             ("breaker_close", breaker_close()), ("breaker_trip", breaker_trip())]
 
@@ -279,22 +307,25 @@ def report(name, x):
 # ---------------------------------------------------------------------------------------------------- files
 
 
-def write_wav(path, x):
-    data = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
+def write_wav(path, x, bits=16):
+    if bits == 16:
+        data = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
+    else:  # 24 bit, rounded: the horn, whose 16-bit rounding error would be its loudest flaw
+        data = np.rint(np.clip(x, -1, 1) * 8388607).astype("<i4").view(np.uint8).reshape(-1, 4)[:, :3].tobytes()
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1)
-        w.setsampwidth(2)
+        w.setsampwidth(bits // 8)
         w.setframerate(SAMPLE_RATE)
         w.writeframes(data)
 
 
-def blender_encode(wav, ogg):
+def blender_encode(wav, ogg, bitrate=BITRATE):
     """Run inside a background Blender. The codec overshoots a sharp attack, so if the decoded peak passes PEAK_LIMIT the source is
     scaled to bring it to PEAK_TARGET and encoded again."""
     import aud
     for _ in range(6):
         aud.Sound.file(str(wav)).write(str(ogg), SAMPLE_RATE, aud.CHANNELS_MONO, aud.FORMAT_FLOAT32,
-                                       aud.CONTAINER_OGG, aud.CODEC_VORBIS, BITRATE, 1024)
+                                       aud.CONTAINER_OGG, aud.CODEC_VORBIS, int(bitrate), 1024)
         back = aud.Sound.file(str(ogg))
         pcm = back.data()
         if back.specs != (SAMPLE_RATE, 1) or pcm.shape[0] < SAMPLE_RATE // 20:
@@ -303,7 +334,7 @@ def blender_encode(wav, ogg):
         peak = float(np.max(np.abs(decoded)))
         if peak <= PEAK_LIMIT:
             return decoded
-        with wave.open(str(wav), "rb") as w:
+        with wave.open(str(wav), "rb") as w:  # 16 bit: the horn (24 bit, peak far under the limit) never comes here
             source = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float64) / 32767.0
         write_wav(wav, source * (PEAK_TARGET / peak))
     raise RuntimeError(f"the decoded peak of {ogg} stays over {PEAK_LIMIT}")
@@ -323,10 +354,10 @@ def main():
     parser.add_argument("--blender", type=Path, help="blender.exe, for the Ogg Vorbis encoding")
     parser.add_argument("--out", type=Path, default=_HERE / "mod/src/main/resources/assets/bwr/sounds")
     parser.add_argument("--report", action="store_true", help="only print each sound's length, peak and RMS; write nothing")
-    parser.add_argument("--encode", nargs=2, metavar=("WAV", "OGG"), help="(internal) encode inside Blender")
+    parser.add_argument("--encode", nargs=3, metavar=("WAV", "OGG", "BITRATE"), help="(internal) encode inside Blender")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
     if args.encode:
-        blender_encode(*map(Path, args.encode))
+        blender_encode(Path(args.encode[0]), Path(args.encode[1]), int(args.encode[2]))
         return 0
     if args.report:
         for name, signal in sounds():
@@ -339,9 +370,10 @@ def main():
         for name, signal in sounds():
             report(name, signal)
             wav = Path(tmp) / (name + ".wav")
-            write_wav(wav, signal)
+            horn = name == "annunciator_horn"
+            write_wav(wav, signal, HORN_PCM_BITS if horn else 16)
             target = args.out / (name + ".ogg")
-            run_blender(args.blender, "--encode", wav, target)
+            run_blender(args.blender, "--encode", wav, target, HORN_BITRATE if horn else BITRATE)
             target.write_bytes(_placeholder_tools().normalise_serial(target.read_bytes(), name))  # a fixed stream serial: the same bytes every run
             print(f"{target.name}: {target.stat().st_size} bytes")
     return 0

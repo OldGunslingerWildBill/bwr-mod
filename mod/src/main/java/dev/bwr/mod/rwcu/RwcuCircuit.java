@@ -140,10 +140,11 @@ public final class RwcuCircuit {
                     }
                     next = end;
                 } else if (end.state().getBlock() instanceof dev.bwr.mod.eccs.CondensateStorageTankBlock
-                        || end.state().getBlock() instanceof dev.bwr.mod.condenser.CondenserBlock) {
+                        || end.state().getBlock() instanceof dev.bwr.mod.condenser.CondenserBlock
+                        || end.state().getBlock() instanceof dev.bwr.mod.radwaste.RadwasteBlocks.Collector) {
                     rejects.add(end);
                 } else {
-                    c.status = "Process line is crossed: it may reach only the regenerative exchanger, the cooler, the nanofilter (in that order) and a reject sink (tank or condenser)";
+                    c.status = "Process line is crossed: it may reach only the regenerative exchanger, the cooler, the nanofilter (in that order) and a reject sink (tank, condenser or radwaste collector tank)";
                     return c;
                 }
             }

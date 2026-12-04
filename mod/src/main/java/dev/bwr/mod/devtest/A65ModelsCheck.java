@@ -4,7 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.bwr.mod.BwrMod;
 import dev.bwr.mod.a65.A65Models;
 import dev.bwr.mod.a65.ModelMachineBlock;
-import dev.bwr.mod.a65.WasteDrumBlock;
+import dev.bwr.mod.radwaste.WasteContainerBlock;
 import dev.bwr.mod.offgas.BigLayout;
 import dev.bwr.mod.offgas.BigMachineBlock;
 import dev.bwr.mod.registry.BwrBlocks;
@@ -171,13 +171,12 @@ public final class A65ModelsCheck {
 
     /** Places one machine facing north with its south-west-bottom corner cell at {@code corner}, pipes it up and checks it. */
     private static Subject machine(ServerLevel l, String id, BlockPos corner, boolean loaded, String shotName) {
-        BigMachineBlock b = A65Models.MACHINES.containsKey(id) ? A65Models.block(id)
-                : (BigMachineBlock) net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("bwr", id)); // adopted by a behaviour branch
+        BigMachineBlock b = (BigMachineBlock) net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("bwr", id));
         BigLayout lay = b.layoutOf();
         Direction facing = Direction.NORTH;
         BlockPos root = corner.offset(lay.controller);
         var s = b.controllerState(facing);
-        if (loaded && b instanceof ModelMachineBlock) s = s.setValue(ModelMachineBlock.LOADED, true);
+        if (loaded && s.hasProperty(ModelMachineBlock.LOADED)) s = s.setValue(ModelMachineBlock.LOADED, true);
         require(b.canPlaceAt(l, null, root, facing), id + ": no room in the check world");
         l.setBlock(root, s, 3);
         b.setPlacedBy(l, root, s, null, new ItemStack(b));
@@ -186,6 +185,8 @@ public final class A65ModelsCheck {
             require(bs.getBlock() == b && bs.getValue(BigMachineBlock.FORMED), id + ": cell " + cell.local() + " is missing");
         }
         require(l.getBlockEntity(root) != null, id + ": no controller block entity");
+        if (loaded && l.getBlockEntity(root) instanceof dev.bwr.mod.radwaste.HicStationBlockEntity station) station.load();
+        if (loaded && l.getBlockEntity(root) instanceof dev.bwr.mod.radwaste.DrumCompactorBlockEntity press) press.loadDrum();
         machines++;
         // a stub of the right pipe, two blocks long, on every pipe flange
         for (var port : lay.ports) {
@@ -202,7 +203,7 @@ public final class A65ModelsCheck {
             place(l, p2, steam);
             var joined = l.getBlockState(p1);
             require(joined.getValue(PipeBlock.PROPERTY_BY_DIRECTION.get(face.getOpposite())), id + ": the " + port.pipe() + " pipe did not join port " + port.role());
-            require(((dev.bwr.mod.steam.SteamLinePort) b).acceptsSteamLineOn(l.getBlockState(at), face) == steam && ((dev.bwr.mod.water.WaterLinePort) b).acceptsWaterLineOn(l.getBlockState(at), face) == !steam,
+            require(dev.bwr.mod.steam.SteamLineNetwork.acceptsLineOn(l.getBlockState(at), face) == steam && dev.bwr.mod.water.WaterLineNetwork.acceptsLineOn(l.getBlockState(at), face) == !steam,
                     id + ": port " + port.role() + " takes the wrong pipe");
             ports++;
         }
@@ -213,7 +214,7 @@ public final class A65ModelsCheck {
             var port = lay.portAt(cell.ordinal());
             for (Direction d : Direction.values()) {
                 boolean flange = port != null && !port.pipe().equals("item") && lay.portFace(port, facing) == d;
-                require(flange == (((dev.bwr.mod.steam.SteamLinePort) b).acceptsSteamLineOn(bs, d) || ((dev.bwr.mod.water.WaterLinePort) b).acceptsWaterLineOn(bs, d)), id + ": cell " + cell.local() + " face " + d + " disagrees with the layout");
+                require(flange == (dev.bwr.mod.steam.SteamLineNetwork.acceptsLineOn(bs, d) || dev.bwr.mod.water.WaterLineNetwork.acceptsLineOn(bs, d)), id + ": cell " + cell.local() + " face " + d + " disagrees with the layout");
             }
         }
         var size = lay.size;
@@ -258,10 +259,10 @@ public final class A65ModelsCheck {
         // ---- the container and the drums (a row of three with one stacked on top, one more turned behind)
         Subject hic = machine(l, "high_integrity_container", new BlockPos(x + 87, y, z), false, "high-integrity-container");
         BlockPos d0 = new BlockPos(x + 96, y, z);
-        var drum = A65Models.WASTE_DRUM.get();
+        var drum = dev.bwr.mod.registry.BwrBlocks.WASTE_DRUM.get();
         for (BlockPos p : new BlockPos[] {d0, d0.east(), d0.east(2), d0.east().above()})
-            l.setBlock(p, drum.defaultBlockState().setValue(WasteDrumBlock.FACING, Direction.NORTH), 3);
-        l.setBlock(d0.east(2).south(), drum.defaultBlockState().setValue(WasteDrumBlock.FACING, Direction.EAST), 3);
+            l.setBlock(p, drum.defaultBlockState().setValue(WasteContainerBlock.FACING, Direction.NORTH), 3);
+        l.setBlock(d0.east(2).south(), drum.defaultBlockState().setValue(WasteContainerBlock.FACING, Direction.EAST), 3);
         require(l.getBlockState(d0.east().above()).getBlock() == drum, "waste drum: a drum did not stack on a drum");
         Subject drums = new Subject("waste-drum", new Vec3(d0.getX() + 1.5, y + 1.0, d0.getZ() + .8), 2.3, 2, Direction.NORTH,
                 new Vec3(d0.getX() - 1.0, y, d0.getZ() + .2), new Vec3(d0.getX() - 1.0, y, d0.getZ() + 1.4));

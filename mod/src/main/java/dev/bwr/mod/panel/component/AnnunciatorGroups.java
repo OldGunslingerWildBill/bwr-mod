@@ -60,9 +60,46 @@ public final class AnnunciatorGroups {
         dev.bwr.mod.alarm.AlarmHorns.start(level, key, () -> anyAlarming(level, key));
     }
 
-    /** SILENCE: the group's horn stops without acknowledging anything; the windows keep flashing and the next new alarm sounds it again. */
+    /** Whether any loaded block of the panel group of the block at {@code anchor} has an annunciator window ringing back: what keeps the group's bell going. */
+    public static boolean anyRingingBack(ServerLevel level, BlockPos anchor) {
+        if (!level.isLoaded(anchor) || !(level.getBlockEntity(anchor) instanceof PanelBlockEntity from)) {
+            return false;
+        }
+        PanelGroup group = from.group();
+        for (BlockPos pos : group == null ? List.of(anchor) : group.members()) {
+            if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof PanelBlockEntity be)) {
+                continue;
+            }
+            for (PanelComponent component : be.owned()) {
+                if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData data
+                        && data.logic.state() == AnnunciatorLogic.State.RINGBACK) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A window of {@code owner}'s group has just changed to or from ring-back while the world runs: {@code ringingNow} (it went into
+     * ring-back) starts the group's bell, once however many windows ring back; otherwise the bell stops if no window is left ringing back.
+     */
+    public static void syncRingback(ServerLevel level, PanelBlockEntity owner, boolean ringingNow) {
+        BlockPos key = hornKey(owner);
+        if (!anyAlarming(level, key)) {
+            dev.bwr.mod.alarm.AlarmHorns.stop(level, key); // the window that was sounding the horn cleared: it rings back instead
+        }
+        if (ringingNow) {
+            dev.bwr.mod.alarm.AlarmHorns.startRingback(level, key, () -> anyRingingBack(level, key));
+        } else if (!anyRingingBack(level, key)) {
+            dev.bwr.mod.alarm.AlarmHorns.stopRingback(level, key);
+        }
+    }
+
+    /** SILENCE: the group's horn and ring-back bell stop without acknowledging anything; the windows keep flashing and the next new alarm sounds it again. */
     public static void silence(ServerLevel level, PanelBlockEntity owner) {
         dev.bwr.mod.alarm.AlarmHorns.stop(level, hornKey(owner));
+        dev.bwr.mod.alarm.AlarmHorns.stopRingback(level, hornKey(owner));
     }
 
     private static int apply(ServerLevel level, PanelBlockEntity from, int number, boolean acknowledge) {
@@ -99,6 +136,9 @@ public final class AnnunciatorGroups {
             BlockPos key = hornKey(from);
             if (!anyAlarming(level, key)) {
                 dev.bwr.mod.alarm.AlarmHorns.stop(level, key); // the last unacknowledged window of the group: the horn stops
+            }
+            if (!anyRingingBack(level, key)) {
+                dev.bwr.mod.alarm.AlarmHorns.stopRingback(level, key); // and the bell, when no window is left ringing back
             }
         }
         return changed;
