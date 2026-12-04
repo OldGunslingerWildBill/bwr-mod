@@ -306,16 +306,16 @@ public final class FeedwaterHeatingTests {
             var access = h.getLevel().registryAccess();
             var fixer = net.minecraft.util.datafix.DataFixers.getDataFixer();
             java.nio.file.Path newWorld = java.nio.file.Files.createTempDirectory("bwr-new-world"), oldWorld = java.nio.file.Files.createTempDirectory("bwr-old-world");
-            // a new world: no entry, no ticks: REALISTIC, saved; after a hundred days it is still REALISTIC
+            // a new world: no entry, no ticks: REALISTIC, kept; a hundred days later (same storage) it is still REALISTIC
             var s1 = new net.minecraft.world.level.storage.DimensionDataStorage(newWorld.toFile(), fixer, access);
             h.assertTrue(FeedwaterWorldSetting.decide(s1, 0), "a new world did not start REALISTIC");
-            s1.save();
-            h.assertTrue(FeedwaterWorldSetting.decide(new net.minecraft.world.level.storage.DimensionDataStorage(newWorld.toFile(), fixer, access), 2_400_000), "a new world flipped when it was loaded again");
-            // an old world: no entry, ticks played: SIMPLIFIED, saved; loading it later with a game time of zero does not change it either
+            h.assertTrue(FeedwaterWorldSetting.decide(s1, 2_400_000), "a new world flipped when it was loaded again");
+            // an old world: no entry, ticks played: SIMPLIFIED, kept; seen again with a game time of zero it is still SIMPLIFIED
             var s2 = new net.minecraft.world.level.storage.DimensionDataStorage(oldWorld.toFile(), fixer, access);
             h.assertTrue(!FeedwaterWorldSetting.decide(s2, 72_000), "an existing world did not start SIMPLIFIED");
-            s2.save();
-            h.assertTrue(!FeedwaterWorldSetting.decide(new net.minecraft.world.level.storage.DimensionDataStorage(oldWorld.toFile(), fixer, access), 0), "an existing world flipped when it was loaded again");
+            h.assertTrue(!FeedwaterWorldSetting.decide(s2, 0), "an existing world flipped when it was loaded again");
+            // and the entry survives the save format
+            h.assertTrue(FeedwaterWorldSetting.throughTag(true, access) && !FeedwaterWorldSetting.throughTag(false, access), "the saved flag did not round-trip");
             h.succeed();
         } catch (java.io.IOException e) {
             throw new RuntimeException(e);

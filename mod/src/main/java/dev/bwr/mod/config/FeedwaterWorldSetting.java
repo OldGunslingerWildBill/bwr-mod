@@ -51,6 +51,11 @@ public final class FeedwaterWorldSetting extends SavedData {
 
     public boolean realistic() { return realistic; }
 
+    /** A setting through its saved tag and back (tests). */
+    public static boolean throughTag(boolean realistic, HolderLookup.Provider provider) {
+        return load(new FeedwaterWorldSetting(realistic).save(new CompoundTag(), provider), provider).realistic;
+    }
+
     /** True when the running world uses the realistic model (false before a server has started). */
     public static boolean realisticWorld() { return realisticWorld; }
 
