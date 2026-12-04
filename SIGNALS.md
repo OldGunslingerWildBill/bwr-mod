@@ -912,6 +912,32 @@ pump starts the water and a player changes the element ([RWCU.md](RWCU.md)). Flo
 | `spent` | | | | BOOLEAN, an element that is full |
 | `filtering` | `flowing` | | | BOOLEAN, the pump is moving water through it |
 
+## Radwaste machines
+
+Block entities `CollectorTankBlockEntity`, `FilterSkidBlockEntity`, `SampleTankBlockEntity`, `SpentResinTankBlockEntity`, `HicStationBlockEntity`, `DrumCompactorBlockEntity`
+(block ids `radwaste_collector_tank`, `radwaste_filter_demineralizer`, `radwaste_sample_tank`, `spent_resin_tank`, `hic_dewatering_station`, `waste_drum_compactor`; any block of a machine answers for it);
+CC peripherals `bwr_radwaste_collector_tank`, `bwr_radwaste_filter_demineralizer`, `bwr_radwaste_sample_tank`, `bwr_spent_resin_tank`, `bwr_hic_dewatering_station`, `bwr_waste_drum_compactor`
+([docs/A65-RADWASTE-DESIGN.md](docs/A65-RADWASTE-DESIGN.md)). The toggles are the screens' buttons; nothing starts by itself.
+
+| Machine | Signal key | Unit | Kind |
+| --- | --- | --- | --- |
+| collector tank | `water`, `activity`, `concentration`, `limit_fraction`, `conductivity` | kg, Bq, Bq/kg, x, uS/cm | NUMBER |
+| filter skid | `running`, `cartridge_fitted` | | BOOLEAN |
+| filter skid | `flow`, `resin_charges`, `resin_used`, `resin_activity`, `cartridge_activity`, `energy_fe` | kg/s, -, %, Bq, Bq, FE | NUMBER |
+| filter skid | `run`, `sluice` | | TOGGLE commands (`sluice` is a pulse; CC `setRunning(bool)`, `sluice()`) |
+| sample tank | `recycling`, `discharging`, `sampled`, `sample_stale` | | BOOLEAN |
+| sample tank | `water`, `sample_concentration`, `sample_limit_fraction`, `released_bq`, `released_kg`, `over_limit_batches`, `over_limit_bq` | kg, Bq/kg, x, Bq, kg, -, Bq | NUMBER |
+| sample tank | `sample`, `recycle`, `discharge` | | TOGGLE commands (CC `takeSample()`, `setRecycling(bool)`, `setDischarging(bool)`) |
+| spent resin tank | `resin`, `activity`, `gamma_power` | L, Bq, W | NUMBER |
+| HIC station | `container_present`, `filling`, `dewatering`, `dewatered` | | BOOLEAN |
+| HIC station | `resin`, `free_water`, `activity` | L, kg, Bq | NUMBER |
+| HIC station | `fill`, `dewater` | | TOGGLE commands (CC `fill()`, `dewater()`, `stop()`) |
+| compactor | `running`, `drum_present` | | BOOLEAN |
+| compactor | `packs`, `activity`, `energy_fe` | -, Bq, FE | NUMBER |
+| compactor | `run` | | TOGGLE command (CC `setRunning(bool)`) |
+
+The CC `getStatus()` of each also gives the activity by nuclide (`byNuclideBq`), the release ledger (`releasedBq`, `releasedKg`, `releaseBatches`, `overLimitBatches`, `overLimitBq`, `worstLimitFraction`) and the sample (`sampleBqPerKg`, `sampleLimitFraction`, `sampleConductivityUsPerCm`).
+
 ## New fuel elevator
 
 Block entity `NewFuelElevatorBlockEntity`; CC peripheral `bwr_new_fuel_elevator` ([SPENT-FUEL-POOL.md](SPENT-FUEL-POOL.md#the-new-fuel-elevator)). Loading is items (the hatch); the one command is the

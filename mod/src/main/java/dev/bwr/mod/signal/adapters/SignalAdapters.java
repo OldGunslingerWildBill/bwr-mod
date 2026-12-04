@@ -1,5 +1,6 @@
 package dev.bwr.mod.signal.adapters;
 
+import dev.bwr.mod.radwaste.*;
 import dev.bwr.mod.condenser.CondenserBlockEntity;
 import dev.bwr.mod.containment.ContainmentAirlockBlockEntity;
 import dev.bwr.mod.containment.ContainmentControllerBlockEntity;
@@ -59,6 +60,12 @@ public final class SignalAdapters {
         SignalProviders.register(dev.bwr.mod.radiation.AreaRadiationMonitorBlockEntity.class, RadiationSignals.MONITOR::bind);
         SignalProviders.register(dev.bwr.mod.rods.RodWorthMinimizerBlockEntity.class, RwmSignals.RWM::bind);
         SignalProviders.register(dev.bwr.mod.rwcu.RwcuDeminBlockEntity.class, RwcuSignals.NANOFILTER::bind);
+        SignalProviders.register(CollectorTankBlockEntity.class, RadwasteSignals.COLLECTOR::bind);
+        SignalProviders.register(FilterSkidBlockEntity.class, RadwasteSignals.SKID::bind);
+        SignalProviders.register(SampleTankBlockEntity.class, RadwasteSignals.SAMPLE::bind);
+        SignalProviders.register(SpentResinTankBlockEntity.class, RadwasteSignals.RESIN_TANK::bind);
+        SignalProviders.register(HicStationBlockEntity.class, RadwasteSignals.HIC::bind);
+        SignalProviders.register(DrumCompactorBlockEntity.class, RadwasteSignals.COMPACTOR::bind);
         SignalProviders.register(dev.bwr.mod.isotope.RtgBlockEntity.class, IsotopeSignals.RTG::bind);
         SignalProviders.register(dev.bwr.mod.isotope.LargeRtgBlockEntity.class, IsotopeSignals.LARGE_RTG::bind);
         SignalProviders.register(dev.bwr.mod.spentfuel.NewFuelElevatorBlockEntity.class, ElevatorSignals.ELEVATOR::bind);
