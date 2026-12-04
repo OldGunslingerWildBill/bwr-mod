@@ -146,6 +146,7 @@ public final class RelayType extends PanelInputType {
     /** The relay's outputs follow its latched state, through {@code setOutput} so the sinks and wired inputs see the change. */
     private static void publish(PanelBlockEntity owner, PanelComponent component) {
         RelayLogic logic = ((RelayData) component.data()).logic;
+        refreshStatus(owner, component);
         if (owner.getLevel() instanceof ServerLevel server) {
             dev.bwr.mod.alarm.AlarmSounds.relay(server, owner.getBlockPos()); // the relay's armature: it tripped, or it was reset
         }
@@ -161,6 +162,31 @@ public final class RelayType extends PanelInputType {
             }
         }
         owner.setChanged();
+    }
+
+    /** Recomputes what the face shows (timing, blocked, condition, reset ready, wired outside the count) and re-sends the block when it changed. */
+    private static void refreshStatus(PanelBlockEntity owner, PanelComponent component) {
+        if (!(owner.getLevel() instanceof ServerLevel server)) {
+            return;
+        }
+        RelayData data = (RelayData) component.data();
+        int outside = 0;
+        for (int i = data.logic.channels; i < TRIP_INPUTS && i < component.inputCount(); i++) {
+            outside |= component.source(i) != InputSources.NONE ? 1 << i : 0;
+        }
+        if (data.refreshLive(server.getGameTime(), outside)) {
+            owner.syncFull();
+        }
+    }
+
+    /** A wired reset was refused: a low click at the relay and the reason on the action bar of anyone at the panel. */
+    private static void refusedReset(ServerLevel level, PanelBlockEntity owner) {
+        dev.bwr.mod.alarm.AlarmSounds.refused(level, owner.getBlockPos());
+        for (net.minecraft.server.level.ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(owner.getBlockPos().getCenter()) <= 36.0) {
+                player.displayClientMessage(Component.translatable("message.bwr.relay.reset_refused_wired"), true);
+            }
+        }
     }
 
     private static void run(ServerLevel level, PanelBlockEntity owner, PanelComponent component, boolean quiet) {
@@ -179,8 +205,13 @@ public final class RelayType extends PanelInputType {
             long now = level.getGameTime();
             RelayLogic.Result result = data.logic.evaluate(channels, machine, component.input(RESET_INPUT), component.input(BYPASS_INPUT),
                     now, quiet);
+            if (result.resetRefused && !quiet) {
+                refusedReset(level, owner);
+            }
             if (result.changed()) {
                 publish(owner, component);
+            } else {
+                refreshStatus(owner, component);
             }
             schedule(level, owner, component, data, result.due < 0 ? -1L : Math.max(1L, result.due - now));
         } finally {
