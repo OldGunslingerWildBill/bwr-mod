@@ -192,6 +192,8 @@ def audit(books, ids, options, repo_has_doc, texture_info, lang_keys, screen_key
                     bad(f"{here}: every line of \"text\" must be a string")
                 if len(text) > MAX_PAGE_CHARS:
                     bad(f"{here} ({page.get('title')}): {len(text)} characters of text (at most {MAX_PAGE_CHARS})")
+                if re.search(r"\bchapters? \d", text, re.I):
+                    bad(f"{here} ({page.get('title')}): refers to a chapter by number; name the chapter (the contents page shows no numbers)")
                 icons = page.get("icons", [])
                 if not isinstance(icons, list) or not all(isinstance(i, str) for i in icons):
                     bad(f"{here}: \"icons\" must be a list of item ids")
@@ -300,6 +302,7 @@ def main():
     control("an unlisted chapter file", lambda b, x: b[d].update({"stray.json": {"title": "x"}}), "not listed in index.json")
     control("an invalid chapter file", lambda b, x: b[d].update({"fuel.json": "INVALID: boom"}), "INVALID: boom")
     control("a page that is too long", lambda b, x: first(b)["pages"][0].update({"text": "x" * (MAX_PAGE_CHARS + 1)}), "characters of text")
+    control("a chapter referred to by number", lambda b, x: first(b)["pages"][0].update({"text": "see chapter 3"}), "refers to a chapter by number")
     control("an unknown item icon", lambda b, x: first(b)["pages"][0].update({"icons": ["bwr:no_such_item"]}), "is not an item of this mod")
     control("a missing document", lambda b, x: first(b).update({"docs": ["NO-SUCH-DOC.md"]}), "does not exist in the repository")
     control("a chapter with no document", lambda b, x: first(b).update({"docs": []}), "must name at least one repository document")

@@ -3,7 +3,9 @@
   "docs": [
     "PORT-LOCA-UPDATE.md",
     "SEVERE-ACCIDENT-UPDATE.md",
-    "RADIATION.md"
+    "RADIATION.md",
+    "LIGHTING.md",
+    "RUMBLE.md"
   ],
   "pages": [
     {
@@ -114,6 +116,33 @@
       ],
       "icons": [
         "bwr:area_radiation_monitor"
+      ]
+    },
+    {
+      "title": "Rumble and shaking",
+      "text": [
+        "Steam collapsing in the suppression pool shakes the ground, and a bowed or unbalanced turbine shakes its hall. You hear a deep rumble and the view shakes; the more power and the nearer, the harder.",
+        "",
+        "One open relief valve is felt out to about 500 blocks, all 18 of a large plant out to 8,000. A turbine at the vibration limit is felt for 70 blocks.",
+        "",
+        "It is an effect only; nothing reacts to it. In bwr-visuals.toml, screenShake (0 to 1, 0 = off) and rumbleVolume (0 to 1) tone it down."
+      ],
+      "icons": [
+        "bwr:suppression_pool_controller",
+        "bwr:ads_relief_valve",
+        "bwr:suppression_pool_quencher"
+      ]
+    },
+    {
+      "title": "Industrial lamps",
+      "text": [
+        "Industrial lamps light a turbine hall or reactor building. High bays hang under a ceiling; wall packs mount on a wall. Low-pressure sodium is deep orange, high-pressure sodium golden-white, mercury cold bluish-white. Redstone switches them on.",
+        "Lit, a lamp warms through four stages (light 4, 8, 12, then 15) over 20 to 40 seconds. A hot high-pressure or mercury lamp waits about 15 seconds to cool before it restrikes. Low-pressure sodium restarts at once. A pickaxe breaks them."
+      ],
+      "icons": [
+        "bwr:lps_high_bay",
+        "bwr:hps_wall_pack",
+        "bwr:mercury_high_bay"
       ]
     }
   ]

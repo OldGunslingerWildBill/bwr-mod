@@ -25,7 +25,7 @@
     {
       "title": "1. Vessel and core",
       "text": [
-        "Build a closed shell of Reactor Vessel blocks: 5 to 21 blocks wide and deep inside, and at least 8 tall. Put one Reactor Controller inside it. Add an RPV Steam Outlet, an RPV Water Injection Port and the recirculation ports, all facing outward.",
+        "Build a closed shell of Reactor Vessel blocks: 5 to 21 blocks wide and deep inside, and at least 8 tall. Replace one wall block with a Reactor Controller: it sits in the wall, with open space behind it. Add an RPV Steam Outlet, an RPV Water Injection Port and the recirculation ports, all facing outward.",
         "",
         "Under the floor place one Control Rod Drive per control blade, in the pattern in COMPACT-CORE.md (a 17 x 17 vessel uses 185). Drives that touch share one water pipe and one power cable. The controller reports the coordinates of any missing drive."
       ],
@@ -69,9 +69,9 @@
       "text": [
         "Make fuel assemblies in a Fuel Fabricator: uranium and steel ingots in, an assembly out. Natural uranium cannot sustain a chain reaction here, so choose 3.50 % (the default) or higher. At 3.50 % an assembly costs 29 uranium ingots and 4 steel, and some power.",
         "",
-        "Uranium comes from this mod's own ore (chapter 4). Steel must come from a mod that supplies steel ingots, such as Mekanism.",
+        "Uranium comes from this mod's own ore (see the Fuel and its cycle chapter). Steel must come from a mod that supplies steel ingots, such as Mekanism.",
         "",
-        "Fuel moves on the refuelling bridge (chapter 4). For a quick first plant a server owner can set instantRefuelling to true, which loads fuel by clicking the refuelling map."
+        "Fuel moves on the refuelling bridge (see the Refuelling chapter). For a quick first plant a server owner can set instantRefuelling to true, which loads fuel by clicking the refuelling map."
       ],
       "icons": [
         "bwr:fuel_fabricator",
@@ -126,7 +126,7 @@
       "text": [
         "Connect a consumer, or a Grid Tie, to the generator's copper terminal (output only). A Grid Tie is an export load with a breaker you close yourself. It starts open, unbound and at zero demand.",
         "",
-        "Bind it to the generator with the Panel Linker. With the breaker open, bring the turbine to 1,800 rpm (60 Hz) with its control valve and match phase and slip: within 10 degrees and 0.067 Hz. Then close the breaker. A bad close still happens, and it damages the generator, as does running above 1,980 rpm. Nothing trips for you: frequency is a signal, and a trip is yours to build."
+        "Bind it with the Panel Linker: sneak-right-click the generator, then right-click the open Grid Tie. With the breaker open, bring the turbine to 1,800 rpm (60 Hz) and match phase and slip: within 10 degrees and 0.067 Hz. Then close the breaker. A bad close still happens and damages the generator, as does running above 1,980 rpm. Nothing trips for you: frequency is a signal, and a trip is yours to build."
       ],
       "icons": [
         "bwr:nuclear_generator",
@@ -153,7 +153,7 @@
       "text": [
         "Emergency cooling pumps, relief valves, SLC boron injection and a suppression pool exist, but they do nothing until you wire them to switches or write the logic. Before you run at power, build and test at least a scram you can reach, relief valves piped to a suppression pool, and an emergency pump that can reach the core.",
         "",
-        "The two Scram buttons on the reactor screen, A and B, pressed both, insert every rod at once and check nothing first. Chapter 5 lists the systems and chapter 3 shows how to put a scram on a panel."
+        "The two Scram buttons on the reactor screen, A and B, pressed both, insert every rod at once and check nothing first. The Safety systems chapter lists the systems; the Control room chapter shows how to put a scram on a panel."
       ]
     },
     {
