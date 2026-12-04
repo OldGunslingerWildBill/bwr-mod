@@ -36,7 +36,7 @@ SYNTHESISED = {
     "turbine_fire_hydrogen": (("turbine_fire_hydrogen_a", "turbine_fire_hydrogen_b"), 1.5, 1.7, 60_000),
     # The control-room alarm and panel sounds (tools-make-alarm-sounds.py, docs/ALARM-SOUNDS.md). They were silent placeholders until alpha.64; the fifth
     # figure is their own smallest size: a 4 kB file is a silent placeholder (3,981 bytes), a real click of a quarter second is 4.9 kB or more.
-    "annunciator_horn": (("annunciator_horn",), 2.35, 2.45, 40_000, 8_000),
+    "annunciator_horn": (("annunciator_horn",), 2.50, 2.58, 40_000, 8_000),
     "alarm_acknowledge": (("alarm_acknowledge",), 0.35, 0.45, 12_000, 4_600),
     "scram_buzzer": (("scram_buzzer",), 2.9, 3.1, 40_000, 8_000),
     "relay_click": (("relay_click",), 0.2, 0.3, 10_000, 4_600),

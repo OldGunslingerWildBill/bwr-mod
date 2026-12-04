@@ -41,13 +41,29 @@ sweep model (linear rise, harmonics 1-10) jointly to both cycles, against random
 **Confidence.** The period (2.5 s), the top pitch (about 800 Hz), the abrupt drop and the harmonic, rising character are supported (score
 2.8-4.7 against a random-placement mean of 1.1). The level and the start pitch under 500 Hz (hidden by the voice) are **not** determined by this clip, and the full-period rise comes from reading the spectrogram: the numeric ridge score (summed harmonics along the line) puts it at the level of random placements (0.7 against mean 0.9, sd 0.26), so it does not confirm it. A cleaner recording of the alarm alone would. They are constants at the top of the script (`HORN_*`).
 
-The measured sweep above (about 300-800 Hz, 2.5 s period) is **not** what the horn plays any more: after listening, the owner asked for a softer, higher and faster horn, so the shipped horn is 700-1,200 Hz at 1.2 s per cycle. Its shape (a rising tone that drops and rises again) is the clip's.
+## Second reference clip (the one the horn follows)
+
+The owner then supplied a cleaner clip (7.7 s, 48 kHz AAC, an old control board; a child and later a voice at 5.5 s on). **Reference only**:
+the owner's licence claim for the video is unverified, so nothing of its audio is copied, filtered, pitch-shifted or kept; the clip, its WAV,
+frames and spectrograms (`sound-ref\spectrogram2.png`, `spectrogram2-zoom.png`) stay outside the repository and jar. The horn is synthesised
+from the numbers below. The alarm is plainly visible from 0 to 4.7 s as a **sawtooth chirp** with harmonics:
+
+| Quantity | Measured |
+| --- | --- |
+| Repetition period | **0.635 s** (drops at 0.24, 0.88, 1.50 / 2.13, 2.78, 3.40, 4.05, 4.68 s; clean intervals 0.640, 0.626, 0.638, mean about 0.635, sd about 0.01; 1.57 Hz); 8 cycles seen |
+| Rise | linear, about **565-570 Hz to 772 Hz** (average of 3 clean cycles: 564 at 0.03 s, 615 at 0.15 s, 668 at 0.30 s, 721 at 0.45 s, 771 at 0.60 s; slope about 345 Hz/s, sd of the frequency across cycles 3-8 Hz) |
+| Rise duration | about **0.60 s** of the 0.635 s cycle |
+| Drop | **about 20-25 ms**, from about 770 Hz to about 570-600 Hz, with a short amplitude dip (5-9 dB) during it; no pause between cycles |
+| Timbre | nearly pure: 2nd harmonic **-13.3 dB** median, 3rd **-21.2 dB** (re the fundamental): a soft tone, not a buzzer |
+| Amplitude over a cycle | flat within about 5 dB (slightly lower near the middle) |
+| Level | the fundamental peaks near 0.013-0.02 (about -38 dBFS), 15-20 dB under the speech peaks (0.27); the horn is set to our own loudness scale (below) instead |
+| Acknowledge / clear sound | **none in the clip**: no tonal event other than the chirp and the voice, so `alarm_acknowledge` keeps its design (relay click and a falling blip) |
 
 ## The sounds (all mono, 48 kHz, Ogg Vorbis 96 kbit/s, fixed seeds)
 
 | Event | Length | What it is |
 | --- | --- | --- |
-| `annunciator_horn` | 2.40 s loop | **Tuned to the owner's ear, not measured** (the owner found the first, measured-style version, a 300-800 Hz sawtooth, too low, harsh and slow). A soft, nearly pure tone: a sine rising linearly from 700 to 1,200 Hz in 1.165 s, then a smooth 35 ms glide back down (raised-cosine in frequency) with a sine-squared fade through the boundary so cycles join without a click. Faint harmonics only: 2nd at -15 dB, 3rd at -25 dB, both rolled off above 3 kHz; no buzz, no ripple, no bell boost. Two whole 1.2 s cycles, so the loop is seamless. RMS is 5 dB below the other sustained sounds (0.145). The constants `HORN_F_START`, `HORN_F_END`, `HORN_CYCLE_S`, `HORN_CYCLES`, `HORN_DROP_S`, `HORN_H2_DB`, `HORN_H3_DB`, `HORN_LOWPASS_HZ` and `HORN_LEVEL_DB` are at the top of the script. |
+| `annunciator_horn` | 2.54 s loop | The measured alarm of the second reference clip: a soft, nearly pure tone, a sine rising linearly from 570 to 772 Hz in 0.61 s, then a 25 ms glide back down, repeating every 0.635 s (4 whole cycles in the file, so it loops seamlessly). Harmonics: 2nd at -13 dB, 3rd at -21 dB (both measured), rolled off above 3 kHz; no buzz, no ripple, no bell boost. A sine-squared fade through each cycle boundary (12.5 ms either side) keeps the joins click-free (the reference only dips by 5-9 dB there). RMS 5 dB below the other sustained sounds (owner's choice), 0.145. Constants `HORN_*` at the top of the script. |
 | `alarm_acknowledge` | 0.40 s | A relay click (the Acknowledge pushbutton's contact) then a soft falling blip, 720 Hz down to 540 Hz (time constant 50 ms) with a 25 % second harmonic, decaying with 70 ms. |
 | `scram_buzzer` | 3.00 s | Twelve beeps at 4 Hz (125 ms on, 125 ms off) of a 1.1 kHz square wave (odd harmonics, 1/k), 4 ms attack, 6 ms release: faster, higher and drier than the horn, so a scram is never mistaken for an ordinary alarm. **Not in the reference; invented.** |
 | `relay_click` | 0.25 s | A small relay armature: 0.9 ms noise burst at 1.8-9 kHz, the frame ringing at 2.25, 3.1 and 4.7 kHz (decay 4-9 ms), a 260 to 140 Hz thud, and one bounce 1.9 ms later. |
