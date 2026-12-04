@@ -98,7 +98,7 @@ public final class AnnunciatorType extends ComponentType {
     public void onLoaded(PanelComponent component) {
         evaluate(component);
         ((AnnunciatorData) component.data()).alarmEdge = false;
-        ((AnnunciatorData) component.data()).clearEdge = false;
+        ((AnnunciatorData) component.data()).ringEdge = false;
     }
 
     /** An input just stored (server): a window that went into alarm because of it starts the group's horn, unless this is a re-read (a load, a rebind). */
@@ -107,10 +107,10 @@ public final class AnnunciatorType extends ComponentType {
         AnnunciatorData data = (AnnunciatorData) component.data();
         boolean edge = data.alarmEdge;
         data.alarmEdge = false;
-        boolean cleared = data.clearEdge;
-        data.clearEdge = false;
-        if (cleared && !quiet) {
-            AnnunciatorGroups.alarmCleared(level, owner);
+        boolean ring = data.ringEdge;
+        data.ringEdge = false;
+        if (ring && !quiet) {
+            AnnunciatorGroups.syncRingback(level, owner, data.logic.state() == AnnunciatorLogic.State.RINGBACK);
         }
         if (edge && !quiet) {
             AnnunciatorGroups.newAlarm(level, owner);
@@ -123,14 +123,13 @@ public final class AnnunciatorType extends ComponentType {
             return; // no signal holds the state
         }
         AnnunciatorData data = (AnnunciatorData) component.data();
-        boolean wasIn = data.logic.condition();
-        boolean now = data.alarming(input);
-        if (wasIn && !now) {
-            data.clearEdge = true; // the condition went away: the ding is for this moment, not for the acknowledge
-        }
-        if (data.logic.update(now)) {
+        AnnunciatorLogic.State before = data.logic.state();
+        if (data.logic.update(data.alarming(input))) {
             data.latchedChanged();
-            data.alarmEdge = data.logic.state() == AnnunciatorLogic.State.ALARM;
+            AnnunciatorLogic.State after = data.logic.state();
+            data.alarmEdge = after == AnnunciatorLogic.State.ALARM;
+            // into ring-back (the bell starts) or out of it by the condition coming back (the bell may stop)
+            data.ringEdge = after == AnnunciatorLogic.State.RINGBACK || before == AnnunciatorLogic.State.RINGBACK;
         }
     }
 }

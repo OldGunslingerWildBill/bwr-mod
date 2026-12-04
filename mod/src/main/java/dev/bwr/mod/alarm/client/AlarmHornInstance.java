@@ -8,7 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
 /**
- * One annunciator horn playing in the world: the looped {@code bwr:annunciator_horn} at the position the server gave, linear
+ * One annunciator horn (or, with ringback, the ring-back bell: the looped {@code bwr:alarm_clear}, a ding every 1.8 s) playing in the world: the looped {@code bwr:annunciator_horn} at the position the server gave, linear
  * attenuation over its sound file's attenuation distance (24 blocks, sounds.json), in the Blocks category (so the player's Blocks slider
  * scales it) times the client option {@code alarmHornVolume}. It ends when released, when the player changes level, or when the server's
  * repeats stop coming for {@value #STALE_TICKS} ticks.
@@ -21,8 +21,8 @@ public final class AlarmHornInstance extends AbstractTickableSoundInstance {
     private int silentTicks;
     private boolean released;
 
-    public AlarmHornInstance(double x, double y, double z) {
-        super(BwrSounds.ANNUNCIATOR_HORN.get(), SoundSource.BLOCKS, RandomSource.create());
+    public AlarmHornInstance(boolean ringback, double x, double y, double z) {
+        super((ringback ? BwrSounds.ALARM_CLEAR : BwrSounds.ANNUNCIATOR_HORN).get(), SoundSource.BLOCKS, RandomSource.create());
         this.level = Minecraft.getInstance().level;
         this.looping = true;
         this.delay = 0;

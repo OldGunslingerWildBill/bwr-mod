@@ -11,7 +11,7 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run 
 
   annunciator_horn.ogg        2.56 s  the annunciator horn: a clean chirp rising 574 to 773 Hz every 0.64 s, four whole cycles, a seamless loop.
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: a relay click and a short falling blip.
-  alarm_clear.ogg             1.2 s  the alarm-cleared ding: a soft bell, a 1.18 kHz fundamental with inharmonic partials at 2.76x and 5.40x, decaying in about a second.
+  alarm_clear.ogg             1.8 s  the ring-back ding: a soft bell, a 1.18 kHz fundamental with inharmonic partials at 2.76x and 5.40x, decaying in about a second, then silence to 1.8 s; the game loops it, so it dings every 1.8 s.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
   contactor_click.ogg         0.45 s a power contactor closing: a heavy clack, the frame's low modes and the magnet's 120 Hz hum dying away.
@@ -52,7 +52,7 @@ HORN_BITRATE, HORN_PCM_BITS = 192_000, 24
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 # The alarm-cleared ding (informational: quieter than the horn).
 CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.35, 0.12)
-CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 1.0, 0.5, 0.005, 1.2, 0.25
+CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 1.0, 0.5, 0.005, 1.8, 0.25
 ACK_BLIP_HZ = (720.0, 540.0)
 
 _HERE = Path(__file__).resolve().parent

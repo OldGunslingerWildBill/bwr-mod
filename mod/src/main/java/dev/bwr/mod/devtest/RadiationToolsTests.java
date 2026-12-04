@@ -420,7 +420,7 @@ public final class RadiationToolsTests {
                 annunciatorBlock.resample(annunciator, true);
                 s.check(annunciator.input(0) == 0.0, "no longer high radiation: " + annunciator.input(0));
                 s.check(!data.logic.condition(), "the alarm condition has cleared");
-                s.check(data.logic.state() == AnnunciatorLogic.State.ALARM, "an unacknowledged alarm keeps flashing (ISA-18.1 A): " + data.logic.state());
+                s.check(data.logic.state() == AnnunciatorLogic.State.RINGBACK, "an unacknowledged alarm that has cleared rings back (ISA-18.1 R): " + data.logic.state());
                 s.check(data.logic.acknowledge() && data.logic.state() == AnnunciatorLogic.State.NORMAL,
                         "acknowledged with the condition gone, the window goes dark: " + data.logic.state());
                 monitor.refresh();

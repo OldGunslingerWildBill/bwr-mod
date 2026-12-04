@@ -300,26 +300,31 @@ public class PowerModuleBlockEntity extends BlockEntity {
     private long alarmWindows;
     public long alarmWindowState(){return alarmWindows;}
     /** Lets the windows see the alarm bits: a new one starts flashing, a cleared one goes dark. */
-    private boolean alarmStepped; // not saved: the first step after a load only follows what the world is now and dings nothing
     public void stepAlarmWindows(){
         long before=alarmWindows;
-        boolean armed=alarmStepped;alarmStepped=true;
         long next=dev.bwr.mod.gui.AlarmSequence.step(before,dev.bwr.mod.gui.TurbineAlarmWindows.levels(auxAlarmBits()));
         if(next!=before){
             alarmWindows=next;setChanged();
             if(level instanceof net.minecraft.server.level.ServerLevel server){
-                // One horn for the whole train, at its first section: it starts when a window comes in on any section and stops when none is left unacknowledged on all of them.
+                // One horn and one ring-back bell for the whole train, at its first section: the horn starts when a window comes in on any section and stops when none is left unacknowledged on all of them; the bell starts when a window clears and stops when none is ringing back.
                 var found=PowerTrain.members(this);var train=found.isEmpty()?List.of(this):found;var anchor=train.get(0).getBlockPos();
-                if(armed&&dev.bwr.mod.gui.AlarmSequence.clearedMask(before,next)!=0)dev.bwr.mod.alarm.AlarmSounds.clear(server,anchor); // one ding per train per tick
                 if(!trainUnacknowledged(train))dev.bwr.mod.alarm.AlarmHorns.stop(server,anchor);
                 else if((dev.bwr.mod.gui.AlarmSequence.unacknowledgedMask(next)&~dev.bwr.mod.gui.AlarmSequence.unacknowledgedMask(before))!=0)
                     dev.bwr.mod.alarm.AlarmHorns.start(server,anchor,()->trainUnacknowledged(train));
+                if(!trainRingback(train))dev.bwr.mod.alarm.AlarmHorns.stopRingback(server,anchor);
+                else if((dev.bwr.mod.gui.AlarmSequence.ringbackMask(next)&~dev.bwr.mod.gui.AlarmSequence.ringbackMask(before))!=0)
+                    dev.bwr.mod.alarm.AlarmHorns.startRingback(server,anchor,()->trainRingback(train));
             }
         }
     }
     /** Whether any of these sections is loaded and has an alarm window in that nobody acknowledged: what keeps the train's horn going. */
     private static boolean trainUnacknowledged(List<PowerModuleBlockEntity> train){
-        for(var m:train)if(!m.isRemoved()&&dev.bwr.mod.gui.AlarmSequence.anyUnacknowledged(m.alarmWindows))return true;
+        for(var m:train)if(!m.isRemoved()&&dev.bwr.mod.gui.AlarmSequence.unacknowledgedMask(m.alarmWindows)!=0)return true;
+        return false;
+    }
+    /** Whether any of these sections is loaded and has a window ringing back: what keeps the train's bell going. */
+    private static boolean trainRingback(List<PowerModuleBlockEntity> train){
+        for(var m:train)if(!m.isRemoved()&&dev.bwr.mod.gui.AlarmSequence.ringbackMask(m.alarmWindows)!=0)return true;
         return false;
     }
     /** The screen's Acknowledge button: the windows that are in go steady, on this section and on the others of its train (one board, one button). */
@@ -332,6 +337,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         }
         if(any&&level instanceof net.minecraft.server.level.ServerLevel server){
             dev.bwr.mod.alarm.AlarmHorns.stop(server,train.get(0).getBlockPos());
+            dev.bwr.mod.alarm.AlarmHorns.stopRingback(server,train.get(0).getBlockPos());
             dev.bwr.mod.alarm.AlarmSounds.acknowledge(server,worldPosition);
         }
     }

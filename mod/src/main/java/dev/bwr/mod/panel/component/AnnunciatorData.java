@@ -34,8 +34,8 @@ public final class AnnunciatorData extends ComponentData {
     public final AnnunciatorLogic logic = new AnnunciatorLogic();
     /** Not saved: set when an input has just put this window into alarm; {@link AnnunciatorType#inputsChanged} takes it and sounds the group's horn. */
     public boolean alarmEdge;
-    /** Not saved: set when an input has just made the condition of a window that was in go away; {@link AnnunciatorType#inputsChanged} takes it and dings. */
-    public boolean clearEdge;
+    /** Not saved: set when an input has just put this window into ring-back or taken it out of it; {@link AnnunciatorType#inputsChanged} takes it and starts or stops the group's bell. */
+    public boolean ringEdge;
 
     /** The legend's non-empty lines, top to bottom (at most four); allocates, so call it once per revision. */
     public String[] legend() {

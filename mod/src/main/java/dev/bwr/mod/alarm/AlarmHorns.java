@@ -49,15 +49,18 @@ public final class AlarmHorns {
     /** Most horns that sound at once in all levels; a further one is refused (a runaway of alarms must not become a runaway of sounds). */
     public static final int MAX_HORNS = 256;
 
-    private record Key(ResourceKey<Level> dimension, long pos) { }
+    /** A horn and a ring-back bell are separate sounds at the same place: {@code ringback} tells them apart. */
+    private record Key(ResourceKey<Level> dimension, long pos, boolean ringback) { }
 
     private static final class Horn {
         final ServerLevel level;
         final BlockPos pos;
         final Vec3 at;
         final BooleanSupplier stillWanted;
+        final boolean ringback;
 
-        Horn(ServerLevel level, BlockPos pos, Vec3 at, BooleanSupplier stillWanted) {
+        Horn(ServerLevel level, BlockPos pos, Vec3 at, BooleanSupplier stillWanted, boolean ringback) {
+            this.ringback = ringback;
             this.level = level;
             this.pos = pos;
             this.at = at;
@@ -92,12 +95,12 @@ public final class AlarmHorns {
         return old;
     }
 
-    private static Key key(ServerLevel level, BlockPos pos) {
-        return new Key(level.dimension(), pos.asLong());
+    private static Key key(ServerLevel level, BlockPos pos, boolean ringback) {
+        return new Key(level.dimension(), pos.asLong(), ringback);
     }
 
     private static AlarmHornPayload payload(Horn horn, boolean on) {
-        return new AlarmHornPayload(horn.pos.asLong(), on, horn.at.x, horn.at.y, horn.at.z);
+        return new AlarmHornPayload(horn.pos.asLong(), on, horn.at.x, horn.at.y, horn.at.z, horn.ringback);
     }
 
     // ---- the horns
@@ -107,14 +110,26 @@ public final class AlarmHorns {
      * once a second and must say whether an unacknowledged alarm is still there. Returns whether a horn started.
      */
     public static boolean start(ServerLevel level, BlockPos pos, BooleanSupplier stillWanted) {
+        return begin(level, pos, stillWanted, false);
+    }
+
+    /**
+     * A window of {@code pos}'s machine or panel group has cleared while the world runs and nobody has acknowledged it: start the group's
+     * ring-back bell (the repeating clear ding), unless it already rings. {@code stillWanted} says whether a window is still ringing back.
+     */
+    public static boolean startRingback(ServerLevel level, BlockPos pos, BooleanSupplier stillWanted) {
+        return begin(level, pos, stillWanted, true);
+    }
+
+    private static boolean begin(ServerLevel level, BlockPos pos, BooleanSupplier stillWanted, boolean ringback) {
         if (level.isClientSide()) {
             return false;
         }
-        Key key = key(level, pos);
+        Key key = key(level, pos, ringback);
         if (HORNS.containsKey(key) || HORNS.size() >= MAX_HORNS) {
             return false;
         }
-        Horn horn = new Horn(level, pos.immutable(), Vec3.atCenterOf(pos), stillWanted);
+        Horn horn = new Horn(level, pos.immutable(), Vec3.atCenterOf(pos), stillWanted, ringback);
         HORNS.put(key, horn);
         sender.send(level, payload(horn, true), HEAR_BLOCKS);
         return true;
@@ -122,7 +137,16 @@ public final class AlarmHorns {
 
     /** Stops the horn of {@code pos} (acknowledged, cleared, silenced); returns whether one was sounding. */
     public static boolean stop(ServerLevel level, BlockPos pos) {
-        Horn horn = HORNS.remove(key(level, pos));
+        return end(level, pos, false);
+    }
+
+    /** Stops the ring-back bell of {@code pos}; returns whether it was ringing. */
+    public static boolean stopRingback(ServerLevel level, BlockPos pos) {
+        return end(level, pos, true);
+    }
+
+    private static boolean end(ServerLevel level, BlockPos pos, boolean ringback) {
+        Horn horn = HORNS.remove(key(level, pos, ringback));
         if (horn == null) {
             return false;
         }
@@ -132,14 +156,19 @@ public final class AlarmHorns {
 
     /** Whether the horn of {@code pos} is sounding. */
     public static boolean sounding(ServerLevel level, BlockPos pos) {
-        return HORNS.containsKey(key(level, pos));
+        return HORNS.containsKey(key(level, pos, false));
+    }
+
+    /** Whether the ring-back bell of {@code pos} is ringing. */
+    public static boolean ringing(ServerLevel level, BlockPos pos) {
+        return HORNS.containsKey(key(level, pos, true));
     }
 
     /** How many horns sound in {@code level}. */
     public static int count(ServerLevel level) {
         int n = 0;
         for (Key key : HORNS.keySet()) {
-            if (key.dimension.equals(level.dimension())) {
+            if (key.dimension.equals(level.dimension()) && !key.ringback) {
                 n++;
             }
         }
@@ -157,8 +186,25 @@ public final class AlarmHorns {
      * so a saved alarm is silent until a new one comes in.
      */
     public static void windows(ServerLevel level, BlockPos pos, long before, long after, BooleanSupplier stillWanted) {
+        windows(level, pos, before, after, stillWanted, null);
+    }
+
+    /**
+     * {@link #windows(ServerLevel, BlockPos, long, long, BooleanSupplier)} and the ring-back bell: a window that has newly cleared (it is
+     * ringing back) starts the bell, and when none is ringing back (all acknowledged, or in again) it stops. {@code ringStillWanted}
+     * is asked once a second and says whether a window is still ringing back.
+     */
+    public static void windows(ServerLevel level, BlockPos pos, long before, long after, BooleanSupplier stillWanted, BooleanSupplier ringStillWanted) {
         if (before == after) {
             return;
+        }
+        if (ringStillWanted != null) {
+            int ring = AlarmSequence.ringbackMask(after);
+            if (ring == 0) {
+                stopRingback(level, pos);
+            } else if ((ring & ~AlarmSequence.ringbackMask(before)) != 0) {
+                startRingback(level, pos, ringStillWanted);
+            }
         }
         int now = AlarmSequence.unacknowledgedMask(after);
         if (now == 0) {
@@ -178,7 +224,7 @@ public final class AlarmHorns {
         for (Horn horn : new ArrayList<>(HORNS.values())) {
             boolean wanted = !horn.level.getServer().isStopped() && horn.level.isLoaded(horn.pos) && horn.stillWanted.getAsBoolean();
             if (!wanted) {
-                stop(horn.level, horn.pos);
+                end(horn.level, horn.pos, horn.ringback);
             } else {
                 sender.send(horn.level, payload(horn, true), HEAR_BLOCKS);
             }
