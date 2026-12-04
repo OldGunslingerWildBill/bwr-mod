@@ -6,6 +6,7 @@ import dev.bwr.core.accident.DamageBookkeepingTest;
 import dev.bwr.core.accident.QuenchSpikeRefloodTest;
 import dev.bwr.core.accident.SevereAccidentEscalationTest;
 import dev.bwr.core.boundary.BoundaryStressTest;
+import dev.bwr.core.feedwater.FeedwaterHeaterStringTest;
 import dev.bwr.core.feedwater.FeedwaterPumpTest;
 import dev.bwr.core.fuel.DepletedUraniumTest;
 import dev.bwr.core.fuel.EnrichmentMassBalanceTest;
@@ -157,6 +158,7 @@ public final class AcceptanceTests {
             MixedCoreTest.class,
             HeatPerFissionTest.class,
             FeedwaterPumpTest.class,
+            FeedwaterHeaterStringTest.class,
             dev.bwr.core.eccs.PipedTurbineTest.class,
             dev.bwr.core.radiation.DoseModelTest.class,
             dev.bwr.core.radiation.ShieldingTest.class,
