@@ -756,6 +756,17 @@ public final class TurbineAuxTests {
                 hp.rpm = 0;
                 f.tick(f.gen, 3);
                 h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor) && !sent.get(sent.size() - 1).on(), "cleared unacknowledged, the windows go dark and the horn stops");
+                // both sections of the train clear in the same tick: one ding for the train, at the horn's place
+                var dings = new java.util.ArrayList<BlockPos>();
+                dev.bwr.mod.alarm.AlarmSounds.setObserver((sound, pos) -> { if (sound == dev.bwr.mod.registry.BwrSounds.ALARM_CLEAR.get() && PowerTrain.members(f.gen).stream().anyMatch(m -> m.getBlockPos().equals(pos))) dings.add(pos); });
+                dev.bwr.mod.alarm.AlarmSounds.resetClearMemory();
+                f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+                hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+                f.tick(f.gen, 3);
+                f.gen.rpm = 0;
+                hp.rpm = 0;
+                f.tick(f.gen, 3);
+                h.assertTrue(dings.size() == 1 && dings.get(0).equals(anchor), "an alarm clearing on both sections dings once for the train, at its horn: " + dings);
                 // a saved alarm that was already in does not sound by itself
                 f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
                 hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;

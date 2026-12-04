@@ -195,4 +195,58 @@ public final class AlarmHornTests {
             helper.succeed();
         }
     }
+    @GameTest(template = "empty", batch = "alarm_horn_f", timeoutTicks = 400)
+    public static void aClearedAlarmDingsOnceNotOnAcknowledgeOrLoad(GameTestHelper helper) throws Exception {
+        var be = reactor(helper, 2);
+        var level = helper.getLevel();
+        var pos = be.getBlockPos();
+        try (var capture = new Capture(pos)) {
+            AlarmSounds.resetClearMemory();
+            be.stepAlarmWindows();
+            be.tripManualScramChannel(ReactorControllerBlockEntity.SCRAM_CHANNEL_A);
+            be.stepAlarmWindows();
+            helper.assertTrue(capture.count("alarm_clear") == 0, "an alarm coming in does not ding");
+            be.acknowledgeAlarmWindows();
+            be.stepAlarmWindows();
+            helper.assertTrue(capture.count("alarm_clear") == 0, "acknowledging an alarm does not ding: it is still in");
+            be.resetScram();
+            be.stepAlarmWindows();
+            helper.assertTrue(capture.count("alarm_clear") == 1, "the alarm clearing dings once");
+            for (int i = 0; i < 10; i++) {
+                be.stepAlarmWindows();
+            }
+            helper.assertTrue(capture.count("alarm_clear") == 1, "and does not ding again");
+
+            // cleared before anyone acknowledged it: it dings at the clear
+            AlarmSounds.resetClearMemory();
+            be.tripManualScramChannel(ReactorControllerBlockEntity.SCRAM_CHANNEL_A);
+            be.stepAlarmWindows();
+            be.resetScram();
+            be.stepAlarmWindows();
+            helper.assertTrue(capture.count("alarm_clear") == 2, "an unacknowledged alarm that clears dings too");
+
+            // saved with an alarm in, loaded after its condition went away: the first step after the load follows the world and dings nothing
+            AlarmSounds.resetClearMemory();
+            be.tripManualScramChannel(ReactorControllerBlockEntity.SCRAM_CHANNEL_A);
+            be.stepAlarmWindows();
+            var block = level.getBlockState(pos);
+            var saved = be.saveWithFullMetadata(level.registryAccess());
+            helper.assertTrue(AlarmSequence.anyUnacknowledged(saved.getLong("AlarmWindows")), "the saved state has an alarm in it");
+            saved.putBoolean("ManualScramA", false); // the condition is gone when the world loads
+            level.removeBlockEntity(pos);
+            var loaded = (ReactorControllerBlockEntity) BlockEntity.loadStatic(pos, block, saved, level.registryAccess());
+            level.setBlockEntity(loaded);
+            var revalidate = ReactorControllerBlockEntity.class.getDeclaredMethod("revalidate", Level.class);
+            revalidate.setAccessible(true);
+            revalidate.invoke(loaded, level);
+            for (int i = 0; i < 5; i++) {
+                loaded.stepAlarmWindows();
+            }
+            helper.assertTrue(AlarmSequence.level(loaded.alarmWindowState(), dev.bwr.mod.gui.ReactorAlarmWindows.SCRAM) == AlarmSequence.DARK,
+                    "the loaded controller sees the alarm gone");
+            helper.assertTrue(capture.count("alarm_clear") == 2, "and the load made no ding");
+            loaded.resetScram();
+            helper.succeed();
+        }
+    }
 }

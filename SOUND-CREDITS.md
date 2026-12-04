@@ -42,7 +42,7 @@ not another decoder's padding convention, is the client-check expectation.
 ## Alarm and panel sounds (alpha.64): synthesised, no longer placeholders
 
 Eight events were silent placeholders until alpha.64 and are now **real sounds**: `annunciator_horn`,
-`alarm_acknowledge`, `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
+`alarm_acknowledge`, `alarm_clear` (a soft synthesised bell: partials at 1,180 Hz, 2.76x and 5.40x, decay about a second), `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
 (`annunciator_horn.ogg` and the others of the table below). **All eight are synthesised from code by the project**:
 [`tools-make-alarm-sounds.py`](tools-make-alarm-sounds.py) makes them from sine waves and fixed-seed noise with numpy, the buzzer from a
 square wave, the clicks and thumps from simple physical models (an armature impact, a struck frame's inharmonic modes,
@@ -73,6 +73,7 @@ events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.jso
 | --- | --- | --- |
 | `bwr:annunciator_horn` | `annunciator_horn.ogg` (synthesised, alpha.64) | `subtitle.bwr.annunciator_horn` |
 | `bwr:alarm_acknowledge` | `alarm_acknowledge.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_acknowledge` |
+| `bwr:alarm_clear` | `alarm_clear.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_clear` |
 | `bwr:relay_click` | `relay_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.relay_click` |
 | `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |
 | `bwr:control_switch_detent` | `control_switch_detent.ogg` (synthesised, alpha.64) | `subtitle.bwr.control_switch_detent` |

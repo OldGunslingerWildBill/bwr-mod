@@ -42,6 +42,16 @@ public final class AlarmHornClient {
         }
     }
 
+    /** The alarm-cleared ding from the server: played once at its place, at the horn volume option (0 = silent). */
+    public static void accept(dev.bwr.mod.alarm.AlarmClearPayload payload) {
+        double volume = VisualEffectsConfig.alarmHornVolume();
+        if (volume > 0 && Minecraft.getInstance().level != null) {
+            Minecraft.getInstance().getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
+                    dev.bwr.mod.registry.BwrSounds.ALARM_CLEAR.get(), net.minecraft.sounds.SoundSource.BLOCKS, (float) volume, 1.0f,
+                    net.minecraft.util.RandomSource.create(), payload.x(), payload.y(), payload.z()));
+        }
+    }
+
     /** The horn of a key, or null (tests). */
     public static AlarmHornInstance horn(long key) {
         return HORNS.get(key);

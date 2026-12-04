@@ -60,6 +60,11 @@ public final class AnnunciatorGroups {
         dev.bwr.mod.alarm.AlarmHorns.start(level, key, () -> anyAlarming(level, key));
     }
 
+    /** A window's condition has just cleared while the world runs: one ding for the group, where its horn sounds (once per tick however many windows clear). */
+    public static void alarmCleared(ServerLevel level, PanelBlockEntity owner) {
+        dev.bwr.mod.alarm.AlarmSounds.clear(level, hornKey(owner));
+    }
+
     /** SILENCE: the group's horn stops without acknowledging anything; the windows keep flashing and the next new alarm sounds it again. */
     public static void silence(ServerLevel level, PanelBlockEntity owner) {
         dev.bwr.mod.alarm.AlarmHorns.stop(level, hornKey(owner));

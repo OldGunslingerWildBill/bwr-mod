@@ -300,14 +300,17 @@ public class PowerModuleBlockEntity extends BlockEntity {
     private long alarmWindows;
     public long alarmWindowState(){return alarmWindows;}
     /** Lets the windows see the alarm bits: a new one starts flashing, a cleared one goes dark. */
+    private boolean alarmStepped; // not saved: the first step after a load only follows what the world is now and dings nothing
     public void stepAlarmWindows(){
         long before=alarmWindows;
+        boolean armed=alarmStepped;alarmStepped=true;
         long next=dev.bwr.mod.gui.AlarmSequence.step(before,dev.bwr.mod.gui.TurbineAlarmWindows.levels(auxAlarmBits()));
         if(next!=before){
             alarmWindows=next;setChanged();
             if(level instanceof net.minecraft.server.level.ServerLevel server){
                 // One horn for the whole train, at its first section: it starts when a window comes in on any section and stops when none is left unacknowledged on all of them.
                 var found=PowerTrain.members(this);var train=found.isEmpty()?List.of(this):found;var anchor=train.get(0).getBlockPos();
+                if(armed&&dev.bwr.mod.gui.AlarmSequence.clearedMask(before,next)!=0)dev.bwr.mod.alarm.AlarmSounds.clear(server,anchor); // one ding per train per tick
                 if(!trainUnacknowledged(train))dev.bwr.mod.alarm.AlarmHorns.stop(server,anchor);
                 else if((dev.bwr.mod.gui.AlarmSequence.unacknowledgedMask(next)&~dev.bwr.mod.gui.AlarmSequence.unacknowledgedMask(before))!=0)
                     dev.bwr.mod.alarm.AlarmHorns.start(server,anchor,()->trainUnacknowledged(train));
