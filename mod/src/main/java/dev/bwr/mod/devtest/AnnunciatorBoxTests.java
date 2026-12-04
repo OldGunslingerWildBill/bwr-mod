@@ -389,7 +389,7 @@ public final class AnnunciatorBoxTests {
                     && display(g2) == AnnunciatorLogic.Display.FLASH, "group 1 acknowledged, group 2 untouched");
             // Holding it (the client repeats PRESS) is not another acknowledge: a window that alarms now stays flashing.
             s.be().setInput(g1, 0, 0.0);
-            helper.assertTrue(display(g1) == AnnunciatorLogic.Display.OFF, "cleared and acknowledged goes out by itself");
+            helper.assertTrue(display(g1) == AnnunciatorLogic.Display.RINGBACK, "cleared and acknowledged rings back");
             s.be().setInput(g1, 0, 1.0);
             helper.assertTrue(display(g1) == AnnunciatorLogic.Display.FLASH, "a new alarm flashes");
             PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.ACK);
@@ -402,7 +402,10 @@ public final class AnnunciatorBoxTests {
 
             // RESET: the manual window, acknowledged and cleared, stays steady until RESET.
             s.be().setInput(g1manual, 0, 0.0);
-            helper.assertTrue(display(g1manual) == AnnunciatorLogic.Display.STEADY, "manual reset window stays steady when cleared");
+            helper.assertTrue(display(g1manual) == AnnunciatorLogic.Display.RINGBACK, "a manual reset window rings back when cleared");
+            PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.ACK);
+            PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
+            helper.assertTrue(display(g1manual) == AnnunciatorLogic.Display.STEADY, "acknowledged, it stays steady until RESET");
             helper.assertTrue(PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.RESET)
                     && module.output(AnnunciatorControlType.RESET) == 1.0, "RESET pressed");
             PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);

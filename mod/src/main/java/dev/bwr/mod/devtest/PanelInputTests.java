@@ -249,12 +249,13 @@ public final class PanelInputTests {
         helper.assertTrue(logic.acknowledge() && logic.display() == AnnunciatorLogic.Display.STEADY, "acknowledge goes steady");
         helper.assertTrue(!logic.acknowledge(), "acknowledging twice is a no-op");
         helper.assertTrue(!logic.reset(), "reset does nothing while the condition holds");
-        helper.assertTrue(logic.update(false) && logic.display() == AnnunciatorLogic.Display.OFF, "acknowledged and cleared goes dark");
+        helper.assertTrue(logic.update(false) && logic.display() == AnnunciatorLogic.Display.RINGBACK, "acknowledged and cleared rings back");
+        helper.assertTrue(logic.acknowledge() && logic.display() == AnnunciatorLogic.Display.OFF, "acknowledging a ring-back window puts it out");
 
         // Cleared before it was acknowledged: keeps flashing until acknowledged, then goes out.
         logic.update(true);
         logic.update(false);
-        helper.assertTrue(logic.display() == AnnunciatorLogic.Display.FLASH, "an unacknowledged cleared alarm keeps flashing");
+        helper.assertTrue(logic.display() == AnnunciatorLogic.Display.RINGBACK, "an unacknowledged cleared alarm rings back");
         helper.assertTrue(logic.acknowledge() && logic.display() == AnnunciatorLogic.Display.OFF, "acknowledging it puts it out");
 
         // Manual reset: acknowledged and cleared stays steady until RESET.
@@ -263,7 +264,8 @@ public final class PanelInputTests {
         manual.update(true);
         manual.acknowledge();
         manual.update(false);
-        helper.assertTrue(manual.display() == AnnunciatorLogic.Display.STEADY, "manual mode holds an acknowledged cleared alarm");
+        helper.assertTrue(manual.display() == AnnunciatorLogic.Display.RINGBACK, "manual mode: a cleared alarm rings back");
+        helper.assertTrue(manual.acknowledge() && manual.display() == AnnunciatorLogic.Display.STEADY, "manual mode holds an acknowledged cleared alarm");
         helper.assertTrue(manual.reset() && manual.display() == AnnunciatorLogic.Display.OFF, "reset clears it");
         manual.update(true);
         manual.update(false);
@@ -631,9 +633,12 @@ public final class PanelInputTests {
 
             // Automatic reset on the first window; manual on the second.
             leftBe.setInput(a1, 0, 0.0);
-            helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.OFF, "acknowledged and cleared goes out by itself");
+            helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.RINGBACK, "acknowledged and cleared rings back");
             rightBe.setInput(a2, 0, 0.0);
-            helper.assertTrue(d2.logic.display() == AnnunciatorLogic.Display.STEADY, "manual window stays steady until RESET");
+            helper.assertTrue(d2.logic.display() == AnnunciatorLogic.Display.RINGBACK, "the manual window rings back too");
+            s.operate(left, ack, OperateAction.PRESS, 0);
+            s.operate(left, ack, OperateAction.RELEASE, 0);
+            helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.OFF && d2.logic.display() == AnnunciatorLogic.Display.STEADY, "ACK takes the ring-back window out; the manual window stays steady until RESET");
             helper.assertTrue(s.operate(left, reset, OperateAction.PRESS, 0), "press RESET");
             s.operate(left, reset, OperateAction.RELEASE, 0);
             helper.assertTrue(d2.logic.display() == AnnunciatorLogic.Display.OFF, "RESET clears it");
@@ -642,7 +647,7 @@ public final class PanelInputTests {
             // Cleared before anybody looked: keeps flashing until acknowledged.
             leftBe.setInput(a1, 0, 1.0);
             leftBe.setInput(a1, 0, 0.0);
-            helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.FLASH, "cleared but unacknowledged keeps flashing");
+            helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.RINGBACK, "cleared but unacknowledged rings back");
             s.operate(left, ack, OperateAction.PRESS, 0);
             s.operate(left, ack, OperateAction.RELEASE, 0);
             helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.OFF, "acknowledging puts it out");
@@ -736,14 +741,16 @@ public final class PanelInputTests {
                 // a new alarm after the acknowledge sounds again; clearing it unacknowledged keeps the horn until it is acknowledged
                 leftBe.setInput(a1, 0, 0.0);
                 rightBe.setInput(a2, 0, 0.0);
-                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.OFF && !dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "acknowledged and cleared: dark, quiet");
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.RINGBACK && !dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "acknowledged and cleared: rings back, no horn");
                 leftBe.setInput(a1, 0, 1.0);
                 helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && sent.get(sent.size() - 1).on(), "in again: a new alarm, the horn sounds again");
                 leftBe.setInput(a1, 0, 0.0);
-                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "cleared before anyone acknowledged it the window keeps flashing, so the horn keeps sounding");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key),
+                        "cleared before anyone acknowledged it the window rings back: the horn stops and the bell rings");
                 s.operate(left, ack, OperateAction.PRESS, 0);
                 s.operate(left, ack, OperateAction.RELEASE, 0);
-                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && acks[0] == 2, "acknowledging it puts the window out and stops the horn");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && !dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key) && acks[0] == 2,
+                        "acknowledging it puts the window out and stops the bell");
 
                 // a horn whose panel is broken stops at the next repeat
                 leftBe.setInput(a1, 0, 1.0);
@@ -760,7 +767,7 @@ public final class PanelInputTests {
     }
 
     @GameTest(template = "empty", batch = "alarm_horn_g", timeoutTicks = 300)
-    public static void aPanelGroupDingsOnceWhenItsAlarmsClearNotOnAckOrLoad(GameTestHelper helper) {
+    public static void aPanelGroupRingsBackOnceUntilAcknowledgedAndNotOnLoad(GameTestHelper helper) {
         Stage.run(helper, 31, s -> {
             s.wall(2, 2);
             BlockPos left = s.at(0, 0);
@@ -771,13 +778,14 @@ public final class PanelInputTests {
             PanelComponent a2 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 0, right, 4, 0);
             PanelComponent ack = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 12, 0);
             helper.assertTrue(s.configure(left, ack, config("Role", PushbuttonData.ROLE_ACK, "AnnGroup", 1)), "ack button");
+            AnnunciatorData d1 = (AnnunciatorData) a1.data();
+            AnnunciatorData d2 = (AnnunciatorData) a2.data();
             BlockPos key = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(leftBe);
-            var dings = new java.util.ArrayList<BlockPos>();
+            var sent = new java.util.ArrayList<dev.bwr.mod.alarm.AlarmHornPayload>();
             dev.bwr.mod.alarm.AlarmHorns.clearAll();
-            dev.bwr.mod.alarm.AlarmSounds.resetClearMemory();
-            dev.bwr.mod.alarm.AlarmSounds.setObserver((sound, pos) -> {
-                if (sound == dev.bwr.mod.registry.BwrSounds.ALARM_CLEAR.get() && pos.equals(key)) {
-                    dings.add(pos);
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> {
+                if (payload.key() == key.asLong()) {
+                    sent.add(payload);
                 }
             });
             try {
@@ -785,38 +793,52 @@ public final class PanelInputTests {
                 rightBe.setInput(a2, 0, 0.0);
                 leftBe.setInput(a1, 0, 1.0);
                 rightBe.setInput(a2, 0, 1.0);
-                helper.assertTrue(dings.isEmpty(), "alarms coming in do not ding");
                 s.operate(left, ack, OperateAction.PRESS, 0);
                 s.operate(left, ack, OperateAction.RELEASE, 0);
-                helper.assertTrue(dings.isEmpty(), "acknowledging does not ding: the alarms are still in");
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.STEADY && !dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key), "acknowledged and still in: steady, no bell");
+                int before = sent.size();
+
+                // two windows clear together: ring-back, slow flash, one bell for the group
                 leftBe.setInput(a1, 0, 0.0);
                 rightBe.setInput(a2, 0, 0.0);
-                helper.assertTrue(dings.size() == 1 && dings.get(0).equals(key), "two windows clearing together ding once, at the group's horn: " + dings);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.RINGBACK && d2.logic.display() == AnnunciatorLogic.Display.RINGBACK,
+                        "cleared windows ring back, acknowledged or not");
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key) && !dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "the group's bell rings");
+                helper.assertTrue(sent.size() == before + 1 && sent.get(before).ringback() && sent.get(before).on(), "one bell for the group, however many windows ring back");
+                dev.bwr.mod.alarm.AlarmHorns.step();
+                helper.assertTrue(sent.size() == before + 2 && dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key), "it repeats every second while a window rings back");
 
-                // cleared before anyone acknowledged: the ding is at the clear, and the later ACK adds none
-                dev.bwr.mod.alarm.AlarmSounds.resetClearMemory();
+                // the condition returns on one window: a new alarm (horn); the other still rings back, so the bell goes on
                 leftBe.setInput(a1, 0, 1.0);
-                leftBe.setInput(a1, 0, 0.0);
-                helper.assertTrue(dings.size() == 2, "an alarm that clears before it is acknowledged dings when it clears");
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.FLASH && dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key)
+                        && dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key), "in again while ringing back is a new alarm: the horn sounds, the other window's bell goes on");
+
+                // ACK: the ring-back window goes dark, the alarm steadies, both sounds stop
                 s.operate(left, ack, OperateAction.PRESS, 0);
                 s.operate(left, ack, OperateAction.RELEASE, 0);
-                helper.assertTrue(dings.size() == 2, "and the acknowledge that puts it out dings nothing");
+                helper.assertTrue(d2.logic.display() == AnnunciatorLogic.Display.OFF && d1.logic.display() == AnnunciatorLogic.Display.STEADY, "ACK: ring-back goes dark, the alarm steady");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key) && !dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "and nothing sounds");
 
-                // a load, a re-read or a rebind never dings
-                dev.bwr.mod.alarm.AlarmSounds.resetClearMemory();
-                leftBe.setInput(a1, 0, 1.0);
-                a1.storeInput(0, 0.0);
+                // a load, a re-read or a rebind never starts the bell
+                leftBe.setInput(a1, 0, 0.0);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+                int quietFrom = sent.size();
+                a1.storeInput(0, 1.0);
                 a1.type().onLoaded(a1);
                 a1.type().inputsChanged(s.level, leftBe, a1, false);
-                helper.assertTrue(dings.size() == 2, "a window whose condition is gone when the panel loads dings nothing");
-                a1.storeInput(0, 1.0);
-                a1.type().valuesChanged(a1);
                 a1.storeInput(0, 0.0);
                 a1.type().valuesChanged(a1);
                 a1.type().inputsChanged(s.level, leftBe, a1, true);
-                helper.assertTrue(dings.size() == 2, "nor does a re-read of the panel's inputs");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key) && sent.size() == quietFrom, "a load or a quiet re-read starts no bell");
+
+                // ring-back is saved with the window
+                var registries = s.level.registryAccess();
+                PanelBlockEntity reloaded = new PanelBlockEntity(left, leftBe.getBlockState());
+                reloaded.loadWithComponents(leftBe.saveWithoutMetadata(registries), registries);
+                AnnunciatorLogic.Display saved = ((AnnunciatorData) reloaded.component(a1.id()).data()).logic.display();
+                helper.assertTrue(saved == d1.logic.display(), "the window's state survives a save: " + saved);
             } finally {
-                dev.bwr.mod.alarm.AlarmSounds.setObserver(null);
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
                 dev.bwr.mod.alarm.AlarmHorns.clearAll();
             }
         });
@@ -970,7 +992,7 @@ public final class PanelInputTests {
             helper.assertTrue(clientAnData.logic.display() == AnnunciatorLogic.Display.FLASH, "client sees the alarm state");
             // The client runs the same state machine from the same deltas.
             clientAn.applyDelta(new PanelBlockEntity.ValueDelta(an.id(), false, 0, 0.0));
-            helper.assertTrue(clientAnData.logic.display() == AnnunciatorLogic.Display.FLASH, "cleared but unacknowledged keeps flashing on the client");
+            helper.assertTrue(clientAnData.logic.display() == AnnunciatorLogic.Display.RINGBACK, "cleared but unacknowledged rings back on the client");
             clientTs.applyDelta(new PanelBlockEntity.ValueDelta(ts.id(), true, 0, 0.0));
             helper.assertTrue(clientTs.component(ts.id()).output(0) == 0.0, "an output delta moves the toggle on the client");
         });

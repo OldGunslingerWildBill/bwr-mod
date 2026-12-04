@@ -35,9 +35,6 @@ public final class BwrGuiNetwork {
         // An annunciator horn that this player is near (docs/ALARM-SOUNDS.md): server to client only.
         registrar.playToClient(dev.bwr.mod.alarm.AlarmHornPayload.TYPE, dev.bwr.mod.alarm.AlarmHornPayload.STREAM_CODEC,
                 (payload, context) -> dev.bwr.mod.alarm.client.AlarmHornClient.accept(payload));
-        // The alarm-cleared ding that this player is near: server to client only.
-        registrar.playToClient(dev.bwr.mod.alarm.AlarmClearPayload.TYPE, dev.bwr.mod.alarm.AlarmClearPayload.STREAM_CODEC,
-                (payload, context) -> dev.bwr.mod.alarm.client.AlarmHornClient.accept(payload));
         // A turbine blast heard by this player (TURBINE-MAINTENANCE.md, "Sounds"): server to client only.
         registrar.playToClient(dev.bwr.mod.power.BlastSoundPayload.TYPE, dev.bwr.mod.power.BlastSoundPayload.STREAM_CODEC,
                 (payload, context) -> dev.bwr.mod.power.client.BlastSoundClient.accept(payload));

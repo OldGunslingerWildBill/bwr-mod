@@ -328,14 +328,23 @@ public final class GuiScreenCheck {
      */
     private static void alarmSequence(Screen screen, String name) {
         boolean fresh = name.contains("-unacknowledged");
-        Ui.flashOverride = !name.endsWith("-unacknowledged-dark");
+        boolean ring = name.contains("-ringback");
+        Ui.flashOverride = !name.endsWith("-dark");
+        long state = ring ? ringingBack() : fresh ? 0L : AlarmSequence.ALL_ACKNOWLEDGED;
         if (screen instanceof AbstractContainerScreen<?> s) {
             if (s.getMenu() instanceof ReactorPanelMenu m) {
-                m.alarmState = fresh ? 0L : AlarmSequence.ALL_ACKNOWLEDGED;
+                m.alarmState = state;
             } else if (s.getMenu() instanceof PowerModuleMenu m) {
-                m.alarmState = fresh ? 0L : AlarmSequence.ALL_ACKNOWLEDGED;
+                m.alarmState = state;
             }
         }
+    }
+
+    /** Every window ringing back in red: each was in at alarm and its condition has cleared (a scenario named "...-ringback" shows them on a healthy plant, in the lit half of the slow flash; "...-ringback-dark" in the dark half). */
+    private static long ringingBack() {
+        int[] in = new int[AlarmSequence.MAX_WINDOWS];
+        java.util.Arrays.fill(in, AlarmSequence.ALARM);
+        return AlarmSequence.step(AlarmSequence.step(0L, in), new int[0]);
     }
 
     private static void reactorLive(ReactorPanelMenu m, boolean alarms) {
@@ -1381,6 +1390,19 @@ public final class GuiScreenCheck {
         }));
         s.add(new Scenario("power-generator-aux-alarms-unacknowledged", i -> new PowerModuleScreen(powerAux(i, 2, true), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
         s.add(new Scenario("power-generator-aux-alarms-unacknowledged-dark", i -> new PowerModuleScreen(powerAux(i, 2, true), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
+        // ring-back: windows whose condition has cleared flash slowly until acknowledged (a healthy plant, every window ringing back), in each half of the slow flash
+        s.add(new Scenario("reactor-alarms-ringback", i -> {
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, false);
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
+        s.add(new Scenario("reactor-alarms-ringback-dark", i -> {
+            var m = new ReactorPanelMenu(99, i, P);
+            reactorLive(m, false);
+            return new ReactorPanelScreen(m, i, t("Reactor Control Panel"));
+        }));
+        s.add(new Scenario("power-generator-aux-alarms-ringback", i -> new PowerModuleScreen(powerAux(i, 2, false), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
+        s.add(new Scenario("power-generator-aux-alarms-ringback-dark", i -> new PowerModuleScreen(powerAux(i, 2, false), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
         // GUI makeover phase 3: a Terry turbine that has not reported (its instruments without readings, the controls locked)
         s.add(new Scenario("terry-waiting", i -> new TerryTurbineScreen(new TerryTurbineMenu(99, i, P, P), i, t("HPCI Terry Turbine Pump"))));
         return s;

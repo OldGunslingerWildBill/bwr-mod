@@ -19,36 +19,31 @@ public final class AlarmHornClient {
 
     private static final Map<Long, AlarmHornInstance> HORNS = new HashMap<>();
 
+    /** The horn and the ring-back bell of one block are two loops: the bell's id is the block's with the top bit flipped. */
+    private static long id(long key, boolean ringback) {
+        return ringback ? key ^ Long.MIN_VALUE : key;
+    }
+
     /** A packet from the server. */
     public static void accept(AlarmHornPayload payload) {
-        AlarmHornInstance horn = HORNS.get(payload.key());
+        AlarmHornInstance horn = HORNS.get(id(payload.key(), payload.ringback()));
         if (horn != null && horn.isStopped()) {
-            HORNS.remove(payload.key());
+            HORNS.remove(id(payload.key(), payload.ringback()));
             horn = null;
         }
         if (!payload.on()) {
             if (horn != null) {
                 horn.release();
-                HORNS.remove(payload.key());
+                HORNS.remove(id(payload.key(), payload.ringback()));
             }
             return;
         }
         if (horn != null) {
             horn.refresh(payload.x(), payload.y(), payload.z());
         } else if (VisualEffectsConfig.alarmHornVolume() > 0 && Minecraft.getInstance().level != null) {
-            horn = new AlarmHornInstance(payload.x(), payload.y(), payload.z());
-            HORNS.put(payload.key(), horn);
+            horn = new AlarmHornInstance(payload.ringback(), payload.x(), payload.y(), payload.z());
+            HORNS.put(id(payload.key(), payload.ringback()), horn);
             Minecraft.getInstance().getSoundManager().play(horn);
-        }
-    }
-
-    /** The alarm-cleared ding from the server: played once at its place, at the horn volume option (0 = silent). */
-    public static void accept(dev.bwr.mod.alarm.AlarmClearPayload payload) {
-        double volume = VisualEffectsConfig.alarmHornVolume();
-        if (volume > 0 && Minecraft.getInstance().level != null) {
-            Minecraft.getInstance().getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
-                    dev.bwr.mod.registry.BwrSounds.ALARM_CLEAR.get(), net.minecraft.sounds.SoundSource.BLOCKS, (float) volume, 1.0f,
-                    net.minecraft.util.RandomSource.create(), payload.x(), payload.y(), payload.z()));
         }
     }
 

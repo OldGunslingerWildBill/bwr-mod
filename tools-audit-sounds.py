@@ -40,7 +40,7 @@ SYNTHESISED = {
     "annunciator_horn": (("annunciator_horn",), 2.56, 2.56, 20_000, 8_000),
     "alarm_acknowledge": (("alarm_acknowledge",), 0.35, 0.45, 12_000, 4_600),
     "scram_buzzer": (("scram_buzzer",), 2.9, 3.1, 40_000, 8_000),
-    "alarm_clear": (("alarm_clear",), 1.15, 1.25, 20_000, 4_600),
+    "alarm_clear": (("alarm_clear",), 1.75, 1.85, 24_000, 4_600),
     "relay_click": (("relay_click",), 0.2, 0.3, 10_000, 4_600),
     "contactor_click": (("contactor_click",), 0.4, 0.5, 14_000, 4_600),
     "control_switch_detent": (("control_switch_detent",), 0.15, 0.25, 10_000, 4_600),

@@ -755,18 +755,14 @@ public final class TurbineAuxTests {
                 f.gen.rpm = 0;
                 hp.rpm = 0;
                 f.tick(f.gen, 3);
-                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor) && !sent.get(sent.size() - 1).on(), "cleared unacknowledged, the windows go dark and the horn stops");
-                // both sections of the train clear in the same tick: one ding for the train, at the horn's place
-                var dings = new java.util.ArrayList<BlockPos>();
-                dev.bwr.mod.alarm.AlarmSounds.setObserver((sound, pos) -> { if (sound == dev.bwr.mod.registry.BwrSounds.ALARM_CLEAR.get() && PowerTrain.members(f.gen).stream().anyMatch(m -> m.getBlockPos().equals(pos))) dings.add(pos); });
-                dev.bwr.mod.alarm.AlarmSounds.resetClearMemory();
-                f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
-                hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
-                f.tick(f.gen, 3);
-                f.gen.rpm = 0;
-                hp.rpm = 0;
-                f.tick(f.gen, 3);
-                h.assertTrue(dings.size() == 1 && dings.get(0).equals(anchor), "an alarm clearing on both sections dings once for the train, at its horn: " + dings);
+                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(f.l, anchor) && sent.stream().filter(p -> !p.ringback()).reduce((x, y) -> y).map(p -> !p.on()).orElse(false), "cleared unacknowledged, the horn stops (the windows ring back)");
+                h.assertTrue(dev.bwr.mod.alarm.AlarmHorns.ringing(f.l, anchor), "the unacknowledged alarm cleared: the train's ring-back bell rings");
+                for (var m : PowerTrain.members(f.gen)) {
+                    h.assertTrue(m.getBlockPos().equals(anchor) || !dev.bwr.mod.alarm.AlarmHorns.ringing(f.l, m.getBlockPos()), "one bell for the train, not one per section: " + m.getBlockPos());
+                }
+                f.gen.acknowledgeAlarmWindows();
+                h.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.ringing(f.l, anchor) && dev.bwr.mod.gui.AlarmSequence.ringbackMask(f.gen.alarmWindowState()) == 0
+                        && dev.bwr.mod.gui.AlarmSequence.ringbackMask(hp.alarmWindowState()) == 0, "Acknowledge takes both sections' windows dark and stops the bell");
                 // a saved alarm that was already in does not sound by itself
                 f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
                 hp.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;

@@ -540,6 +540,40 @@ public final class Ui {
         }
     }
 
+    /** Half a slow flash of a window that is ringing back, ms: 0.5 Hz, an eighth of the alarm flash's pace. */
+    public static final int RINGBACK_HALF_MS = 1000;
+
+    /** True in the lit half of a ring-back flash, false in the dark half; always true with the flashing turned off. */
+    public static boolean ringbackOn() {
+        if (flashOverride != null) {
+            return flashOverride;
+        }
+        return !flashes() || (net.minecraft.Util.getMillis() / RINGBACK_HALF_MS & 1L) == 0L;
+    }
+
+    /**
+     * An annunciator window that has cleared and is not acknowledged (ring-back): it flashes slowly, lit in the colour it had in one
+     * half and dark in the other. With the flashing turned off it stays lit and carries a black mark in each <i>bottom</i> corner (the
+     * unacknowledged alarm's marks are at the top).
+     */
+    public static void tileRingback(GuiGraphics g, int x, int y, int w, int h, Status lit) {
+        if (!ringbackOn()) {
+            tile(g, x, y, w, h, Status.NONE);
+            return;
+        }
+        tile(g, x, y, w, h, lit);
+        if (!flashes()) {
+            q(g, x + 2, y + h - 5, x + 5, y + h - 2, BwrStyle.WINDOW_INK);
+            q(g, x + w - 5, y + h - 5, x + w - 2, y + h - 2, BwrStyle.WINDOW_INK);
+            done(g);
+        }
+    }
+
+    /** The legend colour of a ringing-back window ({@link #tileRingback}) in the half it is in now. */
+    public static int ringbackInk(Status lit) {
+        return ringbackOn() ? windowInk(lit) : lit.colour;
+    }
+
     /** The legend colour of a flashing window ({@link #tileFlashing}) in the half it is in now. */
     public static int flashInk(Status lit) {
         return flashOn() ? windowInk(lit) : lit.colour;

@@ -22,42 +22,6 @@ public final class AlarmSounds {
     public static final float ACKNOWLEDGE_VOLUME = 0.9f, RELAY_VOLUME = 0.6f, SWITCH_VOLUME = 0.5f, BREAKER_VOLUME = 1.0f;
 
     private static volatile BiConsumer<SoundEvent, BlockPos> observer;
-    /** The game time at which each place last dinged: one ding per place per tick, however many windows cleared. */
-    private static final java.util.Map<Long, Long> LAST_CLEAR = new java.util.HashMap<>();
-
-    /**
-     * An alarm cleared at {@code pos} (the key block of the machine or panel group, where its horn sounds): one ding to the players within the
-     * horn's hearing distance, at most once per place per game tick. The client plays it ({@link AlarmClearPayload}) at its horn volume option.
-     * Plain effect: nothing is read back.
-     */
-    public static void clear(ServerLevel level, BlockPos pos) {
-        long now = level.getGameTime();
-        long key = level.dimension().location().hashCode() * 31L ^ pos.asLong();
-        Long last = LAST_CLEAR.put(key, now);
-        if (last != null && last == now) {
-            return;
-        }
-        if (LAST_CLEAR.size() > 256) {
-            LAST_CLEAR.values().removeIf(t -> now - t > 100);
-        }
-        var seen = observer;
-        if (seen != null) {
-            seen.accept(BwrSounds.ALARM_CLEAR.get(), pos.immutable());
-        }
-        var payload = new AlarmClearPayload(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-        double limit = AlarmHorns.HEAR_BLOCKS * AlarmHorns.HEAR_BLOCKS;
-        for (var player : level.players()) {
-            if (!player.isRemoved() && player.distanceToSqr(payload.x(), payload.y(), payload.z()) <= limit) {
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload);
-            }
-        }
-    }
-
-    /** Tests: forget when each place last dinged (a GameTest body runs inside one tick). */
-    public static void resetClearMemory() {
-        LAST_CLEAR.clear();
-    }
-
     /** Tests: told of every sound this class plays (or {@code null}). */
     public static void setObserver(BiConsumer<SoundEvent, BlockPos> next) {
         observer = next;

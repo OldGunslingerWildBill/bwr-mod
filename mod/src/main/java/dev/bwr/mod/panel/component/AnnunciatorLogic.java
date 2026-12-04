@@ -1,27 +1,28 @@
 package dev.bwr.mod.panel.component;
 
 /**
- * The annunciator state machine (ISA-18.1 sequence A), with no Minecraft types
+ * The annunciator state machine (ISA-18.1 sequence R, ring-back), with no Minecraft types
  * so it can be tested directly.
  *
  * <pre>
- *   NORMAL  --condition-->  ALARM (fast flash)  --acknowledge-->  ACKED (steady)
- *   ACKED   --condition clears-->  NORMAL (off)          [automatic reset]
+ *   NORMAL   --condition-->  ALARM (fast flash)  --acknowledge-->  ACKED (steady)
+ *   ALARM or ACKED  --condition clears-->  RINGBACK (slow flash, a soft bell rings)
+ *   RINGBACK --acknowledge-->  NORMAL (off)        [automatic reset]
+ *   RINGBACK --condition returns-->  ALARM (a new alarm)
  * </pre>
  * <ul>
- *   <li>An alarm that clears before it is acknowledged keeps flashing until it
- *       is acknowledged; acknowledging it then turns it off at once.</li>
- *   <li>With {@code manualReset} an acknowledged alarm whose condition has
- *       cleared stays steady until RESET.</li>
+ *   <li>Whether a cleared alarm was acknowledged or not, it rings back until a player acknowledges it, and acknowledging then
+ *       turns it off at once.</li>
+ *   <li>With {@code manualReset} acknowledging a ringing-back window leaves it steady (ACKED, its condition gone) until RESET.</li>
  *   <li>RESET only affects an acknowledged alarm whose condition has cleared;
  *       it never silences an alarm nobody has acknowledged.</li>
  *   <li>No signal ({@code NaN}) holds the current state.</li>
  * </ul>
  */
 public final class AnnunciatorLogic {
-    public enum State { NORMAL, ALARM, ACKED }
+    public enum State { NORMAL, ALARM, ACKED, RINGBACK }
 
-    public enum Display { OFF, FLASH, STEADY }
+    public enum Display { OFF, FLASH, STEADY, RINGBACK }
 
     public static final String ABOVE = "above";
     public static final String BELOW = "below";
@@ -54,6 +55,7 @@ public final class AnnunciatorLogic {
             case NORMAL -> Display.OFF;
             case ALARM -> Display.FLASH;
             case ACKED -> Display.STEADY;
+            case RINGBACK -> Display.RINGBACK;
         };
     }
 
@@ -79,17 +81,17 @@ public final class AnnunciatorLogic {
     public boolean update(boolean now) {
         State before = state;
         condition = now;
-        if (now && state == State.NORMAL) {
-            state = State.ALARM;
-        } else if (!now && state == State.ACKED && !manualReset) {
-            state = State.NORMAL;
+        if (now && (state == State.NORMAL || state == State.RINGBACK)) {
+            state = State.ALARM; // in again, even while ringing back: a new alarm
+        } else if (!now && (state == State.ALARM || state == State.ACKED)) {
+            state = State.RINGBACK; // cleared, acknowledged or not: it rings back until it is acknowledged
         }
         return state != before;
     }
 
     /** ACK pressed. Returns whether the state changed. */
     public boolean acknowledge() {
-        if (state != State.ALARM) {
+        if (state != State.ALARM && state != State.RINGBACK) {
             return false;
         }
         state = condition || manualReset ? State.ACKED : State.NORMAL;
