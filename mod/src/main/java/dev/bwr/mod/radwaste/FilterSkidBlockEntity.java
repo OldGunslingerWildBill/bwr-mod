@@ -99,7 +99,7 @@ public class FilterSkidBlockEntity extends RadwasteBlockEntity {
         var p = new WastePackage();
         p.packs = 1; p.litres = 5; p.stampTick = now(); p.fillTick = now();
         p.bank.add(b);
-        ItemStack out = new ItemStack(BwrItems.SPENT_PREFILTER_CARTRIDGE.get());
+        ItemStack out = new ItemStack(BwrItems.RADWASTE_PREFILTER_CARTRIDGE.get());
         out.set(BwrDataComponents.WASTE_LOAD.get(), WasteLoadData.of(p));
         setChanged();
         return out;
@@ -116,6 +116,7 @@ public class FilterSkidBlockEntity extends RadwasteBlockEntity {
             return true;
         }
         if (held.is(BwrItems.RADWASTE_PREFILTER_CARTRIDGE.get())) {
+            if (PrefilterCartridgeItem.used(held)) { say(player, "That cartridge is used"); return true; }
             if (bed.cartridge()) { say(player, "A cartridge is already fitted: remove it first"); return true; }
             bed.fitCartridge();
             if (!player.getAbilities().instabuild) held.shrink(1);

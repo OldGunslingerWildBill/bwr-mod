@@ -430,8 +430,7 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> WASTE_DRUM = ITEMS.register("waste_drum", () -> new dev.bwr.mod.radwaste.WasteContainerItem(BwrBlocks.WASTE_DRUM.get(), false, new Item.Properties().stacksTo(16)));
     public static final DeferredItem<BlockItem> HIGH_INTEGRITY_CONTAINER = ITEMS.register("high_integrity_container", () -> new dev.bwr.mod.radwaste.WasteContainerItem(BwrBlocks.HIGH_INTEGRITY_CONTAINER.get(), true, new Item.Properties().stacksTo(4)));
     public static final DeferredItem<Item> ION_EXCHANGE_RESIN = ITEMS.register("ion_exchange_resin", () -> new Item(new Item.Properties().stacksTo(16)));
-    public static final DeferredItem<Item> RADWASTE_PREFILTER_CARTRIDGE = ITEMS.register("radwaste_prefilter_cartridge", () -> new Item(new Item.Properties().stacksTo(16)));
-    public static final DeferredItem<Item> SPENT_PREFILTER_CARTRIDGE = ITEMS.register("spent_prefilter_cartridge", () -> new dev.bwr.mod.radwaste.SpentCartridgeItem(new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<Item> RADWASTE_PREFILTER_CARTRIDGE = ITEMS.register("radwaste_prefilter_cartridge", () -> new dev.bwr.mod.radwaste.PrefilterCartridgeItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<BlockItem> CAR_PUMP = ITEMS.register("car_pump", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.CAR_PUMP.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> OFF_GAS_HOLDUP_BED = ITEMS.register("off_gas_holdup_bed", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.OFF_GAS_HOLDUP_BED.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> LUBE_OIL_VALVE = ITEMS.registerSimpleBlockItem(BwrBlocks.LUBE_OIL_VALVE);
@@ -769,7 +768,6 @@ public final class BwrItems {
                         output.accept(HIGH_INTEGRITY_CONTAINER.get());
                         output.accept(ION_EXCHANGE_RESIN.get());
                         output.accept(RADWASTE_PREFILTER_CARTRIDGE.get());
-                        output.accept(SPENT_PREFILTER_CARTRIDGE.get());
                         output.accept(OFF_GAS_HOLDUP_BED.get());
                         output.accept(FISSION_GAS_STATION.get());
                         output.accept(PLENUM_VALVE_KIT.get());

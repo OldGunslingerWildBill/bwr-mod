@@ -18,7 +18,7 @@ MACHINES = {
     "waste_drum_compactor": ((3, 3, 4), (1, 0, 1), [], (130, 130, 135)),
 }
 SINGLES = {"waste_drum": (150, 70, 60), "high_integrity_container": (190, 190, 175)}
-ITEMS = {"ion_exchange_resin": (200, 170, 70), "radwaste_prefilter_cartridge": (220, 220, 200), "spent_prefilter_cartridge": (160, 150, 120)}
+ITEMS = {"ion_exchange_resin": (200, 170, 70), "radwaste_prefilter_cartridge": (220, 220, 200)}
 
 
 def w(path, obj):

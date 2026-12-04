@@ -280,7 +280,7 @@ public final class RadwasteTests {
         p.bank.addCrud(1.0e10);
         p.stampTick = l.getGameTime();
         p.packs = 1;
-        var cart = new ItemStack(BwrItems.SPENT_PREFILTER_CARTRIDGE.get());
+        var cart = new ItemStack(BwrItems.RADWASTE_PREFILTER_CARTRIDGE.get());
         cart.set(BwrDataComponents.WASTE_LOAD.get(), WasteLoadData.of(p));
         h.assertTrue(DrumCompactorBlockEntity.isWaste(cart), "a spent cartridge is not waste");
         h.assertTrue(c.useItem(player, cart, InteractionHand.MAIN_HAND), "the cartridge was not taken");

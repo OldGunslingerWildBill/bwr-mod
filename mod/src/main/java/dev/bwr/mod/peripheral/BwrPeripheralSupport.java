@@ -139,6 +139,7 @@ public final class BwrPeripheralSupport {
         if(be instanceof dev.bwr.mod.offgas.SjaeBlockEntity b)return new AirRemovalPeripherals.Sjae(b);
         if(be instanceof dev.bwr.mod.offgas.CarPumpBlockEntity b)return new AirRemovalPeripherals.CarPump(b);
         if(be instanceof dev.bwr.mod.offgas.OffGasBlockEntity b)return new AirRemovalPeripherals.OffGas(b);
+        if(be instanceof dev.bwr.mod.radwaste.WasteContainerBlockEntity b)return new RadwastePeripherals.Container(b);
         if(be instanceof dev.bwr.mod.radwaste.CollectorTankBlockEntity b)return new RadwastePeripherals.Collector(b);
         if(be instanceof dev.bwr.mod.radwaste.FilterSkidBlockEntity b)return new RadwastePeripherals.Skid(b);
         if(be instanceof dev.bwr.mod.radwaste.SampleTankBlockEntity b)return new RadwastePeripherals.Sample(b);

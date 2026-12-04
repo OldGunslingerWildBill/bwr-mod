@@ -2176,7 +2176,6 @@
   "block.bwr.high_integrity_container": "High-Integrity Container (HIC)",
   "item.bwr.ion_exchange_resin": "Ion Exchange Resin Charge",
   "item.bwr.radwaste_prefilter_cartridge": "Radwaste Prefilter Cartridge",
-  "item.bwr.spent_prefilter_cartridge": "Spent Prefilter Cartridge",
   "tooltip.bwr.radwaste_collector_tank.1": "Equipment-drain and floor-drain collector tank, 40 m3. Contaminated water comes in on the inlet flange (the west side as built, one block up); the filter skid draws from the outlet flange.",
   "tooltip.bwr.radwaste_collector_tank.2": "Pipe an RWCU reject line, or a pump from the suppression pool or hotwell letdown, to the inlet. The RWCU reject brings the reactor water's crud activity; other water counts as drain water.",
   "tooltip.bwr.radwaste_collector_tank.3": "Right-click for the water held, its activity and how many times the discharge limit it is. It does nothing by itself.",
@@ -2197,5 +2196,6 @@
   "tooltip.bwr.waste_drum_compactor.3": "A drum carries the activity of everything in it.",
   "tooltip.bwr.waste_drum": "An empty 55-gallon (208 L) waste drum. Load it in a drum compactor. Placeable and stackable; filled, it carries its activity and shines through the radiation field.",
   "tooltip.bwr.high_integrity_container": "An empty high-integrity container, 3.4 m3 (120 cubic feet). Load it in a HIC dewatering station. Filled, it carries its activity and shines through the radiation field: shield it.",
-  "tooltip.bwr.spent_prefilter_cartridge": "A used radwaste prefilter cartridge: dry active waste. Compact it in a drum compactor."
+  "tooltip.bwr.radwaste_prefilter_cartridge": "A prefilter cartridge for the radwaste filter skid: catches half of the particulate activity, good for 20 t of water. Right-click the skid to fit it.",
+  "tooltip.bwr.radwaste_prefilter_cartridge.used": "A used cartridge: dry active waste carrying what it caught. Compact it in a drum compactor."
 }

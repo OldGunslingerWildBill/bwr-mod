@@ -117,4 +117,20 @@ public final class RadwastePeripherals {
         }
         @LuaFunction(mainThread = true) public void setRunning(boolean on) throws LuaException { be.setRunning(on); }
     }
+
+    /** A placed waste drum or HIC: what it carries. */
+    public static final class Container implements IPeripheral {
+        private final WasteContainerBlockEntity be;
+        public Container(WasteContainerBlockEntity be) { this.be = be; }
+        @Override public String getType() { return "bwr_waste_container"; }
+        @Override public boolean equals(IPeripheral o) { return o instanceof Container p && p.be == be; }
+        @LuaFunction(mainThread = true) public Map<String, Object> getStatus() {
+            var p = be.pack();
+            var b = p.bankAt(be.getLevel().getGameTime());
+            var m = new LinkedHashMap<String, Object>();
+            m.put("empty", p.isEmpty()); m.put("activityBq", b.totalBq()); m.put("gammaWatts", b.gammaWatts()); m.put("litres", p.litres);
+            m.put("packs", p.packs); m.put("dewatered", p.dewatered); m.put("fillTick", p.fillTick); m.put("byNuclideBq", bank(b));
+            return m;
+        }
+    }
 }

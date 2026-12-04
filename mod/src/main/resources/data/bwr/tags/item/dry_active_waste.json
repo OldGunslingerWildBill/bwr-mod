@@ -2,7 +2,6 @@
   "replace": false,
   "values": [
     "bwr:damaged_lp_blade_section",
-    "bwr:wrecked_lp_turbine_hood",
-    "bwr:spent_prefilter_cartridge"
+    "bwr:wrecked_lp_turbine_hood"
   ]
 }

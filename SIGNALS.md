@@ -936,6 +936,8 @@ CC peripherals `bwr_radwaste_collector_tank`, `bwr_radwaste_filter_demineralizer
 | compactor | `packs`, `activity`, `energy_fe` | -, Bq, FE | NUMBER |
 | compactor | `run` | | TOGGLE command (CC `setRunning(bool)`) |
 
+A placed waste drum or HIC has the CC peripheral `bwr_waste_container` (`getStatus()`: `activityBq`, `gammaWatts`, `litres`, `packs`, `dewatered`, `fillTick`, `byNuclideBq`); it has no signals.
+
 The CC `getStatus()` of each also gives the activity by nuclide (`byNuclideBq`), the release ledger (`releasedBq`, `releasedKg`, `releaseBatches`, `overLimitBatches`, `overLimitBq`, `worstLimitFraction`) and the sample (`sampleBqPerKg`, `sampleLimitFraction`, `sampleConductivityUsPerCm`).
 
 ## New fuel elevator
