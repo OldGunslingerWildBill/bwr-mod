@@ -10,7 +10,8 @@ leaves the tone alone; (1) mixes to mono if it is not; (2) cuts exactly
 one cycle between two drop points (the cut points are searched near the first and second drop for the best waveform match across the seam,
 and the seam is a 3 ms equal-power crossfade); (3) repeats that cycle CYCLES times, so the file is a whole number of cycles and loops with
 no click; (4) applies one gain so the RMS equals TARGET_RMS (the level of the previous synthesised horn, 0.0819: a soft horn); (5) writes 16-bit mono
-48 kHz PCM. tools-make-alarm-sounds.py then encodes that file to Ogg Vorbis (it no longer synthesises the horn).
+48 kHz PCM. That file was the shipped horn for a while; it is now the design reference only: tools-make-alarm-sounds.py synthesises
+the horn from its measured pitch, timing and tone and does not read it.
 """
 import sys
 import wave
