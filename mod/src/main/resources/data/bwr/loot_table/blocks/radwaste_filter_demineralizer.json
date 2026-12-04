@@ -24,7 +24,7 @@
               "condition": "minecraft:block_state_property",
               "block": "bwr:radwaste_filter_demineralizer",
               "properties": {
-                "cell": "10"
+                "cell": "2"
               }
             }
           ]

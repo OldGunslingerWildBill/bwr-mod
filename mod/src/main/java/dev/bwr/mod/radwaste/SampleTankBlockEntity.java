@@ -23,7 +23,7 @@ import java.util.List;
  * ledger (whether or not it was over the limit: the ledger counts, it never stops a discharge). 10 kg/s, 5 kW. Nothing here is automatic.
  */
 public class SampleTankBlockEntity extends RadwasteBlockEntity {
-    public static final double CAPACITY_KG = 25_000, PUMP_KG_PER_S = 10, PUMP_WATTS = 5_000, RECYCLE_C = 30;
+    public static final double CAPACITY_KG = 18_000, PUMP_KG_PER_S = 10, PUMP_WATTS = 5_000, RECYCLE_C = 30;
     private final LiquidWaste tank = new LiquidWaste(CAPACITY_KG);
     private final ReleaseLedger ledger = new ReleaseLedger();
     private boolean recycling, discharging;
@@ -111,6 +111,19 @@ public class SampleTankBlockEntity extends RadwasteBlockEntity {
         if (tank.kg() <= 0) { status = "Tank empty"; return 0; }
         var out = tank.draw(Math.min(kg, tank.kg()));
         version++;
+        if (discharging && loopBack() != null) {
+            // the discharge flange is piped to a collector tank: another pass, not a release
+            var collector = loopBack();
+            double took = collector.accept(out.kg(), out.ionG(), out.bank());
+            if (took < out.kg()) {
+                double back = out.kg() - took;
+                var share = out.bank().take(back / out.kg());
+                tank.fill(back, out.ionG() * back / out.kg(), share);
+            }
+            status = "Returning the water to the collector tank";
+            setChanged();
+            return took;
+        }
         if (discharging) {
             pendingKg += out.kg();
             pending.add(out.bank());
@@ -131,6 +144,19 @@ public class SampleTankBlockEntity extends RadwasteBlockEntity {
         recycledBq += out.bank().totalBq();
         setChanged();
         return accepted;
+    }
+
+    private CollectorTankBlockEntity loop;
+    private long loopAt = -1000;
+
+    /** The collector tank the discharge flange is piped to, or null (then a discharge goes to the canal and is counted). */
+    private CollectorTankBlockEntity loopBack() {
+        long t = now();
+        if (t - loopAt >= 20 || t < loopAt || (loop != null && loop.isRemoved())) {
+            loop = RadwasteLines.reach(this, "DISCHARGE_OUT", CollectorTankBlockEntity.class, "INLET");
+            loopAt = t;
+        }
+        return loop;
     }
 
     private double deliver(RadwasteBlock block, double kg) {

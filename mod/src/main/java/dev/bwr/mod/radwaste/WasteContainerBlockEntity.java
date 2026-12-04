@@ -21,9 +21,13 @@ public class WasteContainerBlockEntity extends BlockEntity implements WasteSourc
     public WastePackage pack() { return pack; }
     public void setPack(WastePackage p) { pack = p; setChanged(); }
 
-    @Override public Vec3 center() { return Vec3.atCenterOf(worldPosition); }
+    @Override public Vec3 center() {
+        var s = getBlockState();
+        if (s.getBlock() instanceof HicBlock b && s.getValue(HicBlock.FORMED)) return b.layoutOf().bounds(worldPosition, s.getValue(HicBlock.FACING)).getCenter();
+        return Vec3.atCenterOf(worldPosition);
+    }
     @Override public double gammaWattsNow(long t) { return pack.bankAt(t).gammaWatts(); }
-    @Override public double transmission() { return ((WasteContainerBlock) getBlockState().getBlock()).transmission(); }
+    @Override public double transmission() { return getBlockState().getBlock() instanceof HicBlock ? HicBlock.transmission() : ((WasteContainerBlock) getBlockState().getBlock()).transmission(); }
 
     @Override public void onLoad() { super.onLoad(); WasteSources.add(level, this); }
     @Override public void setLevel(net.minecraft.world.level.Level l) { super.setLevel(l); if (!isRemoved()) WasteSources.add(l, this); }

@@ -1,3 +1,17 @@
 {
-  "parent": "bwr:block/radwaste/spent_resin_tank"
+  "parent": "bwr:block/radwaste/spent_resin_tank/compact",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        225,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  }
 }

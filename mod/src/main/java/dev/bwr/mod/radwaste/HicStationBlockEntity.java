@@ -59,6 +59,19 @@ public class HicStationBlockEntity extends RadwasteBlockEntity {
         return out;
     }
 
+    private ItemStack preview() {
+        if (!present) return ItemStack.EMPTY;
+        ItemStack out = new ItemStack(BwrItems.HIGH_INTEGRITY_CONTAINER.get());
+        if (!hic.isEmpty()) out.set(BwrDataComponents.WASTE_LOAD.get(), WasteLoadData.of(hic));
+        return out;
+    }
+
+    /** The bay opening: an empty container goes in, the container in the bay comes out (not while a job runs). */
+    public net.neoforged.neoforge.items.IItemHandler hatch() {
+        return hatch(s -> s.is(BwrItems.HIGH_INTEGRITY_CONTAINER.get()) && !s.has(BwrDataComponents.WASTE_LOAD.get()) && !present,
+                s -> load(), () -> job == Job.IDLE ? preview() : ItemStack.EMPTY, this::take);
+    }
+
     public boolean startFill() {
         if (!present) { status = "Load an empty HIC first"; return false; }
         if (hic.hicRoomLitres() <= 0.01) { status = "The HIC is full"; return false; }
@@ -86,7 +99,7 @@ public class HicStationBlockEntity extends RadwasteBlockEntity {
 
     /** Draws up to {@code litres} of resin from the spent resin tank into the container (the tick's work, and the tests' hook). Returns litres moved. */
     public double fill(double litres) {
-        var source = RadwasteLines.reach(this, "RESIN_IN", SpentResinTankBlockEntity.class, "RESIN_OUT");
+        var source = RadwasteLines.reach(this, "SLURRY_IN", SpentResinTankBlockEntity.class, "SLURRY_OUT");
         if (source == null) { status = "No resin line from a spent resin tank"; return 0; }
         long t = now();
         catchUp(t);
@@ -112,7 +125,7 @@ public class HicStationBlockEntity extends RadwasteBlockEntity {
         if (job != Job.DEWATER) return;
         progressTicks = Math.min(WastePackage.DEWATER_SECONDS * 20, progressTicks + ticks * frac);
         if (progressTicks < WastePackage.DEWATER_SECONDS * 20) { status = "Dewatering " + (int) (100 * progressFraction()) + " %"; return; }
-        var collector = RadwasteLines.reach(this, "DECANT_OUT", CollectorTankBlockEntity.class, "DRAIN_IN");
+        var collector = RadwasteLines.reach(this, "DEWATER_OUT", CollectorTankBlockEntity.class, "INLET");
         if (collector == null) { status = "No decant line to a collector tank"; return; }
         long t = now();
         catchUp(t);

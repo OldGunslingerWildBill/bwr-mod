@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Writes the provisional radwaste assets: machine layouts (data/bwr/offgas/NAME.json, the BigLayout format), their loot tables,
-blockstates, block/item models and 16x16 placeholder textures. Provisional until the models agent's layouts land (A65-MODELS-SPEC.md).
+"""Writes the 16x16 item textures and models of the radwaste items. (The machines' layouts, models, blockstates and loot tables are the models
+agent's: tools-export-a65.py.)
 Run from anywhere. Idempotent."""
 import json, os
 from PIL import Image, ImageDraw
@@ -45,34 +45,6 @@ def loot(name, cond_props):
     w("data/bwr/loot_table/blocks/%s.json" % name, {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bwr:" + name}],
         "conditions": [{"condition": "minecraft:any_of", "terms": terms}, {"condition": "minecraft:survives_explosion"}]}]})
 
-
-for name, (size, ctrl, ports, rgb) in MACHINES.items():
-    cells = []
-    ordinal_of = {}
-    for z in range(size[2]):
-        for y in range(size[1]):
-            for x in range(size[0]):
-                o = len(cells)
-                ordinal_of[(x, y, z)] = o
-                cells.append({"index": o, "cell": [x, y, z], "bounds": [0, 0, 0, 1, 1, 1], "ordinal": o})
-    w("data/bwr/offgas/%s.json" % name, {"size": list(size), "controller": list(ctrl),
-        "ports": [{"role": r, "cell": list(c), "face": f} for r, c, f in ports], "cells": cells})
-    loot(name, [{"formed": "false"}, {"cell": str(ordinal_of[ctrl])}])
-    w("assets/bwr/blockstates/%s.json" % name, {"variants": {"": {"model": "bwr:block/radwaste/" + name}}})
-    w("assets/bwr/models/block/radwaste/%s.json" % name, {"parent": "minecraft:block/cube_all", "textures": {"all": "bwr:block/radwaste/" + name}})
-    w("assets/bwr/models/item/%s.json" % name, {"parent": "bwr:block/radwaste/" + name})
-    tex("assets/bwr/textures/block/radwaste/%s.png" % name, rgb, band=True)
-
-for name, rgb in SINGLES.items():
-    loot(name, [{}]) if False else w("data/bwr/loot_table/blocks/%s.json" % name, {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [
-        {"type": "minecraft:item", "name": "bwr:" + name, "functions": [{"function": "minecraft:copy_components", "source": "block_entity", "include": ["bwr:waste_load"]}]}],
-        "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-    w("assets/bwr/blockstates/%s.json" % name, {"variants": {"": {"model": "bwr:block/radwaste/" + name}}})
-    box = [3, 0, 3, 13, 14, 13] if name == "waste_drum" else [1, 0, 1, 15, 16, 15]
-    w("assets/bwr/models/block/radwaste/%s.json" % name, {"textures": {"all": "bwr:block/radwaste/" + name, "particle": "bwr:block/radwaste/" + name},
-        "elements": [{"from": box[:3], "to": box[3:], "faces": {d: {"texture": "#all"} for d in ("north", "south", "east", "west", "up", "down")}}]})
-    w("assets/bwr/models/item/%s.json" % name, {"parent": "bwr:block/radwaste/" + name})
-    tex("assets/bwr/textures/block/radwaste/%s.png" % name, rgb, band=True)
 
 for name, rgb in ITEMS.items():
     w("assets/bwr/models/item/%s.json" % name, {"parent": "minecraft:item/generated", "textures": {"layer0": "bwr:item/" + name}})

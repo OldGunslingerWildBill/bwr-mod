@@ -272,9 +272,9 @@ public final class BwrBlocks {
     public static final DeferredBlock<dev.bwr.mod.radwaste.RadwasteBlocks.Compactor> WASTE_DRUM_COMPACTOR =
             BLOCKS.register("waste_drum_compactor", () -> new dev.bwr.mod.radwaste.RadwasteBlocks.Compactor(machine()));
     public static final DeferredBlock<dev.bwr.mod.radwaste.WasteContainerBlock> WASTE_DRUM =
-            BLOCKS.register("waste_drum", () -> new dev.bwr.mod.radwaste.WasteContainerBlock(machine().strength(2.0F, 30.0F), false));
-    public static final DeferredBlock<dev.bwr.mod.radwaste.WasteContainerBlock> HIGH_INTEGRITY_CONTAINER =
-            BLOCKS.register("high_integrity_container", () -> new dev.bwr.mod.radwaste.WasteContainerBlock(machine().strength(3.0F, 40.0F), true));
+            BLOCKS.register("waste_drum", () -> new dev.bwr.mod.radwaste.WasteContainerBlock(machine().strength(2.0F, 30.0F)));
+    public static final DeferredBlock<dev.bwr.mod.radwaste.HicBlock> HIGH_INTEGRITY_CONTAINER =
+            BLOCKS.register("high_integrity_container", () -> new dev.bwr.mod.radwaste.HicBlock(machine().strength(3.0F, 40.0F)));
     public static final DeferredBlock<RpvWaterInjectionPortBlock> RPV_WATER_INJECTION_PORT =
             BLOCKS.register("rpv_water_injection_port", () -> new RpvWaterInjectionPortBlock(vesselSteel()));
 

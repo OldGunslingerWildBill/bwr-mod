@@ -50,7 +50,7 @@ public final class RadwasteTests {
     private static ServerLevel fixture(GameTestHelper h, BlockPos origin) {
         var l = h.getLevel();
         load(l, origin);
-        clear(l, origin.offset(-8, -2, -14), origin.offset(48, 14, 12));
+        clear(l, origin.offset(-12, -2, -16), origin.offset(72, 16, 24));
         return l;
     }
 
@@ -109,10 +109,10 @@ public final class RadwasteTests {
         var sk = BwrBlocks.RADWASTE_FILTER_DEMINERALIZER.get();
         var sb = BwrBlocks.RADWASTE_SAMPLE_TANK.get();
         var cr = place(l, cb, o, Direction.NORTH);
-        var kr = place(l, sk, o.offset(12, 0, 0), Direction.NORTH);
-        var sr = place(l, sb, o.offset(24, 0, 0), Direction.NORTH);
-        pipe(l, cb, cr, "FEED_OUT", sk, kr, "FEED_IN");
-        pipe(l, sk, kr, "CLEAN_OUT", sb, sr, "CLEAN_IN");
+        var kr = place(l, sk, o.offset(16, 0, 0), Direction.NORTH);
+        var sr = place(l, sb, o.offset(32, 0, 0), Direction.NORTH);
+        pipe(l, cb, cr, "OUTLET", sk, kr, "INLET");
+        pipe(l, sk, kr, "OUTLET", sb, sr, "INLET");
         var collector = (CollectorTankBlockEntity) be(l, cr);
         var skid = (FilterSkidBlockEntity) be(l, kr);
         var sample = (SampleTankBlockEntity) be(l, sr);
@@ -222,10 +222,10 @@ public final class RadwasteTests {
         var hb = BwrBlocks.HIC_DEWATERING_STATION.get();
         var cb = BwrBlocks.RADWASTE_COLLECTOR_TANK.get();
         var rr = place(l, rb, o, Direction.NORTH);
-        var hr = place(l, hb, o.offset(12, 0, 0), Direction.NORTH);
-        var cr = place(l, cb, o.offset(26, 0, 0), Direction.NORTH);
-        pipe(l, rb, rr, "RESIN_OUT", hb, hr, "RESIN_IN");
-        pipe(l, hb, hr, "DECANT_OUT", cb, cr, "DRAIN_IN");
+        var hr = place(l, hb, o.offset(16, 0, 0), Direction.NORTH);
+        var cr = place(l, cb, o.offset(34, 0, 0), Direction.NORTH);
+        pipe(l, rb, rr, "SLURRY_OUT", hb, hr, "SLURRY_IN");
+        pipe(l, hb, hr, "DEWATER_OUT", cb, cr, "INLET");
         var tank = (SpentResinTankBlockEntity) be(l, rr);
         var station = (HicStationBlockEntity) be(l, hr);
         var collector = (CollectorTankBlockEntity) be(l, cr);
@@ -317,7 +317,7 @@ public final class RadwasteTests {
         var drumPos = o;
         var hicPos = o.offset(12, 0, 0);
         l.setBlock(drumPos, BwrBlocks.WASTE_DRUM.get().defaultBlockState(), 3);
-        l.setBlock(hicPos, BwrBlocks.HIGH_INTEGRITY_CONTAINER.get().defaultBlockState(), 3);
+        place(l, BwrBlocks.HIGH_INTEGRITY_CONTAINER.get(), hicPos, Direction.NORTH);
         var drum = (WasteContainerBlockEntity) be(l, drumPos);
         var hic = (WasteContainerBlockEntity) be(l, hicPos);
         var fresh = new WastePackage();
@@ -331,7 +331,7 @@ public final class RadwasteTests {
         aged.stampTick = now - 24000L * 365; // filled a year ago
         hic.setPack(aged);
         var atDrum = Vec3.atCenterOf(drumPos).add(2, 0, 0);
-        var atHic = Vec3.atCenterOf(hicPos).add(2, 0, 0);
+        var atHic = hic.center().add(2, 0, 0);
         double dDrum = RadiationSources.doseRateMsvPerHour(l, atDrum);
         double dHic = RadiationSources.doseRateMsvPerHour(l, atHic);
         double wFresh = fresh.bankAt(now).gammaWatts();
@@ -368,28 +368,28 @@ public final class RadwasteTests {
         long now = l.getGameTime();
         var cb = (CollectorTankBlockEntity) be(l, place(l, BwrBlocks.RADWASTE_COLLECTOR_TANK.get(), o, Direction.NORTH));
         cb.accept(1234, 50, ActivityBank.crud(7.5e9));
-        var sk = (FilterSkidBlockEntity) be(l, place(l, BwrBlocks.RADWASTE_FILTER_DEMINERALIZER.get(), o.offset(10, 0, 0), Direction.NORTH));
+        var sk = (FilterSkidBlockEntity) be(l, place(l, BwrBlocks.RADWASTE_FILTER_DEMINERALIZER.get(), o.offset(12, 0, 0), Direction.NORTH));
         sk.bed().addCharge();
         sk.bed().addCharge();
         sk.bed().fitCartridge();
         sk.bed().process(new LiquidWaste.Portion(100, 5, ActivityBank.crud(1e9)));
         sk.setRunning(true);
-        var sm = (SampleTankBlockEntity) be(l, place(l, BwrBlocks.RADWASTE_SAMPLE_TANK.get(), o.offset(20, 0, 0), Direction.NORTH));
+        var sm = (SampleTankBlockEntity) be(l, place(l, BwrBlocks.RADWASTE_SAMPLE_TANK.get(), o.offset(24, 0, 0), Direction.NORTH));
         sm.accept(new LiquidWaste.Portion(800, 3, ActivityBank.crud(4e8)));
         sm.takeSample();
         sm.setDischarging(true);
         for (int i = 0; i < 100; i++) { power(sm); sm.serverTick(l); }
         sm.setDischarging(false);
-        var rt = (SpentResinTankBlockEntity) be(l, place(l, BwrBlocks.SPENT_RESIN_TANK.get(), o.offset(30, 0, 0), Direction.NORTH));
+        var rt = (SpentResinTankBlockEntity) be(l, place(l, BwrBlocks.SPENT_RESIN_TANK.get(), o.offset(32, 0, 0), Direction.NORTH));
         rt.acceptResin(500, ActivityBank.crud(3e11));
-        var hs = (HicStationBlockEntity) be(l, place(l, BwrBlocks.HIC_DEWATERING_STATION.get(), o.offset(0, 0, -10), Direction.NORTH));
+        var hs = (HicStationBlockEntity) be(l, place(l, BwrBlocks.HIC_DEWATERING_STATION.get(), o.offset(0, 0, -12), Direction.NORTH));
         hs.load();
         hs.hic().litres = 300;
         hs.hic().freeWaterKg = 600;
         hs.hic().bank.addCrud(2e11);
         hs.hic().stampTick = now;
         hs.hic().fillTick = now;
-        var dc = (DrumCompactorBlockEntity) be(l, place(l, BwrBlocks.WASTE_DRUM_COMPACTOR.get(), o.offset(12, 0, -10), Direction.NORTH));
+        var dc = (DrumCompactorBlockEntity) be(l, place(l, BwrBlocks.WASTE_DRUM_COMPACTOR.get(), o.offset(14, 0, -12), Direction.NORTH));
         dc.loadDrum();
         dc.inputs().insertItem(0, new ItemStack(BwrItems.DAMAGED_LP_BLADE_SECTION.get(), 5), false);
         dc.step(400, 1.0);
@@ -424,7 +424,7 @@ public final class RadwasteTests {
         WasteLoadData.STREAM_CODEC.encode(buf, data);
         h.assertTrue(WasteLoadData.STREAM_CODEC.decode(buf).equals(data), "the waste load changed over the network codec");
         // a placed drum keeps its load through its own save, and is dropped with it
-        var drumPos = o.offset(24, 0, -10);
+        var drumPos = o.offset(24, 0, -12);
         l.setBlock(drumPos, BwrBlocks.WASTE_DRUM.get().defaultBlockState(), 3);
         var wc = (WasteContainerBlockEntity) be(l, drumPos);
         wc.setPack(pack);
@@ -451,6 +451,88 @@ public final class RadwasteTests {
         h.assertTrue(WasteSources.count(l) == before + 1, "the tank is not registered as an emitter");
         l.removeBlock(o, false);
         h.assertTrue(WasteSources.count(l) == before, "a removed tank is still an emitter");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwrradwaste", batch = "radwastebatch", timeoutTicks = 300)
+    public static void aHicIsATwoByTwoByTwoThatBreaksAsOneAndDropsItsLoadAndItemHatchesTakeOnlyTheirItems(GameTestHelper h) {
+        var o = new BlockPos(15900, 210, 15000);
+        var l = fixture(h, o);
+        var hb = BwrBlocks.HIGH_INTEGRITY_CONTAINER.get();
+        var root = place(l, hb, o, Direction.NORTH);
+        int cells = 0;
+        for (var c : hb.layoutOf().cells) if (l.getBlockState(hb.layoutOf().world(root, Direction.NORTH, c)).is(hb)) cells++;
+        h.assertTrue(cells == 8 && hb.layoutOf().count() == 8, "a HIC is not eight cells: " + cells);
+        var be = (WasteContainerBlockEntity) be(l, root);
+        var pack = new WastePackage();
+        pack.bank.addCrud(3e10);
+        pack.litres = 400;
+        pack.dewatered = true;
+        pack.stampTick = l.getGameTime();
+        pack.fillTick = l.getGameTime();
+        be.setPack(pack);
+        var data = WasteLoadData.of(pack);
+        var drops = net.minecraft.world.level.block.Block.getDrops(l.getBlockState(root), l, root, be);
+        h.assertTrue(drops.size() == 1 && data.equals(drops.get(0).get(BwrDataComponents.WASTE_LOAD.get())), "a broken HIC did not drop itself with its load");
+        var stack = new ItemStack(BwrItems.HIGH_INTEGRITY_CONTAINER.get());
+        stack.set(BwrDataComponents.WASTE_LOAD.get(), data);
+        var fresh = (WasteContainerBlockEntity) be(l, root);
+        fresh.setPack(new WastePackage());
+        fresh.applyComponentsFromItemStack(stack);
+        h.assertTrue(WasteLoadData.of(fresh.pack()).equals(data), "a placed HIC item did not hand its load to the block entity");
+        l.removeBlock(hb.layoutOf().world(root, Direction.NORTH, hb.layoutOf().cells.get(hb.layoutOf().cells.size() - 1)), false);
+        int left = 0;
+        for (var c : hb.layoutOf().cells) if (l.getBlockState(hb.layoutOf().world(root, Direction.NORTH, c)).is(hb)) left++;
+        h.assertTrue(left == 0, "breaking one cell left " + left + " cells of the HIC");
+        // item hatches: the skid's resin hopper, the station's bay opening, the compactor's loading hatch and drum door
+        var sb = BwrBlocks.RADWASTE_FILTER_DEMINERALIZER.get();
+        var skr = place(l, sb, o.offset(16, 0, 0), Direction.NORTH);
+        var skid = (FilterSkidBlockEntity) be(l, skr);
+        var lay = sb.layoutOf();
+        var hopper = lay.world(skr, Direction.NORTH, lay.cell(lay.port("RESIN_FILL").ordinal()));
+        var hopperFace = lay.portFace(lay.port("RESIN_FILL"), Direction.NORTH);
+        var resinCap = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, hopper, hopperFace);
+        h.assertTrue(resinCap != null, "no item hatch on the resin hopper");
+        var left9 = resinCap.insertItem(0, new ItemStack(BwrItems.ION_EXCHANGE_RESIN.get(), 11), false);
+        h.assertTrue(skid.bed().charges() == 8 && left9.getCount() == 3, "the hopper did not stop at eight charges: " + skid.bed().charges());
+        h.assertTrue(resinCap.insertItem(0, new ItemStack(net.minecraft.world.item.Items.STONE, 4), false).getCount() == 4, "the hopper took stone");
+        // a water pipe joins a water flange and not an item hatch
+        var inletFace = lay.portFace(lay.port("INLET"), Direction.NORTH);
+        var inletCell = lay.world(skr, Direction.NORTH, lay.cell(lay.port("INLET").ordinal()));
+        h.assertTrue(dev.bwr.mod.water.WaterLineNetwork.acceptsLineOn(l.getBlockState(inletCell), inletFace), "the inlet flange takes no water pipe");
+        h.assertTrue(!dev.bwr.mod.water.WaterLineNetwork.acceptsLineOn(l.getBlockState(hopper), hopperFace), "a water pipe joins the resin hopper");
+        var cb = BwrBlocks.WASTE_DRUM_COMPACTOR.get();
+        var cr = place(l, cb, o.offset(30, 0, 0), Direction.NORTH);
+        var press = (DrumCompactorBlockEntity) be(l, cr);
+        var cl = cb.layoutOf();
+        var door = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, cl.world(cr, Direction.NORTH, cl.cell(cl.port("DRUM_HATCH").ordinal())), cl.portFace(cl.port("DRUM_HATCH"), Direction.NORTH));
+        var chute = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, cl.world(cr, Direction.NORTH, cl.cell(cl.port("WASTE_IN").ordinal())), cl.portFace(cl.port("WASTE_IN"), Direction.NORTH));
+        h.assertTrue(door != null && chute != null, "the compactor has no item hatches");
+        h.assertTrue(door.insertItem(0, new ItemStack(BwrItems.WASTE_DRUM.get()), false).isEmpty() && press.hasDrum(), "the drum door did not take an empty drum");
+        h.assertTrue(chute.insertItem(0, new ItemStack(BwrItems.DAMAGED_LP_BLADE_SECTION.get(), 1), false).isEmpty(), "the loading hatch did not take waste");
+        h.assertTrue(!chute.insertItem(0, new ItemStack(net.minecraft.world.item.Items.DIRT, 1), false).isEmpty(), "the loading hatch took dirt");
+        h.assertTrue(door.extractItem(0, 1, false).is(BwrItems.WASTE_DRUM.get()) && !press.hasDrum(), "the drum door did not give the drum back");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwrradwaste", batch = "radwastebatch", timeoutTicks = 400)
+    public static void aDischargeFlangePipedToACollectorTankIsAnotherPassNotARelease(GameTestHelper h) {
+        var o = new BlockPos(16000, 210, 15000);
+        var l = fixture(h, o);
+        var sb = BwrBlocks.RADWASTE_SAMPLE_TANK.get();
+        var cb = BwrBlocks.RADWASTE_COLLECTOR_TANK.get();
+        var sr = place(l, sb, o, Direction.NORTH);
+        var cr = place(l, cb, o.offset(16, 0, 0), Direction.NORTH);
+        pipe(l, sb, sr, "DISCHARGE_OUT", cb, cr, "INLET");
+        var sample = (SampleTankBlockEntity) be(l, sr);
+        var collector = (CollectorTankBlockEntity) be(l, cr);
+        sample.accept(new LiquidWaste.Portion(300, 0, ActivityBank.crud(300 * 1.0e5)));
+        double bq = sample.tank().bank().totalBq();
+        sample.setDischarging(true);
+        for (int i = 0; i < 400; i++) { power(sample); sample.serverTick(l); }
+        sample.setDischarging(false);
+        h.assertTrue(collector.tank().kg() > 190 && !sample.ledger().any(), "the water did not go back to the collector, or was counted as released: " + collector.tank().kg());
+        h.assertTrue(Math.abs(collector.tank().bank().totalBq() + sample.tank().bank().totalBq() - bq) < bq * 1e-6, "activity was lost on the way back");
         h.succeed();
     }
 }

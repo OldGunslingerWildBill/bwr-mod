@@ -24,7 +24,7 @@
               "condition": "minecraft:block_state_property",
               "block": "bwr:waste_drum_compactor",
               "properties": {
-                "cell": "10"
+                "cell": "0"
               }
             }
           ]

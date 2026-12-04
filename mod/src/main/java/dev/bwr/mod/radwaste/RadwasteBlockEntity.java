@@ -77,8 +77,35 @@ public abstract class RadwasteBlockEntity extends BlockEntity implements RwcuUni
 
     protected void say(Player player, String text) { player.displayClientMessage(net.minecraft.network.chat.Component.literal(text), true); }
 
+
+    /** One-slot hatch handler: what goes in is the machine's business, nothing comes out unless {@code takeOut} says so. */
+    static net.neoforged.neoforge.items.IItemHandler hatch(java.util.function.Predicate<ItemStack> valid, java.util.function.Function<ItemStack, Boolean> accept,
+                                                           java.util.function.Supplier<ItemStack> preview, java.util.function.Supplier<ItemStack> take) {
+        return new net.neoforged.neoforge.items.IItemHandler() {
+            @Override public int getSlots() { return 1; }
+            @Override public ItemStack getStackInSlot(int slot) { return preview.get(); }
+            @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                if (stack.isEmpty() || !valid.test(stack)) return stack;
+                if (simulate) return stack.copyWithCount(stack.getCount() - 1);
+                return accept.apply(stack) ? stack.copyWithCount(stack.getCount() - 1) : stack;
+            }
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                var p = preview.get();
+                if (p.isEmpty() || amount < 1) return ItemStack.EMPTY;
+                return simulate ? p : take.get();
+            }
+            @Override public int getSlotLimit(int slot) { return 1; }
+            @Override public boolean isItemValid(int slot, ItemStack stack) { return valid.test(stack); }
+        };
+    }
+
     // ---- gamma emitter
-    @Override public Vec3 center() { return Vec3.atCenterOf(worldPosition); }
+    @Override public Vec3 center() {
+        var s = getBlockState();
+        if (s.getBlock() instanceof dev.bwr.mod.offgas.BigMachineBlock b && s.getValue(dev.bwr.mod.offgas.BigMachineBlock.FORMED))
+            return b.layoutOf().bounds(worldPosition, s.getValue(dev.bwr.mod.offgas.BigMachineBlock.FACING)).getCenter();
+        return Vec3.atCenterOf(worldPosition);
+    }
     @Override public double gammaWattsNow(long t) { catchUp(t); return bankGammaWatts(); }
     @Override public double transmission() { return shield(); }
     @Override public void onLoad() { super.onLoad(); WasteSources.add(level, this); }

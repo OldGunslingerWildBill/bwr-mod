@@ -1,3 +1,17 @@
 {
-  "parent": "bwr:block/radwaste/high_integrity_container"
+  "parent": "bwr:block/radwaste/high_integrity_container/compact",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        225,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  }
 }

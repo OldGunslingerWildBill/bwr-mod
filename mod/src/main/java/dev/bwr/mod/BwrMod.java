@@ -61,6 +61,7 @@ public final class BwrMod {
         BwrItems.ITEMS.register(modBus);
         BwrItems.TABS.register(modBus);
         BwrBlockEntities.BLOCK_ENTITIES.register(modBus);
+        dev.bwr.mod.a65.A65Models.register(modBus);   // provisional a65 model blocks (docs/A65-MODELS-SPEC.md)
         dev.bwr.mod.registry.BwrSounds.SOUNDS.register(modBus);
         dev.bwr.mod.registry.BwrParticles.PARTICLES.register(modBus);
         dev.bwr.mod.registry.BwrEntities.ENTITIES.register(modBus);

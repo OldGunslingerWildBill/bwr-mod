@@ -156,6 +156,10 @@ e("waste_drum")
 e("high_integrity_container", pattern=["HHH", "HCH", "HHH"], key={"H": HDPE_SHEET, "C": "minecraft:cauldron"})
 e("ion_exchange_resin", sub={"minecraft:clay_ball": HDPE_PELLET})
 e("radwaste_prefilter_cartridge")
+# the a65 round's model blocks (docs/A65-MODELS-SPEC.md): placeholder recipes, written as pairs by tools-export-a65.py with this file's functions
+A65_MODELS = ("lp_feedwater_heater", "hp_feedwater_heater", "moisture_separator_reheater")
+for n in A65_MODELS:
+    e(n)
 e("plenum_valve_kit")
 e("lube_oil_valve", sub={RS: C1})  # the limit switch takes a signal, as the other valves do
 e("lube_oil_conditioner", sub={RS: C1})  # the skid's control takes a signal; the hopper and the glass stay

@@ -53,7 +53,7 @@ public class DrumCompactorBlockEntity extends RadwasteBlockEntity {
     @Override public boolean ticks() { return running; }
 
     public static boolean isWaste(ItemStack s) {
-        if (s.isEmpty() || s.getItem() == BwrItems.SPENT_RESIN.get() || s.getItem() instanceof WasteContainerItem) return false;
+        if (s.isEmpty() || s.getItem() == BwrItems.SPENT_RESIN.get() || s.getItem() instanceof WasteContainerItem || s.getItem() instanceof HicItem) return false;
         if (s.has(BwrDataComponents.WASTE_LOAD.get()) || s.is(DRY_ACTIVE_WASTE)) return true;
         return SpentResinItem.activityBq(s) > 0 || customBq(s) > 0;
     }
@@ -86,6 +86,18 @@ public class DrumCompactorBlockEntity extends RadwasteBlockEntity {
         hasDrum = false; drum = new WastePackage(); status = "No drum";
         setChanged();
         return out;
+    }
+
+    private ItemStack previewDrum() {
+        if (!hasDrum || running) return ItemStack.EMPTY;
+        ItemStack out = new ItemStack(BwrItems.WASTE_DRUM.get());
+        if (!drum.isEmpty()) out.set(BwrDataComponents.WASTE_LOAD.get(), WasteLoadData.of(drum));
+        return out;
+    }
+
+    /** The door and roller infeed: an empty drum goes in, the drum in the press comes out (not while it runs). */
+    public IItemHandler drumHatch() {
+        return hatch(s -> s.is(BwrItems.WASTE_DRUM.get()) && !s.has(BwrDataComponents.WASTE_LOAD.get()) && !hasDrum, s -> loadDrum(), this::previewDrum, this::takeDrum);
     }
 
     public void setRunning(boolean on) { running = on; setChanged(); }

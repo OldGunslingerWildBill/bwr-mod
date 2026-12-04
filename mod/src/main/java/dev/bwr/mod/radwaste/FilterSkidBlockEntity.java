@@ -44,8 +44,8 @@ public class FilterSkidBlockEntity extends RadwasteBlockEntity {
     public void setRunning(boolean on) { running = on; if (!on) { flowKgPerS = 0; status = "Stopped"; } setChanged(); }
 
     private void resolve() {
-        collector = RadwasteLines.reach(this, "FEED_IN", CollectorTankBlockEntity.class, "FEED_OUT");
-        sample = RadwasteLines.reach(this, "CLEAN_OUT", SampleTankBlockEntity.class, "CLEAN_IN");
+        collector = RadwasteLines.reach(this, "INLET", CollectorTankBlockEntity.class, "OUTLET");
+        sample = RadwasteLines.reach(this, "OUTLET", SampleTankBlockEntity.class, "INLET");
     }
 
     @Override public void serverTick(Level l) {
@@ -79,7 +79,7 @@ public class FilterSkidBlockEntity extends RadwasteBlockEntity {
 
     /** Sends the resin bed to the spent resin tank on the resin line. Returns false with a reason in {@link #statusText()}. */
     public boolean sluice(Player who) {
-        var tankBe = RadwasteLines.reach(this, "RESIN_OUT", SpentResinTankBlockEntity.class, "SLUICE_IN");
+        var tankBe = RadwasteLines.reach(this, "RESIN_OUT", SpentResinTankBlockEntity.class, "RESIN_IN");
         if (tankBe == null) { if (who != null) say(who, "No resin line to a spent resin tank"); return false; }
         if (bed.charges() == 0) { if (who != null) say(who, "There is no resin in the bed"); return false; }
         catchUp(now());
@@ -125,6 +125,24 @@ public class FilterSkidBlockEntity extends RadwasteBlockEntity {
             return true;
         }
         return false;
+    }
+
+    /** The resin fill hopper on top: fresh Ion Exchange Resin Charges go in, up to eight in the bed. */
+    public net.neoforged.neoforge.items.IItemHandler resinHatch() {
+        return new net.neoforged.neoforge.items.IItemHandler() {
+            @Override public int getSlots() { return 1; }
+            @Override public ItemStack getStackInSlot(int slot) { return ItemStack.EMPTY; }
+            @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                if (!stack.is(BwrItems.ION_EXCHANGE_RESIN.get())) return stack;
+                int n = Math.min(stack.getCount(), ResinBed.MAX_CHARGES - bed.charges());
+                if (n <= 0) return stack;
+                if (!simulate) { for (int i = 0; i < n; i++) bed.addCharge(); setChanged(); }
+                return n >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - n);
+            }
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) { return ItemStack.EMPTY; }
+            @Override public int getSlotLimit(int slot) { return 16; }
+            @Override public boolean isItemValid(int slot, ItemStack stack) { return stack.is(BwrItems.ION_EXCHANGE_RESIN.get()); }
+        };
     }
 
     @Override public List<Button> buttons() {

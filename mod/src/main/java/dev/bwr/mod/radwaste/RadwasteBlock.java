@@ -17,7 +17,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -45,7 +44,6 @@ public abstract class RadwasteBlock extends BigMachineBlock implements ProcessAs
     protected abstract String stem();
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FORMED, cellProperty()); }
-    @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
     @Override protected final BlockEntity createController(BlockPos p, BlockState s) { return newController(p, s); }
 
     @SuppressWarnings("unchecked")
@@ -55,16 +53,17 @@ public abstract class RadwasteBlock extends BigMachineBlock implements ProcessAs
     }
 
     // ---- ProcessAssembly: water flanges for the pipe survey
-    private static boolean suction(String role) { return role.endsWith("_IN"); }
+    private static boolean suction(String role) { return role.equals("INLET") || role.endsWith("_IN"); }
+    private static boolean water(BigLayout.Port port) { return "water".equals(port.pipe()); }
 
     @Override public BlockPos origin(BlockPos p, BlockState s) { return root(p, s); }
     @Override public boolean hasPort(AssemblyPort role) {
         if (role.isSteam()) return false;
-        for (var port : layout().ports) if (suction(port.role()) == (role == AssemblyPort.WATER_SUCTION)) return true;
+        for (var port : layout().ports) if (water(port) && suction(port.role()) == (role == AssemblyPort.WATER_SUCTION)) return true;
         return false;
     }
     private BigLayout.Port first(AssemblyPort role) {
-        for (var port : layout().ports) if (suction(port.role()) == (role == AssemblyPort.WATER_SUCTION)) return port;
+        for (var port : layout().ports) if (water(port) && suction(port.role()) == (role == AssemblyPort.WATER_SUCTION)) return port;
         return null;
     }
     @Override public BlockPos portPosition(BlockPos root, BlockState s, AssemblyPort role) {
@@ -79,7 +78,7 @@ public abstract class RadwasteBlock extends BigMachineBlock implements ProcessAs
         if (!s.getValue(FORMED)) return null;
         var layout = layout();
         var port = layout.portAt(s.getValue(cellProperty()));
-        if (port == null || layout.portFace(port, s.getValue(FACING)) != face) return null;
+        if (port == null || !water(port) || layout.portFace(port, s.getValue(FACING)) != face) return null;
         return suction(port.role()) ? AssemblyPort.WATER_SUCTION : AssemblyPort.WATER_DISCHARGE;
     }
     @Override public boolean complete(Level l, BlockPos root, BlockState s) {

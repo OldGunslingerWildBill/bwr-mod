@@ -15,7 +15,7 @@ import java.util.List;
 
 /** Spent resin storage tank, 12 m3 of slurry: takes the filter skid's sluice line and spent RWCU elements by hand (20 L each). Never ticks. */
 public class SpentResinTankBlockEntity extends RadwasteBlockEntity {
-    public static final double CAPACITY_L = 12_000, LITRES_PER_ELEMENT = 20;
+    public static final double CAPACITY_L = 38_000, LITRES_PER_ELEMENT = 20;
     public record Resin(double litres, ActivityBank bank) {}
 
     private double litres;

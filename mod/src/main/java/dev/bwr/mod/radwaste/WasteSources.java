@@ -60,7 +60,7 @@ public final class WasteSources {
     }
 
     static double itemTransmission(ItemStack stack) {
-        return stack.getItem() instanceof WasteContainerItem c ? c.transmission() : 0.5;
+        return stack.getItem() instanceof WasteContainerItem c ? c.transmission() : stack.getItem() instanceof HicItem ? dev.bwr.core.radwaste.WastePackage.HIC_TRANSMISSION : 0.5;
     }
 
     static synchronized double doseRate(Level level, Vec3 at) {

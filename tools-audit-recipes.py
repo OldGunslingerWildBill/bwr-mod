@@ -120,6 +120,13 @@ custom_block_items = re.findall(r'DeferredItem<BlockItem>\s+\w+\s*=\s*ITEMS\.reg
 plain_items = [n for n in re.findall(r'ITEMS\.register(?:SimpleItem)?\(\s*"([a-z0-9_]+)"', items_src)
                if n not in custom_block_items]
 registered = set(block_items) | set(custom_block_items) | set(plain_items)
+# The a65 round's model blocks are registered provisionally in dev.bwr.mod.a65.A65Models (docs/A65-MODELS-SPEC.md) until their behaviour
+# lands; their items are real items and need recipes like any other.
+a65_path = os.path.join(JAVA, "a65/A65Models.java")
+if os.path.isfile(a65_path):
+    with open(a65_path, encoding="utf-8") as f:
+        a65_src = f.read()
+    registered |= set(re.findall(r'^\s*machine\(\s*"([a-z0-9_]+)"', a65_src, re.M)) | set(re.findall(r'BLOCKS\.register\(\s*"([a-z0-9_]+)"', a65_src))
 for name in registered:
     if name.startswith("??"):
         bad(f"could not resolve a registered block item: {name}")

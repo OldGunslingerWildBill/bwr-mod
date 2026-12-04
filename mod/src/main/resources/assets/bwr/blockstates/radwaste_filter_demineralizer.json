@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
-      "model": "bwr:block/radwaste/radwaste_filter_demineralizer"
+    "formed=false,facing=north": {
+      "model": "bwr:block/radwaste/radwaste_filter_demineralizer/compact"
+    },
+    "formed=false,facing=east": {
+      "model": "bwr:block/radwaste/radwaste_filter_demineralizer/compact",
+      "y": 90
+    },
+    "formed=false,facing=south": {
+      "model": "bwr:block/radwaste/radwaste_filter_demineralizer/compact",
+      "y": 180
+    },
+    "formed=false,facing=west": {
+      "model": "bwr:block/radwaste/radwaste_filter_demineralizer/compact",
+      "y": 270
+    },
+    "formed=true": {
+      "model": "bwr:block/vacuum/empty"
     }
   }
 }

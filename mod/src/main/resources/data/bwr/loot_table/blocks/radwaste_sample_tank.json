@@ -24,7 +24,7 @@
               "condition": "minecraft:block_state_property",
               "block": "bwr:radwaste_sample_tank",
               "properties": {
-                "cell": "0"
+                "cell": "1"
               }
             }
           ]

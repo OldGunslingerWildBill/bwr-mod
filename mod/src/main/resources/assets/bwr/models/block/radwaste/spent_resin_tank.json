@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "bwr:block/radwaste/spent_resin_tank"
-  }
-}

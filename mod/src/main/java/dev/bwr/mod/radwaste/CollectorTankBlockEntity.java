@@ -20,7 +20,7 @@ import java.util.List;
  * ({@link LiquidWaste#DRAIN_BQ_PER_KG}). It never ticks. The filter skid draws from the outlet flange.
  */
 public class CollectorTankBlockEntity extends RadwasteBlockEntity {
-    public static final double CAPACITY_KG = 40_000;
+    public static final double CAPACITY_KG = 45_000;
     private final LiquidWaste tank = new LiquidWaste(CAPACITY_KG);
     private double receivedKg, receivedBq;
 

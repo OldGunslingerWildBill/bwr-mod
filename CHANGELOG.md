@@ -9,6 +9,22 @@ Nothing here acts on the plant, and a plant that builds none of it behaves as be
 - **Activity** is a mixed inventory of eight nuclides (I-131 to Cs-137) with their own half-lives, gamma energies and discharge limits; it decays from a stored game-time stamp without any ticker (one game day is one day) and a drum, HIC, tank or resin bed is a gamma source in the radiation field, drums and HICs also in a player's pack.
 - Six machines on the `BigMachineBlock` framework with provisional layouts (to be replaced by the models agent's), one readout screen with named buttons, CC peripherals `bwr_radwaste_*`, signals (SIGNALS.md), recipes in both tiers (new items `ion_exchange_resin` and `radwaste_prefilter_cartridge`, which becomes dry active waste carrying its load once used), five guide pages in the Reactor water cleanup chapter. Core unit tests `A65RadwasteTest`, GameTests `bwrradwaste`.
 
+## Unreleased: a65 models (feedwater heaters, moisture separator reheater, radwaste)
+
+- **Real-size models for the a65 round**, built headless in Blender and documented with sizes, sources and every port in
+  [docs/A65-MODELS-SPEC.md](docs/A65-MODELS-SPEC.md): Low-Pressure Feedwater Heater (3 x 12 x 4), High-Pressure Feedwater Heater (3 x 11 x 4),
+  Moisture Separator Reheater (5 x 20 x 6), Radwaste Collector Tank (5 x 5 x 7), Radwaste Filter / Demineralizer skid (5 x 4 x 4), Radwaste Sample
+  Tank (3 x 4 x 6), Spent Resin Tank (5 x 5 x 8), HIC Dewatering Station (4 x 3 x 5, empty and loaded), Waste Drum Compactor (2 x 2 x 3, empty and
+  with a drum), Waste Drum (one block) and High-Integrity Container (2 x 2 x 2).
+- Sources: `art/models/a65_build.py`, `art/models/a65kit.py`, `art/models/fwheat/`, `art/models/radwaste/`; export `tools-export-a65.py` (`--check`).
+  Every pipe flange is on a cell-face centre and the layout says which pipe it takes (`pipe`: `water`, `steam` or `item`).
+- **The models can be placed, but do nothing yet.** `dev.bwr.mod.a65.A65Models` registers the eleven block ids provisionally (no behaviour;
+  placeholder crafting recipe pairs, vanilla and Mekanism tier, because every item must be craftable), so the models can be walked round and piped up. Water and steam pipes join exactly the modelled flanges.
+- Shared code: `BigLayout.Port` gained `pipe`; new `WaterLinePort` interface (the water twin of `SteamLinePort`) read first by
+  `WaterLineNetwork.acceptsLineOn`. `tools-audit-assets.py` (section 3b) and `tools-audit-recipes.py` read the provisional registry.
+- New client check `a65models` (`A65ModelsCheck`): places every model, checks every cell and every pipe flange, saves 26 pictures
+  (`art/a65-models/`).
+
 ## Unreleased: control-room alarm sounds
 
 - **Real alarm sounds.** The eight formerly silent sounds are synthesised from code ([docs/ALARM-SOUNDS.md](docs/ALARM-SOUNDS.md), `tools-make-alarm-sounds.py`): `annunciator_horn` (a 2.54 s seamless loop of four 0.635 s cycles of a soft, nearly pure tone rising 570 to 772 Hz and dropping in 25 ms, measured from a second reference clip (reference only, re-synthesised)), `alarm_acknowledge`, `scram_buzzer` (twelve 4 Hz beeps at 1.1 kHz) and the clicks `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close`, `breaker_trip`. Nothing of the reference clip of the Columbia control room is in the repository or the jar; the horn follows a second, cleaner clip; the buzzer and clicks are design choices (the numbers and their confidence are in the doc).

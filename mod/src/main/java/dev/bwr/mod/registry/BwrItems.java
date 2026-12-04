@@ -427,8 +427,8 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> SPENT_RESIN_TANK = ITEMS.register("spent_resin_tank", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.SPENT_RESIN_TANK.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> HIC_DEWATERING_STATION = ITEMS.register("hic_dewatering_station", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.HIC_DEWATERING_STATION.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> WASTE_DRUM_COMPACTOR = ITEMS.register("waste_drum_compactor", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.WASTE_DRUM_COMPACTOR.get(), new Item.Properties()));
-    public static final DeferredItem<BlockItem> WASTE_DRUM = ITEMS.register("waste_drum", () -> new dev.bwr.mod.radwaste.WasteContainerItem(BwrBlocks.WASTE_DRUM.get(), false, new Item.Properties().stacksTo(16)));
-    public static final DeferredItem<BlockItem> HIGH_INTEGRITY_CONTAINER = ITEMS.register("high_integrity_container", () -> new dev.bwr.mod.radwaste.WasteContainerItem(BwrBlocks.HIGH_INTEGRITY_CONTAINER.get(), true, new Item.Properties().stacksTo(4)));
+    public static final DeferredItem<BlockItem> WASTE_DRUM = ITEMS.register("waste_drum", () -> new dev.bwr.mod.radwaste.WasteContainerItem(BwrBlocks.WASTE_DRUM.get(), new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<BlockItem> HIGH_INTEGRITY_CONTAINER = ITEMS.register("high_integrity_container", () -> new dev.bwr.mod.radwaste.HicItem(BwrBlocks.HIGH_INTEGRITY_CONTAINER.get(), new Item.Properties().stacksTo(4)));
     public static final DeferredItem<Item> ION_EXCHANGE_RESIN = ITEMS.register("ion_exchange_resin", () -> new Item(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<Item> RADWASTE_PREFILTER_CARTRIDGE = ITEMS.register("radwaste_prefilter_cartridge", () -> new dev.bwr.mod.radwaste.PrefilterCartridgeItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<BlockItem> CAR_PUMP = ITEMS.register("car_pump", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.CAR_PUMP.get(), new Item.Properties()));
