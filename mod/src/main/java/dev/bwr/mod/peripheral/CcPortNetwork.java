@@ -204,8 +204,34 @@ public final class CcPortNetwork implements CcPortBridge.Network {
 
     @Override
     public List<BlockEntity> machinesOnPort(PanelBlockEntity panel, int port) {
-        PanelElement element = ELEMENTS.get(panel);
-        return element == null || !MachinePorts.valid(port) ? List.of() : element.onPort(port);
+        if (!MachinePorts.valid(port)) {
+            return List.of();
+        }
+        // Any block of a joined panel wall can use the port: the machines of every loaded block of the group's networks,
+        // each machine once. A panel that is not joined to this one sees only its own network.
+        List<PanelBlockEntity> blocks = new ArrayList<>();
+        blocks.add(panel);
+        var group = panel.group();
+        if (group != null && panel.getLevel() != null) {
+            for (BlockPos pos : group.members()) {
+                if (!pos.equals(panel.getBlockPos()) && panel.getLevel().isLoaded(pos)
+                        && panel.getLevel().getBlockEntity(pos) instanceof PanelBlockEntity other && !other.isRemoved()) {
+                    blocks.add(other);
+                }
+            }
+        }
+        List<BlockEntity> found = new ArrayList<>();
+        for (PanelBlockEntity block : blocks) {
+            PanelElement element = ELEMENTS.get(block);
+            if (element != null) {
+                for (BlockEntity machine : element.onPort(port)) {
+                    if (!found.contains(machine)) {
+                        found.add(machine);
+                    }
+                }
+            }
+        }
+        return found;
     }
 
     @Override

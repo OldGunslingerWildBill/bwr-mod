@@ -5,7 +5,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The two hand tools of the control room, the Panel Wrench and the Networking Wrench. The rule for both: a player who
+ * The hand tools of the control room: the Panel Wrench, the Networking Wrench and the Panel Linker. The rule for both: a player who
  * holds one of them in either hand is working on the plant, not operating it, so no block turns, toggles, opens or starts
  * under the click ({@link NetworkingWrenchEvents} skips the block's own use). The tool's own action still runs where it has
  * one: the Networking Wrench selects a device or opens its Networking screen, the Panel Wrench steps the finish of a
@@ -15,9 +15,10 @@ public final class BwrTools {
     private BwrTools() {
     }
 
-    /** Whether {@code stack} is the Panel Wrench or the Networking Wrench. */
+    /** Whether {@code stack} is the Panel Wrench, the Networking Wrench or the Panel Linker. */
     public static boolean isBwrTool(ItemStack stack) {
-        return stack.getItem() instanceof PanelWrenchItem || stack.getItem() instanceof NetworkingWrenchItem;
+        return stack.getItem() instanceof PanelWrenchItem || stack.getItem() instanceof NetworkingWrenchItem
+                || stack.getItem() instanceof PanelLinkerItem;
     }
 
     /** Whether the player holds the Panel Wrench or the Networking Wrench in either hand. */

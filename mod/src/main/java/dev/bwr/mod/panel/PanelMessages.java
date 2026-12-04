@@ -2,7 +2,10 @@ package dev.bwr.mod.panel;
 
 import dev.bwr.mod.panel.wiring.WiringOps;
 import dev.bwr.mod.text.BwrText;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.AABB;
 
 /** Common-side feedback for wiring operations; the receiving player selects the language. */
 public final class PanelMessages {
@@ -29,11 +32,55 @@ public final class PanelMessages {
             case MEASURES_MISMATCH -> BwrText.tr("message.bwr.panel_bind.result.measures_mismatch", "This gauge measures a different quantity");
             case NO_CC -> BwrText.tr("message.bwr.panel_bind.result.no_cc", "CC:Tweaked is not installed");
             case PORT_EMPTY -> BwrText.tr("message.bwr.panel_bind.result.port_empty", "No machine answers on that port of this CC network");
+            case LINK_CHANGED -> BwrText.tr("message.bwr.panel_bind.result.link_changed", "That link has changed. Open the screen again.");
             case PORT_CONFLICT -> BwrText.tr("message.bwr.panel_bind.result.port_conflict", "Two machines share that port");
         };
     }
 
     public static Component wiringRefused(WiringOps.Result result) {
         return BwrText.tr("message.bwr.panel_bind.refused", "Not wired: %s", wiringResult(result));
+    }
+
+    /** "The machine is 87 blocks from this panel; the limit is 64." */
+    public static Component outOfRange(double distance, int limit) {
+        return BwrText.tr("message.bwr.panel_bind.out_of_range_by",
+                "The machine is %s blocks from this panel; the limit is %s", Math.round(distance), limit);
+    }
+
+    /** How far {@code pos} is from the player's eyes, to the nearest point of the block, in blocks. */
+    public static double reachDistance(ServerPlayer player, BlockPos pos) {
+        return Math.sqrt(new AABB(pos).distanceToSqr(player.getEyePosition()));
+    }
+
+    /** "The panel is 9.3 blocks away; you can reach 6.5." */
+    public static Component outOfReach(ServerPlayer player, BlockPos pos, boolean machine) {
+        String distance = String.format(java.util.Locale.ROOT, "%.1f", reachDistance(player, pos));
+        String limit = String.format(java.util.Locale.ROOT, "%.1f", player.blockInteractionRange() + PanelOps.REACH_SLACK);
+        return machine
+                ? BwrText.tr("message.bwr.panel_bind.machine_out_of_reach",
+                        "The machine is %s blocks away; you can reach %s", distance, limit)
+                : BwrText.tr("message.bwr.panel_bind.panel_out_of_reach",
+                        "The panel is %s blocks away; you can reach %s", distance, limit);
+    }
+
+    /**
+     * Why {@code player} may not open a screen on the block at {@code pos}: adventure or spectator mode, too far away,
+     * or a protected area. Null when none of those applies (the caller then has another reason, such as nothing to
+     * show). {@code machine} says whether the block is a plant machine rather than a panel.
+     */
+    public static Component whyNotAllowed(ServerPlayer player, BlockPos pos, boolean machine) {
+        var level = player.serverLevel();
+        if (!dev.bwr.mod.world.AssemblyAccess.mayEdit(player)) {
+            return BwrText.tr("message.bwr.panel_bind.refused_mode",
+                    "You can't change wiring in adventure or spectator mode");
+        }
+        if (!level.isLoaded(pos) || !PanelOps.inReach(player, pos)) {
+            return outOfReach(player, pos, machine);
+        }
+        if (!dev.bwr.mod.world.AssemblyAccess.permitted(level, player, pos)) {
+            return BwrText.tr("message.bwr.panel_bind.refused_protected",
+                    "This area is protected; you can't change it here");
+        }
+        return null;
     }
 }

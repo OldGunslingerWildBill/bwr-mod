@@ -108,6 +108,10 @@ public final class PanelNetwork {
             if (outcome.result() != WiringOps.Result.OK) {
                 sender.displayClientMessage(outcome.detail() != null ? outcome.detail()
                         : dev.bwr.mod.panel.PanelMessages.wiringRefused(outcome.result()), true);
+            } else if (payload.kind() == WiringOps.BindKind.PLANT.ordinal() || payload.kind() == WiringOps.BindKind.COMPONENT.ordinal()
+                    || payload.kind() == WiringOps.BindKind.REDSTONE.ordinal() || payload.kind() == WiringOps.BindKind.CC.ordinal()
+                    || payload.kind() == WiringOps.BindKind.CC_PORT.ordinal()) {
+                sender.displayClientMessage(dev.bwr.mod.panel.PanelMessages.wiringResult(WiringOps.Result.OK), true);
             }
         }
     }

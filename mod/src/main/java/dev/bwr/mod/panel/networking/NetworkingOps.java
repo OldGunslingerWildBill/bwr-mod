@@ -5,6 +5,7 @@ import dev.bwr.mod.panel.MachinePorts;
 import dev.bwr.mod.panel.MachineNames;
 import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelConfig;
+import dev.bwr.mod.panel.PanelMessages;
 import dev.bwr.mod.panel.PanelOps;
 import dev.bwr.mod.panel.component.OutputSink;
 import dev.bwr.mod.panel.component.PanelComponent;
@@ -100,6 +101,10 @@ public final class NetworkingOps {
     public static boolean edit(ServerPlayer player, BlockPos device, String name, String template, int port) {
         BlockEntity owner = checkedDevice(player, device);
         if (owner == null) {
+            Component why = PanelMessages.whyNotAllowed(player, device, true);
+            if (why != null) {
+                player.displayClientMessage(why, true);
+            }
             return false;
         }
         boolean keep = port == NetworkingPayloads.PORT_KEEP;
@@ -132,6 +137,10 @@ public final class NetworkingOps {
     public static Pushed nameLinked(ServerPlayer player, BlockPos device) {
         BlockEntity owner = checkedDevice(player, device);
         if (owner == null) {
+            Component why = PanelMessages.whyNotAllowed(player, device, true);
+            if (why != null) {
+                player.displayClientMessage(why, true);
+            }
             return new Pushed(false, 0, 0);
         }
         ServerLevel level = player.serverLevel();
@@ -175,18 +184,28 @@ public final class NetworkingOps {
      */
     public static boolean useMachineName(ServerPlayer player, BlockPos panelPos, int id) {
         ServerLevel level = player.serverLevel();
-        if (!AssemblyAccess.mayEdit(player) || LinkTools.heldWrench(player).isEmpty() || !PanelOps.inReach(player, panelPos) || !level.isLoaded(panelPos)
-                || !AssemblyAccess.permitted(level, player, panelPos)
-                || !(level.getBlockEntity(panelPos) instanceof PanelBlockEntity panel)) {
+        // The button is on the Panel Wrench's settings screen, so either wrench works; it only sets a caption.
+        if (LinkTools.heldWrench(player).isEmpty() && PanelOps.heldWrench(player).isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.bwr.networking.hold_wrench"), true);
+            return false;
+        }
+        Component why = PanelMessages.whyNotAllowed(player, panelPos, false);
+        if (why != null) {
+            player.displayClientMessage(why, true);
+            return false;
+        }
+        if (!(level.getBlockEntity(panelPos) instanceof PanelBlockEntity panel)) {
             return false;
         }
         PanelComponent component = panel.component(id);
         LineLink link = component == null ? null : firstLineLink(component);
         if (link == null || !level.isLoaded(link.device())) {
+            player.displayClientMessage(Component.translatable("message.bwr.networking.no_machine_link"), true);
             return false;
         }
         BlockEntity owner = DeviceResolver.resolve(level, link.device());
         if (owner == null || SignalProviders.of(owner) == null) {
+            player.displayClientMessage(Component.translatable("message.bwr.networking.no_machine_link"), true);
             return false;
         }
         if (MachineNames.name(owner).isEmpty()) {
@@ -259,6 +278,8 @@ public final class NetworkingOps {
     public static boolean openScreen(ServerPlayer player, BlockPos pos) {
         NetworkingScreenPayloads.ScreenData data = screenFor(player, pos);
         if (data == null) {
+            Component why = PanelMessages.whyNotAllowed(player, pos, true);
+            player.displayClientMessage(why != null ? why : Component.translatable("message.bwr.networking.not_a_machine"), true);
             return false;
         }
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, data);
@@ -289,7 +310,7 @@ public final class NetworkingOps {
                 for (int i = 0; i < component.inputCount(); i++) {
                     if (component.source(i) instanceof PlantSource plant && sameOwner(level, plant.device(), owner)) {
                         readers.merge(plant.key(), 1, Integer::sum);
-                        addLink(links, panel, component, false, i, 0, plant.key(), provider);
+                        addLink(links, panel, component, false, i, 0, plant.key(), provider, plant.device(), 0);
                     }
                 }
                 for (int i = 0; i < component.outputCount(); i++) {
@@ -297,7 +318,7 @@ public final class NetworkingOps {
                     for (int k = 0; k < sinks.size(); k++) {
                         if (sinks.get(k) instanceof PlantSink plant && sameOwner(level, plant.device(), owner)) {
                             users.merge(plant.key(), 1, Integer::sum);
-                            addLink(links, panel, component, true, i, k, plant.key(), provider);
+                            addLink(links, panel, component, true, i, k, plant.key(), provider, plant.device(), plant.mode().ordinal());
                         }
                     }
                 }
@@ -324,7 +345,8 @@ public final class NetworkingOps {
     }
 
     private static void addLink(List<NetworkingScreenPayloads.NetLink> links, PanelBlockEntity panel, PanelComponent component,
-                                boolean command, int port, int sink, String key, SignalProvider provider) {
+                                boolean command, int port, int sink, String key, SignalProvider provider,
+                                BlockPos device, int sinkMode) {
         if (links.size() >= NetworkingScreenPayloads.MAX_LINKS) {
             return;
         }
@@ -343,7 +365,7 @@ public final class NetworkingOps {
             }
         }
         links.add(new NetworkingScreenPayloads.NetLink(panel.getBlockPos(), component.id(), clip(component.label(), 96),
-                clip(component.caption(), 96), command, port, sink, clip(key, 64), clip(label, 96)));
+                clip(component.caption(), 96), command, port, sink, clip(key, 64), clip(label, 96), device, sinkMode));
     }
 
     private static String clip(String text, int max) {

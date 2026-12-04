@@ -2225,5 +2225,16 @@
   "tooltip.bwr.radwaste_prefilter_cartridge.used": "A used cartridge: dry active waste carrying what it caught. Compact it in a drum compactor.",
   "command.bwr.feedwaterheating.is": "Feedwater heating model in force: %1$s (this world's own setting: %2$s)",
   "command.bwr.feedwaterheating.set": "This world now uses the %1$s feedwater heating model",
-  "command.bwr.feedwaterheating.unknown": "Unknown model '%1$s': use realistic or simplified"
+  "command.bwr.feedwaterheating.unknown": "Unknown model '%1$s': use realistic or simplified",
+  "message.bwr.panel_bind.result.link_changed": "That link has changed. Open the screen again.",
+  "message.bwr.panel_bind.out_of_range_by": "The machine is %s blocks from this panel; the limit is %s",
+  "message.bwr.panel_bind.machine_out_of_reach": "The machine is %s blocks away; you can reach %s",
+  "message.bwr.panel_bind.panel_out_of_reach": "The panel is %s blocks away; you can reach %s",
+  "message.bwr.panel_bind.refused_mode": "You can't change wiring in adventure or spectator mode",
+  "message.bwr.panel_bind.refused_protected": "This area is protected; you can't change it here",
+  "message.bwr.panel_bind.no_machine_here": "%s: no machine answers at %s, %s, %s (missing or not loaded)",
+  "message.bwr.networking.hold_wrench": "Hold the Panel Wrench or the Networking Wrench to use the machine name",
+  "message.bwr.networking.no_machine_link": "This part isn't wired to a machine",
+  "message.bwr.networking.not_a_machine": "This block can't be wired to a panel. Click a plant machine: a valve, pump, sensor or controller.",
+  "message.bwr.panel_linker.sneak_to_link": "Sneak + right-click to link this device"
 }

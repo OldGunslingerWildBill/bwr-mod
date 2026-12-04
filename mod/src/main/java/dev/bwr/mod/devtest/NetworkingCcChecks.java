@@ -82,8 +82,13 @@ final class NetworkingCcChecks {
                 s.check(onSeven.size() == 1 && onSeven.get(0) == pool, "port 7 finds the pool: " + onSeven);
                 s.check(CcPortBridge.machinesOnPort(block, 8).equals(List.of(meter)), "port 8 finds the meter");
                 s.check(CcPortBridge.machinesOnPort(block, 9).isEmpty(), "port 9 finds nothing");
-                s.check(CcPortBridge.machinesOnPort(second, 7).isEmpty(),
-                        "a panel not touching the network sees no machines");
+                s.check(CcPortBridge.machinesOnPort(second, 7).equals(onSeven),
+                        "any block of the same joined panel wall sees the machines of the wall's network");
+                s.level.setBlock(s.at(4, 0), dev.bwr.mod.registry.BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState()
+                        .setValue(dev.bwr.mod.panel.PanelBlock.FACING, NetStage.FACING), 3);
+                s.check(CcPortBridge.machinesOnPort(s.be(s.at(4, 0)), 7).isEmpty(),
+                        "a panel that is not joined and not touching the network sees no machines");
+                s.level.removeBlock(s.at(4, 0), false);
 
                 // Binding through the real Bind payload: the right machine is read.
                 s.wrench(null);
