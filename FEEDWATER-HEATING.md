@@ -26,7 +26,7 @@ Change it either way with the command **`/bwr feedwaterheating realistic|simplif
 
 | | REALISTIC | SIMPLIFIED |
 | --- | --- | --- |
-| No heater block | the feedwater arrives at the condensate temperature (32 C); a reactor fed that water cannot be held at rated power: the extra subcooling (183 K, 2.25 times the rated inlet subcooling) passes what the steam sink takes, pressure rises, the void collapses and, with no scram in the test fixture, power escapes (3.65 of rated at 1787 psig after 60 s in the core test). That is an unprotected excursion, not a steady state | the old implicit string: `FeedwaterHeating.finalTemperatureC`, hotter with more flow, 215.6 C at rated flow, free |
+| No heater block | the feedwater arrives at the condensate temperature (32 C); a reactor fed that water cannot be held at rated power: 183 K of lost heating is three times the design case and drives it to about 1.6 of rated in a minute in the core test (nothing scrams in the fixture) | the old implicit string: `FeedwaterHeating.finalTemperatureC`, hotter with more flow, 215.6 C at rated flow, free |
 | Heaters built | the string you built, exactly as below | the same (a heater you build is real either way) |
 | No MSR | the HP exhaust reaches the LP 13.5 % wet: about 10 % less LP work (7 % of the train), blade erosion | dry LP steam, no loss, as before |
 | MSR built | dries and reheats; about 4 % more than no MSR | the same |
@@ -84,18 +84,33 @@ no MSR block is unchanged.
   the CC peripheral's `setInService` (`bwr_lp_feedwater_heater`, `bwr_hp_feedwater_heater`, `bwr_moisture_separator_reheater`) and the panel signal layer's `in_service` command (SIGNALS.md). **Nothing acts automatically**:
   nothing trips, isolates or bypasses a heater for you.
 
-## What the core does with cold feedwater (the core's behaviour, not changed here)
+## What the core does with cold feedwater
+
+The mixing balance `rise (h_f - h_fw)/(h_g - h_fw)` is the energy balance for feedwater that mixes completely into the core flow, and it set the rated point (52.5 kJ/kg inlet subcooling). For a feedwater
+temperature *transient* it overstated the effect: with it a 55 K loss of heating (the FSAR chapter 15 design case, 100 F) gave +37 % power with rods fixed and pressure held, where the safety analyses
+(loss of feedwater heating, for example GESSAR-II and ABWR DCD 15.1.1; the order of magnitude, +15 to +25 %, was used, the documents were not re-read for this) show a rise of that order before protection acts.
+The cold sparger water first meets the separator return flow and the carryunder steam in the annulus and downcomer, condensing steam with the very subcooling it brought, and reaches the jet pump suction
+mixed and warmed. So `VoidModel.FEEDWATER_DEPARTURE_EFFECTIVENESS` (0.55) scales how much of a feedwater temperature *departure from the design value* reaches the inlet as subcooling. It is zero at the
+design temperature, so the rated point and every transient that does not move the feedwater temperature are exactly as before; the void coefficient, the void transit and Doppler are untouched.
 
 Core test, rated plant, rods fixed, harness level and pressure control (steam sink capped at 1.25 of rated flow, no scram, no runback), power at 120 s after the feedwater temperature drops:
-10 K 1.066, 20 K 1.131, 36.7 K 1.243 (the top HP heater out), 55 K 1.370 (the FSAR design case, about 100 F), pressure held at 1025 psig. About 0.7 % of rated per kelvin, a stronger response than the 15-25 % the
-safety analyses show for 55 K before protection acts (that is `VoidModel`/the reactivity coefficients, which this round did not touch). From about 80 K the steam production passes the fixture's sink, pressure rises
-and the power escapes. The subcooling model is the equilibrium `rise x (h_f - h_fw)/(h_g - h_fw)`, clamped only at the core's enthalpy rise (no boiling), so it does not saturate before then.
-A startup ramp from 5 % to rated with the full string (heaters coming in with load, 10 s lag) peaks at 1.000 of rated and 1025 psig in the core test, and 1.007 with the temperatures the built string gives in a world (GameTest).
+
+| Drop | Before | After |
+| --- | --- | --- |
+| 10 K | 1.066 | 1.038 |
+| 20 K | 1.131 | 1.073 |
+| 36.7 K (one heater, the top HP heater out) | 1.243 | 1.132 |
+| 55 K (design case) | 1.370 | 1.198 |
+| 100 K | runs away (pressure to 5000 psig) | 1.367, pressure held |
+| 183.6 K (32 C feedwater) | runs away (3.65 at 60 s, 1787 psig) | 1.62 at 60 s, pressure held |
+
+No feedwater heating at all is therefore an overpower of about 1.6 to 1.7 with the fixture's sink holding pressure (steam 2205 kg/s against its 2435 cap), not an escape; a plant cannot be run at rated
+power on it. A startup ramp from 5 % to rated with the full string (heaters coming in with load, 10 s lag) peaks at 1.001 of rated and 1025 psig (core test), and 1.007 with the temperatures the built string gives in a world (GameTest).
 
 ## Loss of feedwater heating
 
 Take the top HP heater out of service at power and the feedwater arrives 37 K colder; the core's existing subcooling model does the rest. In the core acceptance test the
-total thermal power goes from 1.004 to 1.246 of rated in two minutes with nothing else touched, the transient a real BWR is analysed for. Nothing here responds for you: no runback, no scram, no alarm.
+total thermal power goes from 1.004 to 1.134 of rated in two minutes with nothing else touched, the transient a real BWR is analysed for. Nothing here responds for you: no runback, no scram, no alarm.
 
 ## Old worlds
 

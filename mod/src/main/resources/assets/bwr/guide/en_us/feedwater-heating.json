@@ -69,7 +69,7 @@
     {
       "title": "Loss of feedwater heating",
       "text": [
-        "Take the top HP heater out at power and the feedwater arrives about 37 C colder. Colder water adds reactivity: reactor power goes up by itself, a quarter or more in two minutes, with every control rod where it was. Real plants are analysed for this transient.",
+        "Take the top HP heater out at power and the feedwater arrives about 37 C colder. Colder water adds reactivity: reactor power goes up by itself, a tenth or more in two minutes, with every control rod where it was. Real plants are analysed for this transient.",
         "",
         "The mod does not respond for you. Watch power, feedwater temperature and the APRMs, and decide."
       ],

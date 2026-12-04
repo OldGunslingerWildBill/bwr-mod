@@ -237,35 +237,43 @@ public final class FeedwaterHeaterStringTest {
     }
 
     /**
-     * Loss of feedwater heating, the core as it is (not changed by a65): up to the harness's steam sink (1.25 of rated steam flow, no scram, no recirculation
-     * runback) the power rises about 0.7 % of rated per kelvin with pressure held; a 55 K drop (the FSAR design case, 100 F) reaches 1.38 at 120 s where the
-     * safety analyses show 1.15 to 1.25 before protection. That is a stronger subcooling coefficient than the textbook one, and it is the core's, not the
-     * heaters'. Beyond about 80 K the steam production passes what the fixture's sink takes, pressure rises, the void collapses and, with nothing to scram
-     * it, power escapes: see test12.
+     * Loss of feedwater heating (rods fixed, level and pressure held by the harness operator): the core gives about +4 %, +7 %, +13 % and +20 % of rated power
+     * for 10, 20, 36.7 (one heater: the top HP heater out) and 55 K (the FSAR design case, 100 F), the order of the safety analyses (+15 to +25 % for the design
+     * case; see {@code VoidModel.FEEDWATER_DEPARTURE_EFFECTIVENESS}, which sets how much of a feedwater temperature departure reaches the core inlet). It was +6.6, +13,
+     * +24 and +37 % before that term. Pressure is held, and stays held to 100 K.
      */
-    public static void test13_feedwaterDropResponseIsMonotoneAndBoundedUpToTheDesignCase() {
+    public static void test13_feedwaterDropResponseMatchesTheSafetyAnalysisRange() {
+        double[] expected = {1.03, 1.06, 1.10, 1.15};
+        double[] limit = {1.05, 1.09, 1.16, 1.25};
         double last = 1.0;
+        int i = 0;
         for (double k : new double[] {10, 20, 36.7, 55}) {
             double[] r = drop(k, 100.0);
             Check.note("feedwater -%.1f K: power %.3f of rated at 120 s, peak %.0f psig, steam %.0f kg/s", k, r[0], r[1], r[2]);
             Check.greaterThan(last, r[0], "more subcooling, more power at " + k + " K");
-            Check.lessThan(1.5, r[0], "a drop up to the 55 K design case stays under 1.5 of rated at " + k + " K");
-            Check.lessThan(1100.0, r[1], "pressure is held up to the design case at " + k + " K");
+            Check.greaterThan(expected[i], r[0], "at least this much power at " + k + " K");
+            Check.lessThan(limit[i], r[0], "no more than this at " + k + " K (the safety analyses' range)");
+            Check.lessThan(1100.0, r[1], "pressure is held at " + k + " K");
             last = r[0];
+            i++;
         }
+        double[] hundred = drop(100.0, 100.0);
+        Check.note("feedwater -100 K: power %.3f of rated, peak %.0f psig", hundred[0], hundred[1]);
+        Check.lessThan(1.5, hundred[0], "a 100 K loss stays bounded");
+        Check.lessThan(1100.0, hundred[1], "and pressure is held");
     }
 
     /**
-     * Feedwater at the condensate temperature at rated flow (a plant with no heater, REALISTIC) is not a heating transient any more: the core is asked for
-     * 183 K of extra subcooling. The fixture's steam sink is capped at 1.25 of rated flow and nothing scrams, so the power passes the sink, pressure
-     * rises, the void collapses (pressurisation) and power escapes to several times rated; the vessel then loses its inventory. The point is that such a plant
-     * cannot be run at rated power, not that the excursion's size is meaningful: it is the unprotected case.
+     * Feedwater at the condensate temperature at rated flow (a plant with no heater, REALISTIC): 183 K of lost heating, three times the design case. The core
+     * runs up to about 1.6 to 1.7 of rated power with pressure held by the fixture's steam sink (steam flow stays under its 2435 kg/s cap); no protection acts
+     * in the fixture. Such a plant cannot be run at rated power. (Before {@code VoidModel.FEEDWATER_DEPARTURE_EFFECTIVENESS} this case escaped to 3.65 of rated
+     * and 1787 psig in 60 s.)
      */
-    public static void test12_coldFeedwaterAtRatedFlowIsAnUnprotectedExcursionNotASteadyState() {
+    public static void test12_coldFeedwaterAtRatedFlowIsAnOverpowerNotRatedPower() {
         double[] at60 = drop(PhysicalConstants.RATED_FEEDWATER_TEMPERATURE_C - COND, 60.0);
         Check.note("feedwater at %.0f C for 60 s: power %.2f of rated, %.0f psig peak, steam %.0f kg/s (the sink in the fixture takes 2435 kg/s)", COND, at60[0], at60[1], at60[2]);
-        Check.greaterThan(1.2, at60[0], "a plant with no feedwater heating does not sit at rated power");
-        Check.greaterThan(1100.0, at60[1], "and loses pressure control (nothing in the fixture scrams)");
+        Check.greaterThan(1.4, at60[0], "a plant with no feedwater heating does not sit at rated power");
+        Check.lessThan(1100.0, at60[1], "and with the fixture's sink the pressure is held");
     }
 
     /**

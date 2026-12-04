@@ -346,8 +346,8 @@ public final class FeedwaterHeatingTests {
             TransientHarness.runSeconds(rated, operator, 20.0, null);
             TransientHarness.runSeconds(rated, operator, 60.0, () -> rated.setFeedwaterTemperatureC(32.0));
             double power = rated.getTotalPowerFractionOfRated();
-            note("no heaters, REALISTIC: feedwater 32 C; with no scram and a steam sink capped at 1.25 of rated the core passes the sink and pressurises: power after 60 s %.2f of rated (steam %.0f kg/s, %.0f psig). An unprotected excursion, not a steady state", power, rated.getSteamGenerationKgPerS(), rated.getPressurePsig());
-            h.assertTrue(Math.abs(power - 1.0) > 0.2, "cold feedwater at rated flow did not drive the unprotected core off rated power: " + power);
+            note("no heaters, REALISTIC: feedwater 32 C; 183 K of lost heating drives the unprotected core (nothing scrams in the fixture) to an overpower: power after 60 s %.2f of rated (steam %.0f kg/s, %.0f psig held by the fixture's sink)", power, rated.getSteamGenerationKgPerS(), rated.getPressurePsig());
+            h.assertTrue(Math.abs(power - 1.0) > 0.2, "cold feedwater at rated flow left the unprotected core at rated power: " + power);
         });
     }
 
