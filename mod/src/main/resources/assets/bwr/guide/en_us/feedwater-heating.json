@@ -11,7 +11,7 @@
       "text": [
         "A real plant does not feed the reactor cold water. Steam is taken out of the turbine, condensed on the outside of tubes in feedwater heaters, and the feedwater leaves them at about 215 C. Cold feedwater adds reactivity (it collapses voids) and costs a quarter of the reactor's power just to heat it.",
         "",
-        "In a new world, with no heaters built the feedwater arrives cold and the reactor cannot hold rated power: build the string. Existing worlds keep the old free heating; /bwr feedwaterheating realistic|simplified switches a world."
+        "In a new world, with no heaters built the feedwater arrives cold and the reactor cannot be run at rated power: build the string. Existing worlds keep the old free heating; /bwr feedwaterheating realistic|simplified switches a world."
       ],
       "icons": [
         "bwr:lp_feedwater_heater",

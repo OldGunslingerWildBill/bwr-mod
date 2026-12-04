@@ -324,7 +324,7 @@ public final class FeedwaterHeatingTests {
         }
     }
 
-    /** REALISTIC with no heater: the feedwater arrives at the condensate temperature at every flow, and a reactor fed that water cannot hold rated power. */
+    /** REALISTIC with no heater: the feedwater arrives at the condensate temperature at every flow, and a reactor fed that water cannot be held at rated power (unprotected excursion). */
     @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_cold", timeoutTicks = 600)
     public static void aPlantWithNoHeatersHasColdFeedwaterAndCannotHoldRatedPower(GameTestHelper h) {
         Plant[] p = {null};
@@ -346,8 +346,8 @@ public final class FeedwaterHeatingTests {
             TransientHarness.runSeconds(rated, operator, 20.0, null);
             TransientHarness.runSeconds(rated, operator, 60.0, () -> rated.setFeedwaterTemperatureC(32.0));
             double power = rated.getTotalPowerFractionOfRated();
-            note("no heaters, REALISTIC: feedwater 32 C, reactor power after 60 s %.2f of rated (steam %.0f kg/s, %.0f psig)", power, rated.getSteamGenerationKgPerS(), rated.getPressurePsig());
-            h.assertTrue(Math.abs(power - 1.0) > 0.2, "cold feedwater at rated flow left the reactor at rated power: " + power);
+            note("no heaters, REALISTIC: feedwater 32 C; with no scram and a steam sink capped at 1.25 of rated the core passes the sink and pressurises: power after 60 s %.2f of rated (steam %.0f kg/s, %.0f psig). An unprotected excursion, not a steady state", power, rated.getSteamGenerationKgPerS(), rated.getPressurePsig());
+            h.assertTrue(Math.abs(power - 1.0) > 0.2, "cold feedwater at rated flow did not drive the unprotected core off rated power: " + power);
         });
     }
 
@@ -524,5 +524,92 @@ public final class FeedwaterHeatingTests {
                 h.assertTrue(block.controller(l, at, l.getBlockState(at)) == heater, "a cell does not answer for its controller");
             }
         });
+    }
+
+    /** A startup ramp with the real string built: the heaters' own feedwater temperature at each load, then a reactor raised from 5 % to rated on it. No excursion. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_ramp", timeoutTicks = 2400)
+    public static void aStartupRampWithTheStringBuiltHasNoExcursion(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), true, "LP", "LP", "LP", "HP", "HP");
+            double rated = FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S;
+            double[] loads = {0.05, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1.0};
+            double[] temps = new double[loads.length];
+            for (int i = 0; i < loads.length; i++) {
+                plant.steamPerTick = 97.0 * loads[i];
+                plant.feedwaterKgPerS = rated * loads[i];
+                plant.tick(i == 0 ? 250 : 150);
+                temps[i] = plant.feedwaterC();
+            }
+            note("string feedwater temperature by load %s: %s C", java.util.Arrays.toString(loads), java.util.Arrays.stream(temps).mapToObj(x -> String.format("%.0f", x)).toList());
+            for (int i = 1; i < loads.length; i++) h.assertTrue(temps[i] > temps[i - 1], "feedwater temperature does not rise with load at " + loads[i]);
+            h.assertTrue(temps[0] < 120 && Math.abs(temps[temps.length - 1] - PhysicalConstants.RATED_FEEDWATER_TEMPERATURE_C) < 4, "the string at low and at rated load: " + temps[0] + ", " + temps[temps.length - 1]);
+            ReactorCore core = new ReactorCore(new CoreConfig());
+            core.setNeutronSourceStrengthPerSecond(TransientHarness.CALIBRATED_SOURCE_PER_SECOND);
+            core.initialiseAtTotalPowerFraction(0.05);
+            var operator = new TransientHarness.PlantOperator(core);
+            operator.setRodControlEnabled(true);
+            operator.setFlowControlEnabled(true);
+            operator.setTargetTotalPowerFraction(1.0);
+            double lag = temps[0], peak = 0, peakPsig = 0;
+            while (core.getElapsedSeconds() < 3000.0) {
+                operator.tick();
+                double load = Math.min(1.0, core.getSteamGenerationKgPerS() / rated);
+                double target = temps[temps.length - 1];
+                for (int i = 1; i < loads.length; i++) if (load <= loads[i]) { target = temps[i - 1] + (temps[i] - temps[i - 1]) * Math.max(0, (load - loads[i - 1]) / (loads[i] - loads[i - 1])); break; }
+                if (load <= loads[0]) target = temps[0];
+                lag += (target - lag) * (0.05 / 10.0);
+                core.setFeedwaterTemperatureC(lag);
+                core.step();
+                peak = Math.max(peak, core.getTotalPowerFractionOfRated());
+                peakPsig = Math.max(peakPsig, core.getPressurePsig());
+                if (core.getTotalPowerFractionOfRated() > 0.995 && operator.isPowerSettled()) break;
+            }
+            note("startup ramp with the built string: peak power %.3f of rated, peak %.0f psig, feedwater %.1f C at rated after %.0f s", peak, peakPsig, lag, core.getElapsedSeconds());
+            h.assertTrue(peak < 1.03, "the ramp overshot: " + peak);
+            h.assertTrue(peakPsig < 1060, "pressure rose during the ramp: " + peakPsig);
+            h.assertTrue(core.getTotalPowerFractionOfRated() > 0.99, "the ramp did not reach rated power: " + core.getTotalPowerFractionOfRated());
+        });
+    }
+
+    /** The command, through the server's own dispatcher: report, set both ways, refuse anyone under permission level 2, refuse nonsense. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_command", timeoutTicks = 200)
+    public static void theFeedwaterHeatingCommandSetsReportsAndChecksPermission(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var overworld = server.overworld();
+        boolean stored = FeedwaterWorldSetting.decide(overworld.getDataStorage(), overworld.getGameTime());
+        var said = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+        var source = new net.minecraft.commands.CommandSource() {
+            @Override public void sendSystemMessage(net.minecraft.network.chat.Component c) { said.add(c); }
+            @Override public boolean acceptsSuccess() { return true; }
+            @Override public boolean acceptsFailure() { return true; }
+            @Override public boolean shouldInformAdmins() { return false; }
+        };
+        java.util.function.IntFunction<net.minecraft.commands.CommandSourceStack> as = level -> new net.minecraft.commands.CommandSourceStack(source, net.minecraft.world.phys.Vec3.ZERO,
+                net.minecraft.world.phys.Vec2.ZERO, overworld, level, "test", net.minecraft.network.chat.Component.literal("test"), server, null);
+        var dispatcher = server.getCommands().getDispatcher();
+        try {
+            for (int level : new int[] {0, 1}) {
+                boolean refused = false;
+                try { dispatcher.execute("bwr feedwaterheating realistic", as.apply(level)); } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { refused = true; }
+                h.assertTrue(refused, "permission level " + level + " was allowed to change the model");
+            }
+            h.assertTrue(dispatcher.execute("bwr feedwaterheating realistic", as.apply(2)) == 1, "set realistic did not succeed at level 2");
+            h.assertTrue(FeedwaterWorldSetting.realisticWorld() && FeedwaterWorldSetting.decide(overworld.getDataStorage(), 0), "the world did not become REALISTIC in memory and in its saved data");
+            h.assertTrue(dispatcher.execute("bwr feedwaterheating simplified", as.apply(2)) == 1, "set simplified did not succeed");
+            h.assertTrue(!FeedwaterWorldSetting.realisticWorld() && !FeedwaterWorldSetting.decide(overworld.getDataStorage(), 99999), "the world did not become SIMPLIFIED in memory and in its saved data");
+            said.clear();
+            h.assertTrue(dispatcher.execute("bwr feedwaterheating", as.apply(2)) == 1, "report failed");
+            var report = (net.minecraft.network.chat.contents.TranslatableContents) said.get(0).getContents();
+            h.assertTrue(report.getKey().equals("command.bwr.feedwaterheating.is") && report.getArgs()[1].equals("SIMPLIFIED"), "the report did not say the world is SIMPLIFIED: " + report.getKey() + " " + java.util.Arrays.toString(report.getArgs()));
+            h.assertTrue(dispatcher.execute("bwr feedwaterheating nonsense", as.apply(2)) == 0, "a nonsense model was accepted");
+            h.assertTrue(!FeedwaterWorldSetting.realisticWorld(), "a refused command changed the model");
+            note("command: levels 0 and 1 refused, level 2 set REALISTIC then SIMPLIFIED, reported SIMPLIFIED, refused 'nonsense'");
+            h.succeed();
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new RuntimeException(e);
+        } finally {
+            FeedwaterWorldSetting.set(overworld, stored);
+        }
     }
 }

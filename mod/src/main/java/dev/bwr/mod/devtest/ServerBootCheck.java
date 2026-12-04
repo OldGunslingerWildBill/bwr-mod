@@ -43,6 +43,10 @@ public final class ServerBootCheck {
         if (!Boolean.getBoolean("bwr.serverBootCheck")) return;
         started = true;
         LOGGER.info("BWR SERVER BOOT CHECK: server started");
+        // The run directory is deleted first, so this is a brand-new level: it must resolve to the realistic feedwater model.
+        var overworld = event.getServer().overworld();
+        boolean realistic = dev.bwr.mod.config.FeedwaterWorldSetting.decide(overworld.getDataStorage(), overworld.getGameTime());
+        LOGGER.info("BWR SERVER BOOT CHECK: feedwater model of a new level (game time {}): {}", overworld.getGameTime(), realistic ? "REALISTIC" : "SIMPLIFIED");
         linkSweep();
     }
 

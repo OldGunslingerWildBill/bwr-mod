@@ -118,7 +118,7 @@ public final class GameplayConfig {
             .comment("WORLD (default): each world uses its own setting, kept in the world's saved data: REALISTIC for a world created with this version, SIMPLIFIED for "
                     + "one that existed before it, changed with /bwr feedwaterheating realistic|simplified. REALISTIC or SIMPLIFIED here overrides every world. "
                     + "REALISTIC: feedwater is heated only by the feedwater heaters you build (with none it arrives at the condensate temperature, and a reactor "
-                    + "cannot hold rated power on rated feed), and the HP exhaust reaches the LP turbine wet (about 13 % water: lower output, blade erosion) unless a "
+                    + "cannot be run at rated power on rated feed), and the HP exhaust reaches the LP turbine wet (about 13 % water: lower output, blade erosion) unless a "
                     + "moisture separator reheater dries it. SIMPLIFIED: feedwater temperature follows feedwater flow with no heaters, and the LP steam is dry with no MSR. "
                     + "A heater or MSR you build is real either way. See FEEDWATER-HEATING.md")
             .defineEnum("feedwaterHeatingModel", FeedwaterHeatingModel.WORLD);

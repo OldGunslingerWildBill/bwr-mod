@@ -540,6 +540,8 @@ tasks.matching { it.name == 'runServerBootCheck' }.configureEach { task ->
         def lines = logFile.readLines('UTF-8')
         if (!lines.any { it.contains('Done (') }) problems << 'the server never printed "Done"'
         if (!lines.any { it.contains('BWR SERVER BOOT CHECK: 200 ticks ran, stopping') }) problems << 'the 200-tick stop line is missing'
+        if (!lines.any { it.contains('BWR SERVER BOOT CHECK: feedwater model of a new level') && it.trim().endsWith(': REALISTIC') }) problems << 'a new level did not resolve to the REALISTIC feedwater model'
+        else logger.lifecycle('serverBootCheck: ' + lines.find { it.contains('feedwater model of a new level') }.trim().replaceFirst('.*BWR SERVER', 'BWR SERVER'))
         def sweep = lines.find { it.contains('BWR SERVER BOOT CHECK: link sweep') }
         if (sweep == null) problems << 'the link sweep line is missing'
         else {

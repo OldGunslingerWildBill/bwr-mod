@@ -93,6 +93,11 @@ public final class SaveCompatCheck {
         if (source == null) return;
         MinecraftServer server = event.getServer();
         try {
+            // An existing world (the alpha40 save has played ticks) must resolve to the simplified feedwater model on its first load.
+            var overworld = server.overworld();
+            boolean realistic = dev.bwr.mod.config.FeedwaterWorldSetting.decide(overworld.getDataStorage(), overworld.getGameTime());
+            LOGGER.info("BWR SAVE COMPAT CHECK: feedwater model of the saved world (game time {}): {}", overworld.getGameTime(), realistic ? "REALISTIC" : "SIMPLIFIED");
+            if (realistic) failures.add("the existing world resolved to the REALISTIC feedwater model (game time " + overworld.getGameTime() + ")");
             raw = readRaw(server, Path.of(source));
             compareBlocks(server, raw, true);
             compareBlockEntities(server, raw, "load", true);

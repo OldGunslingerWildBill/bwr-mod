@@ -222,14 +222,88 @@ public final class FeedwaterHeaterStringTest {
         Check.greaterThan(power[0], power[1], "colder feedwater adds reactivity: power rises with nothing else touched");
     }
 
-    /** Cold feedwater at rated flow (a plant with no heater, REALISTIC): the reactor cannot hold rated power, it runs away and collapses. */
-    public static void test12_coldFeedwaterAtRatedFlowCannotHoldRatedPower() {
+    /** The core's response to a feedwater temperature drop, rods fixed, level and pressure held by the harness operator: [power at 120 s, peak pressure]. */
+    private static double[] drop(double kelvin, double seconds) {
         ReactorCore core = TransientHarness.ratedCore();
         var operator = new TransientHarness.PlantOperator(core);
         TransientHarness.runSeconds(core, operator, 20.0, null);
-        TransientHarness.runSeconds(core, operator, 60.0, () -> core.setFeedwaterTemperatureC(COND));
-        double power = core.getTotalPowerFractionOfRated();
-        Check.note("feedwater at %.0f C for 60 s: power %.2f of rated, %.0f psig", COND, power, core.getPressurePsig());
-        Check.greaterThan(1.2, power, "a plant with no feedwater heating does not sit at rated power");
+        double temperature = PhysicalConstants.RATED_FEEDWATER_TEMPERATURE_C - kelvin;
+        double[] peakPsig = {0};
+        TransientHarness.runSeconds(core, operator, seconds, () -> {
+            core.setFeedwaterTemperatureC(temperature);
+            peakPsig[0] = Math.max(peakPsig[0], core.getPressurePsig());
+        });
+        return new double[] {core.getTotalPowerFractionOfRated(), peakPsig[0], core.getSteamGenerationKgPerS()};
+    }
+
+    /**
+     * Loss of feedwater heating, the core as it is (not changed by a65): up to the harness's steam sink (1.25 of rated steam flow, no scram, no recirculation
+     * runback) the power rises about 0.7 % of rated per kelvin with pressure held; a 55 K drop (the FSAR design case, 100 F) reaches 1.38 at 120 s where the
+     * safety analyses show 1.15 to 1.25 before protection. That is a stronger subcooling coefficient than the textbook one, and it is the core's, not the
+     * heaters'. Beyond about 80 K the steam production passes what the fixture's sink takes, pressure rises, the void collapses and, with nothing to scram
+     * it, power escapes: see test12.
+     */
+    public static void test13_feedwaterDropResponseIsMonotoneAndBoundedUpToTheDesignCase() {
+        double last = 1.0;
+        for (double k : new double[] {10, 20, 36.7, 55}) {
+            double[] r = drop(k, 100.0);
+            Check.note("feedwater -%.1f K: power %.3f of rated at 120 s, peak %.0f psig, steam %.0f kg/s", k, r[0], r[1], r[2]);
+            Check.greaterThan(last, r[0], "more subcooling, more power at " + k + " K");
+            Check.lessThan(1.5, r[0], "a drop up to the 55 K design case stays under 1.5 of rated at " + k + " K");
+            Check.lessThan(1100.0, r[1], "pressure is held up to the design case at " + k + " K");
+            last = r[0];
+        }
+    }
+
+    /**
+     * Feedwater at the condensate temperature at rated flow (a plant with no heater, REALISTIC) is not a heating transient any more: the core is asked for
+     * 183 K of extra subcooling. The fixture's steam sink is capped at 1.25 of rated flow and nothing scrams, so the power passes the sink, pressure
+     * rises, the void collapses (pressurisation) and power escapes to several times rated; the vessel then loses its inventory. The point is that such a plant
+     * cannot be run at rated power, not that the excursion's size is meaningful: it is the unprotected case.
+     */
+    public static void test12_coldFeedwaterAtRatedFlowIsAnUnprotectedExcursionNotASteadyState() {
+        double[] at60 = drop(PhysicalConstants.RATED_FEEDWATER_TEMPERATURE_C - COND, 60.0);
+        Check.note("feedwater at %.0f C for 60 s: power %.2f of rated, %.0f psig peak, steam %.0f kg/s (the sink in the fixture takes 2435 kg/s)", COND, at60[0], at60[1], at60[2]);
+        Check.greaterThan(1.2, at60[0], "a plant with no feedwater heating does not sit at rated power");
+        Check.greaterThan(1100.0, at60[1], "and loses pressure control (nothing in the fixture scrams)");
+    }
+
+    /**
+     * A startup ramp with the full string built, from 5 % to rated, rods and recirculation raising power as in the startup procedure, feedwater temperature taken
+     * from the string at the load the steam flow gives (with a 10 s lag for the heaters' thermal inertia): the heaters come in with turbine load and the
+     * reactor follows, no excursion.
+     */
+    public static void test14_aSlowStartupRampWithTheStringBuiltHasNoExcursion() {
+        double rated = FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S;
+        Spec[] slots = full();
+        ReactorCore core = new ReactorCore(new dev.bwr.core.CoreConfig());
+        core.setNeutronSourceStrengthPerSecond(TransientHarness.CALIBRATED_SOURCE_PER_SECOND);
+        core.initialiseAtTotalPowerFraction(0.05);
+        var operator = new TransientHarness.PlantOperator(core);
+        operator.setRodControlEnabled(true);
+        operator.setFlowControlEnabled(true);
+        operator.setTargetTotalPowerFraction(1.0);
+        double[] lag = {FeedwaterHeaterString.solve(COND, 0.05 * rated, 0.05, slots).finalC()};
+        double[] peak = {0, 0, 1e9};
+        int[] ticks = {0};
+        while (core.getElapsedSeconds() < 3000.0) {
+            operator.tick();
+            double load = Math.min(1.2, core.getSteamGenerationKgPerS() / rated);
+            double target = FeedwaterHeaterString.solve(COND, Math.max(0.0, core.getFeedwaterFlowKgPerS()), load, slots).finalC();
+            lag[0] += (target - lag[0]) * (0.05 / 10.0);
+            core.setFeedwaterTemperatureC(lag[0]);
+            core.step();
+            peak[0] = Math.max(peak[0], core.getTotalPowerFractionOfRated());
+            peak[1] = Math.max(peak[1], core.getPressurePsig());
+            peak[2] = Math.min(peak[2], core.getIndicatedLevelIn());
+            if (core.getTotalPowerFractionOfRated() > 0.995 && operator.isPowerSettled()) {
+                break;
+            }
+        }
+        Check.note("ramp 5 %% to rated with the string: peak power %.3f, peak %.0f psig, feedwater %.1f C at the end, %.0f s", peak[0], peak[1], lag[0], core.getElapsedSeconds());
+        Check.lessThan(1.03, peak[0], "no power excursion on the way up");
+        Check.lessThan(1060.0, peak[1], "pressure held on the way up");
+        Check.greaterThan(0.99, core.getTotalPowerFractionOfRated(), "the ramp reached rated power");
+        Check.relative(PhysicalConstants.RATED_FEEDWATER_TEMPERATURE_C, lag[0], 0.01, "and the feedwater is rated by then");
     }
 }
