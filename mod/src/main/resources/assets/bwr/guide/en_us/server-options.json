@@ -52,9 +52,9 @@
     {
       "title": "bwr-gameplay.toml, part 3",
       "text": [
-        "feedwaterHeatingModel = \"REALISTIC\" (or SIMPLIFIED: the old free feedwater heating and dry LP steam)",
+        "feedwaterHeatingModel = \"WORLD\" (or REALISTIC or SIMPLIFIED for every world)",
         "",
-        "REALISTIC: feedwater is heated only by the heaters you build, and the LP gets wet steam unless an MSR dries it. SIMPLIFIED restores the old rules. See the Feedwater heating chapter."
+        "WORLD: each world's own setting: REALISTIC for a world created with this version, SIMPLIFIED for an existing one; /bwr feedwaterheating realistic|simplified changes it. See the Feedwater heating chapter."
       ]
     },
     {

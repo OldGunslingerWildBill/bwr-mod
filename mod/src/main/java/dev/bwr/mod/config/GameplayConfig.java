@@ -112,14 +112,16 @@ public final class GameplayConfig {
             .define("giveGuideOnFirstJoin", true);
 
     /** The feedwater heating and LP steam model (FEEDWATER-HEATING.md). */
-    public enum FeedwaterHeatingModel { REALISTIC, SIMPLIFIED }
+    public enum FeedwaterHeatingModel { WORLD, REALISTIC, SIMPLIFIED }
 
     public static final ModConfigSpec.EnumValue<FeedwaterHeatingModel> FEEDWATER_HEATING_MODEL = BUILDER
-            .comment("REALISTIC (default): feedwater is heated only by the feedwater heaters you build (with none it arrives at the condensate temperature, and a reactor "
+            .comment("WORLD (default): each world uses its own setting, kept in the world's saved data: REALISTIC for a world created with this version, SIMPLIFIED for "
+                    + "one that existed before it, changed with /bwr feedwaterheating realistic|simplified. REALISTIC or SIMPLIFIED here overrides every world. "
+                    + "REALISTIC: feedwater is heated only by the feedwater heaters you build (with none it arrives at the condensate temperature, and a reactor "
                     + "cannot hold rated power on rated feed), and the HP exhaust reaches the LP turbine wet (about 13 % water: lower output, blade erosion) unless a "
-                    + "moisture separator reheater dries it. SIMPLIFIED: the old rules: feedwater temperature follows feedwater flow with no heaters, and the LP "
-                    + "steam is dry with no MSR. A heater or MSR you build is real either way. See FEEDWATER-HEATING.md")
-            .defineEnum("feedwaterHeatingModel", FeedwaterHeatingModel.REALISTIC);
+                    + "moisture separator reheater dries it. SIMPLIFIED: feedwater temperature follows feedwater flow with no heaters, and the LP steam is dry with no MSR. "
+                    + "A heater or MSR you build is real either way. See FEEDWATER-HEATING.md")
+            .defineEnum("feedwaterHeatingModel", FeedwaterHeatingModel.WORLD);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
@@ -130,14 +132,16 @@ public final class GameplayConfig {
 
     /**
      * Whether the realistic feedwater heating and wet LP steam rules apply. Order: a test override, the {@code bwr.feedwaterHeatingModel} system
-     * property (the GameTest run sets it to SIMPLIFIED so the older tests keep their rated-power fixtures), the server config, the default (REALISTIC).
+     * property (the GameTest run sets it to SIMPLIFIED so the older tests keep their rated-power fixtures), the server config if it is not WORLD, then the world's own setting.
      */
     public static boolean realisticFeedwaterHeating() {
         var forced = feedwaterModelOverride;
-        if (forced != null) return forced == FeedwaterHeatingModel.REALISTIC;
+        if (forced != null && forced != FeedwaterHeatingModel.WORLD) return forced == FeedwaterHeatingModel.REALISTIC;
         String property = System.getProperty("bwr.feedwaterHeatingModel");
         if (property != null) return !property.equalsIgnoreCase("SIMPLIFIED");
-        return (SPEC.isLoaded() ? FEEDWATER_HEATING_MODEL.get() : FEEDWATER_HEATING_MODEL.getDefault()) == FeedwaterHeatingModel.REALISTIC;
+        var configured = SPEC.isLoaded() ? FEEDWATER_HEATING_MODEL.get() : FEEDWATER_HEATING_MODEL.getDefault();
+        if (configured != FeedwaterHeatingModel.WORLD) return configured == FeedwaterHeatingModel.REALISTIC;
+        return FeedwaterWorldSetting.realisticWorld();
     }
 
     public static double failureHazardPerSecond() { return read(FAILURE_HAZARD_PER_SECOND); }

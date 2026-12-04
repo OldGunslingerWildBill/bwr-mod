@@ -9,6 +9,7 @@ import dev.bwr.core.feedwater.FeedwaterHeating;
 import dev.bwr.core.harness.TransientHarness;
 import dev.bwr.core.turbine.ShaftDynamics;
 import dev.bwr.mod.condenser.CondenserBlockEntity;
+import dev.bwr.mod.config.FeedwaterWorldSetting;
 import dev.bwr.mod.config.GameplayConfig;
 import dev.bwr.mod.eccs.AssemblyPort;
 import dev.bwr.mod.eccs.EccsNetwork;
@@ -291,16 +292,33 @@ public final class FeedwaterHeatingTests {
         GameplayConfig.overrideFeedwaterHeatingModel(null);
     }
 
-    /** The option: REALISTIC is the default, and the override beats the property that runs the older tests SIMPLIFIED. */
-    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_config", timeoutTicks = 100)
-    public static void theFeedwaterModelOptionDefaultsToRealistic(GameTestHelper h) {
+    /** The option defaults to WORLD, and a world's own setting is decided by its age on first load, kept, and never flips by itself. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_config", timeoutTicks = 200)
+    public static void aWorldGetsItsFeedwaterModelFromItsAgeOnFirstLoad(GameTestHelper h) {
         try {
-            h.assertTrue(GameplayConfig.FEEDWATER_HEATING_MODEL.getDefault() == GameplayConfig.FeedwaterHeatingModel.REALISTIC, "the default is not REALISTIC");
+            h.assertTrue(GameplayConfig.FEEDWATER_HEATING_MODEL.getDefault() == GameplayConfig.FeedwaterHeatingModel.WORLD, "the option does not default to the world's own setting");
             GameplayConfig.overrideFeedwaterHeatingModel(GameplayConfig.FeedwaterHeatingModel.REALISTIC);
             h.assertTrue(GameplayConfig.realisticFeedwaterHeating(), "REALISTIC override ignored");
             GameplayConfig.overrideFeedwaterHeatingModel(GameplayConfig.FeedwaterHeatingModel.SIMPLIFIED);
             h.assertTrue(!GameplayConfig.realisticFeedwaterHeating(), "SIMPLIFIED override ignored");
+            GameplayConfig.overrideFeedwaterHeatingModel(null);
+            h.assertTrue(FeedwaterWorldSetting.initialChoice(0) && !FeedwaterWorldSetting.initialChoice(1) && !FeedwaterWorldSetting.initialChoice(24000), "a level with no ticks played is new, any other is old");
+            var access = h.getLevel().registryAccess();
+            var fixer = net.minecraft.util.datafix.DataFixers.getDataFixer();
+            java.nio.file.Path newWorld = java.nio.file.Files.createTempDirectory("bwr-new-world"), oldWorld = java.nio.file.Files.createTempDirectory("bwr-old-world");
+            // a new world: no entry, no ticks: REALISTIC, saved; after a hundred days it is still REALISTIC
+            var s1 = new net.minecraft.world.level.storage.DimensionDataStorage(newWorld.toFile(), fixer, access);
+            h.assertTrue(FeedwaterWorldSetting.decide(s1, 0), "a new world did not start REALISTIC");
+            s1.save();
+            h.assertTrue(FeedwaterWorldSetting.decide(new net.minecraft.world.level.storage.DimensionDataStorage(newWorld.toFile(), fixer, access), 2_400_000), "a new world flipped when it was loaded again");
+            // an old world: no entry, ticks played: SIMPLIFIED, saved; loading it later with a game time of zero does not change it either
+            var s2 = new net.minecraft.world.level.storage.DimensionDataStorage(oldWorld.toFile(), fixer, access);
+            h.assertTrue(!FeedwaterWorldSetting.decide(s2, 72_000), "an existing world did not start SIMPLIFIED");
+            s2.save();
+            h.assertTrue(!FeedwaterWorldSetting.decide(new net.minecraft.world.level.storage.DimensionDataStorage(oldWorld.toFile(), fixer, access), 0), "an existing world flipped when it was loaded again");
             h.succeed();
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
         } finally {
             GameplayConfig.overrideFeedwaterHeatingModel(null);
         }

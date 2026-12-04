@@ -15,22 +15,27 @@ The models are the real ones from the models branch: LP heater 3 x 12 x 4, HP he
 
 `DRAIN_IN` (cascade from the heater above) may be piped, but the cascade works without it: it follows the string order. The MSR's twin cold reheat and hot reheat nozzles are one node each (pipe either or both); the two heating steam flanges are both searched for live steam (a vessel nozzle) or HP extraction.
 
-## The model option: REALISTIC (default) and SIMPLIFIED
+## The model: REALISTIC for new worlds, SIMPLIFIED for existing ones
 
-`feedwaterHeatingModel` in `bwr-gameplay.toml` (server config), `REALISTIC` or `SIMPLIFIED`, default **REALISTIC**, for new and existing worlds.
+Each world has its own setting, kept in the world's saved data (`data/bwr_feedwater_heating.dat` of the overworld), so a dedicated server and a singleplayer world behave alike.
+
+**How a world's age is told.** When the server has started, the overworld's data storage is asked for this entry. Present: the saved choice stands. Absent (the first load under this version):
+the overworld's game time decides. **0 ticks played = a brand-new level, REALISTIC; any other value = a world that existed before, SIMPLIFIED.** The choice is written at once, so it never flips by itself.
+Change it either way with the command **`/bwr feedwaterheating realistic|simplified`** (operators, permission 2; with no argument it reports), or override every world with the server option
+`feedwaterHeatingModel` in `bwr-gameplay.toml` (`WORLD`, the default, means each world's own setting; `REALISTIC` or `SIMPLIFIED` forces it).
 
 | | REALISTIC | SIMPLIFIED |
 | --- | --- | --- |
 | No heater block | the feedwater arrives at the condensate temperature (32 C); a reactor fed that water cannot hold rated power (it runs away to about 3.6 times rated and loses its pressure within two minutes in the core test) | the old implicit string: `FeedwaterHeating.finalTemperatureC`, hotter with more flow, 215.6 C at rated flow, free |
 | Heaters built | the string you built, exactly as below | the same (a heater you build is real either way) |
-| No MSR | the HP exhaust reaches the LP 13.5 % wet: about 10 % less LP work (4 % of the train), blade erosion | dry LP steam, no loss, as before |
+| No MSR | the HP exhaust reaches the LP 13.5 % wet: about 10 % less LP work (7 % of the train), blade erosion | dry LP steam, no loss, as before |
 | MSR built | dries and reheats; about 4 % more than no MSR | the same |
 
-SIMPLIFIED reproduces every figure the plant had before this round (the older GameTests run under it). **Upgrade note:** an existing plant has no heater string and no MSR, so under REALISTIC
-it loses power: build the string (three LP and two HP heaters on the feedwater line) and an MSR, or set `feedwaterHeatingModel = "SIMPLIFIED"`.
+SIMPLIFIED reproduces every figure the plant had before this round (the older GameTests run under it). **Upgrade note:** new worlds use realistic feedwater heating; existing worlds keep the simplified model
+unless you switch it. In a world you switch to REALISTIC, build the string (three LP and two HP heaters on the feedwater line) and an MSR first, or the plant loses power.
 
 The switch is still at the reactor bus: heaters call `ReactorEccsBus.reportHeater`; `applyTo` uses `FeedwaterHeaterString.solve` while a heater has reported in the last three ticks,
-and otherwise the condensate temperature (REALISTIC) or `FeedwaterHeating.finalTemperatureC` (SIMPLIFIED). The LP asks `GameplayConfig.realisticFeedwaterHeating()` when no MSR is in its line.
+and otherwise the condensate temperature (REALISTIC) or `FeedwaterHeating.finalTemperatureC` (SIMPLIFIED). Both, and the LP when no MSR is in its line, ask `GameplayConfig.realisticFeedwaterHeating()` (override, property, option, world setting, in that order) when no MSR is in its line.
 With one heater built the feedwater temperature is what *that string* gives (a single HP heater makes about 70 K of rise). A full string (three LP heaters, two HP heaters) at rated flow and load gives 215.6 C.
 For tests and tooling the model can be forced (`GameplayConfig.overrideFeedwaterHeatingModel`) or set with `-Dbwr.feedwaterHeatingModel=SIMPLIFIED`; the GameTest run sets that property.
 
