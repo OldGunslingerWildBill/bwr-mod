@@ -1,24 +1,21 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "bwr:fabrication",
   "neoforge:conditions": [
     {
       "type": "neoforge:mod_loaded",
       "modid": "mekanism"
     }
   ],
-  "category": "redstone",
-  "key": {
-    "B": {
-      "item": "minecraft:stone_button"
+  "category": "lamps",
+  "ingredients": [
+    {
+      "item": "minecraft:stone_button",
+      "count": 4
     },
-    "I": {
-      "tag": "c:ingots/steel"
+    {
+      "tag": "c:ingots/steel",
+      "count": 4
     }
-  },
-  "pattern": [
-    "BB",
-    "BB",
-    "II"
   ],
   "result": {
     "count": 1,
