@@ -41,8 +41,8 @@ PEAK_LIMIT, PEAK_TARGET = 0.98, 0.93
 # HORN_F_START to HORN_F_END, then drops back in a HORN_DROP_S glide, every HORN_CYCLE_S; the file holds HORN_CYCLES whole cycles.
 # Harmonics are in dB re the fundamental (measured -13 and -21; the reference is itself soft). HORN_LEVEL_DB is the owner's choice (the
 # alarm is 5 dB under the other sustained sounds), as is the 3 kHz low-pass.
-HORN_F_START, HORN_F_END, HORN_CYCLE_S, HORN_CYCLES, HORN_DROP_S = 570.0, 772.0, 0.635, 4, 0.025
-HORN_H2_DB, HORN_H3_DB, HORN_LOWPASS_HZ, HORN_LEVEL_DB = -13.0, -21.0, 3000.0, -5.0
+HORN_F_START, HORN_F_END, HORN_CYCLE_S, HORN_CYCLES, HORN_DROP_S = 570.0, 772.0, 0.635, 4, 0.05
+HORN_H2_DB, HORN_H3_DB, HORN_LOWPASS_HZ, HORN_LEVEL_DB = -22.0, -34.0, 2000.0, -10.0
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 ACK_BLIP_HZ = (720.0, 540.0)
 
