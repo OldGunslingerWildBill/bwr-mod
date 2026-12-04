@@ -146,6 +146,16 @@ e("steam_jet_air_ejector")
 e("car_pump", sub={RS: C1})  # the motor controller takes a signal
 e("off_gas_holdup_bed")
 e("fission_gas_station", sub={RS: C1})
+e("radwaste_collector_tank")
+e("radwaste_filter_demineralizer", sub={RS: C1})
+e("radwaste_sample_tank")
+e("spent_resin_tank")
+e("hic_dewatering_station", sub={RS: C1})
+e("waste_drum_compactor", sub={RS: C1})
+e("waste_drum")
+e("high_integrity_container", pattern=["HHH", "HCH", "HHH"], key={"H": HDPE_SHEET, "C": "minecraft:cauldron"})
+e("ion_exchange_resin", sub={"minecraft:clay_ball": HDPE_PELLET})
+e("radwaste_prefilter_cartridge")
 e("plenum_valve_kit")
 e("lube_oil_valve", sub={RS: C1})  # the limit switch takes a signal, as the other valves do
 e("lube_oil_conditioner", sub={RS: C1})  # the skid's control takes a signal; the hopper and the glass stay

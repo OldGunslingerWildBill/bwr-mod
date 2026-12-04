@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "bwr:block/radwaste/radwaste_collector_tank"
+    }
+  }
+}

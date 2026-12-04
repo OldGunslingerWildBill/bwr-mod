@@ -258,6 +258,23 @@ public final class BwrBlocks {
             BLOCKS.register("off_gas_holdup_bed", () -> new dev.bwr.mod.offgas.OffGasBlock(machine()));
     public static final DeferredBlock<dev.bwr.mod.recovery.FissionGasStationBlock> FISSION_GAS_STATION =
             BLOCKS.register("fission_gas_station", () -> new dev.bwr.mod.recovery.FissionGasStationBlock(machine()));
+    // --- radwaste (A65): machines, then the two waste packages
+    public static final DeferredBlock<dev.bwr.mod.radwaste.RadwasteBlocks.Collector> RADWASTE_COLLECTOR_TANK =
+            BLOCKS.register("radwaste_collector_tank", () -> new dev.bwr.mod.radwaste.RadwasteBlocks.Collector(machine()));
+    public static final DeferredBlock<dev.bwr.mod.radwaste.RadwasteBlocks.Skid> RADWASTE_FILTER_DEMINERALIZER =
+            BLOCKS.register("radwaste_filter_demineralizer", () -> new dev.bwr.mod.radwaste.RadwasteBlocks.Skid(machine()));
+    public static final DeferredBlock<dev.bwr.mod.radwaste.RadwasteBlocks.Sample> RADWASTE_SAMPLE_TANK =
+            BLOCKS.register("radwaste_sample_tank", () -> new dev.bwr.mod.radwaste.RadwasteBlocks.Sample(machine()));
+    public static final DeferredBlock<dev.bwr.mod.radwaste.RadwasteBlocks.ResinTank> SPENT_RESIN_TANK =
+            BLOCKS.register("spent_resin_tank", () -> new dev.bwr.mod.radwaste.RadwasteBlocks.ResinTank(machine()));
+    public static final DeferredBlock<dev.bwr.mod.radwaste.RadwasteBlocks.HicStation> HIC_DEWATERING_STATION =
+            BLOCKS.register("hic_dewatering_station", () -> new dev.bwr.mod.radwaste.RadwasteBlocks.HicStation(machine()));
+    public static final DeferredBlock<dev.bwr.mod.radwaste.RadwasteBlocks.Compactor> WASTE_DRUM_COMPACTOR =
+            BLOCKS.register("waste_drum_compactor", () -> new dev.bwr.mod.radwaste.RadwasteBlocks.Compactor(machine()));
+    public static final DeferredBlock<dev.bwr.mod.radwaste.WasteContainerBlock> WASTE_DRUM =
+            BLOCKS.register("waste_drum", () -> new dev.bwr.mod.radwaste.WasteContainerBlock(machine().strength(2.0F, 30.0F), false));
+    public static final DeferredBlock<dev.bwr.mod.radwaste.WasteContainerBlock> HIGH_INTEGRITY_CONTAINER =
+            BLOCKS.register("high_integrity_container", () -> new dev.bwr.mod.radwaste.WasteContainerBlock(machine().strength(3.0F, 40.0F), true));
     public static final DeferredBlock<RpvWaterInjectionPortBlock> RPV_WATER_INJECTION_PORT =
             BLOCKS.register("rpv_water_injection_port", () -> new RpvWaterInjectionPortBlock(vesselSteel()));
 

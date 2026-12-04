@@ -118,6 +118,8 @@ public final class BwrMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.RwcuUnitMenu>> RWCU_UNIT =
             MENUS.register("rwcu_unit", () -> IMenuTypeExtension.create(dev.bwr.mod.gui.RwcuUnitMenu::new));
+    public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.RadwasteMenu>> RADWASTE =
+            MENUS.register("radwaste", () -> IMenuTypeExtension.create(dev.bwr.mod.gui.RadwasteMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.CondenserMenu>> CONDENSER =
             MENUS.register("condenser", () -> IMenuTypeExtension.create(dev.bwr.mod.gui.CondenserMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.CoolingMenu>> COOLING =

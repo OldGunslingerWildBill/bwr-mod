@@ -104,6 +104,7 @@ public final class BwrMod {
         modBus.addListener(dev.bwr.mod.reactor.StudTensionerCapabilities::register);
         modBus.addListener(dev.bwr.mod.suppression.SuppressionWaterCapabilities::register);
         modBus.addListener(dev.bwr.mod.rwcu.RwcuCapabilities::register);
+        modBus.addListener(dev.bwr.mod.radwaste.RadwasteCapabilities::register);
         modBus.addListener(dev.bwr.mod.isotope.IsotopeCapabilities::register);
         modBus.addListener(dev.bwr.mod.isotope.RtgFuels::register);
         modBus.addListener(dev.bwr.mod.radiation.BlockShielding::register);
@@ -129,6 +130,7 @@ public final class BwrMod {
         dev.bwr.mod.fuel.CarriedFuel.register();
         dev.bwr.mod.radiation.SteamActivation.register();
         dev.bwr.mod.rwcu.CoolantCrudRadiation.register();
+        dev.bwr.mod.radwaste.WasteSources.register();
         dev.bwr.mod.refuelling.EquipmentPadBlockEntity.registerRadiation();
         dev.bwr.mod.cask.CaskBlockEntity.registerRadiation();
         computerCraftPresent = ModList.get().isLoaded(CC_MOD_ID);

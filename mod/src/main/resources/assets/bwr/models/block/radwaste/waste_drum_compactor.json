@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "bwr:block/radwaste/waste_drum_compactor"
+  }
+}

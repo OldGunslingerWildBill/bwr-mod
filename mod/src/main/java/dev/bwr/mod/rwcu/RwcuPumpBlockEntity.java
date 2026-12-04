@@ -43,7 +43,7 @@ public class RwcuPumpBlockEntity extends BlockEntity {
     private volatile double flowKgPerS, rejectKgPerS, demineraliserKgPerS, drawKgPerS;
     private volatile double demineraliserC, returnC, heatLossMW, coolerDutyMW, regenDutyMW, filterDropPsi;
     private volatile boolean valid;
-    private double rejectCarryKg;
+    private double rejectCarryKg, rejectBqPerKg, rejectIonGPerKg;
     private boolean rejectBlocked;
     private static final double REJECT_CARRY_CAP_KG = 5.0;
     /** Water drawn for the reject path that the sink has not taken yet, kg (tests, diagnostics). */
@@ -161,6 +161,12 @@ public class RwcuPumpBlockEntity extends BlockEntity {
         // The reject sink takes whole millibuckets, at the temperature the water has at the tee (hot when the loop has no
         // cooler; the tank does not flash it, the mod keeps no steam in a tank - see RWCU.md). The remainder is carried. A sink
         // that is full blocks it.
+        {
+            var ch = core.getChemistry();
+            double lq = core.getLiquidMassKg();
+            rejectBqPerKg = ch.crudConcentrationGPerKg(lq) * ch.specificActivityBqPerG();
+            rejectIonGPerKg = ch.ionicConcentrationGPerKg(lq);
+        }
         double wantedKg = reject * DT;
         if (wantedKg > 0 && !circuit.rejectEnds.isEmpty()) {
             rejectCarryKg += wantedKg;
@@ -212,7 +218,11 @@ public class RwcuPumpBlockEntity extends BlockEntity {
             if (end.opening() <= 0 || !dev.bwr.mod.world.LoadedWorld.available(level, end.pos())) continue;
             IFluidHandler sink = level.getCapability(Capabilities.FluidHandler.BLOCK, end.pos(), end.face());
             if (sink == null) continue;
-            int filled = sink.fill(dev.bwr.mod.water.ThermalWater.stack(kg, h), IFluidHandler.FluidAction.EXECUTE);
+            var stack = dev.bwr.mod.water.ThermalWater.stack(kg, h);
+            // Only a radwaste collector tank is told what the reject carries: any other sink is handed plain water, as always.
+            if (end.state().getBlock() instanceof dev.bwr.mod.radwaste.RadwasteBlocks.Collector)
+                stack.set(dev.bwr.mod.fuel.BwrDataComponents.WATER_ACTIVITY.get(), new dev.bwr.mod.radwaste.WaterActivity(rejectBqPerKg, rejectIonGPerKg));
+            int filled = sink.fill(stack, IFluidHandler.FluidAction.EXECUTE);
             if (filled > 0) return filled;
         }
         return 0;
