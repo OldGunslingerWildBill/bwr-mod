@@ -54,7 +54,15 @@ final class ContainmentSignals {
             .number("wetwell_pressure", "Wetwell pressure", "psig", -5, 150, reactor(r -> r.core() == null ? Double.NaN : r.core().getContainment().getWetwellPressurePsig()))
             .number("pressure_nodes", "Pressure nodes", "nodes", 0, 2,
                     reactor(r -> r.core() == null ? Double.NaN : r.core().getContainment().getPressureNodeCount()))
-            .number("spray_flow", "Containment spray", "kg/s", 0, 2500, reactor(r -> r.core() == null ? Double.NaN : r.core().getContainment().getLastSprayFlowKgPerS()));
+            .number("spray_flow", "Containment spray", "kg/s", 0, 2500, reactor(r -> r.core() == null ? Double.NaN : r.core().getContainment().getLastSprayFlowKgPerS()))
+            .number("drywell_spray_flow", "Drywell spray flow", "kg/s", 0, 2500,
+                    reactor(r -> r.core() == null ? Double.NaN : r.core().getContainment().getLastDrywellSprayFlowKgPerS()))
+            .number("wetwell_spray_flow", "Wetwell spray flow", "kg/s", 0, 2500,
+                    reactor(r -> r.core() == null ? Double.NaN : r.core().getContainment().getLastWetwellSprayFlowKgPerS()))
+            .text("spray_mode", "Sprays in use", room -> {
+                ReactorControllerBlockEntity reactor = DeviceReadouts.containmentReactor(room);
+                return reactor == null || reactor.core() == null ? "" : reactor.core().getContainment().getSprayMode();
+            });
 
     static final Schema<ContainmentPenetrationBlockEntity> PENETRATION = new Schema<ContainmentPenetrationBlockEntity>()
             .number("position", "Isolation valve position", "fraction open", 0, 1, ContainmentPenetrationBlockEntity::position)

@@ -89,6 +89,14 @@ public final class AnnunciatorLogic {
         return state != before;
     }
 
+    /** The input was unlinked: the window goes back to normal at once. Returns whether the state changed. */
+    public boolean clear() {
+        boolean changed = state != State.NORMAL || condition;
+        state = State.NORMAL;
+        condition = false;
+        return changed;
+    }
+
     /** ACK pressed. Returns whether the state changed. */
     public boolean acknowledge() {
         if (state != State.ALARM && state != State.RINGBACK) {
@@ -100,7 +108,13 @@ public final class AnnunciatorLogic {
 
     /** RESET pressed. Returns whether the state changed. */
     public boolean reset() {
-        if (state == State.ACKED && !condition) {
+        return reset(false);
+    }
+
+    /** RESET pressed; {@code noSignal} (the input reads nothing) lets it clear an acknowledged window whose last condition is unknown. */
+    public boolean reset(boolean noSignal) {
+        if (state == State.ACKED && (!condition || noSignal)) {
+            condition = false;
             state = State.NORMAL;
             return true;
         }

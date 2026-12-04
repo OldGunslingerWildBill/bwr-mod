@@ -22,7 +22,7 @@ package dev.bwr.mod.panel.component;
  *   <li>While bypassed the relay never trips (the test button included) and no delay runs; a trip that is already in
  *       stays until reset. A condition that is already there when the bypass is lifted trips it (after its delay).</li>
  *   <li>Reset is the rising edge of the reset input or a face button press. It works only when fewer than K conditions
- *       hold (the demand has cleared); otherwise it is refused and the relay stays tripped. Auto-reset, when switched
+ *       hold (the demand has cleared), or while the relay is bypassed; otherwise it is refused and the relay stays tripped. Auto-reset, when switched
  *       on, does the same by itself once the demand has cleared (a trip made with the test button is not auto-reset).</li>
  *   <li>A <em>quiet</em> evaluation (the world loaded, a source was bound, a setting was edited) only follows the inputs:
  *       it never trips and never resets. A channel whose condition is already true during a quiet evaluation is
@@ -67,6 +67,8 @@ public final class RelayLogic {
         public boolean tripped;
         public boolean reset;
         public boolean firstOutChanged;
+        /** A reset input edge came while the demand was still there (and no bypass): refused. */
+        public boolean resetRefused;
         /** Game tick at which the earliest pending delay runs out, or -1 when none is pending. */
         public long due = -1L;
 
@@ -124,6 +126,25 @@ public final class RelayLogic {
     /** Whether the demand to trip is still there: K or more conditions hold. A reset is refused while it is. */
     public boolean demand() {
         return conditionCount() >= effectiveRequired();
+    }
+
+    /** Whether a reset is refused now: the demand is still there and the relay is not bypassed (a bypassed relay can be reset, as in a real plant). */
+    public boolean resetBlocked() {
+        return demand() && !bypassed;
+    }
+
+    /** Whether channel {@code channel} is counted and its condition has held for its delay at game tick {@code now}. */
+    public boolean isActive(int channel, long now) {
+        return channel >= 0 && channel < Math.min(channels, CHANNELS) && since[channel] >= 0
+                && now - since[channel] >= delayTicks(delaySeconds[channel]);
+    }
+
+    /** The game tick at which channel {@code channel}'s delay runs out, or -1 when it is not timing. */
+    public long dueTick(int channel, long now) {
+        if (channel < 0 || channel >= Math.min(channels, CHANNELS) || since[channel] < 0 || isActive(channel, now) || bypassed) {
+            return -1L;
+        }
+        return since[channel] + delayTicks(delaySeconds[channel]);
     }
 
     public static long delayTicks(double seconds) {
@@ -205,7 +226,9 @@ public final class RelayLogic {
                         result.firstOutChanged = true;
                     }
                 }
-                if (!demand() && (resetEdge || autoReset && !byTest)) {
+                if (resetEdge && resetBlocked()) {
+                    result.resetRefused = true;
+                } else if (resetEdge || autoReset && !byTest && !demand()) {
                     clearTrip();
                     result.reset = true;
                 }
@@ -241,9 +264,9 @@ public final class RelayLogic {
         return true;
     }
 
-    /** The face's RESET button. Refused when the relay is not tripped or the demand is still there. */
+    /** The face's RESET button. Refused when the relay is not tripped or the demand is still there (a bypassed relay resets anyway). */
     public boolean resetPressed() {
-        if (!tripped || demand()) {
+        if (!tripped || resetBlocked()) {
             return false;
         }
         clearTrip();

@@ -33,11 +33,15 @@ public final class AlarmSounds {
      * speed from that random).
      */
     private static void play(ServerLevel level, BlockPos pos, DeferredHolder<SoundEvent, SoundEvent> sound, float volume) {
+        play(level, pos, sound, volume, 1.0f);
+    }
+
+    private static void play(ServerLevel level, BlockPos pos, DeferredHolder<SoundEvent, SoundEvent> sound, float volume, float pitch) {
         var seen = observer;
         if (seen != null) {
             seen.accept(sound.get(), pos.immutable());
         }
-        level.playSeededSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound, SoundSource.BLOCKS, volume, 1.0f, pos.asLong());
+        level.playSeededSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, sound, SoundSource.BLOCKS, volume, pitch, pos.asLong());
     }
 
     /** Someone pressed Acknowledge and it silenced or steadied something. */
@@ -53,6 +57,11 @@ public final class AlarmSounds {
     /** A protective relay tripped or was reset. */
     public static void relay(ServerLevel level, BlockPos pos) {
         play(level, pos, BwrSounds.RELAY_CLICK, RELAY_VOLUME);
+    }
+
+    /** A relay refused a reset (its trip condition is still there): the same click, low and short. */
+    public static void refused(ServerLevel level, BlockPos pos) {
+        play(level, pos, BwrSounds.RELAY_CLICK, RELAY_VOLUME, 0.6f);
     }
 
     /** A control switch handle moved to a new position. */

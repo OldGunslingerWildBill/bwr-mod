@@ -32,6 +32,7 @@ public final class AnnunciatorType extends ComponentType {
             ConfigField.color("Color", "component.bwr.field.tile_color"),
             ConfigField.choice("Condition", "component.bwr.field.condition", AnnunciatorData.CONDITIONS),
             ConfigField.decimal("Setpoint", "component.bwr.field.setpoint", -AnnunciatorData.LIMIT, AnnunciatorData.LIMIT),
+            ConfigField.decimal("Deadband", "component.bwr.field.ann_deadband", 0.0, AnnunciatorData.LIMIT),
             ConfigField.integer("AnnGroup", "component.bwr.field.ann_group", AnnunciatorData.MIN_GROUP, AnnunciatorData.MAX_GROUP),
             ConfigField.choice("Reset", "component.bwr.field.reset_mode", AnnunciatorData.RESET_MODES));
     private static final List<PortSpec> INPUTS = List.of(PortSpec.of("input"));
