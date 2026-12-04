@@ -11,7 +11,7 @@
       "text": [
         "A real plant does not feed the reactor cold water. Steam is taken out of the turbine, condensed on the outside of tubes in feedwater heaters, and the feedwater leaves them at about 215 C. Cold feedwater adds reactivity (it collapses voids) and costs a quarter of the reactor's power just to heat it.",
         "",
-        "Until you build a heater, the mod heats the feedwater for you with a simple rule. The first heater you pipe to a reactor's feed path switches that reactor to the real thing."
+        "With no heaters built the feedwater arrives cold and the reactor cannot hold rated power: build the string. (The server option feedwaterHeatingModel = SIMPLIFIED restores the old free heating.)"
       ],
       "icons": [
         "bwr:lp_feedwater_heater",
@@ -83,7 +83,7 @@
       "text": [
         "The HP turbine's exhaust is about 13 % water. Sent to the LP, that water does no work and eats the blades. The Moisture Separator Reheater sits between them: it takes the water out, boils off the rest with live or extraction steam and sends the LP dry, slightly superheated steam.",
         "",
-        "With no MSR the mod's LP steam is dry, as always. With one, taking it out of service sends the LP wet steam: about a tenth less LP work and eroding blades."
+        "With no MSR the LP gets the wet steam: about a tenth less LP work and eroding blades. An MSR in service is a gain (SIMPLIFIED keeps the LP steam dry)."
       ],
       "icons": [
         "bwr:moisture_separator_reheater",

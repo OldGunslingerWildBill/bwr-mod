@@ -111,7 +111,34 @@ public final class GameplayConfig {
                     + "Off: nobody is given one, and players who have not had one get theirs when it is turned back on (see GUIDE.md)")
             .define("giveGuideOnFirstJoin", true);
 
+    /** The feedwater heating and LP steam model (FEEDWATER-HEATING.md). */
+    public enum FeedwaterHeatingModel { REALISTIC, SIMPLIFIED }
+
+    public static final ModConfigSpec.EnumValue<FeedwaterHeatingModel> FEEDWATER_HEATING_MODEL = BUILDER
+            .comment("REALISTIC (default): feedwater is heated only by the feedwater heaters you build (with none it arrives at the condensate temperature, and a reactor "
+                    + "cannot hold rated power on rated feed), and the HP exhaust reaches the LP turbine wet (about 13 % water: lower output, blade erosion) unless a "
+                    + "moisture separator reheater dries it. SIMPLIFIED: the old rules: feedwater temperature follows feedwater flow with no heaters, and the LP "
+                    + "steam is dry with no MSR. A heater or MSR you build is real either way. See FEEDWATER-HEATING.md")
+            .defineEnum("feedwaterHeatingModel", FeedwaterHeatingModel.REALISTIC);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    private static volatile FeedwaterHeatingModel feedwaterModelOverride;
+
+    /** Test and tooling hook: force the model regardless of the config (null removes the override). */
+    public static void overrideFeedwaterHeatingModel(FeedwaterHeatingModel model) { feedwaterModelOverride = model; }
+
+    /**
+     * Whether the realistic feedwater heating and wet LP steam rules apply. Order: a test override, the {@code bwr.feedwaterHeatingModel} system
+     * property (the GameTest run sets it to SIMPLIFIED so the older tests keep their rated-power fixtures), the server config, the default (REALISTIC).
+     */
+    public static boolean realisticFeedwaterHeating() {
+        var forced = feedwaterModelOverride;
+        if (forced != null) return forced == FeedwaterHeatingModel.REALISTIC;
+        String property = System.getProperty("bwr.feedwaterHeatingModel");
+        if (property != null) return !property.equalsIgnoreCase("SIMPLIFIED");
+        return (SPEC.isLoaded() ? FEEDWATER_HEATING_MODEL.get() : FEEDWATER_HEATING_MODEL.getDefault()) == FeedwaterHeatingModel.REALISTIC;
+    }
 
     public static double failureHazardPerSecond() { return read(FAILURE_HAZARD_PER_SECOND); }
     public static double accidentProgressionMultiplier() { return read(ACCIDENT_PROGRESSION_MULTIPLIER); }

@@ -221,4 +221,15 @@ public final class FeedwaterHeaterStringTest {
         Check.lessThan(fwTemp[0], fwTemp[1], "the core was given the colder water");
         Check.greaterThan(power[0], power[1], "colder feedwater adds reactivity: power rises with nothing else touched");
     }
+
+    /** Cold feedwater at rated flow (a plant with no heater, REALISTIC): the reactor cannot hold rated power, it runs away and collapses. */
+    public static void test12_coldFeedwaterAtRatedFlowCannotHoldRatedPower() {
+        ReactorCore core = TransientHarness.ratedCore();
+        var operator = new TransientHarness.PlantOperator(core);
+        TransientHarness.runSeconds(core, operator, 20.0, null);
+        TransientHarness.runSeconds(core, operator, 60.0, () -> core.setFeedwaterTemperatureC(COND));
+        double power = core.getTotalPowerFractionOfRated();
+        Check.note("feedwater at %.0f C for 60 s: power %.2f of rated, %.0f psig", COND, power, core.getPressurePsig());
+        Check.greaterThan(1.2, power, "a plant with no feedwater heating does not sit at rated power");
+    }
 }

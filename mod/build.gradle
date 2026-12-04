@@ -40,6 +40,8 @@ neoForge {
         turbineGameTest {
             type = 'gameTestServer'
             gameDirectory = file('run/turbineGameTest')
+            // The older tests reach rated power with no heater and run on dry LP steam: they run the SIMPLIFIED model (feedwaterHeatingModel). The bwrfwheat tests choose REALISTIC themselves; -PbwrRealisticFeedwater runs everything REALISTIC.
+            systemProperty 'bwr.feedwaterHeatingModel', project.hasProperty('bwrRealisticFeedwater') ? 'REALISTIC' : 'SIMPLIFIED'
             // 'bwrpool' holds the spent fuel pool tests (SpentFuelPoolTests); -PbwrOnlyPool runs just those.
             // 'bwrtick' holds the tick-cost and chunk-boundary tests (TickBudgetTests, ChunkLinkTests, ...); -PbwrOnlyTick
             // runs just those, in about a minute, while they are being developed. The default runs everything.

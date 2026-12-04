@@ -9,6 +9,7 @@ import dev.bwr.core.feedwater.FeedwaterHeating;
 import dev.bwr.core.harness.TransientHarness;
 import dev.bwr.core.turbine.ShaftDynamics;
 import dev.bwr.mod.condenser.CondenserBlockEntity;
+import dev.bwr.mod.config.GameplayConfig;
 import dev.bwr.mod.eccs.AssemblyPort;
 import dev.bwr.mod.eccs.EccsNetwork;
 import dev.bwr.mod.eccs.ReactorEccsBus;
@@ -53,6 +54,9 @@ public final class FeedwaterHeatingTests {
         com.mojang.logging.LogUtils.getLogger().info("FWHEAT " + String.format(java.util.Locale.ROOT, format, args));
     }
 
+    /** The model the next plant runs under: these tests are REALISTIC unless one says otherwise (the rest of the suite runs SIMPLIFIED). */
+    private static GameplayConfig.FeedwaterHeatingModel mode = GameplayConfig.FeedwaterHeatingModel.REALISTIC;
+
     private static final int HX = 130, HY = 245, HZ = 132;
     /** Steam seeded into the HP inlet each tick, kg: 82 kg a tick is 1640 kg/s, 85 % of rated flow. */
     private static final double STEAM_PER_TICK = 82.0;
@@ -78,6 +82,7 @@ public final class FeedwaterHeatingTests {
 
         Plant(ServerLevel l, boolean withVessel, String... heaterKinds) {
             this.l = l;
+            GameplayConfig.overrideFeedwaterHeatingModel(mode);
             startTime = l.getGameTime();
             t = startTime;
             for (int cx = 6; cx <= 12; cx++) for (int cz = 3; cz <= 9; cz++) { l.setChunkForced(cx, cz, true); l.getChunk(cx, cz); }
@@ -225,6 +230,7 @@ public final class FeedwaterHeatingTests {
         double feedwaterC() { return bus().getTotalFeedwaterTemperatureC(); }
 
         void finish() {
+            GameplayConfig.overrideFeedwaterHeatingModel(null);
             ((ServerLevelData) l.getLevelData()).setGameTime(startTime);
             if (reactor != null) { EccsNetwork.withdraw(l, reactor.getBlockPos(), pump); for (var h : heaters) EccsNetwork.withdraw(l, reactor.getBlockPos(), h.getBlockPos()); }
             for (int cx = 6; cx <= 12; cx++) for (int cz = 3; cz <= 9; cz++) l.setChunkForced(cx, cz, false);
@@ -249,11 +255,13 @@ public final class FeedwaterHeatingTests {
 
     // --------------------------------------------------------------------------------------------------------------------------------------
 
-    /** No heater and no MSR anywhere: the bus gives the same temperature as today's interpolation, the turbine does exactly the arithmetic it did, and nothing is requested of it. */
+    /** SIMPLIFIED (the old rules): with no heater and no MSR the bus gives the same temperature as today's interpolation, the turbine does exactly the arithmetic it did, and nothing is requested of it. */
     @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_none", timeoutTicks = 600)
     public static void aPlantWithNoHeatersOrMsrBehavesAsBefore(GameTestHelper h) {
         Plant[] p = {null};
         guarded(h, p, hh -> {
+            mode = GameplayConfig.FeedwaterHeatingModel.SIMPLIFIED;
+            GameplayConfig.overrideFeedwaterHeatingModel(mode);
             var bus = new ReactorEccsBus();
             var core = new ReactorCore(new CoreConfig());
             BlockPos pump = new BlockPos(5, 5, 5);
@@ -278,6 +286,76 @@ public final class FeedwaterHeatingTests {
             h.assertTrue(p[0].hp.extractionRequests() == 0, "something asked the HP turbine for extraction steam");
             h.assertTrue(PowerSteamNetwork.msr(p[0].lp) == null, "an MSR was found in a plant with none");
             h.assertTrue(p[0].lp.inletMoisturePercent < 0.01, "the LP steam is wet in a plant with no MSR: " + p[0].lp.inletMoisturePercent);
+        });
+        mode = GameplayConfig.FeedwaterHeatingModel.REALISTIC;
+        GameplayConfig.overrideFeedwaterHeatingModel(null);
+    }
+
+    /** The option: REALISTIC is the default, and the override beats the property that runs the older tests SIMPLIFIED. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_config", timeoutTicks = 100)
+    public static void theFeedwaterModelOptionDefaultsToRealistic(GameTestHelper h) {
+        try {
+            h.assertTrue(GameplayConfig.FEEDWATER_HEATING_MODEL.getDefault() == GameplayConfig.FeedwaterHeatingModel.REALISTIC, "the default is not REALISTIC");
+            GameplayConfig.overrideFeedwaterHeatingModel(GameplayConfig.FeedwaterHeatingModel.REALISTIC);
+            h.assertTrue(GameplayConfig.realisticFeedwaterHeating(), "REALISTIC override ignored");
+            GameplayConfig.overrideFeedwaterHeatingModel(GameplayConfig.FeedwaterHeatingModel.SIMPLIFIED);
+            h.assertTrue(!GameplayConfig.realisticFeedwaterHeating(), "SIMPLIFIED override ignored");
+            h.succeed();
+        } finally {
+            GameplayConfig.overrideFeedwaterHeatingModel(null);
+        }
+    }
+
+    /** REALISTIC with no heater: the feedwater arrives at the condensate temperature at every flow, and a reactor fed that water cannot hold rated power. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_cold", timeoutTicks = 600)
+    public static void aPlantWithNoHeatersHasColdFeedwaterAndCannotHoldRatedPower(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            GameplayConfig.overrideFeedwaterHeatingModel(GameplayConfig.FeedwaterHeatingModel.REALISTIC);
+            var bus = new ReactorEccsBus();
+            var core = new ReactorCore(new CoreConfig());
+            BlockPos pump = new BlockPos(5, 5, 5);
+            long now = 100;
+            for (double fraction : new double[] {0.1, 0.5, 1.0, 1.3}) {
+                bus.reportFeedwater(pump, now, fraction * FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S, 32.0, 0, false);
+                bus.applyTo(core, now);
+                h.assertTrue(bus.getTotalFeedwaterTemperatureC() == 32.0 && !bus.realHeating(), "feedwater with no heater is not at the condensate temperature at " + fraction + ": " + bus.getTotalFeedwaterTemperatureC());
+                now++;
+            }
+            h.assertTrue(core.getFeedwaterTemperatureC() == 32.0, "the core was not given the cold water: " + core.getFeedwaterTemperatureC());
+            ReactorCore rated = TransientHarness.ratedCore();
+            var operator = new TransientHarness.PlantOperator(rated);
+            TransientHarness.runSeconds(rated, operator, 20.0, null);
+            TransientHarness.runSeconds(rated, operator, 60.0, () -> rated.setFeedwaterTemperatureC(32.0));
+            double power = rated.getTotalPowerFractionOfRated();
+            note("no heaters, REALISTIC: feedwater 32 C, reactor power after 60 s %.2f of rated (steam %.0f kg/s, %.0f psig)", power, rated.getSteamGenerationKgPerS(), rated.getPressurePsig());
+            h.assertTrue(Math.abs(power - 1.0) > 0.2, "cold feedwater at rated flow left the reactor at rated power: " + power);
+        });
+    }
+
+    /** REALISTIC with no MSR the LP gets the HP exhaust wet and makes less; with an MSR in service the plant gains it back. */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_wet", timeoutTicks = 1200)
+    public static void withoutAnMsrTheLpSteamIsWetAndAnMsrIsANetGain(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            mode = GameplayConfig.FeedwaterHeatingModel.SIMPLIFIED;
+            var dry = new Plant(h.getLevel(), false);
+            dry.tick(150);
+            double dryMw = dry.work();
+            dry.finish();
+            mode = GameplayConfig.FeedwaterHeatingModel.REALISTIC;
+            var wet = p[0] = new Plant(h.getLevel(), false);
+            wet.tick(150);
+            double wetMw = wet.work(), wetPercent = wet.lp.inletMoisturePercent;
+            h.assertTrue(PowerSteamNetwork.msr(wet.lp) == null, "an MSR in a plant with none");
+            h.assertTrue(wetPercent > 8 && wetPercent < 18, "no MSR: the LP steam should be about 13 % wet: " + wetPercent);
+            h.assertTrue(wetMw < dryMw * 0.97, "wet LP steam did not cost output: dry model " + dryMw + " MW, no MSR " + wetMw + " MW");
+            wet.addMsr();
+            wet.tick(150);
+            double msrMw = wet.work();
+            note("LP steam: SIMPLIFIED %.1f MW dry; REALISTIC no MSR %.1f MW (%.1f %% wet, %.1f %% less); with the MSR %.1f MW (+%.1f %%)", dryMw, wetMw, wetPercent, 100 * (1 - wetMw / dryMw), msrMw, 100 * (msrMw / wetMw - 1));
+            h.assertTrue(wet.lp.inletMoisturePercent < 1.0, "the MSR left the LP steam wet: " + wet.lp.inletMoisturePercent);
+            h.assertTrue(msrMw > wetMw * 1.03, "the MSR was not a gain: " + wetMw + " -> " + msrMw);
         });
     }
 

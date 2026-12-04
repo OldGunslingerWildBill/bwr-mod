@@ -535,6 +535,11 @@ public class PowerModuleBlockEntity extends BlockEntity {
                 var packet=hp.claimExhaust(worldPosition,source.limit(Math.min(need,raw*source.share()*source.opening()),raw),source.share());
                 double claimed=packet.mass();
                 if(msr!=null)packet=msr.treat(this,packet);
+                else if(stage==PowerTurbine.Stage.LP&&dev.bwr.mod.config.GameplayConfig.realisticFeedwaterHeating()) {
+                    // no MSR in the line: the HP exhaust reaches the LP as wet as its enthalpy says (FEEDWATER-HEATING.md)
+                    var wet=dev.bwr.core.feedwater.MoistureSeparatorReheater.bypassed(packet.mass(),packet.enthalpy(),packet.pressurePsia());
+                    packet=new SteamInventory.Packet(packet.mass(),packet.enthalpy(),packet.pressurePsia(),Math.max(packet.moisture(),wet.moistureOut()));
+                }
                 inlet.offer(packet);source.record(claimed);
             } else if(source.entity() instanceof RpvSteamOutletBlockEntity nozzle) {
                 var pos=nozzle.getControllerPos();

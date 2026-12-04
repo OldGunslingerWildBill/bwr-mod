@@ -15,23 +15,24 @@ The models are the real ones from the models branch: LP heater 3 x 12 x 4, HP he
 
 `DRAIN_IN` (cascade from the heater above) may be piped, but the cascade works without it: it follows the string order. The MSR's twin cold reheat and hot reheat nozzles are one node each (pipe either or both); the two heating steam flanges are both searched for live steam (a vessel nozzle) or HP extraction.
 
-## The opt-in, and why it is this one
+## The model option: REALISTIC (default) and SIMPLIFIED
 
-**A plant with no heater block keeps today's implicit heating exactly. The first heater that finds a reactor on its feedwater path
-switches that reactor's feedwater temperature to the real string; when the last one is gone, the implicit string is back.** Likewise a plant with no
-MSR keeps today's dry LP steam.
+`feedwaterHeatingModel` in `bwr-gameplay.toml` (server config), `REALISTIC` or `SIMPLIFIED`, default **REALISTIC**, for new and existing worlds.
 
-It is a bus-level switch, the way the condenser's vacuum port is a switch: every machine already tells the reactor's `ReactorEccsBus`
-what it is doing, and `ReactorEccsBus.applyTo` already turns that into the feedwater temperature. A heater reports to the same bus
-(`reportHeater`); `applyTo` calls `FeedwaterHeaterString.solve` when at least one heater has reported in the last three ticks and
-`FeedwaterHeating.finalTemperatureC` otherwise. Nothing else in the bus, the core or the pump changed, so no existing assertion moves.
-The alternatives were a world option (a switch nobody finds) or "heaters replace the implicit string only when the string is complete"
-(a half-built plant would flip between two models); a per-reactor switch that is simply "has a heater" cannot surprise anyone who has
-not built one.
+| | REALISTIC | SIMPLIFIED |
+| --- | --- | --- |
+| No heater block | the feedwater arrives at the condensate temperature (32 C); a reactor fed that water cannot hold rated power (it runs away to about 3.6 times rated and loses its pressure within two minutes in the core test) | the old implicit string: `FeedwaterHeating.finalTemperatureC`, hotter with more flow, 215.6 C at rated flow, free |
+| Heaters built | the string you built, exactly as below | the same (a heater you build is real either way) |
+| No MSR | the HP exhaust reaches the LP 13.5 % wet: about 10 % less LP work (4 % of the train), blade erosion | dry LP steam, no loss, as before |
+| MSR built | dries and reheats; about 4 % more than no MSR | the same |
 
-The consequence is stated on purpose: with one heater built, the feedwater temperature is what *that string* gives (a single
-HP heater alone makes about 70 K of rise, not 183 K). Build the string you want. A full string (three LP heaters, two HP heaters) at rated flow and load gives
-215.6 C.
+SIMPLIFIED reproduces every figure the plant had before this round (the older GameTests run under it). **Upgrade note:** an existing plant has no heater string and no MSR, so under REALISTIC
+it loses power: build the string (three LP and two HP heaters on the feedwater line) and an MSR, or set `feedwaterHeatingModel = "SIMPLIFIED"`.
+
+The switch is still at the reactor bus: heaters call `ReactorEccsBus.reportHeater`; `applyTo` uses `FeedwaterHeaterString.solve` while a heater has reported in the last three ticks,
+and otherwise the condensate temperature (REALISTIC) or `FeedwaterHeating.finalTemperatureC` (SIMPLIFIED). The LP asks `GameplayConfig.realisticFeedwaterHeating()` when no MSR is in its line.
+With one heater built the feedwater temperature is what *that string* gives (a single HP heater makes about 70 K of rise). A full string (three LP heaters, two HP heaters) at rated flow and load gives 215.6 C.
+For tests and tooling the model can be forced (`GameplayConfig.overrideFeedwaterHeatingModel`) or set with `-Dbwr.feedwaterHeatingModel=SIMPLIFIED`; the GameTest run sets that property.
 
 ## The core physics (`core/.../feedwater`)
 
@@ -60,7 +61,7 @@ A full string costs the train **18 % of its work** at constant steam flow.
 **`MoistureSeparatorReheater`.** HP exhaust at 145 psia from 2770 kJ/kg steam is, thermodynamically, 13.5 % water (86.5 % quality; real BWR HP exhaust 87-90 %).
 In service the separator leaves **99.5 % quality**, the reheater boils off the rest and superheats **25 K**, taking about 3.9 kg of live steam (or HP
 extraction steam) per 100 kg of exhaust and the LP gets work in proportion to the enthalpy each kg brings (about what it did with dry steam, less the reheat steam drawn). Out of service the steam goes on wet, and the turbine model's existing wet-steam work loss
-(about 1 % per 1 % moisture) and blade erosion (`PowerTurbine.erosionIncrement`) apply: **a plant with an MSR that is taken out of service loses about a tenth of its LP work (4 % of the train's output) and wears its blades**; an MSR in service does about 3 % less than the old dry-steam plant did (it draws reheat steam, and the model's dry LP steam never paid for any) and 4 % more than with the MSR out; a plant with
+(about 1 % per 1 % moisture) and blade erosion (`PowerTurbine.erosionIncrement`) apply: **a plant without an MSR, or with one out of service, loses about a tenth of its LP work (4 % of the train's output) and wears its blades**; an MSR in service does about 3 % less than the old dry-steam plant did (it draws reheat steam, and the model's dry LP steam never paid for any) and 4 % more than with the MSR out; a plant with
 no MSR block is unchanged.
 
 ## In the world

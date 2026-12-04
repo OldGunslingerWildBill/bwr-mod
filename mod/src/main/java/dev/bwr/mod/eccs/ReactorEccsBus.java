@@ -282,8 +282,9 @@ public final class ReactorEccsBus {
         double mixedSuctionC = feedwater > 0.0
                 ? feedwaterHeat / feedwater : CondensateStorageTankBlockEntity.STORED_TEMPERATURE_C;
         if (!solveHeaters(mixedSuctionC, feedwater)) {
-            totalFeedwaterTemperatureC = FeedwaterHeating.finalTemperatureC(mixedSuctionC,
-                    feedwater / FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S);
+            // No heater built. REALISTIC: nothing heats the water, it arrives as cold as the condensate. SIMPLIFIED: the old implicit string.
+            totalFeedwaterTemperatureC = dev.bwr.mod.config.GameplayConfig.realisticFeedwaterHeating() ? mixedSuctionC
+                    : FeedwaterHeating.finalTemperatureC(mixedSuctionC, feedwater / FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S);
         }
 
         if (anyInjectionClaim || appliedInjection) {
