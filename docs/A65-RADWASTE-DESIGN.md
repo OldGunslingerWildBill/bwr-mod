@@ -48,3 +48,11 @@ Everything radioactive is an `ActivityBank`: becquerels in eight groups. Corrosi
 
 ## 6. Stages
 A core bookkeeping + unit tests; B items, data component, drum/HIC blocks and radiation provider; C machines, lines, screens; D recipes, lang, loot, tags, tab, peripherals, signals, guide; E GameTests `bwrradwaste`; F gates.
+
+## 7. As built (deviations from the plan above)
+- **Lines are direct, not through a fluid handler.** Machine-to-machine transfers (collector to skid to sample tank, sluice to the spent resin tank, resin to the HIC station, decant to the collector) find the machine at the far end of the pipe run with the plant's own pipe survey (`PipeTopology`, loaded chunks only, `RadwasteLines`) and move water, resin and the full per-nuclide activity bank in one call. Only the collector tank's inlet flange is also a NeoForge fluid handler (fill only), so pumps, the RWCU reject and other mods' pipes can put water in; activity rides on the water stack as the data component `bwr:water_activity` (Bq and ions per kg), and only the RWCU reject sets it. Water without it is drain water.
+- **The RWCU reject** is told what it carries only when its sink is a radwaste collector tank; every other sink is handed plain water exactly as before. The reject line's circuit survey accepts the collector tank as a third sink kind.
+- **Prefilter cartridge** removes 50 % of the particulate groups (Fe, Co, Zn, Mn), fading to nothing over 20,000 kg; it is a disposable item, and a used one is dry active waste carrying what it caught.
+- **No power, no work.** The skid, the HIC station (fill and dewater), the compactor and the sample tank's pumps draw FE (20, 10, 22 and 5 kW) and run in proportion to what they get; the sample tank, collector tank and spent resin tank hold FE only where they have a pump.
+- **Drums in a pack shine at the carrier**, as spent resin elements already did; the HIC counts the station's bay as a further 10x of shielding.
+- **Provisional layouts, flange roles** (`DRAIN_IN`, `FEED_OUT`, `FEED_IN`, `CLEAN_OUT`, `RESIN_OUT`, `CLEAN_IN`, `RECYCLE_OUT`, `SLUICE_IN`, `RESIN_IN`, `DECANT_OUT`) are written by `tools-make-radwaste-assets.py`; to adopt the models agent's layouts, replace the JSON files in `data/bwr/offgas/` and the model/renderer, keep the role names (or edit them in `RadwasteLines` call sites).
