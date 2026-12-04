@@ -759,6 +759,69 @@ public final class PanelInputTests {
         });
     }
 
+    @GameTest(template = "empty", batch = "alarm_horn_g", timeoutTicks = 300)
+    public static void aPanelGroupDingsOnceWhenItsAlarmsClearNotOnAckOrLoad(GameTestHelper helper) {
+        Stage.run(helper, 31, s -> {
+            s.wall(2, 2);
+            BlockPos left = s.at(0, 0);
+            BlockPos right = s.at(1, 0);
+            PanelBlockEntity leftBe = s.be(left);
+            PanelBlockEntity rightBe = s.be(right);
+            PanelComponent a1 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 0, left, 0, 0);
+            PanelComponent a2 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 0, right, 4, 0);
+            PanelComponent ack = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 12, 0);
+            helper.assertTrue(s.configure(left, ack, config("Role", PushbuttonData.ROLE_ACK, "AnnGroup", 1)), "ack button");
+            BlockPos key = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(leftBe);
+            var dings = new java.util.ArrayList<BlockPos>();
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            dev.bwr.mod.alarm.AlarmSounds.resetClearMemory();
+            dev.bwr.mod.alarm.AlarmSounds.setObserver((sound, pos) -> {
+                if (sound == dev.bwr.mod.registry.BwrSounds.ALARM_CLEAR.get() && pos.equals(key)) {
+                    dings.add(pos);
+                }
+            });
+            try {
+                leftBe.setInput(a1, 0, 0.0);
+                rightBe.setInput(a2, 0, 0.0);
+                leftBe.setInput(a1, 0, 1.0);
+                rightBe.setInput(a2, 0, 1.0);
+                helper.assertTrue(dings.isEmpty(), "alarms coming in do not ding");
+                s.operate(left, ack, OperateAction.PRESS, 0);
+                s.operate(left, ack, OperateAction.RELEASE, 0);
+                helper.assertTrue(dings.isEmpty(), "acknowledging does not ding: the alarms are still in");
+                leftBe.setInput(a1, 0, 0.0);
+                rightBe.setInput(a2, 0, 0.0);
+                helper.assertTrue(dings.size() == 1 && dings.get(0).equals(key), "two windows clearing together ding once, at the group's horn: " + dings);
+
+                // cleared before anyone acknowledged: the ding is at the clear, and the later ACK adds none
+                dev.bwr.mod.alarm.AlarmSounds.resetClearMemory();
+                leftBe.setInput(a1, 0, 1.0);
+                leftBe.setInput(a1, 0, 0.0);
+                helper.assertTrue(dings.size() == 2, "an alarm that clears before it is acknowledged dings when it clears");
+                s.operate(left, ack, OperateAction.PRESS, 0);
+                s.operate(left, ack, OperateAction.RELEASE, 0);
+                helper.assertTrue(dings.size() == 2, "and the acknowledge that puts it out dings nothing");
+
+                // a load, a re-read or a rebind never dings
+                dev.bwr.mod.alarm.AlarmSounds.resetClearMemory();
+                leftBe.setInput(a1, 0, 1.0);
+                a1.storeInput(0, 0.0);
+                a1.type().onLoaded(a1);
+                a1.type().inputsChanged(s.level, leftBe, a1, false);
+                helper.assertTrue(dings.size() == 2, "a window whose condition is gone when the panel loads dings nothing");
+                a1.storeInput(0, 1.0);
+                a1.type().valuesChanged(a1);
+                a1.storeInput(0, 0.0);
+                a1.type().valuesChanged(a1);
+                a1.type().inputsChanged(s.level, leftBe, a1, true);
+                helper.assertTrue(dings.size() == 2, "nor does a re-read of the panel's inputs");
+            } finally {
+                dev.bwr.mod.alarm.AlarmSounds.setObserver(null);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
+
     // ---- bar graph and indicators
 
     @GameTest(template = "empty", timeoutTicks = 200)

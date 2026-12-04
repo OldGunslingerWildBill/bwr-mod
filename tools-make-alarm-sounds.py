@@ -11,6 +11,7 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run 
 
   annunciator_horn.ogg        2.56 s  the annunciator horn: a clean chirp rising 574 to 773 Hz every 0.64 s, four whole cycles, a seamless loop.
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: a relay click and a short falling blip.
+  alarm_clear.ogg             1.2 s  the alarm-cleared ding: a soft bell, a 1.18 kHz fundamental with inharmonic partials at 2.76x and 5.40x, decaying in about a second.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
   contactor_click.ogg         0.45 s a power contactor closing: a heavy clack, the frame's low modes and the magnet's 120 Hz hum dying away.
@@ -49,6 +50,9 @@ HORN_RMS, HORN_CYCLES = 0.082, 4
 #: The horn's own Vorbis bitrate and PCM width of the encoder's input (the others: BITRATE, 16 bit).
 HORN_BITRATE, HORN_PCM_BITS = 192_000, 24
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
+# The alarm-cleared ding (informational: quieter than the horn).
+CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.35, 0.12)
+CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 1.0, 0.5, 0.005, 1.2, 0.25
 ACK_BLIP_HZ = (720.0, 540.0)
 
 _HERE = Path(__file__).resolve().parent
@@ -177,6 +181,19 @@ def scram_buzzer():
     return out
 
 
+def alarm_clear():
+    """A soft bell: three inharmonic partials (a struck bell's ratios), a 5 ms raised-cosine attack (no click), exponential decays that are
+    shorter for the higher partials. Everything is under 8 kHz, so nothing needs a filter."""
+    t = tt(CLEAR_LENGTH_S)
+    x = np.zeros(len(t))
+    for ratio, amp in zip(CLEAR_RATIOS, CLEAR_AMPS):
+        tau = CLEAR_RING_S / np.log(1000.0) / ratio ** CLEAR_DECAY_SLOPE  # CLEAR_RING_S is the fundamental's time to fall 60 dB
+        x += amp * np.sin(2 * np.pi * CLEAR_F0 * ratio * t + 0.3 * ratio) * np.exp(-t / tau)
+    attack = np.minimum(1.0, t / CLEAR_ATTACK_S)
+    x *= 0.5 - 0.5 * np.cos(np.pi * attack)
+    return fade_end(normalise_peak(x, CLEAR_PEAK), 0.05)
+
+
 def alarm_acknowledge():
     out = np.zeros(int(0.4 * SAMPLE_RATE))
     place(out, 0.0, 0.9 * relay_click_raw(0.05, 21))
@@ -272,7 +289,7 @@ def sounds():
     target = reference_rms()
     horn = annunciator_horn()
     scram = match_rms(scram_buzzer(), target)
-    return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram),
+    return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram), ("alarm_clear", alarm_clear()),
             ("relay_click", relay_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()),
             ("breaker_close", breaker_close()), ("breaker_trip", breaker_trip())]
 

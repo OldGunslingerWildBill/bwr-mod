@@ -3,6 +3,10 @@
     "subtitle": "subtitle.bwr.annunciator_horn",
     "sounds": [{"name": "bwr:annunciator_horn", "stream": false, "attenuation_distance": 24}]
   },
+  "alarm_clear": {
+    "subtitle": "subtitle.bwr.alarm_clear",
+    "sounds": [{"name": "bwr:alarm_clear", "stream": false, "attenuation_distance": 24}]
+  },
   "alarm_acknowledge": {
     "subtitle": "subtitle.bwr.alarm_acknowledge",
     "sounds": [{"name": "bwr:alarm_acknowledge", "stream": false}]

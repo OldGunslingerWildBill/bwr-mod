@@ -122,6 +122,17 @@ public final class AlarmSequence {
         return mask;
     }
 
+    /** One bit per window: set for a window that was in at {@code before} and is dark at {@code after} (its alarm cleared, acknowledged or not). */
+    public static int clearedMask(long before, long after) {
+        int mask = 0;
+        for (int w = 0; w < MAX_WINDOWS; w++) {
+            if (level(before, w) != DARK && level(after, w) == DARK) {
+                mask |= 1 << w;
+            }
+        }
+        return mask;
+    }
+
     /**
      * How a window that the screen lights at {@code shownLevel} looks: dark when it is not lit, steady when the machine
      * has it acknowledged at that level or a higher one, flashing otherwise (so a window the machine has not seen yet

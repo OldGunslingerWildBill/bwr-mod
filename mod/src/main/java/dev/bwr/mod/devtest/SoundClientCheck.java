@@ -29,7 +29,7 @@ public final class SoundClientCheck {
     private static final long MIN_FRAMES = 12_000;
     private static final long MAX_FRAMES = 12_000;
     /** The eight events that are real synthesised sounds since alpha.64 (tools-make-alarm-sounds.py); the other eight are still exact-zero placeholders. */
-    private static final java.util.Set<String> REAL = java.util.Set.of("annunciator_horn", "alarm_acknowledge", "scram_buzzer", "relay_click",
+    private static final java.util.Set<String> REAL = java.util.Set.of("annunciator_horn", "alarm_acknowledge", "alarm_clear", "scram_buzzer", "relay_click",
             "contactor_click", "control_switch_detent", "breaker_close", "breaker_trip");
     /** A real sound is between 0.1 and 5 seconds long and peaks between this (not silent) and 1.0 (not clipped). */
     private static final long REAL_MIN_FRAMES = SAMPLE_RATE / 10, REAL_MAX_FRAMES = SAMPLE_RATE * 5L;

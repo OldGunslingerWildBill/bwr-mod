@@ -98,6 +98,7 @@ public final class AnnunciatorType extends ComponentType {
     public void onLoaded(PanelComponent component) {
         evaluate(component);
         ((AnnunciatorData) component.data()).alarmEdge = false;
+        ((AnnunciatorData) component.data()).clearEdge = false;
     }
 
     /** An input just stored (server): a window that went into alarm because of it starts the group's horn, unless this is a re-read (a load, a rebind). */
@@ -106,6 +107,11 @@ public final class AnnunciatorType extends ComponentType {
         AnnunciatorData data = (AnnunciatorData) component.data();
         boolean edge = data.alarmEdge;
         data.alarmEdge = false;
+        boolean cleared = data.clearEdge;
+        data.clearEdge = false;
+        if (cleared && !quiet) {
+            AnnunciatorGroups.alarmCleared(level, owner);
+        }
         if (edge && !quiet) {
             AnnunciatorGroups.newAlarm(level, owner);
         }
@@ -117,7 +123,12 @@ public final class AnnunciatorType extends ComponentType {
             return; // no signal holds the state
         }
         AnnunciatorData data = (AnnunciatorData) component.data();
-        if (data.logic.update(data.alarming(input))) {
+        boolean wasIn = data.logic.condition();
+        boolean now = data.alarming(input);
+        if (wasIn && !now) {
+            data.clearEdge = true; // the condition went away: the ding is for this moment, not for the acknowledge
+        }
+        if (data.logic.update(now)) {
             data.latchedChanged();
             data.alarmEdge = data.logic.state() == AnnunciatorLogic.State.ALARM;
         }

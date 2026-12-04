@@ -1251,6 +1251,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         boolean scram = levels[dev.bwr.mod.gui.ReactorAlarmWindows.SCRAM] == dev.bwr.mod.gui.AlarmSequence.ALARM;
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
             dev.bwr.mod.alarm.AlarmHorns.windows(server, worldPosition, before, next, this::hornStillWanted);
+            // a window that was in went dark: one ding (not on the first step after a load, which only follows what the world is now)
+            if (scramSeen != null && dev.bwr.mod.gui.AlarmSequence.clearedMask(before, next) != 0) {
+                dev.bwr.mod.alarm.AlarmSounds.clear(server, worldPosition);
+            }
             if (scramSeen != null && scram && !scramSeen) {
                 dev.bwr.mod.alarm.AlarmSounds.scram(server, worldPosition); // the scram buzzer, once, when the scram comes in
             }
