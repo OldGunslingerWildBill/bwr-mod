@@ -82,6 +82,7 @@ final class PlantSignals {
             .number("cold_water", "Cold water", "kg", 0, SurfaceCondenser.COOLING_CAPACITY, be -> be.plant().cold())
             .number("hot_water", "Hot water", "kg", 0, SurfaceCondenser.COOLING_CAPACITY, be -> be.plant().hot())
             .number("condensate", "Hotwell condensate", "kg", 0, SurfaceCondenser.CONDENSATE_CAPACITY, be -> be.plant().condensate())
+            .number("hotwell_level", "Hotwell level", "fraction", 0, 1, be -> be.plant().condensate() / SurfaceCondenser.CONDENSATE_CAPACITY)
             .number("steam", "Steam in condenser", "kg", 0, 1e6, be -> be.plant().steam.mass())
             .number("hotwell_temp", "Hotwell temperature", "degC", 0, 150, be -> be.plant().condensateC())
             .number("makeup_space", "Hotwell makeup space", "kg", 0, SurfaceCondenser.CONDENSATE_CAPACITY,
@@ -117,87 +118,124 @@ final class PlantSignals {
             .number("outlet_temp", "Outlet temperature", "degC", 0, 100, be -> be.plant().outputC())
             .command("speed", "Speed demand", Kind.NUMBER, 0, 1, DeviceCommands::coolingSpeed);
 
-    static final Schema<PowerModuleBlockEntity> POWER_MODULE = new Schema<PowerModuleBlockEntity>()
-            .bool("running", "Running", be -> be.running)
-            .number("rpm", "Shaft speed", "rpm", 0, 4000, be -> be.rpm)
-            .number("frequency_hz", "Electrical frequency", "Hz", 0, 100, be -> dev.bwr.core.turbine.ShaftDynamics.frequencyHz(be.rpm))
-            .number("speed_percent", "Rated shaft speed", "%", 0, 300, PowerModuleBlockEntity::speedPercent)
-            .bool("overspeed", "Shaft overspeed", PowerModuleBlockEntity::overspeed)
-            .number("kinetic_energy_mj", "Module rotor energy", "MJ", 0, 1e6, be -> be.kineticEnergyKJ()/1000)
-            .number("shaft_loss_mw", "Train mechanical losses", "MW", 0, 1e5, be -> be.trainLossKJ*20/1000)
-            .number("damage", "Shaft damage", "fraction", 0, 1, PowerModuleBlockEntity::damage)
-            .bool("failed", "Generator failed", PowerModuleBlockEntity::failed)
-            .number("delivered_mw_now", "Delivered power", "MW", 0, 1e6, be -> dev.bwr.core.grid.EnergyUnits.mw(be.delivered().lastTickFE()))
-            .number("delivered_mw_1s", "Delivered power 1 second", "MW", 0, 1e6, be -> dev.bwr.core.grid.EnergyUnits.mw(be.delivered().averageFE(20)))
-            .number("delivered_mw_1min", "Delivered power 1 minute", "MW", 0, 1e6, be -> dev.bwr.core.grid.EnergyUnits.mw(be.delivered().averageFE(1200)))
-            .number("delivered_mwh", "Delivered energy", "MWh", 0, Double.MAX_VALUE, be -> dev.bwr.core.grid.EnergyUnits.mwh(be.delivered().totalFE()))
-            .number("generated_mw_1s", "Generated power 1 second", "MW", 0, 1500, PowerModuleBlockEntity::generatedMW1s)
-            .number("generated_fe_tick", "Generated FE last tick", "FE/t", 0, Double.MAX_VALUE, PowerModuleBlockEntity::generatedFELastTick)
-            .number("delivered_fe_tick", "Delivered FE last tick", "FE/t", 0, Double.MAX_VALUE, be -> be.delivered().lastTickFE())
-            .number("buffer_delta_fe_tick", "Buffer change last tick", "FE/t", -2e9, 2e9, PowerModuleBlockEntity::bufferDeltaFELastTick)
-            .number("sample_ticks", "Completed samples", "ticks", 0, 1200, be -> be.delivered().sampleTicks())
-            .bool("window_ready_1s", "One second window ready", be -> be.delivered().sampleTicks()>=20)
-            .bool("window_ready_1min", "One minute window ready", be -> be.delivered().sampleTicks()>=1200)
-            .bool("counter_saturated", "Energy counter saturated", be -> be.delivered().saturated())
-            .bool("on_line", "Generator on line", PowerModuleBlockEntity::onLine)
-            .number("external_load_mw", "Load reported by an add-on", "MW", 0, 1e6, PowerModuleBlockEntity::externalLoadMW)
-            .number("flow", "Steam flow", "kg/s", 0, 2500, be -> be.flowKgPerS)
-            .number("shaft_mw", "Shaft power", "MW", 0, 1500, be -> be.shaftMW)
-            .number("electric_mw", "Electrical output", "MW", -1500, 1500, PowerModuleBlockEntity::signedElectricMW)
-            .number("train_mw", "Train power", "MW", 0, 1500, be -> be.trainMW)
-            .number("inlet_pressure", "Inlet pressure", "psia", 0, 1200, be -> be.inletPsia)
-            .number("outlet_pressure", "Outlet pressure", "psia", 0, 1200, be -> be.outletPsia)
-            .number("inlet_temp", "Inlet temperature", "degC", 0, 350, be -> be.inletC)
-            .number("outlet_temp", "Outlet temperature", "degC", 0, 350, be -> be.outletC)
-            .number("water", "Water stored", "kg", 0, PowerModuleBlockEntity.WATER_CAPACITY, PowerModuleBlockEntity::waterStored)
-            .number("stored_fe", "Stored energy", "FE", 0, PowerModuleBlockEntity.ENERGY_CAPACITY, PowerModuleBlockEntity::energyStored)
-            .text("status", "Status", be -> be.status)
+    /** One power-module schema per kind: a generator lists no rotor or casing-wreck signals, a turbine section no winding, gear or grid output. */
+    private static Schema<PowerModuleBlockEntity> buildPowerModule(boolean gen) {
+        var s = new Schema<PowerModuleBlockEntity>();
+        s.bool("running", "Running", be -> be.running);
+        s.number("rpm", "Shaft speed", "rpm", 0, 4000, be -> be.rpm);
+        s.number("frequency_hz", "Electrical frequency", "Hz", 0, 100, be -> dev.bwr.core.turbine.ShaftDynamics.frequencyHz(be.rpm));
+        s.number("speed_percent", "Rated shaft speed", "%", 0, 300, PowerModuleBlockEntity::speedPercent);
+        s.bool("overspeed", "Shaft overspeed", PowerModuleBlockEntity::overspeed);
+        s.number("kinetic_energy_mj", "Module rotor energy", "MJ", 0, 1e6, be -> be.kineticEnergyKJ()/1000);
+        s.number("shaft_loss_mw", "Train mechanical losses", "MW", 0, 1e5, be -> be.trainLossKJ*20/1000);
+        s.number("damage", "Shaft damage", "fraction", 0, 1, PowerModuleBlockEntity::damage);
+        s.bool("failed", "Generator failed", PowerModuleBlockEntity::failed);
+        if (gen)
+            s.number("delivered_mw_now", "Delivered power", "MW", 0, 1e6, be -> dev.bwr.core.grid.EnergyUnits.mw(be.delivered().lastTickFE()));
+        if (gen)
+            s.number("delivered_mw_1s", "Delivered power 1 second", "MW", 0, 1e6, be -> dev.bwr.core.grid.EnergyUnits.mw(be.delivered().averageFE(20)));
+        if (gen)
+            s.number("delivered_mw_1min", "Delivered power 1 minute", "MW", 0, 1e6, be -> dev.bwr.core.grid.EnergyUnits.mw(be.delivered().averageFE(1200)));
+        if (gen)
+            s.number("delivered_mwh", "Energy delivered (running total)", "MWh", 0, 1e6, be -> dev.bwr.core.grid.EnergyUnits.mwh(be.delivered().totalFE()));
+        if (gen)
+            s.number("generated_mw_1s", "Generated power 1 second", "MW", 0, 1500, PowerModuleBlockEntity::generatedMW1s);
+        if (gen)
+            s.number("generated_fe_tick", "Generated FE last tick", "FE/t", 0, 1.2e8, PowerModuleBlockEntity::generatedFELastTick);
+        if (gen)
+            s.number("delivered_fe_tick", "Delivered FE last tick", "FE/t", 0, 1.2e8, be -> be.delivered().lastTickFE());
+        if (gen)
+            s.number("buffer_delta_fe_tick", "Buffer change last tick", "FE/t", -2e9, 2e9, PowerModuleBlockEntity::bufferDeltaFELastTick);
+        if (gen)
+            s.number("sample_ticks", "Completed samples", "ticks", 0, 1200, be -> be.delivered().sampleTicks());
+        if (gen)
+            s.bool("window_ready_1s", "One second window ready", be -> be.delivered().sampleTicks()>=20);
+        if (gen)
+            s.bool("window_ready_1min", "One minute window ready", be -> be.delivered().sampleTicks()>=1200);
+        if (gen)
+            s.bool("counter_saturated", "Energy counter saturated", be -> be.delivered().saturated());
+        if (gen)
+            s.bool("on_line", "Generator on line", PowerModuleBlockEntity::onLine);
+        if (gen)
+            s.number("external_load_mw", "Load reported by an add-on", "MW", 0, 1e6, PowerModuleBlockEntity::externalLoadMW);
+        s.number("flow", "Steam flow", "kg/s", 0, 2500, be -> be.flowKgPerS);
+        s.number("shaft_mw", "Shaft power", "MW", 0, 1500, be -> be.shaftMW);
+        if (gen)
+            s.number("electric_mw", "Electrical output", "MW", -1500, 1500, PowerModuleBlockEntity::signedElectricMW);
+        s.number("train_mw", "Train power", "MW", 0, 1500, be -> be.trainMW);
+        s.number("inlet_pressure", "Inlet pressure", "psia", 0, 1200, be -> be.inletPsia);
+        s.number("outlet_pressure", "Outlet pressure", "psia", 0, 1200, be -> be.outletPsia);
+        s.number("inlet_temp", "Inlet temperature", "degC", 0, 350, be -> be.inletC);
+        s.number("outlet_temp", "Outlet temperature", "degC", 0, 350, be -> be.outletC);
+        s.number("water", "Water stored", "kg", 0, PowerModuleBlockEntity.WATER_CAPACITY, PowerModuleBlockEntity::waterStored);
+        s.number("stored_fe", "Stored energy", "FE", 0, PowerModuleBlockEntity.ENERGY_CAPACITY, PowerModuleBlockEntity::energyStored);
+        s.text("status", "Status", be -> be.status);
             // Turbine auxiliaries (TURBINE-AUX.md). A system the train does not have reads "no signal"; the alarms are readings, nothing trips.
-            .bool("aux_governed", "Auxiliaries govern this train", be -> be.aux().lubeGoverned || be.aux().bowGoverned || be.aux().genGoverned)
-            .number("oil_pressure", "Lube oil pressure", "psig", 0, 40, be -> be.aux().lubeGoverned ? be.aux().oilPsig : Double.NaN)
-            .number("oil_temp", "Lube oil temperature", "degC", 0, 120, be -> be.aux().lubeGoverned ? be.aux().oilC : Double.NaN)
-            .number("oil_level", "Lube oil level", "fraction", 0, 1, be -> be.aux().lubeGoverned ? be.aux().oilLevel : Double.NaN)
-            .number("oil_film", "Bearing oil film", "fraction", 0, 1, be -> be.aux().lubeGoverned ? be.aux().oilFilm : Double.NaN)
+        s.bool("aux_governed", "Auxiliaries govern this train", be -> be.aux().lubeGoverned || be.aux().bowGoverned || be.aux().genGoverned);
+        s.number("oil_pressure", "Lube oil pressure", "psig", 0, 40, be -> be.aux().lubeGoverned ? be.aux().oilPsig : Double.NaN);
+        s.number("oil_temp", "Lube oil temperature", "degC", 0, 120, be -> be.aux().lubeGoverned ? be.aux().oilC : Double.NaN);
+        s.number("oil_level", "Lube oil level", "fraction", 0, 1, be -> be.aux().lubeGoverned ? be.aux().oilLevel : Double.NaN);
+        s.number("oil_film", "Bearing oil film", "fraction", 0, 1, be -> be.aux().lubeGoverned ? be.aux().oilFilm : Double.NaN);
             // The lube oil lines (TURBINE-AUX.md, Piping): whether oil reaches THIS section, and (on a piped train) whether its two runs are connected.
-            .boolOrNone("oil_fed", "Lube oil reaches this section's bearings", be -> be.aux().lubeGoverned ? (be.aux().oilFed ? 1 : 0) : Double.NaN)
-            .boolOrNone("oil_supply_piped", "Supply run joins a pump discharge (piped train)", be -> be.aux().lubeGoverned && be.aux().oilPiped ? (be.aux().oilSupplyPiped ? 1 : 0) : Double.NaN)
-            .boolOrNone("oil_drain_piped", "Drain run joins a tank return (piped train)", be -> be.aux().lubeGoverned && be.aux().oilPiped ? (be.aux().oilDrainPiped ? 1 : 0) : Double.NaN)
-            .number("bearing_temp", "Bearing temperature", "degC", 0, 200, be -> be.aux().lubeGoverned ? be.bearingC : Double.NaN)
-            .number("vibration", "Shaft vibration", "mm/s", 0, 30, be -> be.aux().bowGoverned ? be.vibration : Double.NaN)
-            .number("rotor_temp", "Rotor temperature", "degC", 0, 400, be -> be.aux().bowGoverned && !be.block().generator() ? be.rotorC : Double.NaN)
-            .number("rotor_bow", "Rotor bow", "fraction", 0, 1, be -> be.aux().bowGoverned && !be.block().generator() ? be.bow() : Double.NaN)
-            .boolOrNone("turning_gear", "Turning gear engaged", be -> be.block().generator() ? (be.turningGear() ? 1 : 0) : Double.NaN)
-            .boolOrNone("turning_gear_rolling", "Turning gear rolling the shaft", be -> be.block().generator() ? (be.aux().gearRolling ? 1 : 0) : Double.NaN)
-            .number("winding_temp", "Generator winding temperature", "degC", 0, 250, be -> be.block().generator() && be.aux().genGoverned ? be.windingC : Double.NaN)
-            .number("stator_flow", "Stator water flow", "fraction", 0, 1, be -> be.block().generator() && be.aux().genGoverned ? be.aux().statorFlow : Double.NaN)
-            .number("h2_pressure", "Hydrogen pressure", "psig", 0, 40, be -> be.block().generator() && be.aux().genGoverned ? be.aux().h2Psig : Double.NaN)
-            .number("coolant_temp", "Generator coolant temperature", "degC", 0, 150, be -> be.block().generator() && be.aux().genGoverned ? be.aux().coolantC : Double.NaN)
-            .boolOrNone("oil_pressure_alarm", "Oil pressure alarm", be -> be.aux().lubeGoverned ? (be.aux().oilPressureAlarm ? 1 : 0) : Double.NaN)
+        s.boolOrNone("oil_fed", "Lube oil reaches this section's bearings", be -> be.aux().lubeGoverned ? (be.aux().oilFed ? 1 : 0) : Double.NaN);
+        s.boolOrNone("oil_supply_piped", "Supply run joins a pump discharge (piped train)", be -> be.aux().lubeGoverned && be.aux().oilPiped ? (be.aux().oilSupplyPiped ? 1 : 0) : Double.NaN);
+        s.boolOrNone("oil_drain_piped", "Drain run joins a tank return (piped train)", be -> be.aux().lubeGoverned && be.aux().oilPiped ? (be.aux().oilDrainPiped ? 1 : 0) : Double.NaN);
+        s.number("bearing_temp", "Bearing temperature", "degC", 0, 200, be -> be.aux().lubeGoverned ? be.bearingC : Double.NaN);
+        s.number("vibration", "Shaft vibration", "mm/s", 0, 30, be -> be.aux().bowGoverned ? be.vibration : Double.NaN);
+        if (!gen)
+            s.number("rotor_temp", "Rotor temperature", "degC", 0, 400, be -> be.aux().bowGoverned && !be.block().generator() ? be.rotorC : Double.NaN);
+        if (!gen)
+            s.number("rotor_bow", "Rotor bow", "fraction", 0, 1, be -> be.aux().bowGoverned && !be.block().generator() ? be.bow() : Double.NaN);
+        if (gen)
+            s.boolOrNone("turning_gear", "Turning gear engaged", be -> be.block().generator() ? (be.turningGear() ? 1 : 0) : Double.NaN);
+        if (gen)
+            s.boolOrNone("turning_gear_rolling", "Turning gear rolling the shaft", be -> be.block().generator() ? (be.aux().gearRolling ? 1 : 0) : Double.NaN);
+        if (gen)
+            s.number("winding_temp", "Generator winding temperature", "degC", 0, 250, be -> be.block().generator() && be.aux().genGoverned ? be.windingC : Double.NaN);
+        if (gen)
+            s.number("stator_flow", "Stator water flow", "fraction", 0, 1, be -> be.block().generator() && be.aux().genGoverned ? be.aux().statorFlow : Double.NaN);
+        if (gen)
+            s.number("h2_pressure", "Hydrogen pressure", "psig", 0, 40, be -> be.block().generator() && be.aux().genGoverned ? be.aux().h2Psig : Double.NaN);
+        if (gen)
+            s.number("coolant_temp", "Generator coolant temperature", "degC", 0, 150, be -> be.block().generator() && be.aux().genGoverned ? be.aux().coolantC : Double.NaN);
+        s.boolOrNone("oil_pressure_alarm", "Oil pressure alarm", be -> be.aux().lubeGoverned ? (be.aux().oilPressureAlarm ? 1 : 0) : Double.NaN);
             // The bearing oil flow (delivered over what the speed needs) and its alarms, annunciator-ready like the pressure alarm (TURBINE-AUX.md, Bearing oil flow).
-            .number("oil_flow", "Bearing oil flow (delivered over needed; 1 is just enough)", "fraction", 0, 1.5, be -> be.aux().lubeGoverned ? be.aux().oilFlow : Double.NaN)
-            .boolOrNone("oil_flow_good", "Bearing oil flow good (100 % or more)", be -> be.aux().lubeGoverned ? (be.aux().oilFlowGood ? 1 : 0) : Double.NaN)
-            .boolOrNone("oil_flow_low_alarm", "Bearing oil flow low alarm (under 90 %)", be -> be.aux().lubeGoverned ? (be.aux().oilFlowLowAlarm ? 1 : 0) : Double.NaN)
-            .boolOrNone("oil_flow_very_low_alarm", "Bearing oil flow very low alarm (70 % or under)", be -> be.aux().lubeGoverned ? (be.aux().oilFlowVeryLowAlarm ? 1 : 0) : Double.NaN)
-            .boolOrNone("oil_flow_restricted", "The filter housings hold the pumps back", be -> be.aux().lubeGoverned && be.aux().oilTank ? (be.aux().oilFlowRestricted ? 1 : 0) : Double.NaN)
-            .number("oil_cleanliness", "Lube oil cleanliness (particulate index; 0.2 is the oil the plant has always run)", "fraction", 0, 1, be -> be.aux().lubeGoverned && be.aux().oilTank ? be.aux().oilCleanliness : Double.NaN)
-            .boolOrNone("oil_level_alarm", "Oil level alarm", be -> be.aux().lubeGoverned ? (be.aux().oilLevelAlarm ? 1 : 0) : Double.NaN)
-            .boolOrNone("oil_temp_alarm", "Oil temperature alarm", be -> be.aux().lubeGoverned ? (be.aux().oilTempAlarm ? 1 : 0) : Double.NaN)
-            .boolOrNone("bearing_alarm", "Bearing temperature alarm", be -> be.aux().lubeGoverned ? (be.aux().bearingAlarm ? 1 : 0) : Double.NaN)
-            .boolOrNone("vibration_alarm", "Vibration alarm", be -> be.aux().bowGoverned ? (be.aux().vibrationAlarm ? 1 : 0) : Double.NaN)
-            .boolOrNone("winding_alarm", "Winding temperature alarm", be -> be.block().generator() && be.aux().genGoverned ? (be.aux().windingAlarm ? 1 : 0) : Double.NaN)
-            .boolOrNone("h2_alarm", "Hydrogen pressure alarm", be -> be.block().generator() && be.aux().genGoverned ? (be.aux().h2Alarm ? 1 : 0) : Double.NaN)
+        s.number("oil_flow", "Bearing oil flow (delivered over needed; 1 is just enough)", "fraction", 0, 1.5, be -> be.aux().lubeGoverned ? be.aux().oilFlow : Double.NaN);
+        s.boolOrNone("oil_flow_good", "Bearing oil flow good (100 % or more)", be -> be.aux().lubeGoverned ? (be.aux().oilFlowGood ? 1 : 0) : Double.NaN);
+        s.boolOrNone("oil_flow_low_alarm", "Bearing oil flow low alarm (under 90 %)", be -> be.aux().lubeGoverned ? (be.aux().oilFlowLowAlarm ? 1 : 0) : Double.NaN);
+        s.boolOrNone("oil_flow_very_low_alarm", "Bearing oil flow very low alarm (70 % or under)", be -> be.aux().lubeGoverned ? (be.aux().oilFlowVeryLowAlarm ? 1 : 0) : Double.NaN);
+        s.boolOrNone("oil_flow_restricted", "The filter housings hold the pumps back", be -> be.aux().lubeGoverned && be.aux().oilTank ? (be.aux().oilFlowRestricted ? 1 : 0) : Double.NaN);
+        s.number("oil_cleanliness", "Lube oil cleanliness (particulate index; 0.2 is the oil the plant has always run)", "fraction", 0, 1, be -> be.aux().lubeGoverned && be.aux().oilTank ? be.aux().oilCleanliness : Double.NaN);
+        s.boolOrNone("oil_level_alarm", "Oil level alarm", be -> be.aux().lubeGoverned ? (be.aux().oilLevelAlarm ? 1 : 0) : Double.NaN);
+        s.boolOrNone("oil_temp_alarm", "Oil temperature alarm", be -> be.aux().lubeGoverned ? (be.aux().oilTempAlarm ? 1 : 0) : Double.NaN);
+        s.boolOrNone("bearing_alarm", "Bearing temperature alarm", be -> be.aux().lubeGoverned ? (be.aux().bearingAlarm ? 1 : 0) : Double.NaN);
+        s.boolOrNone("vibration_alarm", "Vibration alarm", be -> be.aux().bowGoverned ? (be.aux().vibrationAlarm ? 1 : 0) : Double.NaN);
+        if (gen)
+            s.boolOrNone("winding_alarm", "Winding temperature alarm", be -> be.block().generator() && be.aux().genGoverned ? (be.aux().windingAlarm ? 1 : 0) : Double.NaN);
+        if (gen)
+            s.boolOrNone("h2_alarm", "Hydrogen pressure alarm", be -> be.block().generator() && be.aux().genGoverned ? (be.aux().h2Alarm ? 1 : 0) : Double.NaN);
             // The Oil Filter Housing on the train's Main Oil Tank (TURBINE-AUX.md): "no signal" on a train whose tank has none.
-            .boolOrNone("oil_conditioner_running", "A Lube Oil Conditioner serves the tank and is running (no signal without one)", be -> be.aux().lubeGoverned && be.aux().conditioner ? (be.aux().conditionerRunning ? 1 : 0) : Double.NaN)
-            .number("oil_filter_life", "Oil filter cartridge life left", "fraction", 0, 1, be -> be.aux().lubeGoverned && be.aux().filterHousing ? be.aux().filterLife : Double.NaN)
-            .number("oil_filter_dp", "Oil filter pressure drop", "psi", 0, 25, be -> be.aux().lubeGoverned && be.aux().filterHousing ? be.aux().filterDpPsi : Double.NaN)
-            .boolOrNone("oil_filter_bypass", "Oil filter bypass open (slot empty or cartridge full)", be -> be.aux().lubeGoverned && be.aux().filterHousing ? (be.aux().filterBypass ? 1 : 0) : Double.NaN)
-            .boolOrNone("oil_filter_alarm", "Oil filter change due", be -> be.aux().lubeGoverned && be.aux().filterHousing ? (be.aux().filterAlarm ? 1 : 0) : Double.NaN)
+        s.boolOrNone("oil_conditioner_running", "A Lube Oil Conditioner serves the tank and is running (no signal without one)", be -> be.aux().lubeGoverned && be.aux().conditioner ? (be.aux().conditionerRunning ? 1 : 0) : Double.NaN);
+        s.number("oil_filter_life", "Oil filter cartridge life left", "fraction", 0, 1, be -> be.aux().lubeGoverned && be.aux().filterHousing ? be.aux().filterLife : Double.NaN);
+        s.number("oil_filter_dp", "Oil filter pressure drop", "psi", 0, 25, be -> be.aux().lubeGoverned && be.aux().filterHousing ? be.aux().filterDpPsi : Double.NaN);
+        s.boolOrNone("oil_filter_bypass", "Oil filter bypass open (slot empty or cartridge full)", be -> be.aux().lubeGoverned && be.aux().filterHousing ? (be.aux().filterBypass ? 1 : 0) : Double.NaN);
+        s.boolOrNone("oil_filter_alarm", "Oil filter change due", be -> be.aux().lubeGoverned && be.aux().filterHousing ? (be.aux().filterAlarm ? 1 : 0) : Double.NaN);
             // A wrecked casing and a fire (TURBINE-MAINTENANCE.md): readings for a panel or a program; nothing acts on them.
-            .bool("fire", "Turbine fire", PowerModuleBlockEntity::burning)
-            .number("fire_fuel", "Fire fuel left (oil L, hydrogen kg)", "", 0, 20_000, PowerModuleBlockEntity::fireFuel)
-            .bool("wrecked", "Casing wrecked (burst or shaft out)", PowerModuleBlockEntity::wrecked)
-            .number("wreck", "Wreck: 0 sound, 1 holed, 2 burst, 3 shaft out", "", 0, 3, PowerModuleBlockEntity::wreck)
-            .toggle("turning_gear", "Turning gear on / off", (be, v) -> be.setTurningGear(v >= 0.5));
+        s.bool("fire", "Turbine fire", PowerModuleBlockEntity::burning);
+        s.number("fire_fuel", "Fire fuel left (oil L, hydrogen kg)", "", 0, 20_000, PowerModuleBlockEntity::fireFuel);
+        if (!gen)
+            s.bool("wrecked", "Casing wrecked (burst or shaft out)", PowerModuleBlockEntity::wrecked);
+        if (!gen)
+            s.number("wreck", "Wreck: 0 sound, 1 holed, 2 burst, 3 shaft out", "", 0, 3, PowerModuleBlockEntity::wreck);
+        if (gen)
+            s.toggle("turning_gear", "Turning gear on / off", (be, v) -> be.setTurningGear(v >= 0.5));
+        return s;
+    }
+
+    static final Schema<PowerModuleBlockEntity> GENERATOR = buildPowerModule(true);
+    static final Schema<PowerModuleBlockEntity> TURBINE = buildPowerModule(false);
+
+    static dev.bwr.mod.signal.SignalProvider powerModule(PowerModuleBlockEntity be) { return be.block().generator() ? GENERATOR.bind(be) : TURBINE.bind(be); }
 
     /** The Lube Oil Valve: its two limit switches and the turn command (TURBINE-AUX.md). */
     static final Schema<dev.bwr.mod.power.LubeOilValveBlockEntity> LUBE_OIL_VALVE = new Schema<dev.bwr.mod.power.LubeOilValveBlockEntity>()
