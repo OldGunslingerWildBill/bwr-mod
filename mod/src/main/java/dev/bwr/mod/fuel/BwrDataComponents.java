@@ -40,6 +40,16 @@ public final class BwrDataComponents {
                     .persistent(com.mojang.serialization.Codec.doubleRange(0,1))
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.DOUBLE).build());
 
+    /** What a waste drum, a high-integrity container or a spent prefilter cartridge carries (litres or packs, free water, activity bank, fill day). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<dev.bwr.mod.radwaste.WasteLoadData>> WASTE_LOAD =
+            DATA_COMPONENTS.register("waste_load", () -> DataComponentType.<dev.bwr.mod.radwaste.WasteLoadData>builder()
+                    .persistent(dev.bwr.mod.radwaste.WasteLoadData.CODEC).networkSynchronized(dev.bwr.mod.radwaste.WasteLoadData.STREAM_CODEC).build());
+
+    /** Contamination carried by a water stack (Bq and ions per kg): what the RWCU reject brings to a radwaste collector tank. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<dev.bwr.mod.radwaste.WaterActivity>> WATER_ACTIVITY =
+            DATA_COMPONENTS.register("water_activity", () -> DataComponentType.<dev.bwr.mod.radwaste.WaterActivity>builder()
+                    .persistent(dev.bwr.mod.radwaste.WaterActivity.CODEC).networkSynchronized(dev.bwr.mod.radwaste.WaterActivity.STREAM_CODEC).build());
+
     /** Which of a control panel component type's footprints an item stack places (index into the type's list). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> COMPONENT_VARIANT =
             DATA_COMPONENTS.register("component_variant", () -> DataComponentType.<Integer>builder()

@@ -1,0 +1,17 @@
+{
+  "parent": "bwr:block/radwaste/radwaste_filter_demineralizer/compact",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        225,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  }
+}

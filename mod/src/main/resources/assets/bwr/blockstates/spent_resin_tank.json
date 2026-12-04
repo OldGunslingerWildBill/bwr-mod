@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "formed=false,facing=north": {
+      "model": "bwr:block/radwaste/spent_resin_tank/compact"
+    },
+    "formed=false,facing=east": {
+      "model": "bwr:block/radwaste/spent_resin_tank/compact",
+      "y": 90
+    },
+    "formed=false,facing=south": {
+      "model": "bwr:block/radwaste/spent_resin_tank/compact",
+      "y": 180
+    },
+    "formed=false,facing=west": {
+      "model": "bwr:block/radwaste/spent_resin_tank/compact",
+      "y": 270
+    },
+    "formed=true": {
+      "model": "bwr:block/vacuum/empty"
+    }
+  }
+}

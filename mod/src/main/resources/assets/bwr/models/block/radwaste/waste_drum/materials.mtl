@@ -1,0 +1,27 @@
+newmtl mat_0
+Kd 0.78 0.62 0.13
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_1
+Kd 0.04 0.045 0.05
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_2
+Kd 0.5 0.53 0.55
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_3
+Kd 0.4 0.42 0.45
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_4
+Kd 0.93 0.79 0.12
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_5
+Kd 0.6 0.09 0.42
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_6
+Kd 0.8 0.8 0.76
+map_Kd minecraft:block/white_concrete

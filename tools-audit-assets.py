@@ -570,6 +570,27 @@ OTHER_ITEM_TAGS = {
 tags_used = {}  # tag -> recipes that name it
 
 valid_ids = {"bwr:" + n for n in blocks} | {"bwr:" + n for n in extra_items}
+
+# ---------- 3b. provisional a65 model blocks (docs/A65-MODELS-SPEC.md) ----------
+# dev.bwr.mod.a65.A65Models registers the a65 round's model blocks apart from BwrBlocks until their behaviour lands, so the checks above do
+# not see them. They are real ids all the same: each needs its blockstate, item model, loot table, layout and name. (Recipes, tags and
+# blockstate coverage are checked the usual way once a block moves to BwrBlocks; its line is then gone from A65Models.)
+a65_path = os.path.join(JAVA, "a65/A65Models.java")
+a65_blocks = []
+if os.path.isfile(a65_path):
+    a65_src = open(a65_path, encoding="utf-8").read()
+    a65_blocks = re.findall(r'^\s*machine\(\s*"([a-z0-9_]+)"', a65_src, re.M) + re.findall(r'BLOCKS\.register\(\s*"([a-z0-9_]+)"', a65_src)
+    for name in a65_blocks:
+        if name in blocks:
+            bad("A65", f"'{name}' is registered in BwrBlocks and still in A65Models: delete it there")
+        for rel in (f"assets/bwr/blockstates/{name}.json", f"assets/bwr/models/item/{name}.json", f"data/bwr/loot_table/blocks/{name}.json"):
+            if rel not in jsons:
+                bad("A65", f"provisional block '{name}' has no {rel}")
+        if name != "waste_drum" and f"data/bwr/offgas/{name}.json" not in jsons:
+            bad("A65", f"provisional block '{name}' has no layout data/bwr/offgas/{name}.json")
+        if f"block.bwr.{name}" not in jsons.get("assets/bwr/lang/en_us.json", {}):
+            bad("A65", f"provisional block '{name}' has no name in en_us.json")
+    valid_ids |= {"bwr:" + n for n in a65_blocks}
 recipes = {k: v for k, v in jsons.items() if k.startswith("data/bwr/recipe")}
 foreign_ids_used = set()
 desk_recipes = []
