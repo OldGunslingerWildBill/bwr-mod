@@ -133,7 +133,7 @@ public final class NetworkingMeasuresTests {
             var outcome = s.outcome(power);
             s.check(outcome.result() == Result.MEASURES_MISMATCH, "the refusal is a measures mismatch: " + outcome.result());
             String reason = BwrText.english(outcome.detail());
-            s.check(reason.equals("This gauge measures LEVEL; mw now is POWER"), "the reason is given: " + reason);
+            s.check(reason.equals("This gauge measures LEVEL; Power now is POWER"), "the reason is given: " + reason);
             // The server's own check covers every kind of power signal.
             s.check(s.outcome(s.plantIn(blockA, levelGauge, 0, meterPos, "fe_per_tick_now", 1, 0)).result()
                     == Result.MEASURES_MISMATCH, "an FE/t signal is power too");
