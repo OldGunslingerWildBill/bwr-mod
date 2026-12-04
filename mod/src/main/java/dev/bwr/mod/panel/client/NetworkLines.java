@@ -125,12 +125,12 @@ public final class NetworkLines {
         BlockPos selectedPos = null;
         if (selected != null && selected.dimension().equals(minecraft.level.dimension())) {
             selectedPos = selected.pos();
-            box(pose, lines, camera, selectedPos, YELLOW);
+            box(minecraft.level, pose, lines, camera, selectedPos, YELLOW);
             debugGlows++;
         }
         if (hover.kind() == NetworkHover.DEVICE && (selectedPos == null
                 || !NetworkingWrenchItem.sameDevice(minecraft.level, selectedPos, hover.pos()))) {
-            box(pose, lines, camera, hover.pos(), WHITE);
+            box(minecraft.level, pose, lines, camera, hover.pos(), WHITE);
             debugGlows++;
         }
         drawTarget(minecraft.level, hover, lines, pose, camera, null, 1.0f, PanelConfig.linkRange(),
@@ -158,13 +158,13 @@ public final class NetworkLines {
             Vec3 start = faceCenter(owner, component);
             for (int i = 0; i < component.inputCount(); i++) {
                 if (component.source(i) instanceof PlantSource plant) {
-                    line(pose, lines, camera, start, Vec3.atCenterOf(plant.device()), READ, tint, alpha, reachSq, from);
+                    line(pose, lines, camera, start, Vec3.atCenterOf(plant.device()), linkColor(level, plant.device(), READ), tint, alpha, reachSq, from);
                 }
             }
             for (int i = 0; i < component.outputCount(); i++) {
                 for (OutputSink sink : component.sinks(i)) {
                     if (sink instanceof PlantSink plant) {
-                        line(pose, lines, camera, start, Vec3.atCenterOf(plant.device()), COMMAND, tint, alpha, reachSq,
+                        line(pose, lines, camera, start, Vec3.atCenterOf(plant.device()), linkColor(level, plant.device(), COMMAND), tint, alpha, reachSq,
                                 from);
                     }
                 }
@@ -224,8 +224,14 @@ public final class NetworkLines {
         debugLines++;
     }
 
-    private static void box(PoseStack pose, VertexConsumer lines, Vec3 camera, BlockPos device, float[] color) {
-        AABB box = new AABB(device).inflate(0.015).move(-camera.x, -camera.y, -camera.z);
+    /** The line colour of a link to {@code device}: its own, or the broken colour when the machine is gone. */
+    private static float[] linkColor(Level level, BlockPos device, float[] color) {
+        return MachineBounds.of(level, device).present() ? color : LinkerHighlight.BROKEN;
+    }
+
+    /** The selected or hovered machine: its whole body, not only the block under the crosshair. */
+    private static void box(Level level, PoseStack pose, VertexConsumer lines, Vec3 camera, BlockPos device, float[] color) {
+        AABB box = MachineBounds.box(level, device).inflate(0.015).move(-camera.x, -camera.y, -camera.z);
         LevelRenderer.renderLineBox(pose, lines, box, color[0], color[1], color[2], 1.0f);
     }
 }
