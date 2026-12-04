@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: the vessel is solid, hollow and swimmable
+
+- **Blocks go right against the formed vessel.** Shell cells of the construction box now collide and outline only where the round vessel and its dished heads are drawn (`VesselSolid`, `ReactorVesselBlock.getShape`). Before, every cell of the rectangular box was a full cube, which left invisible walls at the corners and round the heads. A shell cell the vessel never touches is empty and a block can be placed straight into it; the vessel block pops out as an item and the reactor stays formed (`ShellHint` NBT, written only then). Old vessels form by the unchanged rule and save nothing new.
+- **Collision inside the open vessel.** Dryer, separators and standpipes, shroud head, top guide and fuel tops, shroud, support plate, jet pumps and lower plenum carry the player. Dropping in no longer ends on the bottom head. The cavity seal plate is the well's floor.
+- **Swimmable water.** The flooded open vessel and the flooded reactor well are water to the game up to the drawn surface (a `Level.getFluidState` hook; no water blocks, no change to the reactor's inventory): vanilla swimming, fog, bubbles, air. Closed or drained vessels are as before.
+- **Hollow tubes.** Standpipes and separator barrels are real tubes with an inner barrel and turning vanes; the dryer banks are upright vane plates, the hoods folded plate, the drain channels rectangular tube (new part `rpv_dryer_drain`). Blender source `art/models/reactor_vessel_v2/build_parts.py`.
+- First use of mixins in the mod (`bwr.mixins.json`, four small ones). Details and limits: [VESSEL-SOLID.md](VESSEL-SOLID.md). Tests: `VesselSolidTests` (`bwrsolid`).
+
 ## Unreleased: loss of feedwater heating towards the real range
 
 - **`VoidModel.FEEDWATER_DEPARTURE_EFFECTIVENESS` = 0.55**: only that share of a feedwater temperature departure from the design value reaches the core inlet as subcooling (zero at the design temperature, so rated operation and every transient that leaves the feedwater temperature alone are unchanged; void, Doppler and the transit lags are untouched). A 55 K loss of feedwater heating now gives +20 % power (was +37 %), one heater (36.7 K) +13 % (was +24 %), with rods fixed and pressure held; the FSAR chapter 15 analyses show +15 to +25 % for the 100 F case. The 183 K of a plant with no heater now reads 1.6 of rated at 60 s with pressure held, no longer an escape to 3.65 and 1787 psig. Details and the table: [FEEDWATER-HEATING.md](FEEDWATER-HEATING.md).
