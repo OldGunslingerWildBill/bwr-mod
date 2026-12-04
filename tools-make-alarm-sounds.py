@@ -9,7 +9,7 @@ them is a reference only and nothing of it is copied. Encoding is done by a sepa
 FFmpeg), the way tools-make-turbine-sounds.py and tools-make-rumble-sounds.py do; the script never touches a scene or a running Blender.
 All files are mono, 48 kHz, 96 kbit/s Vorbis. Every run writes byte-identical files (seeded noise, no clock, a fixed Ogg stream serial).
 
-  annunciator_horn.ogg        2.4 s   a seamless loop of two 1.2 s cycles of a soft, nearly pure tone rising 700 to 1,200 Hz, then gliding down in 35 ms.
+  annunciator_horn.ogg        2.54 s  a seamless loop of four 0.635 s cycles of a soft, nearly pure tone rising 570 to 772 Hz, then dropping in 25 ms.
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: a relay click and a short falling blip.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
@@ -37,10 +37,12 @@ BITRATE = 96_000
 PEAK_LIMIT, PEAK_TARGET = 0.98, 0.93
 
 # ---- the numbers of docs/ALARM-SOUNDS.md
-# The annunciator horn, tuned to the owner's ear (not measured): a soft, nearly pure tone rising from HORN_F_START to HORN_F_END every
-# HORN_CYCLE_S, gliding back down over HORN_DROP_S; the file holds HORN_CYCLES whole cycles. Harmonics are in dB re the fundamental.
-HORN_F_START, HORN_F_END, HORN_CYCLE_S, HORN_CYCLES, HORN_DROP_S = 700.0, 1200.0, 1.2, 2, 0.035
-HORN_H2_DB, HORN_H3_DB, HORN_LOWPASS_HZ, HORN_LEVEL_DB = -15.0, -25.0, 3000.0, -5.0
+# The annunciator horn, from the second reference clip (docs/ALARM-SOUNDS.md, measured): a soft, nearly pure tone that rises linearly from
+# HORN_F_START to HORN_F_END, then drops back in a HORN_DROP_S glide, every HORN_CYCLE_S; the file holds HORN_CYCLES whole cycles.
+# Harmonics are in dB re the fundamental (measured -13 and -21; the reference is itself soft). HORN_LEVEL_DB is the owner's choice (the
+# alarm is 5 dB under the other sustained sounds), as is the 3 kHz low-pass.
+HORN_F_START, HORN_F_END, HORN_CYCLE_S, HORN_CYCLES, HORN_DROP_S = 570.0, 772.0, 0.635, 4, 0.025
+HORN_H2_DB, HORN_H3_DB, HORN_LOWPASS_HZ, HORN_LEVEL_DB = -13.0, -21.0, 3000.0, -5.0
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 ACK_BLIP_HZ = (720.0, 540.0)
 
