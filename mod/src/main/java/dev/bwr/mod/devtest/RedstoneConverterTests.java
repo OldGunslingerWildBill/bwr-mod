@@ -454,6 +454,7 @@ public final class RedstoneConverterTests {
             s.wall(2);
             PanelComponent toggle = s.part(0, ComponentTypes.TOGGLE_SWITCH);
             PanelComponent key = s.part(1, ComponentTypes.KEY_SWITCH);
+            ((dev.bwr.mod.panel.component.KeySwitchData) key.data()).requireKey = false; // the test has no key in hand
             BlockPos at = s.origin.offset(-2, 0, 5);
             var converter = s.converter(at, Direction.EAST);
             check(helper, s.link(0, toggle, at) == ConverterLinkOps.Result.OK && s.link(1, key, at) == ConverterLinkOps.Result.OK, "both linked");
