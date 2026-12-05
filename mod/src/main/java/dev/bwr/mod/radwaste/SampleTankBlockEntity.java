@@ -38,6 +38,9 @@ public class SampleTankBlockEntity extends RadwasteBlockEntity {
 
     public LiquidWaste tank() { return tank; }
     public ReleaseLedger ledger() { return ledger; }
+    /** What has gone to the canal since the last ledger entry, read without closing the batch (a panel reading must not change the record). */
+    public double pendingBq() { return pending.totalBq(); }
+    public double pendingKg() { return pendingKg; }
     public boolean recycling() { return recycling; }
     public boolean discharging() { return discharging; }
     public double recycledBq() { return recycledBq; }

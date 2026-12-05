@@ -134,7 +134,7 @@ public final class NetworkingPowerTests {
             edit.putBoolean("FitRange", true);
             s.check(dev.bwr.mod.panel.PanelOps.configure(s.player, block.getBlockPos(), power.id(), edit), "fit range accepted");
             GaugeData data = (GaugeData) power.data();
-            s.check(data.min == 0.0 && data.max == GaugeData.LIMIT, "Min and Max came from the signal range: " + data.min + " to " + data.max);
+            s.check(data.min == 0.0 && Math.abs(data.max - 1.2e8 * ((PlantSource) power.source(0)).scale()) < 1.0, "Min and Max came from the signal range: " + data.min + " to " + data.max);
             s.check(((PlantSource) power.source(0)).scale() > 0.0, "the units were not touched by fitting");
 
             // Stored energy: kJ and MJ, never W.

@@ -47,7 +47,7 @@ public final class SignalAdapters {
         SignalProviders.register(CondenserBlockEntity.class, PlantSignals.CONDENSER::bind);
         SignalProviders.register(CondensateStorageTankBlockEntity.class, PlantSignals.CONDENSATE_TANK::bind);
         SignalProviders.register(CoolingBlockEntity.class, PlantSignals.COOLING::bind);
-        SignalProviders.register(PowerModuleBlockEntity.class, PlantSignals.POWER_MODULE::bind);
+        SignalProviders.register(PowerModuleBlockEntity.class, PlantSignals::powerModule);
         SignalProviders.register(dev.bwr.mod.power.TurbineAuxBlockEntity.class, PlantSignals::aux);
         SignalProviders.register(dev.bwr.mod.power.LubeOilValveBlockEntity.class, PlantSignals.LUBE_OIL_VALVE::bind);
         SignalProviders.register(ContainmentControllerBlockEntity.class, ContainmentSignals.CONTROLLER::bind);
@@ -55,7 +55,7 @@ public final class SignalAdapters {
         SignalProviders.register(ContainmentPenetrationBlockEntity.class, ContainmentSignals.PENETRATION::bind);
         SignalProviders.register(ContainmentVaultDoorBlockEntity.class, ContainmentSignals.VAULT_DOOR::bind);
         SignalProviders.register(ContainmentAirlockBlockEntity.class, ContainmentSignals.AIRLOCK::bind);
-        SignalProviders.register(ContainmentEquipmentBlockEntity.class, ContainmentSignals.EQUIPMENT::bind);
+        SignalProviders.register(ContainmentEquipmentBlockEntity.class, ContainmentEquipmentSignals::of);
         SignalProviders.register(dev.bwr.mod.eccs.AdsControllerBlockEntity.class, AdsSignals.CONTROLLER::bind);
         SignalProviders.register(dev.bwr.mod.radiation.AreaRadiationMonitorBlockEntity.class, RadiationSignals.MONITOR::bind);
         SignalProviders.register(dev.bwr.mod.rods.RodWorthMinimizerBlockEntity.class, RwmSignals.RWM::bind);
@@ -70,6 +70,20 @@ public final class SignalAdapters {
         SignalProviders.register(DrumCompactorBlockEntity.class, RadwasteSignals.COMPACTOR::bind);
         SignalProviders.register(dev.bwr.mod.isotope.RtgBlockEntity.class, IsotopeSignals.RTG::bind);
         SignalProviders.register(dev.bwr.mod.isotope.LargeRtgBlockEntity.class, IsotopeSignals.LARGE_RTG::bind);
+        SignalProviders.register(dev.bwr.mod.offgas.SjaeBlockEntity.class, AirRemovalSignals.SJAE::bind);
+        SignalProviders.register(dev.bwr.mod.offgas.CarPumpBlockEntity.class, AirRemovalSignals.CAR::bind);
+        SignalProviders.register(dev.bwr.mod.offgas.OffGasBlockEntity.class, AirRemovalSignals.OFF_GAS::bind);
+        SignalProviders.register(dev.bwr.mod.recovery.FissionGasStationBlockEntity.class, AirRemovalSignals.FISSION_GAS::bind);
+        SignalProviders.register(dev.bwr.mod.rwcu.RwcuPumpBlockEntity.class, RwcuSignals.PUMP::bind);
+        SignalProviders.register(dev.bwr.mod.rwcu.RwcuRegenBlockEntity.class, RwcuSignals.REGEN::bind);
+        SignalProviders.register(dev.bwr.mod.rwcu.RwcuCoolerBlockEntity.class, RwcuSignals.COOLER::bind);
+        SignalProviders.register(dev.bwr.mod.cask.CaskBlockEntity.class, StorageSignals.CASK::bind);
+        SignalProviders.register(dev.bwr.mod.spentfuel.SpentFuelPoolBlockEntity.class, StorageSignals.SPENT_FUEL_POOL::bind);
+        SignalProviders.register(dev.bwr.mod.eccs.SlcTankBlockEntity.class, StorageSignals.SLC::bind);
+        SignalProviders.register(dev.bwr.mod.water.WaterDischargeBlockEntity.class, StorageSignals.WATER_DISCHARGE::bind);
+        SignalProviders.register(dev.bwr.mod.reactor.CavityDrainPortBlockEntity.class, StorageSignals.CAVITY_DRAIN::bind);
+        SignalProviders.register(dev.bwr.mod.reactor.CavityFillPortBlockEntity.class, StorageSignals.CAVITY_FILL::bind);
+        SignalProviders.register(dev.bwr.mod.containment.HydrogenRecombinerBlockEntity.class, StorageSignals.RECOMBINER::bind);
         SignalProviders.register(dev.bwr.mod.spentfuel.NewFuelElevatorBlockEntity.class, ElevatorSignals.ELEVATOR::bind);
     }
 }

@@ -25,6 +25,10 @@ import java.util.Locale;
  *   <tr><td>TEXT</td><td>the TEXT kind</td></tr>
  *   <tr><td>DOSE_RATE</td><td>mSv/h, uSv/h, Sv/h</td></tr>
  *   <tr><td>VIBRATION</td><td>mm/s</td></tr>
+ *   <tr><td>MASS</td><td>kg, g (a tank's contents are LEVEL)</td></tr>
+ *   <tr><td>FREQUENCY</td><td>Hz</td></tr>
+ *   <tr><td>ACTIVITY</td><td>Bq, Bq/kg, Bq/s</td></tr>
+ *   <tr><td>VOLUME</td><td>L</td></tr>
  * </table>
  */
 public enum Quantity {
@@ -32,7 +36,22 @@ public enum Quantity {
     /** Radiation dose rate (mSv/h). Last, so every existing ordinal (the wire form) keeps its meaning. */
     DOSE_RATE,
     /** Shaft vibration velocity (mm/s). Appended after DOSE_RATE, so no earlier ordinal moved. */
-    VIBRATION;
+    VIBRATION,
+    /** Mass in kg or g (a tank's inventory is LEVEL instead, see {@link #TANK_CONTENT}). Appended, so no earlier ordinal moved. */
+    MASS,
+    /** Frequency in Hz. */
+    FREQUENCY,
+    /** Radioactivity in Bq and Bq/kg. */
+    ACTIVITY,
+    /** Volume in litres. */
+    VOLUME;
+
+    /**
+     * Signals in kg or L that are what a tank holds: a Level gauge takes them (the gauge range is the tank's capacity), while any
+     * other kg or L signal (a running total, a water mass in a pipe) is MASS or VOLUME.
+     */
+    private static final java.util.Set<String> TANK_CONTENT = java.util.Set.of("water", "condensate", "stored", "mass", "resin",
+            "cold_water", "hot_water", "input", "output", "oil_litres", "solution_kg");
 
     /** The quantity of a signal. */
     public static Quantity of(SignalSpec spec) {
@@ -76,8 +95,20 @@ public enum Quantity {
                 return DOSE_RATE;
             case "mm/s":
                 return VIBRATION;
+            case "kg", "L":
+                return TANK_CONTENT.contains(key) ? LEVEL : unit.equals("L") ? VOLUME : MASS;
+            case "g":
+                return MASS;
+            case "g/s":
+                return FLOW;
+            case "Hz":
+                return FREQUENCY;
+            case "Bq", "Bq/kg", "Bq/s":
+                return ACTIVITY;
+            case "uS/cm":
+                return CHEMISTRY;
             default:
-                return COUNT;
+                return unit.startsWith("% of") ? PERCENT : COUNT;
         }
     }
 
