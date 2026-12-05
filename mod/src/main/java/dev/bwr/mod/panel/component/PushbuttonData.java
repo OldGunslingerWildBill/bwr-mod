@@ -10,7 +10,15 @@ import java.util.List;
  * acknowledge or reset button of an annunciator group. No latched state: a
  * pushbutton is 1 only while held.
  */
-public final class PushbuttonData extends ComponentData {
+public final class PushbuttonData extends ComponentData implements BoardLinks.Holder {
+    /** The annunciator panels an ACK or RESET button is linked to with the Networking Wrench; saved only when there are some. */
+    private final BoardLinks boards = new BoardLinks();
+
+    @Override
+    public BoardLinks boardLinks() {
+        return boards;
+    }
+
     public static final String TYPE = "pushbutton";
     public static final String ROLE_NONE = "none";
     public static final String ROLE_ACK = "ack";
@@ -32,6 +40,7 @@ public final class PushbuttonData extends ComponentData {
         tag.putString("Role", role);
         tag.putInt("AnnGroup", group);
         PanelStyles.save(tag, style, variant);
+        boards.save(tag);
     }
 
     @Override
@@ -44,5 +53,6 @@ public final class PushbuttonData extends ComponentData {
                 : AnnunciatorData.MIN_GROUP;
         style = PanelStyles.loadStyle(TYPE, tag);
         variant = PanelStyles.loadVariant(TYPE, tag, style);
+        boards.load(tag);
     }
 }

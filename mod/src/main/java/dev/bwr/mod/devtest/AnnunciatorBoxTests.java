@@ -447,7 +447,7 @@ public final class AnnunciatorBoxTests {
             helper.assertTrue(!AnnunciatorBoxes.testing(cache, 1), "no lamp test while nothing is held");
             PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.TEST);
             AnnunciatorBoxes.refresh(s.be(), 2.0f);
-            helper.assertTrue(AnnunciatorBoxes.testing(cache, 1) && !AnnunciatorBoxes.testing(cache, 2), "TEST held: group 1 is lit, group 2 is not");
+            helper.assertTrue(AnnunciatorBoxes.testing(cache, 1) && AnnunciatorBoxes.testing(cache, 2), "TEST held: every group is under test, whatever the module's group");
             PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
             AnnunciatorBoxes.refresh(s.be(), 3.0f);
             helper.assertTrue(!AnnunciatorBoxes.testing(cache, 1), "released: the lamp test ends");
@@ -531,5 +531,180 @@ public final class AnnunciatorBoxTests {
         helper.assertTrue(TextFade.textAlpha(TextFade.capPixels(capCells, focal, 1.0f)) == 1.0f
                 && TextFade.textAlpha(TextFade.capPixels(capCells, focal, 12.0f)) == 0.0f, "readable near, a strip far");
         helper.succeed();
+    }
+
+    /** alpha.66: TEST held on a desk module flashes the windows of every group on a connected header strip, on the client's view, and changes none. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void testHeldOnTheDeskPutsEveryGroupOfAConnectedHeaderStripUnderTest(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X + 320, ORIGIN_Z, "ab-test-all", s -> {
+            BlockPos strip = s.origin.above();
+            BlockPos apart = s.origin.east(3);
+            s.level.setBlock(s.origin, BwrBlocks.CONTROL_PANEL_DESK.get().defaultBlockState().setValue(PanelBlock.FACING, HardwareStage.FACING), 3);
+            s.level.setBlock(strip, BwrBlocks.CONTROL_PANEL_HEADER_STRIP.get().defaultBlockState().setValue(PanelBlock.FACING, HardwareStage.FACING), 3);
+            s.level.setBlock(apart, BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, HardwareStage.FACING), 3);
+            PanelBlockEntity deskBe = (PanelBlockEntity) s.level.getBlockEntity(s.origin);
+            PanelBlockEntity stripBe = (PanelBlockEntity) s.level.getBlockEntity(strip);
+            PanelBlockEntity apartBe = (PanelBlockEntity) s.level.getBlockEntity(apart);
+            helper.assertTrue(deskBe.group() != stripBe.group(), "the desk and the strip are different panel groups");
+            PanelComponent module = PanelOps.placeDirect(s.level, s.origin, 0, 0, ComponentTypes.ANNUNCIATOR_CONTROL, Footprint.of(16, 4));
+            PanelComponent[] windows = new PanelComponent[3];
+            for (int i = 0; i < windows.length; i++) {
+                windows[i] = PanelOps.placeDirect(s.level, strip, i * 2, 0, ComponentTypes.ANNUNCIATOR, Footprint.of(1, 1));
+                helper.assertTrue(windows[i] != null, "window " + i + " placed on the strip");
+                ((AnnunciatorData) windows[i].data()).group = new int[] {1, 2, 8}[i];
+                stripBe.setInput(windows[i], 0, 0.0);
+            }
+            PanelComponent far = PanelOps.placeDirect(s.level, apart, 0, 0, ComponentTypes.ANNUNCIATOR, Footprint.of(1, 1));
+            helper.assertTrue(module != null && far != null && ((AnnunciatorControlData) module.data()).group == 1, "a group 1 module on the desk, a window on a board that does not touch");
+            stripBe.setInput(windows[1], 0, 1.0); // the group 2 window is in alarm
+            float time = 1000.0f; // each scan a new frame, and far enough on that the connected set is walked again
+            AnnunciatorBoxes.refresh(stripBe, time += 20.0f);
+            AnnunciatorBoxes.refresh(apartBe, time);
+            for (PanelComponent w : windows) {
+                helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(w)), "nothing held: no window is under test");
+            }
+            helper.assertTrue(PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.TEST), "TEST held on the desk");
+            AnnunciatorBoxes.refresh(stripBe, time += 20.0f);
+            AnnunciatorBoxes.refresh(apartBe, time);
+            for (int i = 0; i < windows.length; i++) {
+                helper.assertTrue(AnnunciatorBoxes.testing(RenderCache.of(windows[i])),
+                        "TEST held: the strip window of group " + ((AnnunciatorData) windows[i].data()).group + " is under test");
+            }
+            helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(far)), "a board that does not touch is not tested");
+            helper.assertTrue(display(windows[0]) == AnnunciatorLogic.Display.OFF && display(windows[1]) == AnnunciatorLogic.Display.FLASH
+                    && display(windows[2]) == AnnunciatorLogic.Display.OFF
+                    && ((AnnunciatorData) windows[1].data()).logic.stateId() == AnnunciatorLogic.State.ALARM.ordinal(),
+                    "while TEST is held every window keeps its own alarm state");
+            PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
+            AnnunciatorBoxes.refresh(stripBe, time += 20.0f);
+            for (PanelComponent w : windows) {
+                helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(w)), "released: the lamp test ends on every window");
+            }
+            helper.assertTrue(display(windows[0]) == AnnunciatorLogic.Display.OFF && display(windows[1]) == AnnunciatorLogic.Display.FLASH
+                    && display(windows[2]) == AnnunciatorLogic.Display.OFF, "and afterwards every window shows what it showed before");
+        });
+    }
+
+    /** alpha.66: TEST held on a module linked to an annunciator panel that does not touch flashes that panel's windows too, and no other board's. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void testHeldOnAModuleFlashesTheAnnunciatorPanelItIsLinkedTo(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X + 384, ORIGIN_Z, "ab-test-link", s -> {
+            BlockPos linked = s.origin.east(3);
+            BlockPos apart = s.origin.west(3);
+            s.level.setBlock(s.origin, BwrBlocks.CONTROL_PANEL_DESK.get().defaultBlockState().setValue(PanelBlock.FACING, HardwareStage.FACING), 3);
+            s.level.setBlock(linked, BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, HardwareStage.FACING), 3);
+            s.level.setBlock(apart, BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, HardwareStage.FACING), 3);
+            PanelBlockEntity deskBe = (PanelBlockEntity) s.level.getBlockEntity(s.origin);
+            PanelBlockEntity linkedBe = (PanelBlockEntity) s.level.getBlockEntity(linked);
+            PanelBlockEntity apartBe = (PanelBlockEntity) s.level.getBlockEntity(apart);
+            PanelComponent module = PanelOps.placeDirect(s.level, s.origin, 0, 0, ComponentTypes.ANNUNCIATOR_CONTROL, Footprint.of(16, 4));
+            PanelComponent big = PanelOps.placeDirect(s.level, linked, 0, 0, ComponentTypes.ANNUNCIATOR, Footprint.of(8, 6));
+            PanelComponent small = PanelOps.placeDirect(s.level, linked, 8, 0, ComponentTypes.ANNUNCIATOR, Footprint.of(2, 2));
+            PanelComponent far = PanelOps.placeDirect(s.level, apart, 0, 0, ComponentTypes.ANNUNCIATOR, Footprint.of(8, 6));
+            helper.assertTrue(module != null && big != null && small != null && far != null, "a module, a linked panel with two windows, another panel");
+            ((AnnunciatorData) small.data()).group = 5;
+            linkedBe.setInput(big, 0, 1.0);
+            linkedBe.setInput(small, 0, 0.0);
+            apartBe.setInput(far, 0, 0.0);
+            float time = 1000.0f;
+            helper.assertTrue(PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.TEST), "TEST held, not linked yet");
+            AnnunciatorBoxes.refresh(linkedBe, time += 20.0f);
+            helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(big)), "an unlinked panel that does not touch is not tested");
+            PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
+
+            helper.assertTrue(((AnnunciatorControlData) module.data()).boardLinks().add(linked), "the module is linked to the panel");
+            dev.bwr.mod.panel.component.AnnunciatorGroups.linksChanged(deskBe);
+            AnnunciatorBoxes.refresh(linkedBe, time += 20.0f);
+            helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(big)), "linked, nothing held: not under test");
+            helper.assertTrue(PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.TEST), "TEST held");
+            AnnunciatorBoxes.refresh(linkedBe, time += 20.0f);
+            AnnunciatorBoxes.refresh(apartBe, time);
+            helper.assertTrue(AnnunciatorBoxes.testing(RenderCache.of(big)) && AnnunciatorBoxes.testing(RenderCache.of(small)),
+                    "TEST held: both windows of the linked panel are under test, whatever their size and group number");
+            helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(far)), "a panel that is not linked is not tested");
+            helper.assertTrue(display(big) == AnnunciatorLogic.Display.FLASH && display(small) == AnnunciatorLogic.Display.OFF,
+                    "while TEST is held the linked panel's windows keep their own alarm state");
+            PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
+            AnnunciatorBoxes.refresh(linkedBe, time += 20.0f);
+            helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(big)) && !AnnunciatorBoxes.testing(RenderCache.of(small)), "released: the test ends on the linked panel");
+        });
+    }
+
+    /**
+     * alpha.66: the three new window sizes (6x4, 3x6, 4x6) are at the end of the list, are offered, place, save and load at
+     * their size, and a four line legend of the longest lines is shrunk to fit inside the lit tile; a new item starts at 16x12.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSmallWindowSizesPlaceSaveLoadAndKeepAFourLineLegendInsideTheTile(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X + 448, ORIGIN_Z, "ab-sizes", s -> {
+            List<Footprint> sizes = ComponentTypes.ANNUNCIATOR.footprints();
+            List<Footprint> added = List.of(Footprint.of(6, 4), Footprint.of(3, 6), Footprint.of(4, 6));
+            helper.assertTrue(sizes.size() == 9 && sizes.subList(6, 9).equals(added), "the new sizes are appended after the six there were: " + sizes);
+            helper.assertTrue(sizes.subList(0, 6).equals(List.of(Footprint.of(12, 8), Footprint.of(16, 12), Footprint.of(1, 1), Footprint.of(2, 2),
+                    Footprint.of(8, 6), Footprint.of(8, 8))), "no existing index moved: " + sizes);
+            List<Footprint> offered = new ArrayList<>();
+            for (int index : dev.bwr.mod.panel.component.Footprints.offered(ComponentTypes.ANNUNCIATOR)) {
+                offered.add(sizes.get(index));
+            }
+            helper.assertTrue(offered.size() == 7 && offered.containsAll(added) && offered.containsAll(List.of(Footprint.of(8, 6), Footprint.of(8, 8),
+                    Footprint.of(12, 8), Footprint.of(16, 12))), "seven sizes are offered, the 1x1 and 2x2 stay retired: " + offered);
+            helper.assertTrue(ComponentItem.footprint(new net.minecraft.world.item.ItemStack(BwrItems.ANNUNCIATOR.get())).equals(Footprint.of(16, 12)),
+                    "a new Annunciator Window item starts at 16x12");
+            // a bare stack, placed the way a player places it, comes out 16x12; it is picked up again with the wrench
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            s.player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(BwrItems.ANNUNCIATOR.get()));
+            helper.assertTrue(PanelOps.place(s.player, hand, s.origin, 0, 0) == PanelGroup.Result.OK, "placing a bare Annunciator Window");
+            PanelComponent bare = s.be().component(s.be().claimAt(0, 0).id());
+            helper.assertTrue(bare.type() == ComponentTypes.ANNUNCIATOR && bare.w() == 16 && bare.h() == 12,
+                    "a bare Annunciator Window places 16x12, not " + bare.w() + "x" + bare.h());
+            s.player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(BwrItems.PANEL_WRENCH.get()));
+            helper.assertTrue(PanelOps.remove(s.player, s.origin, bare.id()) && s.be().owned().isEmpty(), "the 16x12 window is picked up again");
+            int x = 0;
+            List<PanelComponent> placed = new ArrayList<>();
+            for (int i = 0; i < added.size(); i++) {
+                Footprint size = added.get(i);
+                var stack = new net.minecraft.world.item.ItemStack(BwrItems.ANNUNCIATOR.get());
+                stack.set(dev.bwr.mod.fuel.BwrDataComponents.COMPONENT_VARIANT.get(), 6 + i);
+                helper.assertTrue(ComponentItem.footprint(stack).equals(size), "an item set to index " + (6 + i) + " places " + size);
+                PanelComponent w = s.place(ComponentTypes.ANNUNCIATOR, x, 0, size);
+                helper.assertTrue(w != null && w.w() == size.w() && w.h() == size.h(), size + " places");
+                AnnunciatorData data = (AnnunciatorData) w.data();
+                data.line1 = "WWWWWWWWWWWW";
+                data.line2 = "LEVEL";
+                data.line3 = "LOW";
+                data.line4 = "L3";
+                s.be().setInput(w, 0, 1.0);
+                placed.add(w);
+                x += size.w() + 1;
+
+                // the legend: four lines, one scale, all inside the lit tile whatever the neighbours
+                for (int edges : new int[] {0, AnnunciatorBox.LEFT | AnnunciatorBox.RIGHT | AnnunciatorBox.TOP | AnnunciatorBox.BOTTOM}) {
+                    float[] in = AnnunciatorBox.insets(edges, size.w(), size.h());
+                    int[] widths = {12 * 6, 30, 18, 12};
+                    AnnunciatorLayout.Fit fit = AnnunciatorLayout.fit(size.w(), size.h(), in, widths, 1.0f);
+                    helper.assertTrue(fit.lines() == 4 && fit.scale() > 0.0f, size + ": four lines are placed");
+                    for (int line = 0; line < 4; line++) {
+                        helper.assertTrue(fit.x()[line] >= in[0] && fit.x()[line] + widths[line] * fit.scale() <= size.w() - in[2] + 1.0e-4f,
+                                size + ": line " + (line + 1) + " runs outside the tile across");
+                        helper.assertTrue(fit.y()[line] >= in[1] && fit.y()[line] + fit.lineHeight() <= size.h() - in[3] + 1.0e-4f,
+                                size + ": line " + (line + 1) + " runs outside the tile down");
+                    }
+                    float tileW = size.w() - in[0] - in[2];
+                    float tileH = size.h() - in[1] - in[3];
+                    helper.assertTrue(tileW > 0.75f * size.w() && tileH > 0.75f * size.h(), size + ": the lit tile fills the window (" + tileW + " x " + tileH + ")");
+                }
+            }
+            var registries = s.level.registryAccess();
+            PanelBlockEntity copy = new PanelBlockEntity(s.origin, s.be().getBlockState());
+            copy.loadWithComponents(s.be().saveWithoutMetadata(registries), registries);
+            for (PanelComponent w : placed) {
+                PanelComponent loaded = copy.component(w.id());
+                helper.assertTrue(loaded != null && loaded.type() == ComponentTypes.ANNUNCIATOR && loaded.w() == w.w() && loaded.h() == w.h()
+                        && loaded.x() == w.x() && loaded.y() == w.y(), w.w() + "x" + w.h() + " loads at its size and place");
+                helper.assertTrue(((AnnunciatorData) loaded.data()).line1.equals("WWWWWWWWWWWW")
+                        && display(loaded) == AnnunciatorLogic.Display.FLASH, w.w() + "x" + w.h() + " keeps its legend and its alarm");
+            }
+            dev.bwr.mod.panel.component.AnnunciatorGroups.forget(copy);
+        });
     }
 }

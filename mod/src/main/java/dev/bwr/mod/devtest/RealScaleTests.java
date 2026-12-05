@@ -85,7 +85,7 @@ public final class RealScaleTests {
      */
     private static final java.util.Map<ComponentType, Footprint> TABLE_DEFAULTS = java.util.Map.of(
             ComponentTypes.PUSHBUTTON, Footprint.of(4, 4), ComponentTypes.LAMP, Footprint.of(3, 3),
-            ComponentTypes.ANNUNCIATOR, Footprint.of(8, 6), ComponentTypes.ANNUNCIATOR_CONTROL, Footprint.of(32, 8),
+            ComponentTypes.ANNUNCIATOR, Footprint.of(16, 12), ComponentTypes.ANNUNCIATOR_CONTROL, Footprint.of(32, 8),
             ComponentTypes.RPS_TRIP, Footprint.of(12, 6));
 
     private static Object[] legacy(ComponentType type, int... sizes) {
@@ -147,7 +147,7 @@ public final class RealScaleTests {
             Footprint start = type == ComponentTypes.CONTROL_SWITCH ? Footprint.of(8, 12)
                     : SWITCH_START.getOrDefault(type, TABLE_DEFAULTS.getOrDefault(type, Footprint.of(2 * firstReal.w(), 2 * firstReal.h())));
             h.assertTrue(sizes.get(type.realDefaultIndex()).equals(start) && (type == ComponentTypes.CONTROL_SWITCH
-                            ? type.realDefaultIndex() == 0 : type.realDefaultIndex() >= old.size()),
+                            ? type.realDefaultIndex() == 0 : type == ComponentTypes.ANNUNCIATOR ? type.realDefaultIndex() == 1 : type.realDefaultIndex() >= old.size()),
                     name + ": a new item starts at " + start + ", not at " + sizes.get(type.realDefaultIndex()));
         }
         h.succeed();
@@ -251,7 +251,7 @@ public final class RealScaleTests {
     public static void aBareStackPlacesTheRealSizeAndAnOldIndexPlacesTheBigOne(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X, ORIGIN_Z, "real-place", s -> {
             List<ComponentType> types = List.of(ComponentTypes.DIAL_GAUGE, ComponentTypes.LAMP,
-                    ComponentTypes.ANNUNCIATOR, ComponentTypes.EDGEWISE_GAUGE_VERTICAL,
+                    ComponentTypes.EDGEWISE_GAUGE_VERTICAL,
                     ComponentTypes.PUSHBUTTON, ComponentTypes.SEVEN_SEGMENT_DISPLAY, ComponentTypes.THUMBWHEEL);
             // An item holding an old index still places the old big size. (Placed first and picked up again with the wrench,
             // since the doubled real size parts that follow fill the board to row 10 and the old dial needs 12.)
@@ -308,7 +308,7 @@ public final class RealScaleTests {
                 {ComponentTypes.DIAL_GAUGE, Footprint.of(4, 4), Footprint.of(2, 2)},
                 {ComponentTypes.CONTROL_SWITCH, Footprint.of(8, 12), Footprint.of(1, 2)},
                 {ComponentTypes.LAMP, Footprint.of(3, 3), Footprint.of(1, 1)},
-                {ComponentTypes.ANNUNCIATOR, Footprint.of(8, 6), Footprint.of(1, 1)},
+                {ComponentTypes.ANNUNCIATOR, Footprint.of(16, 12), Footprint.of(1, 1)},
                 {ComponentTypes.ANNUNCIATOR_CONTROL, Footprint.of(32, 8), Footprint.of(2, 1)},
                 {ComponentTypes.BAR_GAUGE, Footprint.of(2, 6), Footprint.of(1, 3)},
                 {ComponentTypes.BAR_GRAPH, Footprint.of(2, 6), Footprint.of(1, 3)},

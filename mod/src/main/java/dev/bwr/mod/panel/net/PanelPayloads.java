@@ -60,6 +60,19 @@ public final class PanelPayloads {
         }
     }
 
+    /** Sneak-right-click on a panel block with the Networking Wrench: select it (or deselect it) as the annunciator panel to link. */
+    public record PanelSelect(BlockPos pos) implements CustomPacketPayload {
+        public static final Type<PanelSelect> TYPE = new Type<>(BwrMod.id("panel_select"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PanelSelect> STREAM_CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, PanelSelect::pos,
+                PanelSelect::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** Remove a component with the wrench in hand. */
     public record Remove(BlockPos pos, int id) implements CustomPacketPayload {
         public static final Type<Remove> TYPE = new Type<>(BwrMod.id("panel_remove"));

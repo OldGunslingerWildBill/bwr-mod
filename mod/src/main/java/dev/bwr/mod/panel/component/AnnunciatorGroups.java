@@ -11,7 +11,8 @@ import java.util.List;
 
 /**
  * Group-level ACK and RESET: every annunciator window of one number in the
- * connected set of panel blocks (any type and facing, touching) that contains {@code from}. Only loaded blocks are visited (a
+ * connected set of panel blocks (any type and facing, touching) that contains {@code from}, together with the annunciator panels
+ * linked to it with the Networking Wrench ({@link #linkedSet}, {@link BoardLinks}). Only loaded blocks are visited (a
  * chunk is never loaded for this), and every block whose windows changed is
  * saved and re-sent to watchers once.
  */
@@ -71,18 +72,129 @@ public final class AnnunciatorGroups {
         return found;
     }
 
+    // ---- annunciator panels linked with the Networking Wrench
+
+    /**
+     * The panel block entities, of either side, that own a component with a link to an annunciator panel. Kept so that a board can be
+     * asked which modules link to it without looking at every panel: a handful of entries at most. An entry is only a hint, checked
+     * again when it is used (still in its level, still the block entity at its position, loaded).
+     */
+    private static final java.util.Set<PanelBlockEntity> LINKERS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The components of {@code be} were loaded, received or changed: remember it while one of them carries a link, forget it otherwise. */
+    public static void linksChanged(PanelBlockEntity be) {
+        for (PanelComponent component : be.owned()) {
+            if (component.data() instanceof BoardLinks.Holder holder && !holder.boardLinks().isEmpty()) {
+                LINKERS.add(be);
+                return;
+            }
+        }
+        LINKERS.remove(be);
+    }
+
+    /** {@code be} left its level (removed, or its chunk unloaded). */
+    public static void forget(PanelBlockEntity be) {
+        LINKERS.remove(be);
+    }
+
+    /** A world was left: forget its panels ({@code client}: the client's own copies; otherwise the server's). */
+    public static void forgetSide(boolean client) {
+        LINKERS.removeIf(be -> be.getLevel() == null ? !client : be.getLevel().isClientSide() == client);
+    }
+
+    private static boolean live(Level level, PanelBlockEntity be) {
+        return be.getLevel() == level && !be.isRemoved() && level.isLoaded(be.getBlockPos()) && level.getBlockEntity(be.getBlockPos()) == be;
+    }
+
+    private static boolean addBoard(Level level, BlockPos anchor, List<PanelBlockEntity> all, java.util.Set<BlockPos> seen) {
+        boolean added = false;
+        for (PanelBlockEntity be : connected(level, anchor)) {
+            if (all.size() >= MAX_CONNECTED) {
+                break;
+            }
+            if (seen.add(be.getBlockPos())) {
+                all.add(be);
+                added = true;
+            }
+        }
+        return added;
+    }
+
+    /**
+     * The alarm set of the block at {@code anchor}: its {@link #connected} set, and every annunciator panel joined to it by a
+     * Networking Wrench link, in either direction (the boards a module or ACK / RESET button of the set is linked to, and the boards
+     * of modules linked to a block of the set), and so on until nothing is added. This is what ACK, RESET, SILENCE, TEST and the horn
+     * treat as one board. With no link anywhere it is exactly {@link #connected}. Bounded by {@link #MAX_CONNECTED} in all, never
+     * loads a chunk, and a link whose anchor block is gone or not loaded adds nothing. Works on either side.
+     */
+    public static List<PanelBlockEntity> linkedSet(Level level, BlockPos anchor) {
+        List<PanelBlockEntity> own = connected(level, anchor);
+        if (own.isEmpty() || LINKERS.isEmpty()) {
+            return own;
+        }
+        List<PanelBlockEntity> linkers = new ArrayList<>();
+        for (PanelBlockEntity be : LINKERS) {
+            if (live(level, be)) {
+                linkers.add(be);
+            }
+        }
+        if (linkers.isEmpty()) {
+            return own;
+        }
+        List<PanelBlockEntity> all = new ArrayList<>(own);
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        for (PanelBlockEntity be : own) {
+            seen.add(be.getBlockPos());
+        }
+        boolean grew = true;
+        while (grew && all.size() < MAX_CONNECTED) {
+            grew = false;
+            for (PanelBlockEntity linker : linkers) {
+                for (PanelComponent component : linker.owned()) {
+                    BoardLinks links = BoardLinks.of(component);
+                    if (links == null) {
+                        continue;
+                    }
+                    for (BlockPos target : links.anchors()) {
+                        boolean from = seen.contains(linker.getBlockPos());
+                        boolean to = seen.contains(target);
+                        if (from && !to) {
+                            grew |= addBoard(level, target, all, seen);
+                        } else if (to && !from) {
+                            grew |= addBoard(level, linker.getBlockPos(), all, seen);
+                        }
+                    }
+                }
+            }
+        }
+        return all;
+    }
+
+    /** How many annunciator windows the blocks hold. */
+    public static int windowCount(List<PanelBlockEntity> blocks) {
+        int n = 0;
+        for (PanelBlockEntity be : blocks) {
+            for (PanelComponent component : be.owned()) {
+                if (component.type() instanceof AnnunciatorType) {
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
     private static BlockPos firstOfGroup(PanelBlockEntity be) {
         PanelGroup group = be.group();
         return group == null || group.members().isEmpty() ? be.getBlockPos() : group.members().get(0);
     }
 
     /**
-     * The block that keys the horn of {@code from}'s connected set: the lowest of the first blocks of its panel groups (for a single panel
-     * group, as before, the group's first block). The same from any block of the set, so one connected set is one horn.
+     * The block that keys the horn of {@code from}'s alarm set ({@link #linkedSet}): the lowest of the first blocks of its panel groups (for a single panel
+     * group, as before, the group's first block). The same from any block of the set, so one set, linked boards included, is one horn.
      */
     public static BlockPos hornKey(PanelBlockEntity from) {
         Level level = from.getLevel();
-        List<PanelBlockEntity> set = level == null ? List.of() : connected(level, from.getBlockPos());
+        List<PanelBlockEntity> set = level == null ? List.of() : linkedSet(level, from.getBlockPos());
         BlockPos best = firstOfGroup(from);
         for (PanelBlockEntity be : set) {
             BlockPos candidate = firstOfGroup(be);
@@ -99,7 +211,7 @@ public final class AnnunciatorGroups {
     }
 
     private static boolean anyWindow(ServerLevel level, BlockPos anchor, AnnunciatorLogic.State wanted) {
-        for (PanelBlockEntity be : connected(level, anchor)) {
+        for (PanelBlockEntity be : linkedSet(level, anchor)) {
             for (PanelComponent component : be.owned()) {
                 if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData data
                         && data.logic.state() == wanted) {
@@ -137,6 +249,75 @@ public final class AnnunciatorGroups {
         }
     }
 
+    /** Whether a TEST button of an annunciator control module is held in any of {@code blocks}. Works on either side. */
+    public static boolean testHeld(List<PanelBlockEntity> blocks) {
+        for (int m = 0; m < blocks.size(); m++) {
+            PanelBlockEntity be = blocks.get(m);
+            if (be.isRemoved()) {
+                continue;
+            }
+            List<PanelComponent> components = be.owned();
+            for (int i = 0; i < components.size(); i++) {
+                PanelComponent c = components.get(i);
+                if (c.type() == ComponentTypes.ANNUNCIATOR_CONTROL && c.output(AnnunciatorControlType.TEST) > 0.5) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A TEST button of {@code owner}'s connected set was pressed or let go: the set's TEST tone sounds while any TEST button of the set
+     * is held (one tone however many are held) and stops with the last. A sound only: no window's alarm state is read or changed.
+     */
+    public static void syncTestTone(ServerLevel level, PanelBlockEntity owner) {
+        BlockPos key = hornKey(owner);
+        if (testHeld(linkedSet(level, key))) {
+            dev.bwr.mod.alarm.AlarmHorns.startTestTone(level, key, () -> testHeld(linkedSet(level, key)));
+        } else {
+            dev.bwr.mod.alarm.AlarmHorns.stopTestTone(level, key);
+        }
+    }
+
+    /**
+     * The alarm set of {@code owner} is about to change (a link made or taken away): returns what {@link #afterLinkChange} needs to
+     * move the sounds, the keys of the sets involved.
+     */
+    public static List<BlockPos> beforeLinkChange(ServerLevel level, PanelBlockEntity owner, BlockPos anchor) {
+        List<BlockPos> keys = new ArrayList<>();
+        keys.add(hornKey(owner));
+        if (level.isLoaded(anchor) && level.getBlockEntity(anchor) instanceof PanelBlockEntity other) {
+            keys.add(hornKey(other));
+        }
+        return keys;
+    }
+
+    /**
+     * The alarm sets changed: a horn or bell that sounds under a key that is no longer a set's key is stopped, and each set that still
+     * has an unacknowledged alarm (or a window ringing back) sounds under its own key, so a set has one horn and one bell.
+     */
+    public static void afterLinkChange(ServerLevel level, PanelBlockEntity owner, BlockPos anchor, List<BlockPos> before) {
+        List<BlockPos> now = beforeLinkChange(level, owner, anchor);
+        boolean horn = false;
+        boolean bell = false;
+        for (BlockPos old : before) {
+            if (!now.contains(old)) {
+                horn |= dev.bwr.mod.alarm.AlarmHorns.stop(level, old);
+                bell |= dev.bwr.mod.alarm.AlarmHorns.stopRingback(level, old);
+                dev.bwr.mod.alarm.AlarmHorns.stopTestTone(level, old);
+            }
+        }
+        for (BlockPos key : now) {
+            if (horn && anyAlarming(level, key)) {
+                dev.bwr.mod.alarm.AlarmHorns.start(level, key, () -> anyAlarming(level, key));
+            }
+            if (bell && anyRingingBack(level, key)) {
+                dev.bwr.mod.alarm.AlarmHorns.startRingback(level, key, () -> anyRingingBack(level, key));
+            }
+        }
+    }
+
     /** SILENCE: the group's horn and ring-back bell stop without acknowledging anything; the windows keep flashing and the next new alarm sounds it again. */
     public static void silence(ServerLevel level, PanelBlockEntity owner) {
         dev.bwr.mod.alarm.AlarmHorns.stop(level, hornKey(owner));
@@ -145,7 +326,7 @@ public final class AnnunciatorGroups {
 
     /** The windows of a connected set that a press from {@code from} reaches (at least {@code from} itself). */
     private static List<PanelBlockEntity> reach(ServerLevel level, PanelBlockEntity from) {
-        List<PanelBlockEntity> set = connected(level, from.getBlockPos());
+        List<PanelBlockEntity> set = linkedSet(level, from.getBlockPos());
         return set.isEmpty() ? List.of(from) : set;
     }
 

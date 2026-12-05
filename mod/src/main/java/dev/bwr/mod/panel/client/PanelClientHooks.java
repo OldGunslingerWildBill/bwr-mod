@@ -44,6 +44,19 @@ public final class PanelClientHooks {
         }
     }
 
+    /** Opens the list of annunciator panels a control module or an ACK / RESET button is linked to. */
+    public static void openPanelLinks(BlockPos owner, int id) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || !minecraft.level.isLoaded(owner)
+                || !(minecraft.level.getBlockEntity(owner) instanceof PanelBlockEntity be)) {
+            return;
+        }
+        PanelComponent component = be.component(id);
+        if (dev.bwr.mod.panel.component.BoardLinks.linkable(component)) {
+            minecraft.setScreen(new PanelLinksScreen(be, component));
+        }
+    }
+
     /** Opens the size picker for the component item held in the given hand. */
     public static void openSizePicker(boolean offHand) {
         Minecraft minecraft = Minecraft.getInstance();

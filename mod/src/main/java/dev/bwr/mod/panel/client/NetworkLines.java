@@ -62,6 +62,8 @@ public final class NetworkLines {
 
     static final float[] READ = {0.3f, 0.9f, 1.0f};
     static final float[] COMMAND = {1.0f, 0.6f, 0.2f};
+    /** A link from a control module or an ACK / RESET button to an annunciator panel. */
+    static final float[] ALARM = {0.45f, 1.0f, 0.45f};
     private static final float[] WHITE = {1.0f, 1.0f, 1.0f};
     private static final float[] YELLOW = {1.0f, 0.85f, 0.1f};
 
@@ -167,6 +169,14 @@ public final class NetworkLines {
                         line(pose, lines, camera, start, Vec3.atCenterOf(plant.device()), linkColor(level, plant.device(), COMMAND), tint, alpha, reachSq,
                                 from);
                     }
+                }
+            }
+            // A control module's or ACK / RESET button's links to annunciator panels: a line to each linked panel block.
+            dev.bwr.mod.panel.component.BoardLinks boards = dev.bwr.mod.panel.component.BoardLinks.of(component);
+            if (boards != null) {
+                for (BlockPos anchor : boards.anchors()) {
+                    line(pose, lines, camera, start, Vec3.atCenterOf(anchor), LinkerHighlight.panelPresent(level, anchor) ? ALARM : LinkerHighlight.BROKEN,
+                            tint, alpha, reachSq, from);
                 }
             }
         } else {
