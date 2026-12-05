@@ -123,7 +123,12 @@ public final class EditorModel {
      * request, field for field, the binding screen makes for an annunciator window's input (a plain follow of the signal: scale 1, offset 0).
      */
     public static PanelPayloads.Bind bind(BlockPos owner, int id, BlockPos machine, String key) {
-        return new PanelPayloads.Bind(owner, id, false, 0, WiringOps.BindKind.PLANT.ordinal(), machine, key, BlockPos.ZERO, 0, 0, 1.0,
+        return bind(owner, id, 0, machine, key);
+    }
+
+    /** The same for input {@code port} of the part: the tile number of a tile box (0 for an old window). */
+    public static PanelPayloads.Bind bind(BlockPos owner, int id, int port, BlockPos machine, String key) {
+        return new PanelPayloads.Bind(owner, id, false, port, WiringOps.BindKind.PLANT.ordinal(), machine, key, BlockPos.ZERO, 0, 0, 1.0,
                 PlantSink.Mode.FOLLOW.ordinal(), 0.0, 0.0);
     }
 }

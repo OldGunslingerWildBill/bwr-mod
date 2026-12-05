@@ -39,6 +39,22 @@ public final class EditorView {
         public int id() {
             return component.id();
         }
+
+        /** How many tiles the part has: one for an old window, one per cell of a box. */
+        public int tiles() {
+            return component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData d ? d.tileCount() : 1;
+        }
+
+        public int cols() {
+            return component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData d ? d.cols() : 1;
+        }
+    }
+
+    /** A tile under a point: the window and the tile's number in it ({@code row * cols + col}; 0 for an old window). */
+    public record Pick(Window window, int tile) {
+        public boolean same(Pick other) {
+            return other != null && other.tile == tile && other.window.component() == window.component();
+        }
     }
 
     public final BlockPos anchor;
@@ -152,11 +168,20 @@ public final class EditorView {
         return forward.add(right.scale(x)).add(up.scale(y)).normalize();
     }
 
-    /** The window under the screen point, or null. The ray is cut with the face grid of each window's block. */
+    /** The window under the screen point, or null. */
     public Window pick(double mouseX, double mouseY) {
+        Pick pick = pickTile(mouseX, mouseY);
+        return pick == null ? null : pick.window();
+    }
+
+    /**
+     * The tile under the screen point, or null. The ray is cut with the face grid of each window's block, which gives the cell it lands in;
+     * the tile of a box is the cell of its grid, and an old window is one tile that covers its whole footprint.
+     */
+    public Pick pickTile(double mouseX, double mouseY) {
         Vec3 dir = ray(mouseX, mouseY);
         double[] cell = new double[2];
-        Window best = null;
+        Pick best = null;
         double bestDistance = Double.MAX_VALUE;
         for (Window window : windows) {
             BlockPos at = window.ownerPos();
@@ -169,7 +194,13 @@ public final class EditorView {
                 double d = distanceTo(window, cell[0], cell[1]);
                 if (d < bestDistance) {
                     bestDistance = d;
-                    best = window;
+                    int tile = 0;
+                    if (part.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData ann && ann.isGrid()) {
+                        int col = Math.min(ann.cols() - 1, (int) Math.floor(cell[0] - part.x()));
+                        int row = Math.min(ann.rows() - 1, (int) Math.floor(cell[1] - part.y()));
+                        tile = row * ann.cols() + col;
+                    }
+                    best = new Pick(window, tile);
                 }
             }
         }
@@ -193,15 +224,30 @@ public final class EditorView {
         return new double[] {width / 2.0 + rel.dot(right) / z * scale, height / 2.0 - rel.dot(up) / z * scale};
     }
 
+    /** The screen rectangle of one tile of a window ({@link #rect} for an old window, whose one tile is the whole part). */
+    public double[] tileRect(Window window, int tile, double lift) {
+        PanelComponent part = window.component();
+        if (!(part.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData ann) || !ann.isGrid()) {
+            return rect(window, lift);
+        }
+        int col = tile % ann.cols();
+        int row = tile / ann.cols();
+        return rectOf(window, part.x() + col, part.y() + row, 1, 1, lift);
+    }
+
     /** The screen rectangle {@code {left, top, right, bottom}} of a window, lifted {@code lift} sixteenths of a block off the face; null if it is off screen. */
     public double[] rect(Window window, double lift) {
         PanelComponent part = window.component();
+        return rectOf(window, part.x(), part.y(), part.w(), part.h(), lift);
+    }
+
+    private double[] rectOf(Window window, int x, int y, int w, int h, double lift) {
         BlockPos at = window.ownerPos();
         PanelGeometry.Frame frame = window.frame();
         double left = Double.MAX_VALUE, top = Double.MAX_VALUE, right = -Double.MAX_VALUE, bottom = -Double.MAX_VALUE;
         for (int corner = 0; corner < 4; corner++) {
-            double cu = part.x() + ((corner & 1) == 0 ? 0 : part.w());
-            double cv = part.y() + ((corner & 2) == 0 ? 0 : part.h());
+            double cu = x + ((corner & 1) == 0 ? 0 : w);
+            double cv = y + ((corner & 2) == 0 ? 0 : h);
             double[] screen = project(new Vec3(at.getX() + frame.x(cu, cv, lift), at.getY() + frame.y(cu, cv, lift),
                     at.getZ() + frame.z(cu, cv, lift)));
             if (screen == null) {

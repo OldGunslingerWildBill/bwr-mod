@@ -306,6 +306,132 @@ public final class PanelPeripheral implements IPeripheral {
         return PanelWiring.setCc(found.owner, found.component, input, value);
     }
 
+    // ---- annunciator box tiles
+
+    private record Tile(Found found, dev.bwr.mod.panel.component.AnnunciatorData box, int index) {
+    }
+
+    /** Tile {@code index} (0-based, row by row) of the annunciator box (or the one tile of an old window) {@code label}. */
+    private Tile tileAt(String label, int index) throws LuaException {
+        Found found = find(label);
+        if (!(found.component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData box)) {
+            throw new LuaException(label + " is not an annunciator");
+        }
+        if (index < 0 || index >= box.tileCount()) {
+            throw new LuaException(label + " has no tile " + (index + 1) + "; it has " + box.tileCount());
+        }
+        return new Tile(found, box, index);
+    }
+
+    private Tile tileAt(String label, int row, int column) throws LuaException {
+        Found found = find(label);
+        if (!(found.component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData box)) {
+            throw new LuaException(label + " is not an annunciator");
+        }
+        if (row < 1 || row > box.rows() || column < 1 || column > box.cols()) {
+            throw new LuaException(label + " has no tile at row " + row + ", column " + column + "; it is " + box.rows() + " rows by " + box.cols() + " columns");
+        }
+        return new Tile(found, box, (row - 1) * box.cols() + column - 1);
+    }
+
+    private static Map<String, Object> describeTile(Tile t) {
+        dev.bwr.mod.panel.component.AnnunciatorData tile = t.box.tile(t.index);
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("row", t.index / t.box.cols() + 1);
+        info.put("column", t.index % t.box.cols() + 1);
+        info.put("index", t.index + 1);
+        info.put("port", t.box.portList().get(t.index).key());
+        info.put("lines", java.util.List.of(tile.line1, tile.line2, tile.line3, tile.line4));
+        info.put("blank", tile.blank());
+        info.put("color", tile.color);
+        info.put("condition", tile.condition);
+        info.put("setpoint", tile.setpoint);
+        info.put("deadband", tile.deadband);
+        info.put("group", tile.group);
+        info.put("reset", tile.resetMode);
+        info.put("state", tile.logic.state().name().toLowerCase(java.util.Locale.ROOT));
+        info.put("wired", t.found.component.source(t.index) != dev.bwr.mod.panel.component.InputSources.NONE);
+        double value = t.found.component.input(t.index);
+        if (!Double.isNaN(value)) {
+            info.put("input", value);
+        }
+        return info;
+    }
+
+    /**
+     * One tile of an annunciator box by row and column (both from 1): {@code {row, column, index, port, lines, blank, color, condition,
+     * setpoint, deadband, group, reset, state, wired, input}}. {@code state} is normal, alarm, acked or ringback. An old window is one
+     * tile, row 1 column 1. Read only.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getTile(String label, int row, int column) throws LuaException {
+        return describeTile(tileAt(label, row, column));
+    }
+
+    /** The same tile by its number from 1, counted row by row. */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getTileByIndex(String label, int index) throws LuaException {
+        return describeTile(tileAt(label, index - 1));
+    }
+
+    /**
+     * Every tile of an annunciator box that is set up (it has text or a signal) or not at rest, by index from 1, with its row, column and
+     * state; plus {@code columns} and {@code rows}. A blank tile is left out.
+     */
+    @LuaFunction(mainThread = true)
+    public Map<String, Object> getTiles(String label) throws LuaException {
+        Tile first = tileAt(label, 0);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("columns", first.box.cols());
+        result.put("rows", first.box.rows());
+        Map<Object, Object> tiles = new LinkedHashMap<>();
+        for (int i = 0; i < first.box.tileCount(); i++) {
+            dev.bwr.mod.panel.component.AnnunciatorData tile = first.box.tile(i);
+            boolean wired = first.found.component.source(i) != dev.bwr.mod.panel.component.InputSources.NONE;
+            if (!tile.blank() || wired || tile.logic.state() != dev.bwr.mod.panel.component.AnnunciatorLogic.State.NORMAL) {
+                tiles.put(i + 1, describeTile(new Tile(first.found, first.box, i)));
+            }
+        }
+        result.put("tiles", tiles);
+        return result;
+    }
+
+    /**
+     * Sets the value of the CC-wired input of one tile (the box's {@code r<row>c<col>} port, from 1), like {@code setPort}: the tile must be
+     * wired to CC in the binding screen. Returns whether the value was accepted.
+     */
+    @LuaFunction(mainThread = true)
+    public boolean setTile(String label, int row, int column, double value) throws LuaException {
+        Tile t = tileAt(label, row, column);
+        return setInput(t.found, t.index, t.box.portList().get(t.index).key(), value);
+    }
+
+    /**
+     * Sets the legend of one tile (up to four lines, each cut to 12 characters; extra entries are ignored). Returns whether it changed.
+     * Only the text: the tile's colour, condition and group are set in the editor.
+     */
+    @LuaFunction(mainThread = true)
+    public boolean setTileText(String label, int row, int column, String[] lines) throws LuaException {
+        Tile t = tileAt(label, row, column);
+        dev.bwr.mod.panel.component.AnnunciatorData tile = t.box.tile(t.index);
+        String[] now = {tile.line1, tile.line2, tile.line3, tile.line4};
+        String[] next = new String[4];
+        for (int i = 0; i < 4; i++) {
+            next[i] = i < lines.length ? dev.bwr.mod.panel.component.ConfigSchema.cleanText(lines[i], dev.bwr.mod.panel.component.AnnunciatorData.MAX_TEXT) : "";
+        }
+        if (java.util.Arrays.equals(now, next)) {
+            return false;
+        }
+        tile.line1 = next[0];
+        tile.line2 = next[1];
+        tile.line3 = next[2];
+        tile.line4 = next[3];
+        t.box.latchedChanged();
+        t.found.component.touch();
+        t.found.owner.syncFull();
+        return true;
+    }
+
     /** Sets the text of a nameplate or text display. Returns whether it changed. */
     @LuaFunction(mainThread = true)
     public boolean setText(String label, String text) throws LuaException {

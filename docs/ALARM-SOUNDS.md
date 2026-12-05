@@ -203,7 +203,7 @@ toggle switches are unchanged.
 * **Horn.** `AlarmHorns` (server) keeps one looping horn per **reactor controller**, per **turbine train** (at its first section) and per
   **panel group** (at the group's first block). It starts when a *new* alarm window comes in (a window in the machine's `AlarmSequence`, or
   an annunciator window of a panel going into alarm) and stops when the last unacknowledged window is acknowledged, when a machine's windows
-  clear, or when SILENCE is pressed on an annunciator control module. A panel window that clears before anyone acknowledges it rings back (see below), so its horn stops at the clear. One horn per key however many windows alarm.
+  clear, or when SILENCE is pressed on an annunciator control module. A panel window that clears before anyone acknowledges it rings back (see below), so its horn stops at the clear. One horn per key however many windows (or tiles of an Annunciator Box, each a window of its own) alarm.
   It is a **positional loop**: the server sends the players within 48 blocks an "on" when it starts and again every second; each client plays
   a looping sound at the horn's position with a 24 block attenuation distance (`sounds.json`), and lets it lapse 70 ticks after the repeats
   stop, so a lost "off", a broken block or an unloaded chunk cannot leave it ringing (the horn also asks its owner every second whether an

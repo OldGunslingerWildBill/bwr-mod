@@ -158,6 +158,7 @@ public final class GaugeScaleGuardTests {
     /** Every registered type that is not checked here, and why. */
     static final Map<String, String> NOT_GAUGES = Map.ofEntries(
             Map.entry("interlock_relay", "a relay face: a status window, four lamps and two buttons laid out as fractions of the face, with no scale"),
+            Map.entry("annunciator_box", "a grid of tiles, each fitted to its own cell by the annunciator layout (AnnunciatorGridTests)"),
             Map.entry("nameplate", "a label plate: its lines are fitted to the plate at every size"),
             Map.entry("lamp", "a lens and its legend plate, a baked model in proportion"),
             Map.entry("pushbutton", "a control: a baked model in proportion"),

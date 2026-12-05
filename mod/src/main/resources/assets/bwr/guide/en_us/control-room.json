@@ -53,7 +53,7 @@
         "bwr:lamp",
         "bwr:pushbutton",
         "bwr:dial_gauge",
-        "bwr:annunciator",
+        "bwr:annunciator_box",
         "bwr:control_switch"
       ]
     },
@@ -115,12 +115,12 @@
     {
       "title": "Annunciators: the sequence",
       "text": [
-        "A new alarm flashes fast and the board's horn sounds. ACK makes the window steady and stops the horn. When the condition clears the window flashes slowly and a bell chimes (ring-back) until you press ACK a second time; then it goes out. SILENCE mutes the horn without acknowledging.",
+        "An Annunciator Box is a black frame of small tiles, one per grid cell (a 6x4 box has 24, a 16x12 has 192). Every tile starts blank and dark and is set up on its own. A new alarm flashes its tile and sounds the horn. ACK makes it steady. When the condition clears it flashes slowly with a bell until ACK again. SILENCE mutes the horn only.",
         "",
-        "Reset Automatic: the second ACK clears the window. Reset Manual: it stays steady and RESET clears it once the condition is gone. A small grey flag means no signal: the window is not wired, or its machine is gone. Unlinking a window resets it. Hold TEST: every connected window flashes, with a tone."
+        "Reset Manual: the tile stays steady until RESET. A grey flag on a tile with text means no signal. Hold TEST: every tile of the connected boxes flashes, with a tone. Old single windows still work; the editor treats one as one big tile."
       ],
       "icons": [
-        "bwr:annunciator",
+        "bwr:annunciator_box",
         "bwr:annunciator_control",
         "bwr:pushbutton"
       ]
@@ -128,14 +128,14 @@
     {
       "title": "Annunciators: setting up",
       "text": [
-        "Plain right-click an annunciator panel with the Panel Wrench, or with the Networking Wrench and no machine selected, to zoom in. Click a window: the left column sets its lines, colour, alarm test and group, and lists every signal of the machines on the panel (search by machine or signal). Esc leaves.",
+        "Plain right-click an annunciator panel with the Panel Wrench, or with the Networking Wrench and no machine selected, to zoom in. Click a tile: the left column sets its lines, colour, alarm test and group, and lists every signal of the machines on the panel (search by machine or signal); the signal you pick wires that tile. Esc leaves.",
         "",
         "With a machine selected, right-click the panel to add it to the list. Remove it on the machine's Networking screen.",
         "",
         "Sneak-right-click the panel, then right-click a control module or ACK button, to link it. Sneak-right-click the module to remove links."
       ],
       "icons": [
-        "bwr:annunciator",
+        "bwr:annunciator_box",
         "bwr:annunciator_control",
         "bwr:networking_wrench"
       ]
@@ -169,7 +169,7 @@
         "Editing a setpoint is quiet: a window changes without the horn, and a relay waits for its condition to clear once before it can trip."
       ],
       "icons": [
-        "bwr:annunciator",
+        "bwr:annunciator_box",
         "bwr:annunciator_control",
         "bwr:interlock_relay",
         "bwr:grid_tie"

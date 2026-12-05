@@ -629,6 +629,7 @@ public final class PanelClientCheck {
             if (type == ComponentTypes.GRAPHIC_DISPLAY || type == ComponentTypes.FULL_CORE_DISPLAY
                     || type == ComponentTypes.ROD_SELECT_MATRIX
                     || type == ComponentTypes.LED_ROD_DISPLAY) continue; // (the LED display: its sizes hold a whole core; see PanelHardwareShowcase)
+            if (type == ComponentTypes.ANNUNCIATOR_GRID) continue; // the annunciator box has its own client check (GridClientCheck, id anngrid)
             if (type == ComponentTypes.PLANT_COMPUTER) continue; // 4 x 3 blocks of screen: its own stages (PanelPlantShowcase)
             var sizes = type.footprints();
             if (!fit(level, type, sizes.get(0), 28, occupied)) {

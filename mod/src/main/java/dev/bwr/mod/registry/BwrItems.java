@@ -163,6 +163,9 @@ public final class BwrItems {
                     dev.bwr.mod.panel.component.ComponentTypes.THUMBWHEEL.id()));
     public static final DeferredItem<dev.bwr.mod.panel.component.ComponentItem> ANNUNCIATOR = ITEMS.register("annunciator", () -> new dev.bwr.mod.panel.component.ComponentItem(new Item.Properties(),
                     dev.bwr.mod.panel.component.ComponentTypes.ANNUNCIATOR.id()));
+    /** The annunciator box (alpha.66): a box of tiles, one per grid cell. The old window above is no longer in the creative tab. */
+    public static final DeferredItem<dev.bwr.mod.panel.component.ComponentItem> ANNUNCIATOR_BOX = ITEMS.register("annunciator_box", () -> new dev.bwr.mod.panel.component.ComponentItem(new Item.Properties(),
+                    dev.bwr.mod.panel.component.ComponentTypes.ANNUNCIATOR_GRID.id()));
     public static final DeferredItem<dev.bwr.mod.panel.component.ComponentItem> BAR_GRAPH = ITEMS.register("bar_graph", () -> new dev.bwr.mod.panel.component.ComponentItem(new Item.Properties(),
                     dev.bwr.mod.panel.component.ComponentTypes.BAR_GRAPH.id()));
     /** Draws flow lines with arrows on control boards (MIMIC-TAPE-SPEC.md). A stack of tape; each path costs some. */
@@ -883,7 +886,7 @@ public final class BwrItems {
                         output.accept(PANEL_KEY.get());
                         output.accept(SETPOINT_KNOB.get());
                         output.accept(THUMBWHEEL.get());
-                        output.accept(ANNUNCIATOR.get());
+                        output.accept(ANNUNCIATOR_BOX.get());
                         output.accept(BAR_GRAPH.get());
                         output.accept(DIAL_GAUGE.get());
                         output.accept(EDGEWISE_GAUGE_VERTICAL.get());

@@ -72,6 +72,7 @@ public final class BatchCheck {
         put("radiation", "bwr.radiationClientCheck");
         put("networking", "bwr.networkingClientCheck");
         put("editor", "bwr.editorClientCheck");
+        put("anngrid", "bwr.gridClientCheck");
         put("alpha", "bwr.alphaClientCheck");
         put("tank", "bwr.tankPanelCheck");
         put("shielding", "bwr.shieldingClientCheck");

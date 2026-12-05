@@ -37,6 +37,11 @@ public abstract class ComponentData {
         return null;
     }
 
+    /** Whether trailing unwired inputs are left out of the save (a component with very many ports, such as an annunciator box). */
+    public boolean sparseInputs() {
+        return false;
+    }
+
     /** The {@code Power units} setting, or null for a component that has none (the default). */
     public PowerUnitsState powerState() {
         return null;

@@ -276,7 +276,17 @@ public final class PanelOps {
         if (edit.contains("Caption", Tag.TAG_STRING)) {
             component.setCaption(ConfigSchema.cleanText(edit.getString("Caption"), MachineNames.MAX_CAPTION).strip());
         }
-        if (edit.contains("Config", Tag.TAG_COMPOUND)) {
+        if (edit.contains("Tile", Tag.TAG_ANY_NUMERIC) && edit.contains("Config", Tag.TAG_COMPOUND)
+                && component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData ann && ann.isGrid()) {
+            // One tile of an annunciator box: the same fields as an old window, merged into that tile alone.
+            int tile = edit.getInt("Tile");
+            CompoundTag merged = ConfigSchema.merge(dev.bwr.mod.panel.component.AnnunciatorType.tileSchema(), ann.tileTag(tile),
+                    edit.getCompound("Config"));
+            if (ann.loadTile(tile, merged)) {
+                type.onLoaded(component); // judged again under the new settings, never sounding the horn
+                component.touch();
+            }
+        } else if (edit.contains("Config", Tag.TAG_COMPOUND)) {
             CompoundTag merged = ConfigSchema.merge(type.configSchema(), component.data().toTag(), edit.getCompound("Config"));
             type.adjustConfig(component, merged);
             net.minecraft.network.chat.Component refusal = type.refuseConfig(level, component, merged);

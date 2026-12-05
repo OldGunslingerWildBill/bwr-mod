@@ -9,6 +9,13 @@ import java.util.List;
  * Annunciator window configuration (engraved text, tile colour, alarm
  * condition, group, reset mode) and its latched {@link AnnunciatorLogic} state,
  * which is saved so an unacknowledged alarm survives a restart.
+ *
+ * <p>Two shapes share this class. An <em>old window</em> (type {@code bwr:annunciator}, still loaded and working but no longer
+ * made) is one window: the fields of this object are its settings and its input is port 0. A <em>tile box</em> (type
+ * {@code bwr:annunciator_box}) is {@code cols x rows} tiles, one per grid cell, each a full window with its own input port
+ * (tile {@code row * cols + col}). Tile 0 is this object itself; the others are plain objects held in {@link #more}, so
+ * everything written for one window (the fields, {@link #logic}, the edges) is a tile's too. A tile box saves only the tiles
+ * that differ from a blank one.
  */
 public final class AnnunciatorData extends ComponentData {
     public static final int MAX_TEXT = 12;
@@ -42,21 +49,138 @@ public final class AnnunciatorData extends ComponentData {
     /** Not saved: whether the input was wired at the last re-read, so that unlinking it (not a machine that is merely unloaded) can be told. */
     private boolean wasLinked;
 
-    /** A re-read of the window's input (server): a window whose input was just unlinked goes back to normal and its sounds stop if nothing else alarms. */
+    private static final AnnunciatorData[] NO_TILES = new AnnunciatorData[0];
+    private final boolean grid;
+    private int cols = 1;
+    private int rows = 1;
+    /** Tiles 1 .. n-1 of a tile box (tile 0 is this object). */
+    private AnnunciatorData[] more = NO_TILES;
+    private List<PortSpec> ports;
+
+    public AnnunciatorData() {
+        this(false);
+    }
+
+    private AnnunciatorData(boolean grid) {
+        this.grid = grid;
+    }
+
+    /** A tile box of {@code cols x rows} blank tiles. */
+    public static AnnunciatorData grid(int cols, int rows) {
+        AnnunciatorData data = new AnnunciatorData(true);
+        data.resize(cols, rows);
+        return data;
+    }
+
+    private void resize(int newCols, int newRows) {
+        cols = Math.max(1, Math.min(16, newCols));
+        rows = Math.max(1, Math.min(16, newRows));
+        more = new AnnunciatorData[cols * rows - 1];
+        for (int i = 0; i < more.length; i++) {
+            more[i] = new AnnunciatorData(false);
+        }
+        ports = null;
+    }
+
+    @Override
+    public boolean sparseInputs() {
+        return grid;
+    }
+
+    /** Whether this is a tile box (false: an old single window). */
+    public boolean isGrid() {
+        return grid;
+    }
+
+    public int cols() {
+        return cols;
+    }
+
+    public int rows() {
+        return rows;
+    }
+
+    /** How many tiles: {@code cols * rows} for a box, 1 for an old window. */
+    public int tileCount() {
+        return more.length + 1;
+    }
+
+    /** Tile {@code index} (row major), or null off the box. */
+    public AnnunciatorData tile(int index) {
+        return index == 0 ? this : index > 0 && index <= more.length ? more[index - 1] : null;
+    }
+
+    public AnnunciatorData tile(int col, int row) {
+        return col < 0 || row < 0 || col >= cols || row >= rows ? null : tile(row * cols + col);
+    }
+
+    /** The input ports: one for an old window, one per tile (named {@code r<row>c<col>}, from 1) for a box. */
+    public List<PortSpec> portList() {
+        if (!grid) {
+            return List.of(PortSpec.of("input"));
+        }
+        if (ports == null) {
+            java.util.ArrayList<PortSpec> list = new java.util.ArrayList<>(tileCount());
+            for (int row = 0; row < rows; row++) {
+                for (int col = 0; col < cols; col++) {
+                    list.add(PortSpec.tile("r" + (row + 1) + "c" + (col + 1), row + 1, col + 1));
+                }
+            }
+            ports = List.copyOf(list);
+        }
+        return ports;
+    }
+
+    /** Whether the tile has no text, so it draws as an empty window (a tile with a signal but no text still alarms). */
+    public boolean blank() {
+        return line1.isEmpty() && line2.isEmpty() && line3.isEmpty() && line4.isEmpty();
+    }
+
+    /** Whether every setting of this tile is the blank default and it is at rest: it need not be saved. */
+    private boolean isDefaultTile() {
+        return blank() && color == DEFAULT_COLOR && condition.equals(AnnunciatorLogic.ABOVE) && setpoint == 0.5 && group == MIN_GROUP
+                && deadband == 0.0 && resetMode.equals(RESET_AUTO) && logic.stateId() == 0 && !logic.condition();
+    }
+
+    /** The settings of tile {@code index} as a full tag (every key), for a config edit to merge into. */
+    public CompoundTag tileTag(int index) {
+        AnnunciatorData tile = tile(index);
+        CompoundTag tag = new CompoundTag();
+        if (tile != null) {
+            tile.saveWindow(tag, false);
+        }
+        return tag;
+    }
+
+    /** Server: replaces the settings of tile {@code index} with a merged config tag; returns whether the tile exists. */
+    public boolean loadTile(int index, CompoundTag merged) {
+        AnnunciatorData tile = tile(index);
+        if (tile == null) {
+            return false;
+        }
+        tile.loadWindow(merged);
+        latchedChanged();
+        return true;
+    }
+
+    /** A re-read of the inputs (server): a tile whose input was just unlinked goes back to normal and its sounds stop if nothing else alarms. */
     @Override
     public void sampleContent(net.minecraft.world.level.Level level, dev.bwr.mod.panel.PanelBlockEntity owner, PanelComponent component) {
-        if (component.source(0) != InputSources.NONE) {
-            wasLinked = true;
-        } else if (wasLinked) {
-            wasLinked = false;
-            if (logic.clear()) {
-                latchedChanged();
-                alarmEdge = false;
-                ringEdge = false;
-                component.touch();
-                owner.setChanged();
-                if (level instanceof net.minecraft.server.level.ServerLevel server) {
-                    AnnunciatorGroups.afterCleared(server, owner);
+        for (int i = 0; i < tileCount(); i++) {
+            AnnunciatorData tile = tile(i);
+            if (component.source(i) != InputSources.NONE) {
+                tile.wasLinked = true;
+            } else if (tile.wasLinked) {
+                tile.wasLinked = false;
+                if (tile.logic.clear()) {
+                    latchedChanged();
+                    tile.alarmEdge = false;
+                    tile.ringEdge = false;
+                    component.touch();
+                    owner.setChanged();
+                    if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                        AnnunciatorGroups.afterCleared(server, owner);
+                    }
                 }
             }
         }
@@ -84,28 +208,87 @@ public final class AnnunciatorData extends ComponentData {
 
     @Override
     public void save(CompoundTag tag) {
-        tag.putString("Line1", line1);
-        tag.putString("Line2", line2);
+        if (!grid) {
+            saveWindow(tag, false);
+            return;
+        }
+        tag.putInt("Cols", cols);
+        tag.putInt("Rows", rows);
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < tileCount(); i++) {
+            AnnunciatorData tile = tile(i);
+            if (!tile.isDefaultTile()) {
+                CompoundTag entry = new CompoundTag();
+                entry.putInt("I", i);
+                tile.saveWindow(entry, true);
+                list.add(entry);
+            }
+        }
+        if (!list.isEmpty()) {
+            tag.put("Tiles", list);
+        }
+    }
+
+    /** One window's settings and state; {@code sparse} writes only what is not the default (a tile of a box). */
+    private void saveWindow(CompoundTag tag, boolean sparse) {
+        if (!sparse || !line1.isEmpty()) {
+            tag.putString("Line1", line1);
+        }
+        if (!sparse || !line2.isEmpty()) {
+            tag.putString("Line2", line2);
+        }
         if (!line3.isEmpty()) {
             tag.putString("Line3", line3);
         }
         if (!line4.isEmpty()) {
             tag.putString("Line4", line4);
         }
-        tag.putInt("Color", color);
-        tag.putString("Condition", condition);
-        tag.putDouble("Setpoint", setpoint);
-        tag.putInt("AnnGroup", group);
-        tag.putString("Reset", resetMode);
+        if (!sparse || color != DEFAULT_COLOR) {
+            tag.putInt("Color", color);
+        }
+        if (!sparse || !condition.equals(AnnunciatorLogic.ABOVE)) {
+            tag.putString("Condition", condition);
+        }
+        if (!sparse || setpoint != 0.5) {
+            tag.putDouble("Setpoint", setpoint);
+        }
+        if (!sparse || group != MIN_GROUP) {
+            tag.putInt("AnnGroup", group);
+        }
+        if (!sparse || !resetMode.equals(RESET_AUTO)) {
+            tag.putString("Reset", resetMode);
+        }
         if (deadband > 0.0) {
             tag.putDouble("Deadband", deadband);
         }
-        tag.putInt("AlarmState", logic.stateId());
-        tag.putBoolean("AlarmCondition", logic.condition());
+        if (!sparse || logic.stateId() != 0) {
+            tag.putInt("AlarmState", logic.stateId());
+        }
+        if (!sparse || logic.condition()) {
+            tag.putBoolean("AlarmCondition", logic.condition());
+        }
     }
 
     @Override
     public void load(CompoundTag tag) {
+        if (!grid) {
+            loadWindow(tag);
+            return;
+        }
+        resize(tag.contains("Cols", Tag.TAG_ANY_NUMERIC) ? tag.getInt("Cols") : 1, tag.contains("Rows", Tag.TAG_ANY_NUMERIC) ? tag.getInt("Rows") : 1);
+        loadWindow(new CompoundTag()); // tile 0 starts blank; a saved entry replaces it
+        net.minecraft.nbt.ListTag list = tag.getList("Tiles", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            AnnunciatorData tile = tile(entry.getInt("I"));
+            if (tile != null) {
+                tile.loadWindow(entry);
+            }
+        }
+    }
+
+    /** Reads what {@link #saveWindow} wrote (a missing key is the default). */
+    private void loadWindow(CompoundTag tag) {
         line1 = ConfigSchema.cleanText(tag.getString("Line1"), MAX_TEXT);
         line2 = ConfigSchema.cleanText(tag.getString("Line2"), MAX_TEXT);
         line3 = ConfigSchema.cleanText(tag.getString("Line3"), MAX_TEXT);

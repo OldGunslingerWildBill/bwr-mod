@@ -54,6 +54,7 @@ public final class ComponentModels {
                 styled(new SetpointKnobModel(), BakedComponentModel.Kind.SETPOINT_KNOB, ComponentTypes.SETPOINT_KNOB));
         register(ComponentTypes.THUMBWHEEL.id(), new ThumbwheelModel());
         register(ComponentTypes.ANNUNCIATOR.id(), new AnnunciatorModel());
+        register(ComponentTypes.ANNUNCIATOR_GRID.id(), new AnnunciatorGridModel());
         register(ComponentTypes.BAR_GRAPH.id(), new BarGraphModel());
         // gauges, displays and mimic
         register(ComponentTypes.DIAL_GAUGE.id(),

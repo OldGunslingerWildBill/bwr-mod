@@ -112,8 +112,8 @@ public final class ConfigScreen extends Screen {
 
         for (ConfigModel.InputRow input : model.inputs) {
             int y = layout.rowY(row);
-            rowLabel(row, Component.translatable(input.port.labelKey()));
-            rowTip = Component.translatable(input.port.labelKey());
+            rowLabel(row, input.port.label());
+            rowTip = input.port.label();
             if (input.bound != null) {
                 Button bound = rows.add(addRenderableWidget(Button.builder(input.bound, button -> {
                 }).bounds(layout.widgetX, y, layout.widgetWidth, layout.rowHeight - 2).build()));

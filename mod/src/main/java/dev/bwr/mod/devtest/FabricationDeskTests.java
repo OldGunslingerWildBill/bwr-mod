@@ -68,7 +68,7 @@ public final class FabricationDeskTests {
     private FabricationDeskTests() {
     }
 
-    /** The 44 control-room parts the desk makes, with the tab each is in. */
+    /** The 45 control-room parts the desk makes, with the tab each is in. */
     private static final Map<String, FabricationCategory> PARTS = Map.ofEntries(
             Map.entry("control_panel_vertical", FabricationCategory.PANELS), Map.entry("control_panel_console", FabricationCategory.PANELS),
             Map.entry("control_panel_corner_bench_chamfer", FabricationCategory.PANELS),
@@ -92,7 +92,7 @@ public final class FabricationDeskTests {
             Map.entry("redstone_converter", FabricationCategory.SWITCHES),
             Map.entry("dial_gauge", FabricationCategory.GAUGES), Map.entry("edgewise_gauge_horizontal", FabricationCategory.GAUGES),
             Map.entry("edgewise_gauge_vertical", FabricationCategory.GAUGES), Map.entry("bar_gauge", FabricationCategory.GAUGES),
-            Map.entry("lamp", FabricationCategory.LAMPS), Map.entry("annunciator", FabricationCategory.LAMPS), Map.entry("annunciator_control", FabricationCategory.LAMPS),
+            Map.entry("lamp", FabricationCategory.LAMPS), Map.entry("annunciator_box", FabricationCategory.LAMPS), Map.entry("annunciator_control", FabricationCategory.LAMPS),
             Map.entry("seven_segment_display", FabricationCategory.DISPLAYS), Map.entry("sixteen_segment_display", FabricationCategory.DISPLAYS),
             Map.entry("bar_graph", FabricationCategory.DISPLAYS), Map.entry("wall_display", FabricationCategory.DISPLAYS),
             Map.entry("wall_display_wide", FabricationCategory.DISPLAYS));
@@ -214,7 +214,7 @@ public final class FabricationDeskTests {
         h.succeed();
     }
 
-    /** Every one of the 44 has exactly one live desk recipe in this install, in its tab, and no grid recipe makes it any more. */
+    /** Every one of the 45 has exactly one live desk recipe in this install, in its tab, and no grid recipe makes it any more. */
     @GameTest(template = "empty", templateNamespace = "bwrfab")
     public static void everyOneOfTheFortyTwoHasExactlyOneLiveDeskRecipeAndNoGridRecipe(GameTestHelper h) {
         var manager = h.getLevel().getServer().getRecipeManager();
@@ -238,7 +238,7 @@ public final class FabricationDeskTests {
                 problems.add(part.getKey() + " can still be crafted in the grid");
             }
         }
-        // and the desk makes nothing else: every live desk recipe is one of the 44
+        // and the desk makes nothing else: every live desk recipe is one of the 45
         for (var holder : FabricationCrafting.recipes(manager)) {
             String made = BuiltInRegistries.ITEM.getKey(holder.value().getResultItem(h.getLevel().registryAccess()).getItem()).getPath();
             if (!PARTS.containsKey(made)) {
