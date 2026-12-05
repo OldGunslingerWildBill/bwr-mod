@@ -312,4 +312,38 @@ public final class VesselHeightTests {
         }
         h.succeed();
     }
+
+    /** The shutdown range's top follows the build; the fuel zone, wide and upset ranges read the same for the same water height. */
+    @GameTest(template = "empty", templateNamespace = "bwrheight", timeoutTicks = 100)
+    public static void onlyTheShutdownRangeTopFollowsTheBuild(GameTestHelper h) {
+        h.assertTrue(dev.bwr.mod.reactor.VesselShutdownRange.trueScaleHeight(17, 17) == 38, "a 17 wide vessel is at true scale from 38");
+        double shortTop = dev.bwr.mod.reactor.VesselShutdownRange.topIn(17, 17, 19);
+        double referenceTop = dev.bwr.mod.reactor.VesselShutdownRange.topIn(17, 17, 27);
+        double trueTop = dev.bwr.mod.reactor.VesselShutdownRange.topIn(17, 17, 38);
+        double tallTop = dev.bwr.mod.reactor.VesselShutdownRange.topIn(17, 17, 57);
+        h.assertTrue(trueTop == 400.0 && tallTop == 600.0, "Columbia's proportions read 0 to 400 and a taller vessel 0 to 600: " + trueTop + ", " + tallTop);
+        h.assertTrue(shortTop < referenceTop && referenceTop < trueTop && shortTop % 50 == 0 && referenceTop % 50 == 0,
+                "a shorter vessel reads less, in steps of 50 in: " + shortTop + ", " + referenceTop);
+        var shortVessel = new dev.bwr.core.thermal.PressureVessel(new dev.bwr.core.CoreConfig());
+        var tallVessel = new dev.bwr.core.thermal.PressureVessel(new dev.bwr.core.CoreConfig());
+        for (var v : java.util.List.of(shortVessel, tallVessel)) {
+            v.initialiseCold();
+        }
+        shortVessel.setShutdownRangeTopIn(shortTop);
+        tallVessel.setShutdownRangeTopIn(tallTop);
+        for (double level : new double[] {-250, dev.bwr.core.PhysicalConstants.TAF_ON_INSTRUMENT_SCALE_IN, -120, 20, 60}) {
+            shortVessel.setCollapsedLevelIn(level);
+            tallVessel.setCollapsedLevelIn(level);
+            var fuel = dev.bwr.core.thermal.PressureVessel.FUEL_ZONE_RANGE;
+            var upset = dev.bwr.core.thermal.PressureVessel.UPSET_RANGE;
+            h.assertTrue(shortVessel.getIndicatedLevelIn(fuel) == tallVessel.getIndicatedLevelIn(fuel)
+                    && shortVessel.getIndicatedLevelIn(upset) == tallVessel.getIndicatedLevelIn(upset)
+                    && shortVessel.getIndicatedLevelIn() == tallVessel.getIndicatedLevelIn(), "the same water height reads alike at " + level);
+        }
+        shortVessel.setCollapsedLevelIn(1000);
+        tallVessel.setCollapsedLevelIn(1000);
+        h.assertTrue(shortVessel.getShutdownRangeLevelIn() == shortTop && tallVessel.getShutdownRangeLevelIn() == tallTop,
+                "each shutdown range pegs at its own top");
+        h.succeed();
+    }
 }

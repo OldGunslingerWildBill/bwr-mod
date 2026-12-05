@@ -2658,6 +2658,47 @@ public final class ReactorCore {
         return vessel.getIndicatedLevelIn();
     }
 
+    /**
+     * Shutdown range level, 0 to +400 in, inches on the instrument-zero scale. A differential-pressure cell calibrated cold
+     * [Columbia FSAR Am. 67 7.5.1.1.1, 14.2.12.3.16]: true when the vessel is cold, low when it is hot and pressurised. It
+     * keeps reading over the flange and up the refuelling well (flange plus the rise of the water) and pegs at +400. An
+     * indication only.
+     */
+    public double getShutdownRangeLevelIn() {
+        return vessel.getShutdownRangeLevelIn();
+    }
+
+    /** Top of the shutdown range for this vessel's build, inches: +400 on Columbia's proportions, more on a taller vessel. */
+    public double getShutdownRangeTopIn() {
+        return vessel.getShutdownRangeTopIn();
+    }
+
+    /**
+     * Upset range level, 0 to +180 in. Calibrated hot, like the wide-range cell; pegged at both ends
+     * [Columbia FSAR Am. 67 7.5.1.1.1]. An indication only.
+     */
+    public double getUpsetRangeLevelIn() {
+        return vessel.getIndicatedLevelIn(PressureVessel.UPSET_RANGE);
+    }
+
+    /**
+     * Fuel zone level, uncompensated, -310 to -110 in: the raw cell, calibrated cold (saturated water at 0 psig) as the FSAR
+     * has it [Columbia FSAR Am. 67 7.5.1.1.1, 7.7.1.1.2.2e, Fig 5.3-3 note 3A]. Pegged at both ends; reads low when the
+     * vessel is hot and pressurised. An indication only.
+     */
+    public double getFuelZoneLevelUncompensatedIn() {
+        return vessel.getIndicatedLevelIn(PressureVessel.FUEL_ZONE_RANGE);
+    }
+
+    /**
+     * Fuel zone level, compensated, -310 to -110 in: the same cell corrected for the actual pressure and water density, so it
+     * reads true at any pressure. The FSAR text does not describe a compensation for this range; this is the corrected
+     * reading a plant computer would compute. An indication only.
+     */
+    public double getFuelZoneLevelIn() {
+        return vessel.getCompensatedLevelIn(PressureVessel.FUEL_ZONE_RANGE);
+    }
+
     /** The actual two-phase free surface, inches on the instrument-zero scale. */
     public double getTwoPhaseLevelIn() {
         return vessel.getTwoPhaseLevelIn();

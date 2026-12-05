@@ -289,4 +289,29 @@ public final class FcdIndicationTests {
             });
         });
     }
+
+    @GameTest(template = "empty", batch = "fcd", timeoutTicks = FcdTestSupport.WAIT_TICKS + 100)
+    public static void theThreeExtraLevelRangesAreListedAndFollowTheCore(GameTestHelper h) {
+        FcdTestSupport.Run.start(h, ORIGIN, 5, 9, 9, run -> {
+            SignalProvider rp = SignalProviders.of(run.be);
+            ReactorCore core = run.be.core();
+            String[] keys = {"level_shutdown", "level_upset", "level_fuel_zone", "level_fuel_zone_uncompensated"};
+            double[][] ranges = {{0, core.getShutdownRangeTopIn()}, {0, 180}, {-310, -110}, {-310, -110}};
+            for (int i = 0; i < keys.length; i++) {
+                String key = keys[i];
+                var spec = rp.signals().stream().filter(sp -> sp.key().equals(key)).findFirst();
+                h.assertTrue(spec.isPresent(), key + " is listed for the reactor");
+                h.assertTrue(spec.get().unit().equals("in") && spec.get().min() == ranges[i][0] && spec.get().max() == ranges[i][1],
+                        key + " is in inches over " + ranges[i][0] + " to " + ranges[i][1]);
+                h.assertTrue(dev.bwr.mod.signal.Quantity.of(spec.get()) == dev.bwr.mod.signal.Quantity.LEVEL, key + " is a LEVEL, so a level gauge takes it");
+                double v = read(rp, key);
+                h.assertTrue(v >= ranges[i][0] && v <= ranges[i][1], key + " reads inside its range: " + v);
+            }
+            h.assertTrue(read(rp, "level_shutdown") == core.getShutdownRangeLevelIn()
+                    && read(rp, "level_upset") == core.getUpsetRangeLevelIn()
+                    && read(rp, "level_fuel_zone") == core.getFuelZoneLevelIn()
+                    && read(rp, "level_fuel_zone_uncompensated") == core.getFuelZoneLevelUncompensatedIn(), "the signals are the core's readings");
+            h.assertTrue(rp.read("level").isPresent() && read(rp, "level") == core.getIndicatedLevelIn(), "the wide range level is still there");
+        });
+    }
 }

@@ -895,6 +895,9 @@ public class ReactorControllerBlockEntity extends BlockEntity {
                 found.interiorMax().getY() - found.interiorMin().getY() + 3);
         // A vessel rebuilt around a running core keeps the water it has (none is made), so its level moves.
         if (!heightBuild.equals(core.getVesselBuild())) core.resizeVesselBuild(heightBuild);
+        // The shutdown range reaches the top of this vessel's head: its top follows the build (indication only).
+        core.getPressureVessel().setShutdownRangeTopIn(VesselShutdownRange.topIn(width + 2, depth + 2,
+                found.interiorMax().getY() - found.interiorMin().getY() + 3));
         double ratedFlow=dev.bwr.mod.flow.RecirculationNetwork.sizing(found).ratedFlowKgPerS();
         if (ratedFlow != core.getVoidModel().getRatedCoreFlowKgPerS()) {
             core.setRatedCoreFlowKgPerS(ratedFlow);

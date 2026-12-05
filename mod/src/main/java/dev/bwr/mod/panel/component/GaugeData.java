@@ -29,7 +29,12 @@ public final class GaugeData extends ComponentData {
     public static final String PRESET_CUSTOM = "custom";
     public static final String PRESET_NARROW = "narrow";
     public static final String PRESET_WIDE = "wide";
-    public static final List<String> PRESETS = List.of(PRESET_CUSTOM, PRESET_NARROW, PRESET_WIDE);
+    /** The other reactor level ranges (Columbia FSAR Am. 67 7.5.1.1.1): shutdown 0 to +400 in, upset 0 to +180 in, fuel zone -310 to -110 in. */
+    public static final String PRESET_SHUTDOWN = "shutdown";
+    public static final String PRESET_UPSET = "upset";
+    public static final String PRESET_FUEL_ZONE = "fuel_zone";
+    public static final List<String> PRESETS = List.of(PRESET_CUSTOM, PRESET_NARROW, PRESET_WIDE, PRESET_SHUTDOWN,
+            PRESET_UPSET, PRESET_FUEL_ZONE);
     /** Danger and caution colours of the presets (the dark red and the olive yellow of the plant's switchboard scales). */
     public static final int BAND_RED = 0xA80E0E;
     public static final int BAND_YELLOW = 0xC4B02A;
@@ -106,6 +111,20 @@ public final class GaugeData extends ComponentData {
             case PRESET_WIDE -> new Preset(-150.0, 60.0, "INCHES",
                     new double[][] {{-150.0, 13.0}, {55.0, 60.0}, {0.0, 0.0}, {0.0, 0.0}},
                     new int[] {BAND_RED, BAND_RED, BAND_YELLOW, BAND_RED});
+            // RPV level, shutdown range: 0 to +400 in (FSAR 7.5.1.1.1). No band: the FSAR gives no trip setpoint on this span, so a plain face.
+            case PRESET_SHUTDOWN -> new Preset(0.0, 400.0, "INCHES",
+                    new double[][] {{0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+                    new int[] {BAND_RED, BAND_YELLOW, BAND_YELLOW, BAND_RED});
+            // RPV level, upset range: 0 to +180 in (FSAR 7.5.1.1.1), red from the Level 8 high level trip, +54.5 in (582 in
+            // above the vessel bottom, zero at 527.5 in; FSAR Fig 5.3-3) to the top of the scale.
+            case PRESET_UPSET -> new Preset(0.0, 180.0, "INCHES",
+                    new double[][] {{54.5, 180.0}, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+                    new int[] {BAND_RED, BAND_YELLOW, BAND_YELLOW, BAND_RED});
+            // RPV level, fuel zone: -310 to -110 in (FSAR 7.5.1.1.1). Only the top of the active fuel is marked, as a thin yellow
+            // band 2 in wide at the mod's own TAF, -167 in (363 in above vessel zero, PhysicalConstants.TAF_ON_INSTRUMENT_SCALE_IN).
+            case PRESET_FUEL_ZONE -> new Preset(-310.0, -110.0, "INCHES",
+                    new double[][] {{-168.0, -166.0}, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+                    new int[] {BAND_YELLOW, BAND_YELLOW, BAND_YELLOW, BAND_RED});
             default -> null;
         };
     }

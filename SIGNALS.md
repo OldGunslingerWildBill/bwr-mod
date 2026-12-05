@@ -86,6 +86,10 @@ Block entity `ReactorControllerBlockEntity`; CC peripheral `bwr_reactor`.
 | `reactivity_dollars` | Reactivity | $ | -5 to 1 | NUMBER |
 | `pressure` | Dome pressure | psig | 0 to 1400 | NUMBER |
 | `level` | Indicated water level | in | -200 to 100 | NUMBER |
+| `level_shutdown` | Shutdown range water level | in | 0 to the vessel's top (400 on Columbia's proportions) | NUMBER |
+| `level_upset` | Upset range water level | in | 0 to 180 | NUMBER |
+| `level_fuel_zone` | Fuel zone water level, compensated | in | -310 to -110 | NUMBER |
+| `level_fuel_zone_uncompensated` | Fuel zone water level, uncompensated | in | -310 to -110 | NUMBER |
 | `core_flow` | Core flow | fraction of rated | 0 to 1.2 | NUMBER |
 | `void_fraction` | Core void fraction | fraction | 0 to 1 | NUMBER |
 | `natural_circulation` | Natural circulation flow | fraction of rated | 0 to 1 | NUMBER |

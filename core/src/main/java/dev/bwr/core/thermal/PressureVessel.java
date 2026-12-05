@@ -722,13 +722,8 @@ public final class PressureVessel {
         // instrument reads true. Away from them it does not, and it has no way
         // of knowing: a DP cell measures a pressure difference and divides by
         // the density it was told about at the factory.
-        double calibrationPsia = Saturation.psiaFromPsig(CALIBRATION_PRESSURE_PSIG);
-        double variableDensityCalibration = Saturation.liquidDensityKgPerM3(calibrationPsia);
-        double referenceDensityCalibration =
-                Saturation.liquidDensityFromTemperatureKgPerM3(CALIBRATION_DRYWELL_TEMPERATURE_C);
-        double referenceDensity =
-                Saturation.liquidDensityFromTemperatureKgPerM3(drywellTemperatureC);
-
+        // The existing wide-range cell: taps and calibration are the instance's own, set by the setters.
+        // The maths is shared with the three other ranges, see dpCellReading.
         // The variable leg is bounded by the instrument's own taps at both ends.
         // Below the lower tap the cell sees no column at all and the reading
         // bottoms out; above the upper tap it sees a solid column and cannot see
@@ -739,14 +734,112 @@ public final class PressureVessel {
         // model was wrong that a real DP cell is not: coping with a channel that
         // has pegged and stopped telling you anything is exactly what a flood-up
         // procedure is for.
-        double trueHeightAboveTapM = clamp((twoPhaseLevelIn - bottomTapIn) * METRES_PER_INCH,
-                0.0, referenceLegHeightM);
-        double referenceLegTermM = referenceLegHeightM
+        this.indicatedLevelIn = dpCellReading(bottomTapIn, referenceLegHeightM, CALIBRATION_PRESSURE_PSIG,
+                CALIBRATION_DRYWELL_TEMPERATURE_C, liquidDensity, twoPhaseLevelIn);
+        this.instrumentErrorIn = indicatedLevelIn - twoPhaseLevelIn;
+    }
+
+    /**
+     * One differential-pressure level cell: where its two taps are and the conditions it was calibrated at. An indication
+     * only; nothing in the plant reads it back. The existing wide-range cell ({@link #getIndicatedLevelIn()}) is the
+     * default taps (-320 to +60 in) calibrated hot; the three ranges below are the other columns Columbia fits to the same
+     * vessel [Columbia FSAR Am. 67 (ML23346A215) 7.5.1.1.1, common zero 527.5 in above the vessel bottom].
+     *
+     * @param bottomIn         lower tap, inches on the instrument scale: the bottom of the range
+     * @param topIn            upper tap (the condensing pot), inches: the top of the range
+     * @param calibrationPsig  vessel pressure the cell was calibrated at, psig (it assumes saturated water at this pressure)
+     */
+    public record LevelCell(double bottomIn, double topIn, double calibrationPsig) {
+        double legHeightM() {
+            return (topIn - bottomIn) * METRES_PER_INCH;
+        }
+    }
+
+    /**
+     * Shutdown range, 0 to +400 in on Columbia's vessel (the top follows the build, {@link #getShutdownRangeTopIn()}): the cold-shutdown level indicator, one channel, indicated [FSAR 7.5.1.1.1, 14.2.12.3.16].
+     * Calibrated cold, at {@link #COLD_SHUTDOWN_PRESSURE_PSIG} (water at its boiling point at atmospheric pressure, about
+     * 100 degC, which is where {@link #initialiseCold()} leaves the vessel). It reads true when the vessel is cold and reads
+     * low when it is hot and pressurised, because the hot water in its column is lighter than the water it was set for.
+     */
+    public static final LevelCell SHUTDOWN_RANGE = new LevelCell(0.0, 400.0, COLD_SHUTDOWN_PRESSURE_PSIG);
+
+    /**
+     * Upset range, 0 to +180 in: high-level protection range, hot, one channel, recorded [FSAR 7.5.1.1.1, 14.2.12.3.16].
+     * Calibrated hot, at {@link #CALIBRATION_PRESSURE_PSIG}, like the wide-range cell.
+     */
+    public static final LevelCell UPSET_RANGE = new LevelCell(0.0, 180.0, CALIBRATION_PRESSURE_PSIG);
+
+    /** Top of the fuel zone range, inches. The one place to change it [Columbia FSAR Am. 67 7.5.1.1.1: -310 to -110 in]. */
+    public static final double FUEL_ZONE_TOP_IN = -110.0;
+
+    /**
+     * Fuel zone range, -310 to -110 in: from just below the bottom of the active fuel, for safety functions at cold
+     * shutdown [FSAR 7.5.1.1.1, 14.2.12.3.16]. Calibrated cold, like the shutdown range.
+     */
+    public static final LevelCell FUEL_ZONE_RANGE = new LevelCell(-310.0, FUEL_ZONE_TOP_IN, COLD_SHUTDOWN_PRESSURE_PSIG);
+
+    private double shutdownRangeTopIn = SHUTDOWN_RANGE.topIn();
+
+    /**
+     * Top of the shutdown range for this vessel's build, inches. Columbia's is +400 in, to the top of its head
+     * [FSAR 7.5.1.1.1]; a taller vessel has more to measure and a shorter one less, so the mod sets it from the drawn
+     * vessel (see {@code VesselShutdownRange}). Inches stay real inches: only this top moves. Not saved.
+     */
+    public void setShutdownRangeTopIn(double topIn) {
+        this.shutdownRangeTopIn = Double.isFinite(topIn) && topIn > 0.0 ? topIn : SHUTDOWN_RANGE.topIn();
+    }
+
+    public double getShutdownRangeTopIn() {
+        return shutdownRangeTopIn;
+    }
+
+    /** Shutdown range level, 0 to {@link #getShutdownRangeTopIn()} in (+400 by default); see {@link #SHUTDOWN_RANGE}. */
+    public double getShutdownRangeLevelIn() {
+        return getIndicatedLevelIn(new LevelCell(SHUTDOWN_RANGE.bottomIn(), shutdownRangeTopIn, SHUTDOWN_RANGE.calibrationPsig()));
+    }
+
+    /**
+     * What a given level cell reads now, inches on the instrument scale, from the same differential-pressure maths as
+     * the wide-range cell. Pegs at both ends: the column it can see stops at its taps, and the output cannot leave its range
+     * (a hot upset-range cell fed cold water, say, would otherwise report more than 180 in on a 0 to 180 in scale).
+     * Above the flange of an open vessel the true level goes on up the well, so the shutdown range follows a flood-up over
+     * the lip.
+     */
+    public double getIndicatedLevelIn(LevelCell cell) {
+        double psia = Saturation.psiaFromPsig(pressurePsig);
+        double reading = dpCellReading(cell.bottomIn(), cell.legHeightM(), cell.calibrationPsig(),
+                CALIBRATION_DRYWELL_TEMPERATURE_C, Saturation.liquidDensityKgPerM3(psia), twoPhaseLevelIn);
+        return clamp(reading, cell.bottomIn(), cell.topIn());
+    }
+
+    /**
+     * The same cell corrected for the pressure and water density the vessel is actually at (and the drywell temperature the
+     * reference leg is actually at): it reads the true level over its range at any pressure. A computed correction, the
+     * way a plant computer would apply one; the raw cell is {@link #getIndicatedLevelIn(LevelCell)}.
+     */
+    public double getCompensatedLevelIn(LevelCell cell) {
+        double psia = Saturation.psiaFromPsig(pressurePsig);
+        double reading = dpCellReading(cell.bottomIn(), cell.legHeightM(), pressurePsig,
+                drywellTemperatureC, Saturation.liquidDensityKgPerM3(psia), twoPhaseLevelIn);
+        return clamp(reading, cell.bottomIn(), cell.topIn());
+    }
+
+    /**
+     * The differential-pressure level maths, shared by every range.
+     *
+     * <pre>L_indicated = H_ref * (rho_ref_cal - rho_ref) / rho_var_cal + L_true * rho_var / rho_var_cal</pre>
+     */
+    private double dpCellReading(double lowTapIn, double legHeightM, double calibrationPsig,
+                                 double calibrationDrywellC, double liquidDensity, double trueLevelIn) {
+        double calibrationPsia = Saturation.psiaFromPsig(calibrationPsig);
+        double variableDensityCalibration = Saturation.liquidDensityKgPerM3(calibrationPsia);
+        double referenceDensityCalibration = Saturation.liquidDensityFromTemperatureKgPerM3(calibrationDrywellC);
+        double referenceDensity = Saturation.liquidDensityFromTemperatureKgPerM3(drywellTemperatureC);
+        double trueHeightAboveTapM = clamp((trueLevelIn - lowTapIn) * METRES_PER_INCH, 0.0, legHeightM);
+        double referenceLegTermM = legHeightM
                 * (referenceDensityCalibration - referenceDensity) / variableDensityCalibration;
         double variableLegTermM = trueHeightAboveTapM * liquidDensity / variableDensityCalibration;
-
-        this.indicatedLevelIn = bottomTapIn + (referenceLegTermM + variableLegTermM) / METRES_PER_INCH;
-        this.instrumentErrorIn = indicatedLevelIn - twoPhaseLevelIn;
+        return lowTapIn + (referenceLegTermM + variableLegTermM) / METRES_PER_INCH;
     }
 
     // ---------------------------------------------------------------
