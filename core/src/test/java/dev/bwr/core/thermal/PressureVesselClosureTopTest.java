@@ -118,12 +118,12 @@ public final class PressureVesselClosureTopTest {
         v.setCollapsedLevelIn(300.0);
         Check.absolute(60.0, v.getIndicatedLevelIn(), TOL, "the narrow and wide range cell pegs at +60 when hot");
         Check.exactly(180.0, v.getIndicatedLevelIn(PressureVessel.UPSET_RANGE), "upset pegs at +180");
-        Check.exactly(-110.0, v.getIndicatedLevelIn(PressureVessel.FUEL_ZONE_RANGE), "fuel zone pegs at -110");
         Check.isTrue(v.getIndicatedLevelIn(PressureVessel.SHUTDOWN_RANGE) > 200.0 && v.getIndicatedLevelIn(PressureVessel.SHUTDOWN_RANGE) < 300.0,
                 "the cold-calibrated shutdown range reads low when hot but keeps reading: %s", v.getIndicatedLevelIn(PressureVessel.SHUTDOWN_RANGE));
         PressureVessel c = cold();
         c.setCollapsedLevelIn(300.0);
         Check.absolute(300.0, c.getIndicatedLevelIn(PressureVessel.SHUTDOWN_RANGE), TOL, "cold, the shutdown range reads 300");
+        Check.exactly(-110.0, c.getIndicatedLevelIn(PressureVessel.FUEL_ZONE_RANGE), "cold, the fuel zone pegs at -110");
     }
 
     public static void test07_normalOperationIsUntouchedByTheTop() {
