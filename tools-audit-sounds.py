@@ -40,7 +40,7 @@ SYNTHESISED = {
     "annunciator_horn": (("annunciator_horn",), 2.56, 2.56, 20_000, 8_000),
     "alarm_acknowledge": (("alarm_acknowledge",), 0.35, 0.45, 12_000, 4_600),
     "scram_buzzer": (("scram_buzzer",), 2.9, 3.1, 40_000, 8_000),
-    "alarm_clear": (("alarm_clear",), 1.75, 1.85, 24_000, 4_600),
+    "alarm_clear": (("alarm_clear",), 1.40, 1.48, 24_000, 4_600),
     "relay_click": (("relay_click",), 0.2, 0.3, 10_000, 4_600),
     # The annunciator buttons' click: the one recorded sound of the set (Pixabay, SOUND-CREDITS.md), cut and encoded by the same script.
     "panel_button_click": (("panel_button_click",), 0.2, 0.3, 12_000, 4_600),

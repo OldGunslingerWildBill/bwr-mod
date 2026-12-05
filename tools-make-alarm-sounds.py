@@ -11,7 +11,7 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run 
 
   annunciator_horn.ogg        2.56 s  the annunciator horn: a chirp rising 568 to 782 Hz every 0.64 s with soft harmonics and a horn body, four whole cycles, a seamless loop.
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: the panel button click and a short falling blip.
-  alarm_clear.ogg             1.8 s  the ring-back bell: a soft bell (1.18 kHz, inharmonic partials at 2.76x and 5.40x) struck every 0.9 s, the tails ringing on under the next ding and wrapped round the end of the file: a seamless loop that never falls silent.
+  alarm_clear.ogg             1.44 s the ring-back bell: a soft bell (1.18 kHz, inharmonic partials at 2.76x and 5.40x) struck every 0.72 s, the tails ringing on under the next ding and wrapped round the end of the file: a seamless loop that never falls silent.
   panel_button_click.ogg      0.28 s a panel pushbutton: the one recorded sound here (Pixabay, Dragon Studio, see SOUND-CREDITS.md), cut, faded and peak-normalised.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
@@ -62,10 +62,10 @@ HORN_BITRATE, HORN_PCM_BITS = 112_000, 24
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 # The alarm-cleared ding (informational: quieter than the horn).
 CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.35, 0.12)
-#: CLEAR_RING_S: the fundamental's time to fall 60 dB (2.4 s: 22.5 dB in one CLEAR_PERIOD_S, so a ding sounds over the tail of the last
+#: CLEAR_RING_S: the fundamental's time to fall 60 dB (1.92 s: 22.5 dB in one CLEAR_PERIOD_S, so a ding sounds over the tail of the last
 #: ones and the bell never falls silent). CLEAR_LENGTH_S: the file, a whole number of periods; the tails wrap round its end.
-CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 2.4, 0.5, 0.005, 1.8, 0.16
-CLEAR_PERIOD_S = 0.9
+CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 1.92, 0.5, 0.005, 1.44, 0.16
+CLEAR_PERIOD_S = 0.72
 #: The panel pushbutton click: a recording (Pixabay, "button-press-3" by Dragon Studio, id 386171, Pixabay Content License; see
 #: SOUND-CREDITS.md), converted to 48 kHz mono in art/sounds/panel_button_click_source.wav. The cut starts BUTTON_PRE_S before the first
 #: sample over BUTTON_ONSET of the peak and is BUTTON_LENGTH_S long (the press and the release), with BUTTON_FADE_S fades at both ends.
@@ -220,8 +220,7 @@ def alarm_clear():
     """The ring-back bell as a seamless loop: a soft bell ding every CLEAR_PERIOD_S whose tail rings on under the next ones. A ding is three
     inharmonic partials (a struck bell's ratios) with a 5 ms raised-cosine attack (no click) and exponential decays that are shorter for
     the higher partials. Each ding is written round the end of the file (its tail wraps to the start), so the file's end runs into its
-    start exactly as one ding runs into the next; CLEAR_F0 times CLEAR_PERIOD_S is a whole number of turns, so the old tail and the new
-    ding are in step. Everything is under 8 kHz, so nothing needs a filter."""
+    start exactly as one ding runs into the next (every ding meets the tails before it in the same way). Everything is under 8 kHz, so nothing needs a filter."""
     n = int(round(CLEAR_LENGTH_S * SAMPLE_RATE))
     dings = int(round(CLEAR_LENGTH_S / CLEAR_PERIOD_S))
     t = tt(3.0 * CLEAR_RING_S)  # down to -180 dB: nothing is cut
