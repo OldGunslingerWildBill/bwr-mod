@@ -23,7 +23,7 @@
 - **Annunciator Window: new sizes 6x4, 3x6 and 4x6** (cells, width x height), next to 8x6, 8x8, 12x8 and 16x12. The 1x1 and 2x2 stay retired. The new sizes are appended to the list, so saved parts and item stacks keep their size.
 - **A new Annunciator Window item now starts at 16x12** (it was 8x6). Items that already hold a size keep it.
 - The legend's four lines shrink together to fit the lit tile in the narrow sizes, as in every other size; lamp, flash and TEST draw the same.
-- Tests: `theSmallWindowSizesPlaceSaveLoadAndKeepAFourLineLegendInsideTheTile` (AnnunciatorBoxTests). Four existing test lines that pinned the old list and the 8x6 default were changed with the owner's approval: IndicatorSizeTableTests (the annunciator row) and RealScaleTests (the table default, the default-index rule, the default-size row).
+- Tests: `theSmallWindowSizesPlaceSaveLoadAndKeepAFourLineLegendInsideTheTile` (AnnunciatorBoxTests). Four existing test lines that pinned the old list and the 8x6 default were changed with the owner's approval: IndicatorSizeTableTests (the annunciator row) and RealScaleTests (the table default, the default-index rule, the default-size row, and the Annunciator Window taken out of the dense row of bare parts on one block face, where a 16x12 part no longer fits; the new test places the bare window instead).
 
 ## Unreleased: suppression pool on the computer from any block
 

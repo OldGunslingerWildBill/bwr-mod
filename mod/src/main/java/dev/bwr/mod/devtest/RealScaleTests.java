@@ -251,7 +251,7 @@ public final class RealScaleTests {
     public static void aBareStackPlacesTheRealSizeAndAnOldIndexPlacesTheBigOne(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X, ORIGIN_Z, "real-place", s -> {
             List<ComponentType> types = List.of(ComponentTypes.DIAL_GAUGE, ComponentTypes.LAMP,
-                    ComponentTypes.ANNUNCIATOR, ComponentTypes.EDGEWISE_GAUGE_VERTICAL,
+                    ComponentTypes.EDGEWISE_GAUGE_VERTICAL,
                     ComponentTypes.PUSHBUTTON, ComponentTypes.SEVEN_SEGMENT_DISPLAY, ComponentTypes.THUMBWHEEL);
             // An item holding an old index still places the old big size. (Placed first and picked up again with the wrench,
             // since the doubled real size parts that follow fill the board to row 10 and the old dial needs 12.)
