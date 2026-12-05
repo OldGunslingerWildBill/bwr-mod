@@ -182,15 +182,20 @@ def build_all():
     n += export('rpv_top_guide_rim', [ring('top guide rim', M['ss'], [(.355, 0), (.368, 0), (.368, 1), (.355, 1)])])
     n += export('rpv_core_plate', [ring('core plate', M['ss_dark'], [(0, 0), (.366, 0), (.366, 1), (0, 1)])])
     n += export('rpv_shroud_head', [ellipsoid('shroud head dome', M['ss'], .418, .411, .9, steps=12)])
-    p = new('standpipe', M['ss_dark'])
-    gcyl(p, (0, 0, 0), (0, 1, 0), 1, 8)
-    n += export('rpv_standpipe', [p])
-    ps = new('separator', M['ss'])
-    lathe(ps, U, [(0, 0), (.52, 0), (1, .081), (1, .81), (.8, .81), (.8, 1), (0, 1)], 8)
-    pd = new('separator stage ring and lip', M['ss_dark'])
-    gcyl(pd, (0, .79, 0), (0, .84, 0), 1.08, 8)
-    gcyl(pd, (0, 1, 0), (0, 1.012, 0), .8, 8, hollow=.5)
-    n += export('rpv_separator', [ps, pd])
+    # Hollow tubes (alpha.66): open bores with wall thickness, so the head-off view looks down real pipes.
+    # Standpipe: 6.63 in OD pipe (ORNL). The real wall is about 8 % of the radius; drawn 13 % so it survives at game scale.
+    n += export('rpv_standpipe', [ring('standpipe', M['ss_dark'], [(.87, 0), (1, 0), (1, 1), (.87, 1)], 8)])
+    # Separator: 12.75 in OD barrel on the standpipe (unit radius 1, unit height = 72.8 in barrel + 19.7 in top section).
+    # One revolved wall: the inlet cone, the barrel, the stage ring, the narrower top section, and the bore back down.
+    ps = ring('separator', M['ss'], [(.455, 0), (.52, 0), (1, .081), (1, .79), (1.08, .79), (1.08, .84), (.8, .84), (.8, 1),
+                                     (.68, 1), (.68, .81), (.9, .81), (.9, .105), (.455, .03)], 8)
+    # The inner barrel the mixture spins up (water returns down the annulus round it), and the turning vanes at the inlet.
+    pd = new('separator inner barrel', M['ss_dark'])
+    lathe(pd, U, [(.5, .16), (.58, .16), (.58, .78), (.5, .78)], 6)
+    pvn = new('separator turning vanes', M['ss_dark'])
+    for q in range(2):
+        box(pvn, gpt(0, .11, 0), (.88, .05, .09), q * math.pi / 2 + math.pi / 4)
+    n += export('rpv_separator', [ps, pd, pvn])
     p = new('lifting eye', M['ss_dark'])
     torus(p, gpt(0, 0, 0), gpt(0, 0, 1) - gpt(0, 0, 0), 1, .27, 12, 6)
     n += export('rpv_eye', [p])
@@ -204,8 +209,10 @@ def build_all():
     n += export('rpv_dryer_skirt', [ring('dryer skirt', M['ss'], [(.425, 0), (.428, 0), (.428, 1), (.425, 1)])])
     n += export('rpv_dryer_skirt_ring', [ring('dryer lower ring', M['ss'], [(.424, 0), (.432, 0), (.432, 1), (.424, 1)])])
     n += export('rpv_dryer_band', [ring('dryer perimeter band', M['ss_dark'], [(.424, 0), (.430, 0), (.430, 1), (.424, 1)])])
+    # A vane bank is a pack of upright vanes with steam lanes between them, not a slab: you can see through it.
     pv = new('vane bank', M['vane'])
-    gbox(pv, (0, .5, 0), (1, 1, 1))
+    for q in range(36):
+        gbox(pv, (-.5 + (q + .5) / 36, .5, 0), (.006, .98, .9))
     pt = new('bank top, trough and slats', M['ss_dark'])
     gbox(pt, (0, 1.01, 0), (1, .04, 1.02))
     gbox(pt, (0, -.04, 0), (1, .08, 1.1))
@@ -214,12 +221,31 @@ def build_all():
         for sgn in (-1, 1):
             gbox(pt, (x, .5, sgn * .5), (.012, .92, .03))
     n += export('rpv_dryer_bank', [pv, pt])
+    # The hood is a folded plate, open underneath (the steam turns under it into the bank).
     ph = new('dryer hood', M['hood'])
     bm = ph.bm
-    v = [bm.verts.new(gpt(*q)) for q in [(-.5, 0, -.5), (-.5, 0, .5), (-.5, 1, 0), (.5, 0, -.5), (.5, 0, .5), (.5, 1, 0)]]
-    for f in [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (0, 2, 5, 3), (1, 4, 5, 2)]:
-        face(bm, [v[i] for i in f])
+    sec = [(-.5, 0), (0, 1), (.5, 0), (.4, 0), (0, .8), (-.4, 0)]  # (z, y): outer ridge, then the underside back
+    A = [bm.verts.new(gpt(-.5, y, z)) for z, y in sec]
+    B = [bm.verts.new(gpt(.5, y, z)) for z, y in sec]
+    for i in range(6):
+        face(bm, [A[i], A[(i + 1) % 6], B[(i + 1) % 6], B[i]])
+    for ends, flip in ((A, False), (B, True)):
+        for quad_ in ((0, 1, 4, 5), (1, 2, 3, 4)):
+            vs = [ends[i] for i in quad_]
+            face(bm, vs[::-1] if flip else vs)
     n += export('rpv_dryer_hood', [ph])
+    # A drain channel on the dryer skirt: a rectangular tube, open top and bottom (unit cube outside, 70 % bore along y).
+    pc = new('dryer drain channel', M['ss'])
+    bm = pc.bm
+    rings = [[bm.verts.new(gpt(sx * h, y, sz * h)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y in (-.5, .5) for h in (.5, .35)]
+    bo, bi, to, ti = rings
+    for i in range(4):
+        j = (i + 1) % 4
+        face(bm, [bo[i], bo[j], to[j], to[i]])
+        face(bm, [bi[j], bi[i], ti[i], ti[j]])
+        face(bm, [to[i], to[j], ti[j], ti[i]])
+        face(bm, [bo[j], bo[i], bi[i], bi[j]])
+    n += export('rpv_dryer_drain', [pc])
     for name, key in (('cube_dark', 'ss_dark'), ('cube_ss', 'ss'), ('cube_bolt', 'bolt'), ('cube_skirt', 'skirt')):
         p = new(name, M[key])
         gbox(p, (0, 0, 0), (1, 1, 1))

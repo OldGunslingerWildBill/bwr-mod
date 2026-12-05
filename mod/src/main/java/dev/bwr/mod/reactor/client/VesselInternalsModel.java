@@ -3,7 +3,6 @@ package dev.bwr.mod.reactor.client;
 import dev.bwr.mod.client.MachineMeshCache;
 import dev.bwr.mod.reactor.VesselProfile;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static dev.bwr.mod.reactor.client.VesselModel.along;
@@ -106,29 +105,13 @@ public final class VesselInternalsModel {
     // Shroud head and steam separators
     // ---------------------------------------------------------------
 
-    /** Separator centres (x, z) on a hexagonal grid at the real pitch, at most 225; at least half a block apart. */
+    /** Separator centres (x, z, pitch): {@link VesselProfile#separatorGrid()}. */
     public static List<double[]> separatorGrid(VesselProfile p) {
-        double rArr = p.upperShroud * Math.min(p.width, p.depth) - .2;
-        double pitch = Math.max(13.4 * p.sH, .5);
-        while (true) {
-            List<double[]> pts = new ArrayList<>();
-            int rows = (int) (rArr / (pitch * .866)) + 1;
-            for (int j = -rows; j <= rows; j++) {
-                double off = (Math.floorMod(j, 2)) * pitch / 2, yy = j * pitch * .866;
-                int span = (int) (rArr / pitch) + 2;
-                for (int i = -span; i <= span; i++) {
-                    double xx = i * pitch + off;
-                    if (Math.hypot(xx, yy) <= rArr - pitch * .5) pts.add(new double[]{xx * p.width / (double) Math.min(p.width, p.depth),
-                            yy * p.depth / (double) Math.min(p.width, p.depth), pitch});
-                }
-            }
-            if (pts.size() <= 225) return pts;
-            pitch *= 1.01;
-        }
+        return p.separatorGrid();
     }
 
     static double shroudHeadRise(VesselProfile p) {
-        return Math.max(.12, p.up(VesselProfile.IN_SHROUD_DOME) - p.shroudFlange() - .1);
+        return p.shroudHeadRise();
     }
 
     static void buildSeparators(MachineMeshCache.Builder b, VesselProfile p) {
@@ -140,7 +123,7 @@ public final class VesselInternalsModel {
         double yBody = p.up(VesselProfile.IN_SEP_BODY), yTop = p.up(VesselProfile.IN_SEP_TOP);
         var grid = separatorGrid(p);
         double pitch = grid.isEmpty() ? .5 : grid.getFirst()[2];
-        double rSep = Math.min(.47 * pitch, Math.max(6.375 * p.sH, .45 * pitch));
+        double rSep = p.separatorRadius(pitch);
         double rStd = .52 * rSep;
         double rUs = p.upperShroud;
         for (double[] c : grid) {
@@ -182,8 +165,9 @@ public final class VesselInternalsModel {
         b.part(m("rpv_dryer_skirt_ring"), 0, ySkirt - .02, 0, w, .12f, d);
         for (int i = 0; i < 8; i++) {
             double a = (i + .5) * Math.PI * 2 / 8;
-            put(b, "rpv_cube_ss", (.428 * w + .04) * Math.cos(a), (ySkirt + yRing) / 2, (.428 * d + .04) * Math.sin(a), a,
-                    .08, yRing - ySkirt - .2, Math.max(.12, .02 * w));
+            // drain channels: rectangular tubes down the outside of the skirt, open top and bottom
+            put(b, "rpv_dryer_drain", (.428 * w + .06) * Math.cos(a), (ySkirt + yRing) / 2, (.428 * d + .06) * Math.sin(a), a,
+                    .12, yRing - ySkirt - .2, Math.max(.16, .022 * w));
         }
         // six vane banks along x; seven plenums alternate inlet (hood over it) and outlet (open to the dome, closed below)
         double rBank = .427;

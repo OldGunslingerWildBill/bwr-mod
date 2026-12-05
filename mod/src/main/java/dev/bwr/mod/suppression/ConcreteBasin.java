@@ -150,7 +150,8 @@ public final class ConcreteBasin {
                                 "Ports must face outward on a side wall, below the roof and above the floor."));
                 }
             } else {
-                boolean source=level.getFluidState(p).is(Fluids.WATER)&&level.getFluidState(p).isSource();
+                // the block's own fluid: the pool's metered water is water to the game (VesselSolid) but is no water block
+                boolean source=s.getFluidState().is(Fluids.WATER)&&s.getFluidState().isSource();
                 boolean hardware=s.is(BwrBlocks.SUPPRESSION_POOL_QUENCHER.get())||s.is(BwrBlocks.PRESSURISED_TUBE.get());
                 if(!s.isAir()&&!source&&!hardware)return failure(min, max, ports, BwrText.tr("status.bwr.concrete_basin.clear_the_basin_interior_at", "Clear the basin interior at %s" , p.toShortString()));
                 if(p.getY()<max.getY()) {cells.add(p.asLong());if(source)water.add(p.asLong());}

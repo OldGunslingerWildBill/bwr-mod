@@ -40,8 +40,9 @@ the closed steel head when viewed from outside.
 This is a bounded visual approximation, not a radiation transport or player-dose
 model. It uses a few translucent surfaces rather than particles or changing world
 light blocks, and does not invalidate the cached steel or fuel meshes. The vessel
-water remains the existing visual representation of simulated inventory; it does
-not add vanilla water blocks or swimming physics.
+water remains the existing visual representation of simulated inventory; it adds
+no water blocks. Since alpha.66 you can swim in it while the head is off, and the
+internals are solid: see [VESSEL-SOLID.md](VESSEL-SOLID.md).
 
 Reference: [Oak Ridge National Laboratory's HFIR refuelling photo and explanation](https://sns.gov/content/hfir-refueling)
 show blue Cherenkov light from submerged irradiated fuel, including after shutdown.

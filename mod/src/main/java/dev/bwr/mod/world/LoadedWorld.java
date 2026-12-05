@@ -19,7 +19,8 @@ public final class LoadedWorld {
         require(level,pos); return level.getBlockState(pos);
     }
     public static FluidState fluid(Level level, BlockPos pos) {
-        require(level,pos); return level.getFluidState(pos);
+        // the block's own fluid, not the level's answer: a pool's or vessel's drawn water (VesselSolid) is no water block
+        require(level,pos); return level.getBlockState(pos).getFluidState();
     }
 
     /**

@@ -20,7 +20,7 @@ public final class VesselModel {
             "rpv_seam_v", "rpv_skirt", "rpv_skirt_base", "rpv_anchor_nut", "rpv_forging", "rpv_safe_end", "rpv_instrument", "rpv_stud", "rpv_nut",
             "rpv_crown_neck", "rpv_crown_flange", "rpv_lug", "rpv_core_shroud", "rpv_shroud_step", "rpv_upper_shroud", "rpv_shroud_flange",
             "rpv_support_plate", "rpv_top_guide_rim", "rpv_core_plate", "rpv_shroud_head", "rpv_standpipe", "rpv_separator", "rpv_eye", "rpv_rod",
-            "rpv_pipe", "rpv_dryer_ring", "rpv_dryer_skirt", "rpv_dryer_skirt_ring", "rpv_dryer_band", "rpv_dryer_bank", "rpv_dryer_hood",
+            "rpv_pipe", "rpv_dryer_ring", "rpv_dryer_skirt", "rpv_dryer_skirt_ring", "rpv_dryer_band", "rpv_dryer_bank", "rpv_dryer_hood", "rpv_dryer_drain",
             "rpv_cube_dark", "rpv_cube_ss", "rpv_cube_bolt", "rpv_cube_skirt", "failed_head",
             // the recirculation nozzles (build_recirc_nozzles.py)
             "rpv_recirc_outlet_boss", "rpv_recirc_inlet_boss", "rpv_recirc_butter", "rpv_recirc_overlay", "rpv_recirc_safe_end", "rpv_recirc_pipe",

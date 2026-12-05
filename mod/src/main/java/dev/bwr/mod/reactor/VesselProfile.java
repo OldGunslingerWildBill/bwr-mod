@@ -226,4 +226,37 @@ public final class VesselProfile {
     public double separatorEyeRing() {
         return .55 * upperShroud * width;
     }
+
+    // the shroud head and the separators on it: shared by the drawn model and the collision boxes (VesselSolid)
+
+    /** Rise of the shroud head's dome above its flange. */
+    public double shroudHeadRise() {
+        return Math.max(.12, up(IN_SHROUD_DOME) - shroudFlange() - .1);
+    }
+
+    /** Separator centres (x, z, pitch) on a hexagonal grid at the real pitch, at most 225; at least half a block apart. */
+    public java.util.List<double[]> separatorGrid() {
+        int m = Math.min(width, depth);
+        double rArr = upperShroud * m - .2;
+        double pitch = Math.max(13.4 * sH, .5);
+        while (true) {
+            java.util.List<double[]> pts = new java.util.ArrayList<>();
+            int rows = (int) (rArr / (pitch * .866)) + 1;
+            for (int j = -rows; j <= rows; j++) {
+                double off = (Math.floorMod(j, 2)) * pitch / 2, yy = j * pitch * .866;
+                int span = (int) (rArr / pitch) + 2;
+                for (int i = -span; i <= span; i++) {
+                    double xx = i * pitch + off;
+                    if (Math.hypot(xx, yy) <= rArr - pitch * .5) pts.add(new double[]{xx * width / (double) m, yy * depth / (double) m, pitch});
+                }
+            }
+            if (pts.size() <= 225) return pts;
+            pitch *= 1.01;
+        }
+    }
+
+    /** Outer radius of a separator barrel at this grid pitch: the real 12.75 in where the pitch allows it. */
+    public double separatorRadius(double pitch) {
+        return Math.min(.47 * pitch, Math.max(6.375 * sH, .45 * pitch));
+    }
 }

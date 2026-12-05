@@ -89,6 +89,14 @@ public final class ValidationResult {
 
     public ValidationResult degrade(Component message) { return degrade(null, message); }
 
+    /** Takes over another result's findings (a second look that supersedes the first). */
+    public void replaceWith(ValidationResult other) {
+        failures.clear();
+        failures.addAll(other.failures);
+        degradations.clear();
+        degradations.addAll(other.degradations);
+    }
+
     public boolean isValid() {
         return failures.isEmpty();
     }

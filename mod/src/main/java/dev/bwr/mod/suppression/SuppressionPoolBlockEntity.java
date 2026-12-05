@@ -501,12 +501,25 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
         FormedSuppressionPoolRegistry.update(this);
     }
 
+    /** The metered water as the game's water (no blocks): where the renderer draws it, or none. */
+    private void gameWater() {
+        if(level==null)return;
+        boolean client=level.isClientSide();
+        BlockPos lo=client?visualMin:concreteLayout==null?null:concreteLayout.min(),hi=client?visualMax:concreteLayout==null?null:concreteLayout.max();
+        boolean shown=lo!=null&&hi!=null&&(client?visualFormed:concreteMode&&isFormed()&&concreteLayout.problem()==null);
+        if(!shown){dev.bwr.mod.reactor.VesselSolid.pool(level,worldPosition,null,null,null,null,0);return;}
+        BlockPos in0=client?visualInnerMin:concreteLayout.innerMin(),in1=client?visualInnerMax:concreteLayout.innerMax();
+        double surface=lo.getY()+1+(hi.getY()-lo.getY()-1)*Math.min(1,pool.getLevelFraction());
+        dev.bwr.mod.reactor.VesselSolid.pool(level,worldPosition,lo,hi,in0,in1,surface);
+    }
     @Override public void setRemoved() {
+        if(level!=null)dev.bwr.mod.reactor.VesselSolid.pool(level,worldPosition,null,null,null,null,0);
         FormedSuppressionPoolRegistry.remove(this);
         super.setRemoved();
     }
 
     @Override public void onChunkUnloaded() {
+        if(level!=null)dev.bwr.mod.reactor.VesselSolid.pool(level,worldPosition,null,null,null,null,0);
         FormedSuppressionPoolRegistry.remove(this);
         super.onChunkUnloaded();
     }
@@ -518,6 +531,7 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
 
     private void tick(Level level) {
         maybeRevalidate(level);
+        gameWater();
         if (!isFormed()) {
             passiveCoolingMW = 0;
             if(level.getGameTime()%10==0)syncVisual();
@@ -990,7 +1004,7 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
                     for(int depth=1;depth<=24;depth++) {
                         BlockPos water=vp.below(depth);
                         if(!level.isLoaded(water))break;
-                        var fluid=level.getFluidState(water);
+                        var fluid=level.getBlockState(water).getFluidState(); // real water blocks only
                         if(fluid.is(net.minecraft.tags.FluidTags.WATER)) {
                             if(basinWater.contains(water.asLong()))dischargingValves.add(vp);
                             break;
@@ -1626,6 +1640,7 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
     public static void clientTick(Level l,BlockPos p,BlockState s,SuppressionPoolBlockEntity be) {
+        be.gameWater();
         if(!be.visualFormed||be.visualSpray<=0||be.visualMin==null||l.getGameTime()%3!=0)return;
         double surface=be.visualMin.getY()+1+(be.visualMax.getY()-be.visualMin.getY()-1)*Math.min(1,be.pool.getLevelFraction());
         double top=be.closedTank?be.visualMax.getY()-.40:be.visualMax.getY()+1.20;

@@ -676,12 +676,27 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         return true;
     }
 
+    /**
+     * The interior (min, max) of the vessel as formed, kept while some of its clear shell cells hold the player's own blocks:
+     * the walk from the controller cannot measure such a vessel. Saved only then, so a vessel as built writes nothing new.
+     */
+    private BlockPos[] shellHint;
+    /** The box validation may take as known: the formed structure's, or the saved one of a vessel with released shell cells. */
+    public BlockPos[] shellHint() {
+        return structure != null ? new BlockPos[]{structure.interiorMin(), structure.interiorMax()} : shellHint;
+    }
+
     private void revalidateStructure(Level level) {
         FormedReactorRegistry.remove(this);
         dev.bwr.mod.flow.RecirculationNetwork.invalidateSurvey(level,getBlockPos());
         ValidationResult result = new ValidationResult();
         ReactorStructure found = ReactorStructure.validate(level, getBlockPos(), result);
         lastValidation = result;
+        if (found != null) {
+            BlockPos[] next = found.releasedShellCells() > 0 ? new BlockPos[]{found.interiorMin(), found.interiorMax()} : null;
+            if (!java.util.Arrays.equals(next, shellHint)) setChanged();
+            shellHint = next;
+        }
 
         if (found == null) {
             ReactorStructure was = structure;
@@ -1020,6 +1035,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         var previous = vesselEnvelope;
         vesselEnvelope = vesselEnvelope.withCavity(survey.visual());
         if (!java.util.Objects.equals(previous, vesselEnvelope)) syncToClients();
+        refreshHeadAccess();
         if (core == null) return;
         var vessel = core.getPressureVessel();
         vessel.setWell(survey.profile() != null ? survey.profile().toWell() : dev.bwr.core.thermal.PressureVessel.Well.none());
@@ -1042,7 +1058,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         dev.bwr.mod.advancement.PlantMilestones.unloaded(this);
         VesselJetAccess.update(level,getBlockPos(),null);
         VesselDriveAccess.update(level,getBlockPos(),null);
-        VesselHeadAccess.update(level,getBlockPos(),null,false);
+        VesselSolid.update(level,getBlockPos(),null,false,0,false);
         VesselAppearance.update(level,getBlockPos(),null);
         FormedReactorRegistry.remove(this);
         dev.bwr.mod.flow.RecirculationNetwork.invalidateSurvey(level,getBlockPos());
@@ -1054,7 +1070,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         dev.bwr.mod.advancement.PlantMilestones.unloaded(this);
         VesselJetAccess.update(level,getBlockPos(),null);
         VesselDriveAccess.update(level,getBlockPos(),null);
-        VesselHeadAccess.update(level,getBlockPos(),null,false);
+        VesselSolid.update(level,getBlockPos(),null,false,0,false);
         VesselAppearance.update(level,getBlockPos(),null);
         FormedReactorRegistry.remove(this);
         dev.bwr.mod.flow.RecirculationNetwork.invalidateSurvey(level,getBlockPos());
@@ -1578,7 +1594,12 @@ public class ReactorControllerBlockEntity extends BlockEntity {
 
     private void refreshHeadAccess() {
         boolean failed=core!=null&&core.getBoundaryStress().isBroken(dev.bwr.core.boundary.BoundaryComponent.REACTOR_VESSEL_HEAD);
-        VesselHeadAccess.update(level,getBlockPos(),vesselEnvelope,!vesselState.canHoldPressure()||failed);
+        VesselSolid.update(level,getBlockPos(),vesselEnvelope,!vesselState.canHoldPressure()||failed,internalsOutMask(),
+                structure!=null&&!structure.internalPumpPositions().isEmpty());
+        // What the player swims in is the water that is drawn: the vessel's own surface and the well's. Read only.
+        if(vesselEnvelope!=null&&core!=null)VesselSolid.water(level,getBlockPos(),
+                core.getPressureVessel().getLiquidMassKg()>0.001?VesselWaterGeometry.height(vesselEnvelope,core.getTwoPhaseLevelIn()):Double.NaN,
+                wellSurfaceLocal());
     }
 
     public double sprayRingCompleteness() {
@@ -2130,6 +2151,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         // Only while the head is on with some studs off, or off and on a stand or a hook; older saves have neither key (every stud at load, the head laid down).
         if (studsOff > 0 && vesselState != VesselState.REFUELING) tag.putInt("StudsOff", studsOff);
         if (headAt != null && vesselState == VesselState.REFUELING) tag.putLong("HeadAt", headAt.asLong());
+        // Only for a vessel some of whose clear shell cells were given up to other blocks; older saves have no key.
+        if (shellHint != null) tag.putLongArray("ShellHint", new long[]{shellHint[0].asLong(), shellHint[1].asLong()});
     }
 
     @Override
@@ -2143,6 +2166,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         alarmWindows = tag.getLong("AlarmWindows");
         studsOff = vesselState == VesselState.REFUELING ? 0 : Math.max(0, tag.getInt("StudsOff"));
         headAt = vesselState == VesselState.REFUELING && tag.contains("HeadAt") ? BlockPos.of(tag.getLong("HeadAt")) : null;
+        long[] hint = tag.getLongArray("ShellHint");
+        shellHint = hint.length == 2 ? new BlockPos[]{BlockPos.of(hint[0]), BlockPos.of(hint[1])} : null;
         internalsOut.clear();
         if (tag.contains("InternalsOut", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             CompoundTag out = tag.getCompound("InternalsOut");
@@ -2329,7 +2354,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         VesselJetAccess.update(level,getBlockPos(),clientVesselEnvelope);
         VesselDriveAccess.update(level,getBlockPos(),clientVesselEnvelope);
         VesselAppearance.update(level,getBlockPos(),clientVesselEnvelope);
-        VesselHeadAccess.update(level,getBlockPos(),clientVesselEnvelope,!vesselState.canHoldPressure()||clientHeadFailed());
+        VesselSolid.update(level,getBlockPos(),clientVesselEnvelope,!vesselState.canHoldPressure()||clientHeadFailed(),clientInternalsOut,
+                clientCoreAppearance!=null&&clientCoreAppearance.internalPumps());
         clientPowerFractionOfRated = tag.getDouble("Power");
         clientPressurePsig = tag.getDouble("Pressure");
         clientLevelIn = tag.getDouble("Level");
@@ -2341,6 +2367,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         clientChargedAccumulators = tag.getInt("ChargedAccumulators");
         double well=tag.getDouble("VisualWellSurface");
         clientWellSurface=Double.isFinite(well)&&well>0?well:0;
+        if(clientVesselEnvelope!=null)VesselSolid.water(level,getBlockPos(),
+                clientWaterPresent?VesselWaterGeometry.height(clientVesselEnvelope,clientWaterLevel):Double.NaN,clientWellSurface);
     }
 
     @Override

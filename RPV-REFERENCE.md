@@ -274,6 +274,15 @@ These came from the owner on 2026-10-23:
 The old `barrel`, `bottom`, `flange`, `head`, `weld`, `stud`, `collar` and `failed_head` models are gone. The failed head is
 rebuilt on the new dome: torn rim, peeled segment, sheared studs.
 
+**Hollow tubes (alpha.66).** The standpipes, the separators and the dryer are no longer solid stand-ins:
+- standpipe: an open pipe, 6.63 in OD (ORNL). The real wall is about 8 % of the radius; it is drawn at 13 % so it survives at game scale;
+- separator: one revolved wall (inlet cone, 12.75 in OD barrel, stage ring, the narrower top section, the bore back down), the inner
+  barrel the mixture spins up (water returns down the annulus round it) and two turning vanes at the inlet (Fig 4.1-1);
+- dryer: each bank is a pack of 36 upright vanes with steam lanes between them (you can see through it), each hood a folded plate open
+  underneath, and the drain channels on the skirt are rectangular tubes open top and bottom (`rpv_dryer_drain`).
+Triangles for 17 x 17 x 28: separators 280 each (was 172), standpipes 64 (was 28), a bank 744 (was 324): the separator assembly
+is about 77k triangles, in one cached mesh that is built once and drawn only while the inside can be seen.
+
 **Thrown head.** `ReactorHeadRenderer` draws the thrown head with `VesselModel.buildHead`: the same flange, dome, crown nozzles,
 lugs and nuts, at the entity's saved width, depth and dome height.
 

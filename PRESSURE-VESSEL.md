@@ -26,10 +26,13 @@ as before. Formation changes the appearance automatically. The controller,
 water ports, recirculation ports and steam outlets stay where you placed them;
 Blender-authored spools bridge from the curved surface to those interfaces.
 
-**This is an appearance pass. The rectangular construction, collision and
-selection boundary remains in place.** Hold a Reactor Pressure Vessel block
-to show its blue bounding outline. The rounded surface does not make the corner
-space available for another machine. Block costs, capacities, core layouts and
+**Collision and placement follow the round vessel (alpha.66).** You still build the rectangular box, and it stays in the
+world for validation. Once the reactor forms, a vessel block collides and is selected only where the drawn steel passes
+through its cell; the box's corners, which the round vessel never reaches, are empty: you can walk through them and place
+your own blocks there, right against the vessel. Such a block replaces the hidden vessel block (you get it back) and the
+reactor stays formed. A cell with steel in it never gives way. Unformed, every vessel block is a cube again. Rules, limits
+and tests: [VESSEL-SOLID.md](VESSEL-SOLID.md). Hold a Reactor Pressure Vessel block to show the box's blue outline.
+Block costs, capacities, core layouts and
 pipe connectivity still come from the constructed reactor.
 
 An incomplete vessel shows its individual shell blocks again, so gaps can be

@@ -73,6 +73,12 @@ public final class ReactorStructure {
     private final int assemblyCount;
     private final dev.bwr.core.fuel.CompactCoreLayout compactLayout;
     private double sprayRingCompleteness = 1.0;
+    private int releasedShellCells;
+    /**
+     * How many shell cells of this vessel hold something other than shell: cells the round vessel never touches, which a formed
+     * vessel gives up to whatever the player places there ({@link VesselSolid#clear}). Zero for a vessel as built.
+     */
+    public int releasedShellCells(){return releasedShellCells;}
     private List<BlockPos> internalPumpPositions=List.of();
     public List<BlockPos> internalPumpPositions(){return internalPumpPositions;}
     public int[] driveCells(){return crdPositions.stream().mapToInt(p->(p.getX()-interiorMin.getX())*21+p.getZ()-interiorMin.getZ()).toArray();}
@@ -227,7 +233,18 @@ public final class ReactorStructure {
                     version));
             return null;
         }
-        try { return validateLoaded(level,controllerPos,result,version); }
+        try {
+            ReactorStructure found = validateLoaded(level,controllerPos,result,version,null);
+            // A vessel that was formed keeps its box: its clear shell cells may since hold the player's own blocks, which the
+            // walk from the controller cannot tell from a hole. Look again at the known box, with those cells excused.
+            BlockPos[] known = found == null && level.getBlockEntity(controllerPos) instanceof ReactorControllerBlockEntity be ? be.shellHint() : null;
+            if (known != null && onShell(controllerPos, known[0], known[1])) {
+                ValidationResult again = new ValidationResult();
+                found = validateLoaded(level,controllerPos,again,version,known);
+                result.replaceWith(again);
+            }
+            return found;
+        }
         catch(dev.bwr.mod.world.LoadedWorld.MissingChunk missing) {
             result.fail(missing.pos, BwrText.tr(
                     "status.bwr.reactor_structure.reactor_validation_is_waiting_for_the_remaining_chunks",
@@ -236,9 +253,19 @@ public final class ReactorStructure {
         }
     }
 
-    private static ReactorStructure validateLoaded(Level level, BlockPos controllerPos, ValidationResult result, int version) {
+    /** Whether {@code pos} is a face cell of the shell round this interior. */
+    private static boolean onShell(BlockPos pos, BlockPos min, BlockPos max) {
+        int out = (pos.getX() == min.getX() - 1 || pos.getX() == max.getX() + 1 ? 1 : 0)
+                + (pos.getY() == min.getY() - 1 || pos.getY() == max.getY() + 1 ? 1 : 0)
+                + (pos.getZ() == min.getZ() - 1 || pos.getZ() == max.getZ() + 1 ? 1 : 0);
+        return out == 1 && pos.getX() >= min.getX() - 1 && pos.getX() <= max.getX() + 1 && pos.getY() >= min.getY() - 1
+                && pos.getY() <= max.getY() + 1 && pos.getZ() >= min.getZ() - 1 && pos.getZ() <= max.getZ() + 1;
+    }
+
+    /** {@code known}: the interior of the vessel as it was formed (min, max), or null to measure it from the controller. */
+    private static ReactorStructure validateLoaded(Level level, BlockPos controllerPos, ValidationResult result, int version, BlockPos[] known) {
         // Walk inward from the controller until we leave the wall, to find the interior.
-        BlockPos seed = findInteriorSeed(level, controllerPos);
+        BlockPos seed = known != null ? known[0] : findInteriorSeed(level, controllerPos);
         if (seed == null) {
             result.fail(controllerPos, BwrText.tr(
                     "status.bwr.reactor_structure.controller_is_not_mounted_on_a_reactor_vessel",
@@ -246,7 +273,9 @@ public final class ReactorStructure {
             return null;
         }
 
-        int[] bounds = measureInterior(level, seed);
+        int[] bounds = known != null
+                ? new int[]{known[0].getX(), known[0].getY(), known[0].getZ(), known[1].getX(), known[1].getY(), known[1].getZ()}
+                : measureInterior(level, seed);
         if (bounds == null) {
             result.fail(seed, BwrText.tr(
                     "status.bwr.reactor_structure.interior_is_not_a_closed_rectangular_volume",
@@ -306,7 +335,8 @@ public final class ReactorStructure {
         // steam penetrations are picked up.
         List<BlockPos> steamOutlets = new ArrayList<>();
         List<BlockPos> waterPorts = new ArrayList<>();
-        checkShellClosed(level, min, max, steamOutlets, waterPorts, result);
+        int released = checkShellClosed(level, min, max, steamOutlets, waterPorts, result,
+                known == null ? null : VesselSolid.clearCells(min.offset(-1, -1, -1), max.offset(1, 1, 1)));
         if (result.hasEnoughFailures()) {
             return null;
         }
@@ -389,6 +419,7 @@ public final class ReactorStructure {
                 new ReactorStructure(min, max, rods, crds, steamOutlets, waterPorts, activeFuelTopY, assemblies, compact);
         structure.sprayRingCompleteness = ringCompleteness;
         structure.internalPumpPositions=internalPumps.roots();
+        structure.releasedShellCells=released;
         return structure;
     }
 
@@ -549,9 +580,10 @@ public final class ReactorStructure {
      * it always was. {@link ValidationResult#fail(BlockPos, String)} makes the
      * same copy for itself, because the problems it records outlive the walk too.
      */
-    private static void checkShellClosed(Level level, BlockPos min, BlockPos max,
+    private static int checkShellClosed(Level level, BlockPos min, BlockPos max,
                                          List<BlockPos> steamOutlets, List<BlockPos> waterPorts,
-                                         ValidationResult result) {
+                                         ValidationResult result, java.util.function.Predicate<BlockPos> clear) {
+        int released = 0;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = min.getX() - 1; x <= max.getX() + 1; x++) {
             for (int y = min.getY() - 1; y <= max.getY() + 1; y++) {
@@ -575,8 +607,13 @@ public final class ReactorStructure {
                     // block.
                     BlockState state = dev.bwr.mod.world.LoadedWorld.block(level, p);
                     if (!isShell(state)) {
+                        // a clear cell is excused only while it holds the player's own block: an empty one is a hole, as ever
+                        if (clear != null && !state.isAir() && clear.test(p)) {
+                            released++;
+                            continue;
+                        }
                         if (result.hasEnoughFailures()) {
-                            return;
+                            return released;
                         }
                         result.fail(p, BwrText.tr("status.bwr.reactor_structure.gap_in_the_reactor_vessel_shell", "gap in the reactor vessel shell"));
                         continue;
@@ -588,6 +625,7 @@ public final class ReactorStructure {
                 }
             }
         }
+        return released;
     }
 
     /**

@@ -22,6 +22,10 @@ panels and Interlock Relays, redstone, or CC:Tweaked programs.
 '''
 
 [[mixins]]
+# The reactor vessel: swimmable water and the collision of its internals (dev.bwr.mod.reactor.VesselSolid).
+config = "bwr.mixins.json"
+
+[[mixins]]
 # Applied only when Create: Electro Energetics is installed (its plugin checks); inert otherwise.
 config = "bwr.cee.mixins.json"
 
