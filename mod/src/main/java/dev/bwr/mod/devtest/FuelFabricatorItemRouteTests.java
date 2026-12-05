@@ -566,7 +566,9 @@ public final class FuelFabricatorItemRouteTests {
                 // a wrecked hood only comes off a holed or burst LP; a shaft wreck only comes out of a shaft excursion
                 "wrecked_lp_turbine_hood", "turbine_shaft_wreck",
                 // made by a Mekanism Pressurized Reaction Chamber, never at a bench (MEKANISM-RECIPES.md); four of them around a steel ingot craft a drum
-                "turbine_oil_can"));
+                "turbine_oil_can",
+                // the old single annunciator window: no longer made anywhere (the annunciator box replaces it); it only loads from old saves
+                "annunciator"));
         for (var id : BuiltInRegistries.ITEM.keySet()) {
             if (!id.getNamespace().equals("bwr")) {
                 continue;

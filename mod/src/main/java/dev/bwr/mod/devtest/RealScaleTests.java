@@ -206,6 +206,9 @@ public final class RealScaleTests {
     @GameTest(template = "empty")
     public static void craftedStacksStartAtRealSize(GameTestHelper h) {
         for (ComponentType type : inScope()) {
+            if (type == ComponentTypes.ANNUNCIATOR) {
+                continue; // the old window is no longer made at the desk (the annunciator box is); it only loads from old saves
+            }
             // These parts are made at the fabrication desk, not in the grid, and the desk's recipe for each has a different id
             // with and without Mekanism: look it up by what it makes.
             List<dev.bwr.mod.fabrication.FabricationRecipe> recipes = new ArrayList<>();
