@@ -93,11 +93,16 @@ public final class PushbuttonType extends PanelInputType {
                 armFailsafe(context);
                 if (edge) {
                     PushbuttonData data = (PushbuttonData) component.data();
+                    int acknowledged = 0;
                     switch (data.role) {
-                        case PushbuttonData.ROLE_ACK -> AnnunciatorGroups.acknowledge(context.level(), context.owner(), data.group);
+                        case PushbuttonData.ROLE_ACK -> acknowledged = AnnunciatorGroups.acknowledge(context.level(), context.owner(), data.group);
                         case PushbuttonData.ROLE_RESET -> AnnunciatorGroups.reset(context.level(), context.owner(), data.group);
                         default -> {
                         }
+                    }
+                    boolean annunciatorButton = PushbuttonData.ROLE_ACK.equals(data.role) || PushbuttonData.ROLE_RESET.equals(data.role);
+                    if (annunciatorButton && acknowledged == 0) { // only the annunciator roles click; the acknowledge sound starts with this same click: never both
+                        dev.bwr.mod.alarm.AlarmSounds.buttonClick(context.level(), context.owner().getBlockPos());
                     }
                 }
                 return true;

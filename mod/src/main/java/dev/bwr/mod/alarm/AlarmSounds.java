@@ -19,7 +19,7 @@ public final class AlarmSounds {
 
     /** The scram buzzer fills a control hall: a volume of 2 reaches 32 blocks. */
     public static final float SCRAM_VOLUME = 2.0f;
-    public static final float ACKNOWLEDGE_VOLUME = 0.9f, RELAY_VOLUME = 0.6f, SWITCH_VOLUME = 0.5f, BREAKER_VOLUME = 1.0f;
+    public static final float ACKNOWLEDGE_VOLUME = 0.9f, BUTTON_VOLUME = 0.9f, RELAY_VOLUME = 0.6f, SWITCH_VOLUME = 0.5f, BREAKER_VOLUME = 1.0f;
 
     private static volatile BiConsumer<SoundEvent, BlockPos> observer;
     /** Tests: told of every sound this class plays (or {@code null}). */
@@ -47,6 +47,11 @@ public final class AlarmSounds {
     /** Someone pressed Acknowledge and it silenced or steadied something. */
     public static void acknowledge(ServerLevel level, BlockPos pos) {
         play(level, pos, BwrSounds.ALARM_ACKNOWLEDGE, ACKNOWLEDGE_VOLUME);
+    }
+
+    /** An annunciator button was pressed: ACK, RESET, SILENCE or TEST on the control module, or a pushbutton with the ACK or RESET role (and it was not an Acknowledge that changed something: that sound starts with the same click). */
+    public static void buttonClick(ServerLevel level, BlockPos pos) {
+        play(level, pos, BwrSounds.PANEL_BUTTON_CLICK, BUTTON_VOLUME);
     }
 
     /** The reactor scrammed. */

@@ -84,8 +84,15 @@ desks (`Control Desk 1m.obj`, `Control Desk.obj`) were made by the project owner
 
 The suppression pool rumble (`rumble_pool.ogg`, the relief valve and pool rumble loop, same folder) is a recording supplied by the project owner, converted by
 `tools-make-rumble-sounds.py`; see SOUND-CREDITS.md. The shaft excursion sound (`turbine_excursion.ogg` and its `_distant` and `_muffled` variants, `mod/src/main/resources/assets/bwr/sounds`) is a
-recording supplied by the project owner (`Turbine_pure_v2`), converted by `tools-make-turbine-sounds.py`; see SOUND-CREDITS.md. Every other
-sound of the project is synthesised by its own tool from noise and sine waves.
+recording supplied by the project owner (`Turbine_pure_v2`), converted by `tools-make-turbine-sounds.py`; see SOUND-CREDITS.md.
+
+The annunciator button click (`panel_button_click.ogg`, and the first 0.28 s of `alarm_acknowledge.ogg`, same folder; source conversion
+`art/sounds/panel_button_click_source.wav`) is "button-press-3" by Dragon Studio from Pixabay (`dragon-studio-button-press-3-386171.mp3`,
+id 386171), used under the [Pixabay Content License](https://pixabay.com/service/license-summary/): free to use in a game or mod, no
+attribution required; it may not be sold or redistributed on its own as a sound file. It is not covered by this repository's `LICENSE`.
+Cut, faded and encoded by `tools-make-alarm-sounds.py`; see SOUND-CREDITS.md.
+
+Every other sound of the project is synthesised by its own tool from noise and sine waves.
 
 ## Previously published versions
 

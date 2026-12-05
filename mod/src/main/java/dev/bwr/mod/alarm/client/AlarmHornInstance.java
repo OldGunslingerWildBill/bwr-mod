@@ -8,7 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
 /**
- * One annunciator horn (or, with ringback, the ring-back bell: the looped {@code bwr:alarm_clear}, a ding every 1.8 s) playing in the world: the looped {@code bwr:annunciator_horn} at the position the server gave, linear
+ * One annunciator horn (or, with ringback, the ring-back bell: the looped {@code bwr:alarm_clear}, a continuous ring, a ding every 0.72 s with overlapping tails) playing in the world: the looped {@code bwr:annunciator_horn} at the position the server gave, linear
  * attenuation over its sound file's attenuation distance (24 blocks, sounds.json), in the Blocks category (so the player's Blocks slider
  * scales it) times the client option {@code alarmHornVolume}. It ends when released, when the player changes level, or when the server's
  * repeats stop coming for {@value #STALE_TICKS} ticks.
