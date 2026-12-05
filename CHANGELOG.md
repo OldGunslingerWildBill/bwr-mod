@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: the Redstone Converter
+
+- **New block, the Redstone Converter (`bwr:redstone_converter`).** A small adaptor that lets a panel switch or button run redstone machinery (vanilla and other mods). Place it against the machine, or a block that leads to it; it gives that block redstone strength 15 while ON and nothing while OFF, strong power, from the face it was placed against only (the other five sides stay quiet, so it cannot switch what it was not put against). It latches like a breaker and saves its state (`On`, written only when on).
+- **Link:** right-click the converter with the Networking Wrench (it is a signal device: `on`, `off`, and the commands `turn_on`, `turn_off`, `toggle`, `follow`), then right-click a switch or button on a panel. Same link range, permission and Unlink (the converter's Networking screen) as every other link; a missing converter shows broken as usual.
+- **Control switch:** turned right (START, CLOSE) switches it ON and it stays on; turned left (STOP, TRIP) switches it OFF; NORMAL or AUTO, and a spring coming back to centre, change nothing. Its red lamp shows the converter's real state (on) and its green lamp the opposite, wired at link time **only into lamp inputs that were empty**; a lamp the player already wired is left alone. Unlinking takes away both commands and only the lamp wires the link added (marked `Auto` in the save, written only when set).
+- **Toggle and key switches** are followed (on while the switch is on). **Push-turn switch:** ARM is on, AUTO is off. **Pushbutton:** a role chosen when linked: turns on, turns off, or on/off each press; right-click the linked button again with the wrench to change the role. Relays and other parts are not drivers.
+- **Safety:** nothing acts automatically; the converter only follows a player's switch or button (or a CC program). It never powers this mod's own blocks and gives no strong power to a block that touches one, so it is no side door to the plant's pumps, valves or doors.
+- Made at the fabrication desk (switches tab): 4 iron ingot, 3 redstone, 1 repeater; with Mekanism 8 steel ingot, 3 basic circuit, 1 repeater. Guide chapter "Redstone Converter". CC:Tweaked peripheral `bwr_redstone_converter` (`isOn`, `setOn`, `toggle`), loaded only with CC.
+- Art: a simple textured box with a front contact plate and a lamp on the back (`tools-make-converter-assets.py`); no Blender model.
+- Tests: `RedstoneConverterTests` (15). One existing assertion changed with the owner's approval: `FabricationDeskTests` counts 45 desk recipes, not 44, and lists `redstone_converter` in the switches tab.
+
 ## Unreleased: the control switch sound
 
 - **Control switches sound real.** `bwr:control_switch_detent` is now a recording: Switch sound by Marsh, from OpenLWR, used with the author's permission (2026-12-05; credited in SOUND-CREDITS.md and THIRD-PARTY-NOTICES.md). `tools-make-alarm-sounds.py` cuts one turn (0.20 s) from `art/sounds/control_switch_detent_source.wav`, fades it and matches its peak to the other clicks. It plays when a turn-handle control switch steps into a position, as before; push-turn, key and toggle switches, pushbuttons and relays are unchanged. Every other sound file is byte for byte the same.
