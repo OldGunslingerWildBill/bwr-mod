@@ -82,6 +82,11 @@ public final class AnnunciatorData extends ComponentData {
         ports = null;
     }
 
+    @Override
+    public boolean sparseInputs() {
+        return grid;
+    }
+
     /** Whether this is a tile box (false: an old single window). */
     public boolean isGrid() {
         return grid;

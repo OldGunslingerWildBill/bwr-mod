@@ -368,8 +368,12 @@ public final class PanelComponent {
         }
         tag.put("Data", data.toTag());
         ListTag list = new ListTag();
-        for (InputSource source : sources) {
-            list.add(InputSources.save(source));
+        int keep = sources.length;
+        while (data.sparseInputs() && keep > 0 && sources[keep - 1] == InputSources.NONE) {
+            keep--; // a box of many ports saves only up to its last wired one; the rest load as unwired
+        }
+        for (int i = 0; i < keep; i++) {
+            list.add(InputSources.save(sources[i]));
         }
         tag.put("Inputs", list);
         ListTag sinkList = new ListTag();
