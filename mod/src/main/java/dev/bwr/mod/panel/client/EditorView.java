@@ -1,0 +1,227 @@
+package dev.bwr.mod.panel.client;
+
+import dev.bwr.mod.panel.PanelBlockEntity;
+import dev.bwr.mod.panel.PanelEditorOps;
+import dev.bwr.mod.panel.PanelGeometry;
+import dev.bwr.mod.panel.component.AnnunciatorType;
+import dev.bwr.mod.panel.component.PanelComponent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The zoomed view of an annunciator panel, as pure geometry (no widgets, no client types): where a detached camera stands to frame the
+ * whole joined board with room kept on the left for the settings column, which window lies under a screen point, and where a window
+ * lands on the screen.
+ *
+ * <p>The camera looks straight at the face along its normal, so a window is a plain rectangle on the screen. A screen point is
+ * turned into a ray from the camera through that point and cut with the face grid of each window's block
+ * ({@link PanelGeometry#rayToCell}, 16 cells to a block face), so picking works for every window size and for a window that spans blocks.
+ * Everything is worked out from the camera's own yaw and pitch, the same ones the game renders with, so what is outlined is what is drawn.
+ */
+public final class EditorView {
+    /** The vertical field of view the editor renders with. */
+    public static final double FOV_DEGREES = 60.0;
+    /** Gap in GUI pixels between the settings column, the screen edges and the board. */
+    private static final int MARGIN = 10;
+    /** Nearest the camera comes to the face, in blocks. */
+    private static final double MIN_DISTANCE = 1.5;
+
+    /** One annunciator window of the board: its block, the part and the block's face frame. */
+    public record Window(PanelBlockEntity owner, PanelComponent component, PanelGeometry.Frame frame) {
+        public BlockPos ownerPos() {
+            return owner.getBlockPos();
+        }
+
+        public int id() {
+            return component.id();
+        }
+    }
+
+    public final BlockPos anchor;
+    public final List<Window> windows;
+    /** Where the camera is, and the way it looks. */
+    public final Vec3 camera;
+    public final float yaw;
+    public final float pitch;
+    /** The camera's unit axes: forward, to its right, up. */
+    public final Vec3 forward;
+    public final Vec3 right;
+    public final Vec3 up;
+    /** The size of the screen in GUI pixels. */
+    public final int width;
+    public final int height;
+    /** Half the tangent of the vertical field of view. */
+    private final double halfTan;
+    /** Blocks the camera stands from the face. */
+    public final double distance;
+
+    private EditorView(BlockPos anchor, List<Window> windows, Vec3 camera, float yaw, float pitch, int width, int height, double distance) {
+        this.anchor = anchor;
+        this.windows = windows;
+        this.camera = camera;
+        this.yaw = yaw;
+        this.pitch = pitch;
+        this.width = width;
+        this.height = height;
+        this.distance = distance;
+        this.halfTan = Math.tan(Math.toRadians(FOV_DEGREES) / 2.0);
+        // The axes the game builds the camera from: forward from yaw and pitch, right = forward x up, up = right x forward.
+        double yawRad = Math.toRadians(yaw);
+        double pitchRad = Math.toRadians(pitch);
+        this.forward = new Vec3(-Math.sin(yawRad) * Math.cos(pitchRad), -Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad));
+        Vec3 r = forward.cross(new Vec3(0, 1, 0));
+        this.right = r.lengthSqr() < 1.0e-9 ? new Vec3(-1, 0, 0) : r.normalize();
+        this.up = right.cross(forward).normalize();
+    }
+
+    /**
+     * Frames the joined board that holds {@code anchor}: the camera on the face normal, far enough that the whole board fits in the part of the
+     * screen right of {@code leftPixels}. Null when the board is not loaded or holds no annunciator window.
+     */
+    public static EditorView frame(Level level, BlockPos anchor, int width, int height, int leftPixels) {
+        List<PanelBlockEntity> board = PanelEditorOps.board(level, anchor);
+        if (board.isEmpty() || !(level.getBlockEntity(anchor) instanceof PanelBlockEntity clicked)) {
+            return null;
+        }
+        PanelGeometry.Frame face = PanelGeometry.frame(clicked);
+        Vec3 normal = new Vec3(face.nx, face.ny, face.nz);
+        Vec3 faceRight = new Vec3(face.rightX, face.rightY, face.rightZ);
+        Vec3 faceDown = new Vec3(face.downX, face.downY, face.downZ);
+        double minR = Double.MAX_VALUE, maxR = -Double.MAX_VALUE, minD = Double.MAX_VALUE, maxD = -Double.MAX_VALUE;
+        double planeN = 0;
+        boolean first = true;
+        List<Window> windows = new ArrayList<>();
+        for (PanelBlockEntity be : board) {
+            PanelGeometry.Frame frame = PanelGeometry.frame(be);
+            BlockPos at = be.getBlockPos();
+            int rows = PanelGeometry.rows(be.panelType());
+            for (int corner = 0; corner < 4; corner++) {
+                double cu = (corner & 1) == 0 ? 0 : PanelGeometry.GRID;
+                double cv = (corner & 2) == 0 ? 0 : rows;
+                Vec3 p = new Vec3(at.getX() + frame.x(cu, cv, 0), at.getY() + frame.y(cu, cv, 0), at.getZ() + frame.z(cu, cv, 0));
+                double pr = p.dot(faceRight);
+                double pd = p.dot(faceDown);
+                minR = Math.min(minR, pr);
+                maxR = Math.max(maxR, pr);
+                minD = Math.min(minD, pd);
+                maxD = Math.max(maxD, pd);
+                if (first) {
+                    planeN = p.dot(normal);
+                    first = false;
+                }
+            }
+            for (PanelComponent component : be.owned()) {
+                if (component.type() instanceof AnnunciatorType) {
+                    windows.add(new Window(be, component, frame));
+                }
+            }
+        }
+        if (windows.isEmpty()) {
+            return null;
+        }
+        double boardWidth = Math.max(0.5, maxR - minR);
+        double boardHeight = Math.max(0.5, maxD - minD);
+        Vec3 centre = faceRight.scale((minR + maxR) / 2.0).add(faceDown.scale((minD + maxD) / 2.0)).add(normal.scale(planeN));
+
+        double half = Math.tan(Math.toRadians(FOV_DEGREES) / 2.0);
+        double availableWidth = Math.max(40, width - leftPixels - 2 * MARGIN);
+        double availableHeight = Math.max(40, height - 2 * MARGIN);
+        double distance = Math.max(MIN_DISTANCE, Math.max(boardWidth * height / (2.0 * half * availableWidth),
+                boardHeight * height / (2.0 * half * availableHeight)));
+
+        Vec3 look = normal.scale(-1.0);
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) -Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, look.y))));
+        // Put the board's centre in the middle of the free part of the screen: the camera slides sideways by the offset.
+        double pixelsPerBlock = height / (2.0 * distance * half);
+        double centreX = leftPixels + MARGIN + availableWidth / 2.0;
+        double shift = (centreX - width / 2.0) / pixelsPerBlock;
+        EditorView probe = new EditorView(anchor, windows, centre, yaw, pitch, width, height, distance);
+        Vec3 camera = centre.add(normal.scale(distance)).subtract(probe.right.scale(shift));
+        return new EditorView(anchor, windows, camera, yaw, pitch, width, height, distance);
+    }
+
+    /** The unit direction of the ray from the camera through the screen point (GUI pixels). */
+    public Vec3 ray(double mouseX, double mouseY) {
+        double x = (mouseX - width / 2.0) / (height / 2.0) * halfTan;
+        double y = (height / 2.0 - mouseY) / (height / 2.0) * halfTan;
+        return forward.add(right.scale(x)).add(up.scale(y)).normalize();
+    }
+
+    /** The window under the screen point, or null. The ray is cut with the face grid of each window's block. */
+    public Window pick(double mouseX, double mouseY) {
+        Vec3 dir = ray(mouseX, mouseY);
+        double[] cell = new double[2];
+        Window best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Window window : windows) {
+            BlockPos at = window.ownerPos();
+            if (!PanelGeometry.rayToCell(window.frame(), at.getX(), at.getY(), at.getZ(), camera.x, camera.y, camera.z,
+                    dir.x, dir.y, dir.z, cell)) {
+                continue;
+            }
+            PanelComponent part = window.component();
+            if (cell[0] >= part.x() && cell[0] < part.x() + part.w() && cell[1] >= part.y() && cell[1] < part.y() + part.h()) {
+                double d = distanceTo(window, cell[0], cell[1]);
+                if (d < bestDistance) {
+                    bestDistance = d;
+                    best = window;
+                }
+            }
+        }
+        return best;
+    }
+
+    private double distanceTo(Window window, double cu, double cv) {
+        BlockPos at = window.ownerPos();
+        PanelGeometry.Frame frame = window.frame();
+        return camera.distanceTo(new Vec3(at.getX() + frame.x(cu, cv, 0), at.getY() + frame.y(cu, cv, 0), at.getZ() + frame.z(cu, cv, 0)));
+    }
+
+    /** Where a world point lands on the screen, in GUI pixels, or null when it is behind the camera. */
+    public double[] project(Vec3 world) {
+        Vec3 rel = world.subtract(camera);
+        double z = rel.dot(forward);
+        if (z < 1.0e-4) {
+            return null;
+        }
+        double scale = (height / 2.0) / halfTan;
+        return new double[] {width / 2.0 + rel.dot(right) / z * scale, height / 2.0 - rel.dot(up) / z * scale};
+    }
+
+    /** The screen rectangle {@code {left, top, right, bottom}} of a window, lifted {@code lift} sixteenths of a block off the face; null if it is off screen. */
+    public double[] rect(Window window, double lift) {
+        PanelComponent part = window.component();
+        BlockPos at = window.ownerPos();
+        PanelGeometry.Frame frame = window.frame();
+        double left = Double.MAX_VALUE, top = Double.MAX_VALUE, right = -Double.MAX_VALUE, bottom = -Double.MAX_VALUE;
+        for (int corner = 0; corner < 4; corner++) {
+            double cu = part.x() + ((corner & 1) == 0 ? 0 : part.w());
+            double cv = part.y() + ((corner & 2) == 0 ? 0 : part.h());
+            double[] screen = project(new Vec3(at.getX() + frame.x(cu, cv, lift), at.getY() + frame.y(cu, cv, lift),
+                    at.getZ() + frame.z(cu, cv, lift)));
+            if (screen == null) {
+                return null;
+            }
+            left = Math.min(left, screen[0]);
+            top = Math.min(top, screen[1]);
+            right = Math.max(right, screen[0]);
+            bottom = Math.max(bottom, screen[1]);
+        }
+        return new double[] {left, top, right, bottom};
+    }
+
+    /** The window of {@code ownerPos} with part id {@code id}, or null. */
+    public Window window(BlockPos ownerPos, int id) {
+        for (Window window : windows) {
+            if (window.ownerPos().equals(ownerPos) && window.id() == id) {
+                return window;
+            }
+        }
+        return null;
+    }
+}

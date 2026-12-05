@@ -90,7 +90,7 @@ public final class NetworkingScreen extends Screen {
 
     private int rowCount() {
         return 3 + (data.cc() ? 2 : 0) + 1 + data.signals().size() + 1 + data.commands().size() + 1
-                + Math.max(1, data.links().size());
+                + Math.max(1, data.links().size()) + (data.panels().isEmpty() ? 0 : 1 + data.panels().size());
     }
 
     @Override
@@ -143,6 +143,21 @@ public final class NetworkingScreen extends Screen {
             rows.add(addRenderableWidget(Button.builder(Component.translatable("screen.bwr.networking.unlink"), button -> unlink(link))
                     .bounds(layout.left + layout.width - buttonWidth, y, buttonWidth, layout.rowHeight - 2).build()));
             row++;
+        }
+
+        if (!data.panels().isEmpty()) {
+            text(row++, () -> dev.bwr.mod.text.BwrText.tr("screen.bwr.networking.panels", "On annunciator panels (%s)", data.panels().size()), 0xFFFFFF, true);
+            for (BlockPos panel : data.panels()) {
+                int y = layout.rowY(row);
+                int buttonWidth = 56;
+                texts.add(new TextRow(row, () -> dev.bwr.mod.text.BwrText.tr("screen.bwr.networking.panel_at",
+                        "Annunciator panel at %s %s %s", panel.getX(), panel.getY(), panel.getZ()), 0xFFD080, false, buttonWidth + 4));
+                rows.add(addRenderableWidget(Button.builder(Component.translatable("screen.bwr.networking.unlink"), button -> {
+                    PacketDistributor.sendToServer(new dev.bwr.mod.panel.net.EditorPayloads.Remove(panel, data.device()));
+                    PacketDistributor.sendToServer(new NetworkingScreenPayloads.Open(data.device()));
+                }).bounds(layout.left + layout.width - buttonWidth, y, buttonWidth, layout.rowHeight - 2).build()));
+                row++;
+            }
         }
 
         int third = (layout.width - 8) / 3;

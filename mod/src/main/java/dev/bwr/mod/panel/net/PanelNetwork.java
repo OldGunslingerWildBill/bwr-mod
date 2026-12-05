@@ -45,6 +45,7 @@ public final class PanelNetwork {
                 PanelNetwork::handleOpenConfig);
         dev.bwr.mod.panel.mimic.MimicPayloads.register(registrar);
         dev.bwr.mod.panel.networking.NetworkingNet.register(registrar);
+        EditorNet.register(registrar);
     }
 
     // ---- server

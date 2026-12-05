@@ -145,6 +145,9 @@ public class PanelBlock extends BaseEntityBlock {
             }
             return ItemInteractionResult.CONSUME;
         }
+        if ((wrench || linker) && PanelEditorOps.click(sender, pos, cell[0], cell[1])) {
+            return ItemInteractionResult.CONSUME; // a plain click on an annunciator panel: the editor, or a machine added to its list
+        }
         if (tape) {
             // The vanilla path of the mimic tape; the client input hook normally sends the exact cursor in a packet.
             double[] exact = new double[2];

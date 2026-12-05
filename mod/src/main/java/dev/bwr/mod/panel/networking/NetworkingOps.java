@@ -302,7 +302,8 @@ public final class NetworkingOps {
         java.util.Map<String, Integer> readers = new java.util.HashMap<>();
         java.util.Map<String, Integer> users = new java.util.HashMap<>();
         List<NetworkingScreenPayloads.NetLink> links = new ArrayList<>();
-        for (PanelBlockEntity panel : panelsNear(level, owner.getBlockPos(), PanelConfig.linkRange())) {
+        List<PanelBlockEntity> near = panelsNear(level, owner.getBlockPos(), PanelConfig.linkRange());
+        for (PanelBlockEntity panel : near) {
             for (PanelComponent component : panel.owned()) {
                 if (component.type() == null) {
                     continue;
@@ -341,7 +342,9 @@ public final class NetworkingOps {
         return new NetworkingScreenPayloads.ScreenData(owner.getBlockPos(), owner.getBlockState().getBlock().getDescriptionId(),
                 MachineNames.name(owner), MachineNames.template(owner), MachinePorts.get(owner),
                 dev.bwr.mod.panel.wiring.CcPortBridge.machinesSharingPort(owner),
-                dev.bwr.mod.BwrMod.isComputerCraftPresent(), signals, commands, links);
+                dev.bwr.mod.BwrMod.isComputerCraftPresent(), signals, commands, links,
+                dev.bwr.mod.panel.PanelEditorOps.panelsListing(level, owner, near).stream()
+                        .limit(NetworkingScreenPayloads.MAX_PANELS).toList());
     }
 
     private static void addLink(List<NetworkingScreenPayloads.NetLink> links, PanelBlockEntity panel, PanelComponent component,

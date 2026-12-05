@@ -29,6 +29,7 @@ public final class PanelPlayerCleanup {
     public static void forget(UUID player) {
         PanelPlayerSessions.end(player);
         PanelRateLimit.forget(player);
+        PanelEditorOps.forget(player);
         NetworkShare.forget(player);
         NetworkingOps.forget(player);
         MimicOps.forget(player);
