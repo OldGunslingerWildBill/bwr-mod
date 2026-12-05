@@ -24,7 +24,7 @@ pins the vanilla recipe; see the reason), or in EXEMPT (none, and why). --check 
 The other tools-export-* / tools-make-* scripts write some of the vanilla recipes. They write the vanilla form without the
 condition: after running one, run this tool again (it only adds what is missing).
 
-The 42 control-room parts (panels, trim, desks, displays, relay cabinets, the control stand, gauges, switches, lamps, annunciators,
+The 44 control-room parts (panels, trim, desks, displays, relay cabinets, the control stand, gauges, switches, lamps, annunciators,
 segment displays) are not crafted in the grid: they are made at the fabrication desk (FABRICATION-DESK.md). Their recipes are
 `bwr:fabrication` files (a list of ingredients with counts), still written as a pair, <name>.json (vanilla, hand-written, this tool
 only adds the condition) and <name>_mekanism.json (written here from FAB_NAMES: the same list with DEFAULT_SUB and the entry's own
@@ -303,7 +303,7 @@ e("fabrication_desk", pattern=["SSS", "ETE", "S S"],
   key={"S": STEEL, "E": C1, "T": "minecraft:crafting_table"})
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Made at the fabrication desk (FABRICATION-DESK.md), not in the grid: the 42 control-room parts that tests used to pin by their grid
+# Made at the fabrication desk (FABRICATION-DESK.md), not in the grid: the 44 control-room parts that tests used to pin by their grid
 # recipe. Their entries above (sub / one / pattern / key) are the Mekanism design; the recipe is a `bwr:fabrication` file, so
 # build_fab() reads the vanilla desk recipe instead of a pattern. `ingredients` (spec -> count, before STEEL_FACTOR) replaces the
 # list when a design is not a substitution of the vanilla one.
@@ -320,11 +320,11 @@ FAB_NAMES = (
     "supervisor_desk", "relay_cabinet", "relay_cabinet_plain",
     # Switches
     "control_switch", "key_switch", "rotary_selector", "setpoint_knob", "toggle_switch", "thumbwheel", "pushbutton", "rps_trip",
-    "push_turn_switch",
+    "push_turn_switch", "interlock_relay",
     # Gauges and meters
     "dial_gauge", "edgewise_gauge_horizontal", "edgewise_gauge_vertical", "bar_gauge",
     # Lamps and annunciators
-    "lamp", "annunciator",
+    "lamp", "annunciator", "annunciator_control",
     # Displays
     "seven_segment_display", "sixteen_segment_display", "bar_graph", "wall_display", "wall_display_wide")
 FAB = {n: TABLE.pop(n) for n in FAB_NAMES}
@@ -335,7 +335,7 @@ FAB["control_panel_vertical"]["ingredients"] = {STEEL: 5, "minecraft:lime_dye": 
 # Held back: the Mekanism variant is designed (its entry stays in TABLE's form, moved to HELD below) but is not written, because an
 # existing test loads the recipe by id or pins its iron. `--include-blocked` writes them anyway. Each reason names the test and the
 # assertion. Nothing is held back now: the eight tools, the reprocessing plant and the large RTG were released on 2026-10-28 (the tests
-# that pinned them look up the `_mekanism` recipe with Mekanism loaded, and only that), and the 42 control-room parts that the other
+# that pinned them look up the `_mekanism` recipe with Mekanism loaded, and only that), and the 44 control-room parts that the other
 # tests pinned moved to the fabrication desk (FAB_NAMES above, FABRICATION-DESK.md).
 # ---------------------------------------------------------------------------------------------------------------------
 BLOCKED = {}

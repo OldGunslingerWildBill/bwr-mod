@@ -17,7 +17,8 @@ reactor does. There is no commanded burn rate.
 
 The mod provides hardware and physics. You provide the control logic. There is
 deliberately no built-in scram, no automatic ECCS actuation and no trip
-setpoints anywhere -- every protection scheme is yours to write in CC:Tweaked.
+setpoints anywhere -- every protection scheme is yours to build, with control
+panels and Interlock Relays, redstone, or CC:Tweaked programs.
 '''
 
 [[mixins]]

@@ -36,6 +36,30 @@
         "",
         "Copy them into an examples folder on an in-game computer. Each file's header lists its arguments, and they need named targets. Read docs/lua/README.md first."
       ]
+    },
+    {
+      "title": "Computers and panels",
+      "text": [
+        "A panel is a peripheral too: bwr_panel, from any block of a joined wall. get(label) lists a part's inputs and outputs. Bind a part's input in CC mode (binding screen), then set(label, value) drives it, or setPort(label, key, value) for a named input. relayInfo and relayReset work on interlock relays.",
+        "",
+        "A program hears the controls: os.pullEvent(\"bwr_panel_input\") fires when someone operates one. Refresh displays on a timer as well, or they only change when a control is used. Without any code, the CC network mode reads a machine by its CC port from any block of a wall touching a cable or modem."
+      ],
+      "icons": [
+        "bwr:plant_computer",
+        "bwr:dial_gauge",
+        "bwr:pushbutton"
+      ]
+    },
+    {
+      "title": "The plant computer",
+      "text": [
+        "The plant computer is a safety parameter display: a lit screen of numbers, bars, trends and green, amber and red tiles. It is read-only and cannot act on the plant. Build a panel group at least 2 x 2 blocks (4 x 3 is the default) and mount it.",
+        "",
+        "For built-in pages with no code, open its wrench screen, set Display to overview, trends or flows, and bind its Reactor input to the reactor controller with the Networking Wrench. Or set Display to program and draw it from a CC:Tweaked program (see the CC:Tweaked basics page of this chapter). Touch the soft keys on the bottom row to change page."
+      ],
+      "icons": [
+        "bwr:plant_computer"
+      ]
     }
   ]
 }

@@ -26,6 +26,34 @@ transfer FE. A meter stores no energy.
    retained FE can still be extracted. Dropping/replacing the same item does
    not repair its damage.
 
+## Recipe: underfrequency trip with an on-line permissive
+
+Nothing opens the breaker for you. To trip the tie when the grid frequency stays
+below 57.5 Hz for 5 seconds, build it from an Interlock Relay (made at the
+fabrication desk) on a panel. Nothing here acts until the condition is real.
+
+1. Put an Interlock Relay on a panel. Select the Grid Tie with the Networking
+   Wrench and right-click the relay. Set the port button to **Trip channel 1**,
+   pick `frequency_hz` (Frequency, Hz) and press Apply. Do the same for
+   **Trip channel 2** with `breaker_closed`.
+2. Open the relay with the Panel Wrench. Set **Channels in use (N)** to 2 and
+   **Trip when K channels agree** to 2, so both must hold (an AND).
+3. Channel 1: trips when input is **Below**, setpoint **57.5**, reset deadband
+   **0.5**, delay **5** s. Channel 2 (the permissive, only trips while the tie is
+   on line): trips when input is **true**, delay 0. With the breaker open the
+   tie reads no load and a low or zero frequency, so without the permissive the
+   relay would trip a tie you are still synchronising.
+4. Select the Grid Tie again, right-click the relay, set the port button to
+   **State** (an output) and pick the command `trip_breaker`, momentary value 1.
+   Read the chosen line before Apply: `close_breaker` and `demand_mode` are
+   neighbours in the list.
+5. Test with the breaker **open** or the relay bypassed. TEST really sends
+   `trip_breaker`. After a trip, reset the relay (RESET button) once the
+   frequency is back above 58 Hz, then close the breaker by hand.
+
+A relay needs the signal to cross the setpoint after it is wired: wiring or
+editing it while the frequency is already low never trips it.
+
 ## Select base meters
 
 Sneak-right-click each base-feeder meter, then right-click the tie to toggle its

@@ -4,9 +4,7 @@
     "CONTROL-PANELS.md",
     "FABRICATION-DESK.md",
     "ROOM-FURNITURE.md",
-    "PLANT-COMPUTER.md",
-    "SIGNALS.md",
-    "LIGHTING.md"
+    "SIGNALS.md"
   ],
   "pages": [
     {
@@ -29,23 +27,25 @@
     {
       "title": "The fabrication desk",
       "text": [
-        "The panel bodies, trim, desks, cabinets and wall displays, and the gauges, switches, lamps, annunciators and segment displays, are made at a Fabrication Desk, not in the crafting grid. Craft the desk, place it and right-click it.",
+        "The panel bodies, trim, desks, cabinets and wall displays, the gauges, switches, lamps, annunciators and segment displays, and the Interlock Relay and Annunciator Control Module are made at a Fabrication Desk, not in the crafting grid. Craft the desk, place it and right-click it.",
         "",
-        "Pick a tab and a part. The screen shows what it makes and its materials with what you carry: green when you have enough, red when you are short. Craft makes one; Shift-click makes up to eight. What does not fit in your inventory drops at your feet. With Mekanism the materials are steel, circuits and plastic, and steel costs more."
+        "Pick a tab and a part. The screen shows its materials: green when you have enough, red when you are short. Craft makes one; Shift-click makes up to eight. The Panel Wrench, Networking Wrench and Panel Linker are crafted in the grid; the last two each use up a Panel Wrench."
       ],
       "icons": [
         "bwr:fabrication_desk",
         "bwr:control_panel_vertical",
         "bwr:dial_gauge",
-        "bwr:toggle_switch"
+        "bwr:interlock_relay",
+        "bwr:annunciator_control",
+        "bwr:panel_wrench"
       ]
     },
     {
-      "title": "Placing parts",
+      "title": "Placing parts and sizes",
       "text": [
-        "Gauges, switches, lamps, annunciators, recorders and displays are items. Right-click a panel face to place one: the ghost is green when it fits. Sneak-click a panel with the item to cycle its size. A face is a 16 x 16 grid of cells, and a part keeps the size it was placed at.",
+        "Right-click a panel face with a part to place it: the ghost is green when it fits. A face is a 16 x 16 grid of cells (one cell is 6.25 cm) and a part keeps the size it was placed at. Right-click the air with the item to cycle its sizes, or hold the size-picker key (Alt by default) and click to pick one from a list.",
         "",
-        "The Panel Wrench opens a part's settings: label, colours, ranges and bands. Sneak-right-click a part with the wrench to remove it. Put a nameplate beside what you place: colour should never be the only clue."
+        "The Panel Wrench opens a part's settings: label, colours, ranges and bands. Sneak-right-click a part with it to remove it. Put a nameplate beside what you place: colour should never be the only clue."
       ],
       "icons": [
         "bwr:panel_wrench",
@@ -58,26 +58,11 @@
       ]
     },
     {
-      "title": "Real-size parts and the size picker",
-      "text": [
-        "Every part starts at a size that is easy to read and use. Right-click the air with a part item to cycle through its sizes, smallest to biggest, or hold the size-picker key (Alt by default; Options > Controls > Realistic BWR) and click with the item in hand to open the size picker: a list of every size in cells and centimetres, with an outline of the footprint and a marker on the current one. Click a row to choose it.",
-        "",
-        "One cell is 1/16 of a block (6.25 cm). A part already on a panel keeps its size, so pick the size before you place it."
-      ],
-      "icons": [
-        "bwr:dial_gauge",
-        "bwr:edgewise_gauge_vertical",
-        "bwr:bar_gauge",
-        "bwr:bar_graph",
-        "bwr:seven_segment_display"
-      ]
-    },
-    {
       "title": "The Networking Wrench: select and name",
       "text": [
-        "The Networking Wrench wires a machine to a panel. Right-click a plant machine to select it: the action bar shows its name and how many signals it has. Right-click it again, or sneak-right-click the air, to deselect.",
+        "The Networking Wrench wires a machine to a panel. Right-click a plant machine to select it: the action bar shows its name and signals. Right-click it again, or sneak-right-click the air, to deselect. The machine must be in the same dimension, within 64 blocks of the panel.",
         "",
-        "Sneak-right-click a machine to open its Networking screen: its name, every signal with its live value and unit, every command, and the components linked to it, each with an Unlink button. Type a name there, such as RHR-1 (up to 24 characters). Name linked components copies the name to the captions of everything wired to it."
+        "Sneak-right-click a machine to open its Networking screen: its name (up to 24 characters, such as RHR-1), its signals with live values, its commands, and the parts linked to it, each with Unlink. Name linked components copies the name to their captions. The older Panel Linker stores a machine with a sneak-right-click."
       ],
       "icons": [
         "bwr:networking_wrench",
@@ -86,11 +71,24 @@
       ]
     },
     {
+      "title": "The binding screen",
+      "text": [
+        "With a machine selected, right-click a panel part. The binding screen opens. Nothing binds until you press Apply; a Connected message in the chat confirms it, and the screen stays open on the same part so you can wire its next port.",
+        "",
+        "The first button cycles the part's ports: inputs read a value, outputs send commands. The second button cycles the source: Plant (the selected machine), Component (another part on the same joined board), Redstone or CC. Type in the Filter box to find a signal; the list shows live values. Apply adds a command (up to 8 per output); Remove and Clear take them away."
+      ],
+      "icons": [
+        "bwr:networking_wrench",
+        "bwr:dial_gauge",
+        "bwr:pushbutton"
+      ]
+    },
+    {
       "title": "Wiring a gauge",
       "text": [
-        "Wire the reactor's pressure to a dial first. Select the Reactor Controller with the Networking Wrench, then right-click the dial. The binding screen opens with a fitting signal already chosen: use the signal pressure (dome pressure, psig) and press Apply. Nothing binds until you do.",
+        "Wire the reactor's pressure to a dial first. Select the Reactor Controller, right-click the dial, type pressure in the Filter box, pick Dome pressure and press Apply. The dial fits its range to the signal the first time. If the needle sits at the end or reads oddly, open the dial with the Panel Wrench and check Min and Max, or press Fit range.",
         "",
-        "While you hold the wrench, a machine under the crosshair gets a white outline (it can be linked) and the selected one stays yellow. Hover a wired part to see lines, drawn through walls, to what it reads (cyan) or commands (orange). The Panel Linker makes the same bindings."
+        "For power pick Average power range (%). While you hold the wrench, a machine under the crosshair gets a white outline and the selected one stays yellow. Hover a wired part to see lines to what it reads (cyan) or commands (orange)."
       ],
       "icons": [
         "bwr:dial_gauge",
@@ -99,11 +97,11 @@
       ]
     },
     {
-      "title": "Switches, lamps and a scram button",
+      "title": "Switches, buttons and knobs",
       "text": [
-        "A control commands the plant only when someone operates it. Control switches spring back to NORMAL. Wire a switch with the same wrench: choose an output port, mode Plant and a command such as open or close.",
+        "A control commands the plant only when someone operates it. A pushbutton under a SCRAM nameplate, wired to the reactor's scram command, fires once per press. Read the chosen line before Apply: a scram channel A or B command is only half a scram. The RPS trip is a guarded two-button version with outputs A and B.",
         "",
-        "A pushbutton under a SCRAM nameplate, wired to the reactor's scram command, puts a scram on your panel: it fires once per press. The RPS trip is a guarded two-button version. Lamps show a state: label each with a nameplate. A toggle in Redstone mode can drive a horn or a lamp behind the board."
+        "A control switch needs two bindings on the same valve: its Open output to the command open with momentary value 1, and its Close output to open with momentary value 0. Knobs and switches turn with the mouse wheel only while you hold the wheel key (middle mouse by default)."
       ],
       "icons": [
         "bwr:control_switch",
@@ -115,29 +113,61 @@
       ]
     },
     {
-      "title": "Turning knobs with the wheel",
+      "title": "Annunciators: the sequence",
       "text": [
-        "Knobs, selectors, thumbwheels and switches turn with the mouse wheel, but only while you hold the wheel key: the middle mouse button by default (Options > Controls > Realistic BWR, Turn controls with the wheel). Hold it and scroll over the part.",
+        "A new alarm flashes fast and the board's horn sounds. ACK makes the window steady and stops the horn. When the condition clears the window flashes slowly and a bell chimes (ring-back) until you press ACK a second time; then it goes out. SILENCE mutes the horn without acknowledging.",
         "",
-        "Without the key the wheel changes your hotbar slot as usual, so a stray scroll never moves a control. Pressing the middle button over such a part does not pick the block."
-      ],
-      "icons": [
-        "bwr:control_switch",
-        "bwr:toggle_switch",
-        "bwr:thumbwheel"
-      ]
-    },
-    {
-      "title": "Annunciators",
-      "text": [
-        "An annunciator window flashes until you acknowledge it, then holds steady until its condition clears, then goes out. Bind its condition input to a signal and set its alarm test (input above a setpoint, for example) in its wrench screen. Windows that touch along a side draw as one box.",
-        "",
-        "Add an Annunciator Control Module for ACK, RESET, SILENCE and TEST. ACK and RESET act on every window in the module's group, and TEST lights every window while you hold it. An annunciator only displays: it never commands the plant."
+        "Reset Automatic: the second ACK clears the window. Reset Manual: it stays steady and RESET clears it once the condition is gone. A small grey flag means no signal: the window is not wired, or its machine is gone. Unlinking a window resets it."
       ],
       "icons": [
         "bwr:annunciator",
         "bwr:annunciator_control",
         "bwr:pushbutton"
+      ]
+    },
+    {
+      "title": "Annunciators: setting up",
+      "text": [
+        "Wire a window with the Networking Wrench: its port is Input. A new window alarms when its input is above 0.5, which suits an on/off signal. For a number such as pressure, open the window with the Panel Wrench and set Alarm when input is and Alarm setpoint (above 1050, say).",
+        "",
+        "Add an Annunciator Control Module (ACK, RESET, SILENCE, TEST) or a pushbutton with its Button role set to ACK. They reach every window with the same Annunciator group number (1 to 8) on connected panels of any type; panels that do not touch are separate. TEST lights the windows while you hold it. Windows only display."
+      ],
+      "icons": [
+        "bwr:annunciator",
+        "bwr:annunciator_control"
+      ]
+    },
+    {
+      "title": "First control room: gauges and scram",
+      "text": [
+        "A working first room, in order. Select the Reactor Controller once; it stays selected.",
+        "",
+        "1. Dial Gauge: wire Average power range (%).",
+        "3. Pushbutton: wire the reactor's Scram command, set a red cap, and put a SCRAM nameplate beside it.",
+        "3. Pushbutton: wire Scram, set a red cap, and put a SCRAM nameplate beside it.",
+        "",
+        "Place all parts on joined panels near each other. Test the scram button only at shutdown: it acts on the real plant."
+      ],
+      "icons": [
+        "bwr:dial_gauge",
+        "bwr:pushbutton",
+        "bwr:nameplate",
+        "bwr:reactor_controller"
+      ]
+    },
+    {
+      "title": "First control room: alarm and relay",
+      "text": [
+        "4. Annunciator Window: wire Dome pressure, set Alarm when input is above, setpoint 1050, text REACTOR / PRESSURE / HIGH. Put a control module on the same board: the horn is automatic, ACK silences it.",
+        "5. Underfrequency relay: select the Grid Tie, wire its frequency to channel 1, set Below 57.5 with a delay of 5 s, wire the relay's output to the breaker trip command. Details in docs/grid-wiring.md.",
+        "",
+        "Editing a setpoint is quiet: a window changes without the horn, and a relay waits for its condition to clear once before it can trip."
+      ],
+      "icons": [
+        "bwr:annunciator",
+        "bwr:annunciator_control",
+        "bwr:interlock_relay",
+        "bwr:grid_tie"
       ]
     },
     {
@@ -149,29 +179,6 @@
       ],
       "icons": [
         "bwr:controller_station"
-      ]
-    },
-    {
-      "title": "The plant computer",
-      "text": [
-        "The plant computer is a safety parameter display: a lit screen of numbers, bars, trends and green, amber and red tiles. It is read-only and cannot act on the plant. Build a panel group at least 2 x 2 blocks (4 x 3 is the default) and mount it.",
-        "",
-        "For built-in pages with no code, open its wrench screen, set Display to overview, trends or flows, and bind its Reactor input to the reactor controller with the Networking Wrench. Or set Display to program and draw it from a CC:Tweaked program (chapter 7). Touch the soft keys on the bottom row to change page."
-      ],
-      "icons": [
-        "bwr:plant_computer"
-      ]
-    },
-    {
-      "title": "Industrial lamps",
-      "text": [
-        "Industrial lamps light a turbine hall or reactor building. High bays hang under a ceiling; wall packs mount on a wall. Low-pressure sodium is deep orange, high-pressure sodium golden-white, mercury cold bluish-white. Redstone switches them on.",
-        "Lit, a lamp warms through four stages (light 4, 8, 12, then 15) over 20 to 40 seconds. A hot high-pressure or mercury lamp waits about 15 seconds to cool before it restrikes. Low-pressure sodium restarts at once. A pickaxe breaks them."
-      ],
-      "icons": [
-        "bwr:lps_high_bay",
-        "bwr:hps_wall_pack",
-        "bwr:mercury_high_bay"
       ]
     }
   ]
