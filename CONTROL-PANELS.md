@@ -332,6 +332,21 @@ are not a setting: red always means on (running, valve open, breaker closed) and
 The wrench screen shows linker-made inputs read-only ("Plant position @ x, y, z", "Redstone", ...) and
 saving it never unwires them; unwire with the linker.
 
+### Redstone Converter (`bwr:redstone_converter`)
+
+A small block that turns a panel switch or button into a redstone signal for vanilla and other mods' machinery. Placed against a block, it gives that block strength 15 (strong power, like a lever) from its facing side only while ON; nothing while OFF. It never powers a `bwr` block, and gives no strong power to a block that touches one.
+
+Link with the Networking Wrench: right-click the converter, then right-click a driver on a panel (`ConverterLinkOps`, same range, permission and Unlink as other links; the links are ordinary `plant` sinks and sources on the converter's commands and signals). Drivers and what they do:
+
+| Part | Effect |
+|---|---|
+| Control switch | right (output `open`) sends `turn_on`, left (`close`) sends `turn_off`; NORMAL does nothing. Lamps: red reads `on`, green reads `off`, filled only if empty |
+| Toggle switch, key switch | `follow`: on while the switch is on |
+| Push-turn switch | `follow` on its position: ARM on, AUTO off |
+| Pushbutton | role on link: `turn_on`, `turn_off` or `toggle`; right-click again to change |
+
+Commands: `turn_on`, `turn_off`, `toggle` (pulses), `follow` (boolean). Signals: `on`, `off`. Saved: `On` (only when on). Lamp sources the link filled are `plant` sources with `Auto: true`; Unlink removes them and the converter's commands, nothing else.
+
 ### The Networking Wrench
 
 A second wiring tool beside the Panel Linker (the linker is unchanged and still works as above). It stores the

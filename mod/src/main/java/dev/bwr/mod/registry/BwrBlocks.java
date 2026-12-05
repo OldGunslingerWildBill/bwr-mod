@@ -152,6 +152,11 @@ public final class BwrBlocks {
 
     public static final DeferredBlock<dev.bwr.mod.grid.FeMeterBlock> FE_METER=BLOCKS.register("fe_meter",()->new dev.bwr.mod.grid.FeMeterBlock(vesselSteel()));
 
+    /** Small redstone adaptor: a panel switch or button latches it ON or OFF, and it powers the block it is placed against. */
+    public static final DeferredBlock<dev.bwr.mod.converter.RedstoneConverterBlock> REDSTONE_CONVERTER =
+            BLOCKS.register("redstone_converter", () -> new dev.bwr.mod.converter.RedstoneConverterBlock(
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.0F, 6.0F).sound(SoundType.METAL)));
+
     /** Heavy steel-ish properties shared by the pressure boundary. */
     private static BlockBehaviour.Properties vesselSteel() {
         return BlockBehaviour.Properties.of()

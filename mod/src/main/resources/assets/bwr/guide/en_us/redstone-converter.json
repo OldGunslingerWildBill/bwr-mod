@@ -1,0 +1,55 @@
+{
+  "title": "Redstone Converter",
+  "docs": [
+    "CONTROL-PANELS.md",
+    "SIGNALS.md"
+  ],
+  "pages": [
+    {
+      "title": "What it is",
+      "text": [
+        "The Redstone Converter lets a panel switch or button run redstone machinery: a piston, a door, a lamp, a farm, or another mod's machine. It is a small block.",
+        "",
+        "Place it against the machine, or against a block that leads to it. It gives that one block redstone strength 15 while it is ON, and nothing while it is OFF. It powers only the face it is placed against.",
+        "",
+        "It never powers this plant's own machines, and it never does anything by itself: only your switches and buttons change it."
+      ],
+      "icons": [
+        "bwr:redstone_converter",
+        "bwr:networking_wrench"
+      ]
+    },
+    {
+      "title": "Linking a switch",
+      "text": [
+        "Right-click the converter with the Networking Wrench, then right-click a switch or button on a panel. Unlink from the converter's Networking screen (sneak-right-click it with the wrench).",
+        "",
+        "It works like a breaker and stays where the switch last put it. On a control switch, turning right (START or CLOSE) switches it ON, turning left (STOP or TRIP) switches it OFF. NORMAL or AUTO, and a spring coming back to the middle, change nothing.",
+        "",
+        "The switch's red lamp shows ON and its green lamp shows OFF. They are wired for you, but only if the lamp had no wire already."
+      ],
+      "icons": [
+        "bwr:control_switch",
+        "bwr:redstone_converter"
+      ]
+    },
+    {
+      "title": "Other switches and buttons",
+      "text": [
+        "Toggle and key switches: the converter is on while the switch is on, and off while it is off.",
+        "",
+        "Push-turn switches: ARM is on, AUTO is off.",
+        "",
+        "Pushbuttons: you choose a job when you link one. It can turn the converter on, turn it off, or switch it on and off each press. Right-click a linked button again with the wrench to go to the next job.",
+        "",
+        "Relays and other parts cannot drive it. With CC:Tweaked, a computer sees it as bwr_redstone_converter, with isOn, setOn and toggle."
+      ],
+      "icons": [
+        "bwr:toggle_switch",
+        "bwr:key_switch",
+        "bwr:push_turn_switch",
+        "bwr:pushbutton"
+      ]
+    }
+  ]
+}

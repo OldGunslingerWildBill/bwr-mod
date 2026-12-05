@@ -206,7 +206,13 @@ public final class WiringOps {
                                     PanelComponent component, BindKind kind, PanelPayloads.Bind request) {
         InputSource source;
         switch (kind) {
-            case NONE -> source = InputSources.NONE;
+            case NONE -> {
+                source = InputSources.NONE;
+                if (component.source(request.port()) instanceof PlantSource old && old.auto()) {
+                    // A lamp wire a converter link filled in: unlinking it takes the whole converter link with it.
+                    dev.bwr.mod.converter.ConverterLinkOps.removeLink(component, old.device());
+                }
+            }
             case REDSTONE -> source = RedstoneSource.INSTANCE;
             case CC -> source = component.source(request.port()) instanceof CcSource existing ? existing : new CcSource();
             case PLANT -> {
@@ -346,8 +352,13 @@ public final class WiringOps {
                 if (position >= 0 && position < component.sinks(port).size()) {
                     owner.releaseHeld(component);
                 }
+                OutputSink removing = position >= 0 && position < component.sinks(port).size() ? component.sinks(port).get(position) : null;
                 if (!component.removeSink(port, position)) {
                     return Result.BAD_PORT;
+                }
+                if (removing instanceof PlantSink gone && dev.bwr.mod.converter.ConverterLinkOps.isConverterSink(removing, level)) {
+                    // Unlinking from a converter's screen takes the whole link: the other command and the lamp wires it filled in.
+                    dev.bwr.mod.converter.ConverterLinkOps.afterUnlink(owner, component, gone.device());
                 }
             }
             case CC -> {
@@ -581,6 +592,11 @@ public final class WiringOps {
             // An annunciator panel is selected, not a machine: this click links a control module or an ACK / RESET button to it.
             // Any other part still opens its binding screen (which says no machine is selected), so a selected panel never hides it.
             AlarmLinkOps.link(player, ownerPos, id);
+            return false;
+        }
+        if (id >= 0 && dev.bwr.mod.converter.ConverterLinkOps.link(player, ownerPos, id)
+                != dev.bwr.mod.converter.ConverterLinkOps.Result.NOT_CONVERTER) {
+            // A Redstone Converter is selected: this click links a switch or button to it (no binding screen).
             return false;
         }
         PanelPayloads.LinkerScreen screen = screenFor(player, ownerPos, id);

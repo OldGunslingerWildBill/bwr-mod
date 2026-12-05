@@ -158,6 +158,7 @@ and the Mekanism ones by that tool, and `--check` fails if this table is stale.
 | --- | --- | --- | --- |
 | `control_switch` | 1 | 5 iron ingot, 1 lever, 1 redstone | 10 steel ingot, 1 lever, 1 basic circuit |
 | `interlock_relay` | 1 | 5 iron ingot, 4 redstone, 1 comparator | 10 steel ingot, 4 redstone, 1 advanced circuit |
+| `redstone_converter` | 1 | 4 iron ingot, 3 redstone, 1 repeater | 8 steel ingot, 3 basic circuit, 1 repeater |
 | `key_switch` | 1 | 1 iron ingot, 1 lever, 1 tripwire hook | 2 steel ingot, 1 lever, 1 tripwire hook |
 | `push_turn_switch` | 1 | 1 iron ingot, 1 red dye, 1 stone button, 1 redstone | 2 steel ingot, 1 red dye, 1 stone button, 1 basic circuit |
 | `pushbutton` | 2 | 1 iron ingot, 1 stone button | 2 steel ingot, 1 stone button |

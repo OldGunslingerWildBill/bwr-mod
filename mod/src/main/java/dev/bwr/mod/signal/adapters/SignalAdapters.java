@@ -85,5 +85,6 @@ public final class SignalAdapters {
         SignalProviders.register(dev.bwr.mod.reactor.CavityFillPortBlockEntity.class, StorageSignals.CAVITY_FILL::bind);
         SignalProviders.register(dev.bwr.mod.containment.HydrogenRecombinerBlockEntity.class, StorageSignals.RECOMBINER::bind);
         SignalProviders.register(dev.bwr.mod.spentfuel.NewFuelElevatorBlockEntity.class, ElevatorSignals.ELEVATOR::bind);
+        SignalProviders.register(dev.bwr.mod.converter.RedstoneConverterBlockEntity.class, dev.bwr.mod.converter.ConverterSignals.CONVERTER::bind);
     }
 }
