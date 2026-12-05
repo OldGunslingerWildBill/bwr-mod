@@ -481,8 +481,15 @@ public final class WiringOps {
             return false;
         }
         lastRefusal = dev.bwr.mod.text.BwrText.tr("message.bwr.panel_bind.measures_mismatch",
-                "This gauge measures %s; %s is %s", wanted.name(), signal.label(), actual.name());
+                "This part is set to show %s, but %s is a %s signal. Pick a matching signal, or set Measures to Anything with the Panel Wrench", quantityName(wanted), signal.label(), quantityName(actual));
         return true;
+    }
+
+    /** A quantity's player name: the same text as its Measures option ("Level", "Dose rate"). */
+    private static net.minecraft.network.chat.Component quantityName(dev.bwr.mod.signal.Quantity quantity) {
+        String name = quantity.name().replace('_', ' ').toLowerCase(java.util.Locale.ROOT);
+        return net.minecraft.network.chat.Component.translatableWithFallback("component.bwr.option.Measures." + quantity.name(),
+                Character.toUpperCase(name.charAt(0)) + name.substring(1));
     }
 
     private static boolean validScale(double scale) {

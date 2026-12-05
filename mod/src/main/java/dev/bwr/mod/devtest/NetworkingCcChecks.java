@@ -108,7 +108,7 @@ final class NetworkingCcChecks {
                 s.check(levelGauge.source(0) instanceof CcPortSource, "a LEVEL gauge takes the level signal by port");
                 var refused = s.outcome(byPort(block, levelGauge, 8, "mw_now"));
                 s.check(refused.result() == Result.MEASURES_MISMATCH
-                        && BwrText.english(refused.detail()).equals("This gauge measures LEVEL; Power now is POWER"),
+                        && BwrText.english(refused.detail()).equals("This part is set to show Level, but Power now is a Power signal. Pick a matching signal, or set Measures to Anything with the Panel Wrench"),
                         "the same refusal through a CC port: " + refused.result());
                 s.check(((CcPortSource) levelGauge.source(0)).port() == 7, "and the level binding stands");
                 s.check(s.outcome(byPort(block, anyGauge, 9, "level")).result() == Result.PORT_EMPTY, "an empty port is refused");

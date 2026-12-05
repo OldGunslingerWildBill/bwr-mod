@@ -480,7 +480,7 @@ public final class RadiationToolsTests {
                 var outcome = s.outcome(dose);
                 s.check(outcome.result() == Result.MEASURES_MISMATCH, "a LEVEL gauge refuses the dose rate: " + outcome.result());
                 String reason = dev.bwr.mod.text.BwrText.english(outcome.detail());
-                s.check(reason.equals("This gauge measures LEVEL; Dose rate is DOSE_RATE"), "the reason is given: " + reason);
+                s.check(reason.equals("This part is set to show Level, but Dose rate is a Dose rate signal. Pick a matching signal, or set Measures to Anything with the Panel Wrench"), "the reason is given: " + reason);
                 s.check(!(levelGauge.source(0) instanceof PlantSource), "nothing was bound: " + levelGauge.source(0));
                 for (String other : new String[] {"PRESSURE", "POWER", "TEMPERATURE", "PERCENT"}) {
                     s.configure(blockB, levelGauge, measures(other));
