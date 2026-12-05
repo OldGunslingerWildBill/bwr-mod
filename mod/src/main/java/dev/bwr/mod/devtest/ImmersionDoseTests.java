@@ -244,7 +244,7 @@ public final class ImmersionDoseTests {
             reactor.core().getDecayHeat().setToSaturatedInventory(1.0); // a core just scrammed from months at power
             h.assertTrue(reactor.setVesselState(VesselState.REFUELING) == null, "the head comes off");
             var vessel = reactor.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 1.0);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 1.0);
             reactor.core().setFeedwaterFlowKgPerS(1200.0);
             for (int i = 0; i < 400; i++) {
                 s.tick();

@@ -51,7 +51,7 @@ public final class VesselInternalsTests {
     static CraneFixture build(GameTestHelper h, int i) throws Exception {
         CraneFixture f = CraneFixture.build(h.getLevel(), at(i));
         f.reactor().setVesselState(VesselState.REFUELING);
-        f.reactor().core().getPressureVessel().setCollapsedLevelIn(60.0);
+        f.reactor().core().getPressureVessel().setCollapsedLevelIn(f.reactor().core().getPressureVessel().getFlangeLevelIn());
         return f;
     }
 
@@ -99,7 +99,7 @@ public final class VesselInternalsTests {
             var bridge = f.base.bridge;
             bridge.refreshSite();
             f.base.fillPool(7.0);
-            f.reactor().core().getPressureVessel().setCollapsedLevelIn(60.0);
+            f.reactor().core().getPressureVessel().setCollapsedLevelIn(f.reactor().core().getPressureVessel().getFlangeLevelIn());
             h.assertTrue(f.reactor().loadAssembly(f.base.corePosition(0), RefuellingBridgeFixture.fresh(20000.0)), "load");
             dev.bwr.mod.refuelling.RefuellingBridgeBlockEntity.Move move = new dev.bwr.mod.refuelling.RefuellingBridgeBlockEntity.Move(
                     dev.bwr.mod.refuelling.RefuellingBridgeBlockEntity.Loc.core(f.base.corePosition(0)),
@@ -167,7 +167,7 @@ public final class VesselInternalsTests {
             f.floodCavity(3.0);
             Component why = f.crane.queueInternal(VesselInternal.DRYER, true);
             h.assertTrue(why != null && english(why).contains("flood"), "a lift from a vessel not flooded to its flange is refused: " + english(why));
-            f.reactor().core().getPressureVessel().setCollapsedLevelIn(60.0);
+            f.reactor().core().getPressureVessel().setCollapsedLevelIn(f.reactor().core().getPressureVessel().getFlangeLevelIn());
             h.assertTrue(f.crane.queueInternal(VesselInternal.DRYER, true) == null, "flooded, it is queued");
             f.crane.abort();
             f.reactor().setVesselState(VesselState.SHUTDOWN);
@@ -355,7 +355,7 @@ public final class VesselInternalsTests {
                 double level = 30.0, in = dev.bwr.core.PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN + level;
                 h.assertTrue(Math.abs(VesselWaterGeometry.height(e, level) - p.up(in)) < 1e-9, "+30 in is drawn true to scale " + w + "x" + height);
                 h.assertTrue(Math.abs(VesselWaterGeometry.height(e, 10.0) - p.up(in - 20)) < 1e-9, "+10 in is drawn true to scale " + w + "x" + height);
-                h.assertTrue(Math.abs(VesselWaterGeometry.height(e, 60.0) - VesselWaterGeometry.rim(e)) < 1e-9, "+60 in reaches the lip " + w + "x" + height);
+                h.assertTrue(Math.abs(VesselWaterGeometry.height(e, VesselWaterGeometry.flangeLevelIn(e)) - VesselWaterGeometry.rim(e)) < 1e-9, "the flange level reaches the lip " + w + "x" + height);
                 for (double y = 2.5; y < VesselWaterGeometry.rim(e); y += .37)
                     h.assertTrue(Math.abs(VesselWaterGeometry.height(e, VesselWaterGeometry.levelAtHeight(e, y)) - y) < 1e-6, "water roundtrip " + w + "x" + height + " y " + y);
             }

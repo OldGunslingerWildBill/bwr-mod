@@ -208,7 +208,7 @@ Parts that must keep working:
 - **Cavity seal and well water.** They use `rim`. If the drawn flange moves, `rim` must follow it. CavitySeal's
   flange row is gameplay, so this needs care and the cavity GameTests.
 
-**Open decision, needs the owner: the water mapping.** Physics puts the flange at instrument +60 in
+**Decided (alpha 66, option a): the water mapping.** Physics puts the flange at instrument +60 in
 (`PressureVessel.FLANGE_LEVEL_IN`). In a real vessel +60 is at the bottom of the dryer, and the flange is about
 +225. Two options:
 
@@ -289,8 +289,7 @@ lugs and nuts, at the entity's saved width, depth and dome height.
 **Variants.** The jet-pump vessel's old `shroud` is replaced by the v2 shroud. The internal-pump (ABWR) vessel keeps
 `abwr_shroud`, and the v2 upper shroud, shroud head, separators and dryer carry on above it at its radius.
 
-**Water (option b).** The surface is true to the drawn scale up to +30 in. +30 to +60 in is stretched to the lip; overfill stays
-at the lip, and the well is unchanged. `levelAtHeight` is the exact inverse.
+**Water (option a, done in alpha 66).** The physics flange is the real one, +225 in (`VesselShutdownRange.flangeLevelIn`, the drawn flange face mapped back to inches), so the surface is true to the drawn scale all the way to the lip; overfill stays at the lip. `levelAtHeight` is the exact inverse.
 
 ### Removable dryer and separators: the rules chosen
 

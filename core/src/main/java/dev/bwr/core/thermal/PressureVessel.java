@@ -117,6 +117,29 @@ public final class PressureVessel {
     public static final double FLANGE_LEVEL_IN = 60.0;
 
     /**
+     * Where the closure flange stands on Columbia's real vessel, instrument scale inches: 755 in above vessel zero
+     * ({@code VesselProfile.IN_FLANGE}) less the 530 in of instrument zero. A bare vessel keeps {@link #FLANGE_LEVEL_IN};
+     * the plant gives its vessel the real one with {@link #setClosureTop(double)}.
+     */
+    public static final double COLUMBIA_FLANGE_LEVEL_IN = 225.0;
+
+    /** Inside rise of the closure head above the flange: a hemisphere of the 251 in inside diameter, inches [FSAR Fig 5.3-2]. */
+    public static final double HEAD_DOME_RISE_IN = 125.5;
+    /** Inside radius of the head at the flange, inches (251 in inside diameter, RPV-REFERENCE.md). */
+    public static final double HEAD_RADIUS_IN = 125.5;
+    /**
+     * From the flange to the top tap of the shutdown range: the dome and the vent nozzle above it, inches. On Columbia the
+     * range reaches +400 = 225 + 175 [FSAR 7.5.1.1.1: to the top of the reactor head].
+     */
+    public static final double FLANGE_TO_TOP_TAP_IN = 175.0;
+    /** Cross-section of the head vent line above the dome (a 2 in line), m2. */
+    public static final double HEAD_VENT_AREA_M2 = Math.PI * 0.25 * Math.pow(2.0 * METRES_PER_INCH, 2.0);
+    /** The lowest a flange may stand: clear of the top of the narrow range. */
+    public static final double MINIMUM_CLOSURE_FLANGE_LEVEL_IN = 75.0;
+    /** The least head there is above a flange, inches: a squat build still has a dome to fill. */
+    public static final double MINIMUM_FLANGE_TO_TOP_TAP_IN = 25.0;
+
+    /**
      * Most water the open vessel passes to a place it cannot be held, kg/s: over the flange into the drywell when there is no
      * cavity seal, or over the top of the well onto the refuel floor. 4000 kg/s is twice the rated feedwater flow
      * (1940 kg/s), so no pump line the player can run outpaces it and the level holds at the lip; it is a rate, not a clamp,
@@ -342,6 +365,18 @@ public final class PressureVessel {
     private double liquidLeakKgPerS;
     /** Null: the vessel has no well modelled and the level is volume over one area, as it always was. */
     private Well well;
+    /** The flange of this vessel, instrument inches: {@link #FLANGE_LEVEL_IN} until {@link #setClosureTop}. */
+    private double flangeLevelIn = FLANGE_LEVEL_IN;
+    /** Whether the closure head is modelled (flange at its real height, dome and vent above it): set by the plant, not saved. */
+    private boolean closureTop;
+    /**
+     * Whether the water over the flange is mapped through the head (head on) rather than through the well. Taken from the head
+     * whenever the vessel holds no water over its flange, and kept while it does: closing the head over a flooded well leaves the
+     * water exactly where it is, and the head's dome takes over once the water is back at the flange.
+     */
+    private boolean headMapping;
+    /** Top tap of the shutdown range on the head, instrument inches: the top of the head; {@link #flangeLevelIn} + 175 on Columbia. */
+    private double headTopLevelIn = FLANGE_LEVEL_IN + FLANGE_TO_TOP_TAP_IN;
     private boolean wellSpilling;
     private double wellSpillKgPerS;
     private double steamLeakKgPerS;
@@ -696,11 +731,17 @@ public final class PressureVessel {
         double liquidDensity = Saturation.liquidDensityKgPerM3(psia);
 
         double liquidVolumeM3 = liquidMassKg / liquidDensity;
+        if (closureTop && liquidVolumeM3 <= volumeAtFlangeM3()) {
+            headMapping = !wellSpilling;
+        }
         double collapsedHeightM = liquidVolumeM3 / levelAreaM2;
         this.collapsedLevelIn = collapsedHeightM / METRES_PER_INCH
                 - PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN;
-        if (well != null && collapsedLevelIn > FLANGE_LEVEL_IN) {
-            this.collapsedLevelIn = FLANGE_LEVEL_IN
+        if (headOnMapping() && collapsedLevelIn > flangeLevelIn) {
+            this.collapsedLevelIn = flangeLevelIn
+                    + headRiseForM3(liquidVolumeM3 - volumeAtFlangeM3()) / METRES_PER_INCH;
+        } else if (well != null && collapsedLevelIn > flangeLevelIn) {
+            this.collapsedLevelIn = flangeLevelIn
                     + riseForExtraM3(liquidVolumeM3 - volumeAtFlangeM3() - well.annulusM3()) / METRES_PER_INCH;
         }
 
@@ -1289,9 +1330,11 @@ public final class PressureVessel {
         double heightM = (finite(collapsedLevelIn)
                 + PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN) * METRES_PER_INCH;
         double volumeM3 = Math.max(0.0, heightM) * levelAreaM2;
-        if (well != null && finite(collapsedLevelIn) > FLANGE_LEVEL_IN) {
+        if (headOnMapping() && finite(collapsedLevelIn) > flangeLevelIn) {
+            volumeM3 = volumeAtFlangeM3() + headM3ForRise((collapsedLevelIn - flangeLevelIn) * METRES_PER_INCH);
+        } else if (well != null && finite(collapsedLevelIn) > flangeLevelIn) {
             volumeM3 = volumeAtFlangeM3() + well.annulusM3()
-                    + extraM3ForRise((collapsedLevelIn - FLANGE_LEVEL_IN) * METRES_PER_INCH);
+                    + extraM3ForRise((collapsedLevelIn - flangeLevelIn) * METRES_PER_INCH);
         }
         this.liquidMassKg = volumeM3 * Saturation.liquidDensityKgPerM3(getPressurePsia());
         recomputeLevels();
@@ -1325,9 +1368,13 @@ public final class PressureVessel {
      * Nothing in the model switches this: the controller sets it from the vessel state.
      */
     public void setWellSpilling(boolean spilling) {
+        boolean changed = this.wellSpilling != spilling;
         this.wellSpilling = spilling;
         if (!spilling) {
             wellSpillKgPerS = 0.0;
+        }
+        if (changed && closureTop) {
+            recomputeLevels(); // the head going on or off changes what the water over the flange stands in
         }
     }
 
@@ -1365,7 +1412,114 @@ public final class PressureVessel {
 
     /** Volume of liquid the vessel holds when the surface is at the flange, m3. */
     public double volumeAtFlangeM3() {
-        return (FLANGE_LEVEL_IN + PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN) * METRES_PER_INCH * levelAreaM2;
+        return (flangeLevelIn + PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN) * METRES_PER_INCH * levelAreaM2;
+    }
+
+    /** The flange of this vessel, instrument inches: the lip of the open vessel and the base of the head. */
+    public double getFlangeLevelIn() {
+        return flangeLevelIn;
+    }
+
+    /** Whether the closure head is modelled (see {@link #setClosureTop(double)}). */
+    public boolean hasClosureTop() {
+        return closureTop;
+    }
+
+    /**
+     * As {@link #setClosureTop(double, double)} with the head of Columbia's proportions: {@link #FLANGE_TO_TOP_TAP_IN} of dome and
+     * vent above the flange.
+     */
+    public void setClosureTop(double flangeLevelIn) {
+        setClosureTop(flangeLevelIn, (Double.isFinite(flangeLevelIn) ? flangeLevelIn : COLUMBIA_FLANGE_LEVEL_IN) + FLANGE_TO_TOP_TAP_IN);
+    }
+
+    /**
+     * Gives the vessel its real top: the flange at {@code flangeLevelIn} (at least {@link #MINIMUM_CLOSURE_FLANGE_LEVEL_IN}), and
+     * above it, with the head on, the volume of the head: a dome of the real 251 in inside diameter, {@link #HEAD_DOME_RISE_IN}
+     * high at most, then the vent line, up to the top tap {@code headTopLevelIn} (between {@link #MINIMUM_FLANGE_TO_TOP_TAP_IN} and
+     * {@link #FLANGE_TO_TOP_TAP_IN} above the flange: a squat build has a squat head). With the head on the vessel holds water all
+     * the way up and no higher: past the top tap the level stays there (the water above it is still counted). With the head off
+     * the flange is the lip and the well takes over ({@link #setWell}). The water inventory is not touched; the level it reads
+     * is. A vessel never given a top is as it always was (flange {@link #FLANGE_LEVEL_IN}, one area above it); the plant gives
+     * every formed vessel its own on each validation.
+     */
+    public void setClosureTop(double flangeLevelIn, double headTopLevelIn) {
+        double f = Double.isFinite(flangeLevelIn) ? Math.max(MINIMUM_CLOSURE_FLANGE_LEVEL_IN, flangeLevelIn) : COLUMBIA_FLANGE_LEVEL_IN;
+        double t = Double.isFinite(headTopLevelIn) ? headTopLevelIn : f + FLANGE_TO_TOP_TAP_IN;
+        t = Math.min(f + FLANGE_TO_TOP_TAP_IN, Math.max(f + MINIMUM_FLANGE_TO_TOP_TAP_IN, t));
+        if (closureTop && f == this.flangeLevelIn && t == this.headTopLevelIn) {
+            return;
+        }
+        this.closureTop = true;
+        this.flangeLevelIn = f;
+        this.headTopLevelIn = t;
+        recomputeLevels();
+    }
+
+    /** Top of the head on this vessel, instrument inches: the top tap of the shutdown range, or null when no top is modelled. */
+    public Double getHeadTopLevelIn() {
+        return closureTop ? headTopLevelIn : null;
+    }
+
+    /** Most liquid the closed vessel holds, m3: the water up to the flange, the dome and the vent line. Infinity with no top modelled. */
+    public double getClosedVesselCapacityM3() {
+        return closureTop ? volumeAtFlangeM3() + headM3ForRise(headRiseMaxM()) : Double.POSITIVE_INFINITY;
+    }
+
+    private boolean headOnMapping() {
+        return closureTop && headMapping;
+    }
+
+    /**
+     * Takes the head's state now, whatever water is over the flange: used after a load, when the water is put back and the
+     * head's state is learned. The water inventory is not touched; the level it reads is.
+     */
+    public void adoptHeadMapping() {
+        headMapping = closureTop && !wellSpilling;
+        recomputeLevels();
+    }
+
+    private double headRiseMaxM() {
+        return (headTopLevelIn - flangeLevelIn) * METRES_PER_INCH;
+    }
+
+    /** Rise of the dome itself, m: the real one, less on a squat build. */
+    private double domeRiseM() {
+        return Math.min(HEAD_DOME_RISE_IN * METRES_PER_INCH, headRiseMaxM());
+    }
+
+    /** Volume of the head's water up to {@code rise} m over the flange: the ellipsoidal cap, then the vent line; capped at the top tap. */
+    private double headM3ForRise(double rise) {
+        double a = domeRiseM();
+        double r = HEAD_RADIUS_IN * METRES_PER_INCH;
+        double h = Math.max(0.0, Math.min(rise, headRiseMaxM()));
+        double base = Math.PI * r * r;
+        if (h <= a) {
+            return base * (h - h * h * h / (3.0 * a * a));
+        }
+        return base * (2.0 / 3.0) * a + (h - a) * HEAD_VENT_AREA_M2;
+    }
+
+    /** Inverse of {@link #headM3ForRise}: the rise over the flange for {@code extra} m3 of water in the head; extra <= 0 gives 0. */
+    private double headRiseForM3(double extra) {
+        if (!(extra > 0.0)) {
+            return 0.0;
+        }
+        double a = domeRiseM();
+        double domeM3 = headM3ForRise(a);
+        if (extra >= domeM3) {
+            return Math.min(headRiseMaxM(), a + (extra - domeM3) / HEAD_VENT_AREA_M2);
+        }
+        double lo = 0.0, hi = a;
+        for (int i = 0; i < 80; i++) {
+            double mid = 0.5 * (lo + hi);
+            if (headM3ForRise(mid) < extra) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return 0.5 * (lo + hi);
     }
 
     /** Liquid volume above the volume at the flange, m3 (0 at or below the lip): the annulus and the well together. */

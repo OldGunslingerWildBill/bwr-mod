@@ -123,6 +123,7 @@ public final class AcceptanceTests {
             dev.bwr.core.pool.SpentFuelPoolTest.class,
             dev.bwr.core.thermal.AssemblyDecayHeatTest.class,
             dev.bwr.core.thermal.PressureVesselWellTest.class,
+            dev.bwr.core.thermal.PressureVesselClosureTopTest.class,
             dev.bwr.core.thermal.PressureVesselLevelRangesTest.class,
             dev.bwr.core.refuelling.BridgeMotionTest.class,
             dev.bwr.core.refuelling.CraneMotionTest.class,

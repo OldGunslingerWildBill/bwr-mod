@@ -251,7 +251,10 @@ final class ReactorSignals {
 
     private static OptionalDouble readRod(ReactorControllerBlockEntity be, String key) {
         if (key.equals("level_shutdown")) {
-            return be.core() == null ? OptionalDouble.empty() : OptionalDouble.of(be.core().getShutdownRangeLevelIn());
+            // Its upper tap is on the reactor head: with the head off there is no tap and no reading (the FSAR gives no other
+            // level instrument for that state), so the signal is absent, as any disconnected signal is.
+            if (be.core() == null || be.vesselState() == dev.bwr.mod.reactor.VesselState.REFUELING) return OptionalDouble.empty();
+            return OptionalDouble.of(be.core().getShutdownRangeLevelIn());
         }
         if (key.startsWith("lprm_")) return readLprm(be, key);
         if (be.core()!=null && (key.startsWith("srm_")||key.startsWith("irm_"))) {

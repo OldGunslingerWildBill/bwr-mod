@@ -259,7 +259,7 @@ public final class RpvRemodelClientCheck {
             }
             case 15 -> {
                 // the reference vessel, dryer and separators out: flooded to the flange, the eye under water over the core
-                level(main, dev.bwr.core.thermal.PressureVessel.FLANGE_LEVEL_IN - 0.5);
+                level(main, main.core().getPressureVessel().getFlangeLevelIn() - 0.5);
                 var p = dev.bwr.mod.reactor.VesselProfile.of(main.vesselEnvelope(), false);
                 double cx = O.getX() + 7.5, cz = O.getZ() + 7.5, guide = O.getY() - 1 + p.topGuide();
                 SHOTS[stage] = eye(cx + 3, guide + 3.4, cz - 3, cx - 2.5, guide + .2, cz + 3.5);
@@ -296,7 +296,7 @@ public final class RpvRemodelClientCheck {
                 level(main, 30);
             }
             case 2 -> {
-                level(main, 60);
+                level(main, main.core().getPressureVessel().getFlangeLevelIn());
                 bridge.refreshSite();
                 var why = bridge.queueInternal(VesselInternal.DRYER, true);
                 check(why == null, "dryer lift: " + (why == null ? "" : why.getString()));
@@ -312,7 +312,7 @@ public final class RpvRemodelClientCheck {
             }
             case 4 -> level(main, 30);
             case 5 -> {
-                level(main, 60);
+                level(main, main.core().getPressureVessel().getFlangeLevelIn());
                 var why = bridge.queueInternal(VesselInternal.SEPARATOR, true);
                 check(why == null, "separator lift: " + (why == null ? "" : why.getString()));
                 stepUntil(level, () -> bridge.phase() == Phase.TRANSIT && bridge.progress() > .5);

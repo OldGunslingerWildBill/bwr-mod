@@ -314,4 +314,18 @@ public final class FcdIndicationTests {
             h.assertTrue(rp.read("level").isPresent() && read(rp, "level") == core.getIndicatedLevelIn(), "the wide range level is still there");
         });
     }
+
+    @GameTest(template = "empty", batch = "fcd", timeoutTicks = FcdTestSupport.WAIT_TICKS + 100)
+    public static void theShutdownRangeHasNoSignalWithTheHeadOff(GameTestHelper h) {
+        FcdTestSupport.Run.start(h, ORIGIN, 5, 9, 9, run -> {
+            SignalProvider rp = SignalProviders.of(run.be);
+            h.assertTrue(rp.read("level_shutdown").isPresent(), "head on: the shutdown range reads");
+            h.assertTrue(rp.read("level_upset").isPresent(), "the other ranges read");
+            h.assertTrue(run.be.setVesselState(dev.bwr.mod.reactor.VesselState.REFUELING) == null, "head off");
+            h.assertTrue(rp.read("level_shutdown").isEmpty(), "head off: its upper tap is on the head, so there is no reading");
+            h.assertTrue(rp.read("level_upset").isPresent() && rp.read("level").isPresent(), "the other ranges still read");
+            h.assertTrue(run.be.setVesselState(dev.bwr.mod.reactor.VesselState.SHUTDOWN) == null, "head back on");
+            h.assertTrue(rp.read("level_shutdown").isPresent(), "head on again: it reads again");
+        });
+    }
 }

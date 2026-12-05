@@ -1081,10 +1081,13 @@ public class ReactorPeripheral implements IPeripheral {
 
     /**
      * Shutdown range level, 0 to +400 in. A cold-calibrated cell: true when the vessel is cold, low when hot. Keeps reading
-     * as the water rises over the flange and up the well; pegs at +400. An indication only.
+     * as the water floods up through the flange and into the head with the head on; pegs at the top of the head. With the head
+     * off its upper tap is gone and it reads nothing (nil). An indication only.
      */
     @LuaFunction(mainThread = true)
-    public final double getShutdownRangeLevel() throws LuaException {
+    public final Double getShutdownRangeLevel() throws LuaException {
+        core();
+        if (be.vesselState() == dev.bwr.mod.reactor.VesselState.REFUELING) return null;
         return core().getShutdownRangeLevelIn();
     }
 
@@ -1365,7 +1368,7 @@ public class ReactorPeripheral implements IPeripheral {
         out.put("wellUsable", c.wellUsable());
         if (c.wellUsable()) out.put("wellTopY", c.wellTopRow() + 1);
         out.put("waterOverFlangeM3", vessel.getWellWaterM3());
-        out.put("levelOverFlangeM", Math.max(0.0, vessel.getCollapsedLevelIn() - dev.bwr.core.thermal.PressureVessel.FLANGE_LEVEL_IN)
+        out.put("levelOverFlangeM", Math.max(0.0, vessel.getCollapsedLevelIn() - vessel.getFlangeLevelIn())
                 * dev.bwr.core.thermal.PressureVessel.METRES_PER_INCH);
         out.put("wellCapacityM3", c.profile() == null ? 0.0 : c.profile().toWell().capacityM3());
         out.put("spillKgPerS", vessel.getWellSpillKgPerS());

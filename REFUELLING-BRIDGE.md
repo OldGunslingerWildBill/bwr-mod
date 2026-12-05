@@ -147,8 +147,7 @@ refuelling bridge did these lifts; the crane has taken them over, see [BUILDING-
 * **Fuel waits for both.** With the head off, a fuel move (the bridge, the instant map, a program) is refused while the dryer or
   the separator assembly is in the vessel, and says which. The server option `instantRefuelling` skips the machinery, these two included.
 * **Order.** The dryer comes out first (it sits over the separators) and goes back last. The separators go back first. The head goes on last of all.
-* **Only from a flooded vessel.** The head must be off and the vessel flooded to its flange (collapsed level at least +59 in; the
-  physics' lip is +60 in). A sealed, flooded well above it is the usual way.
+* **Only from a flooded vessel.** The head must be off and the vessel flooded to its flange (collapsed level within an inch of the build's flange, +225 in on Columbia's proportions). A sealed, flooded well above it is the usual way.
 * **Equipment Storage Pad** (iron and gray concrete). One assembly per pad. Place two on the floor of a pit of water the
   crane reaches (between its rails): the plant's dryer/separator storage pool, built of vanilla water. A pad holding an assembly
   cannot be broken by hand. Right-click it to see what it holds and the water over it.
@@ -234,8 +233,7 @@ flooded at all (the water went over the "top" onto the refuel floor at the rate 
 open refuel floor) still ends it, and the survey says where (`CavitySeal.WellEnd`: the row, and the block where the water would spread out, or the ceiling over the vessel).
 No existing assertion changed: every test well is a shaft one to three blocks off the vessel.
 
-* **Water over the flange.** The model's flange lip stands at collapsed level **+60 in** (the top of the narrow range band, where the drawn vessel's lip has
-  always been). Below it the inventory and the level are exactly what they were. Above it the inventory first fills the **annulus** (outside the vessel
+* **Water over the flange.** The model's flange lip stands at the build's real flange, collapsed level **+225 in** on Columbia's proportions (it was +60 in, the top of the narrow range band, before alpha 66; the drawn lip is at the same place). Below it the inventory and the level are exactly what they were. Above it the inventory first fills the **annulus** (outside the vessel
   body, from the seal plate up to the lip: the level in the vessel *holds at the lip* while it fills), then rises through the well layer by layer, each layer its own
   cross-section in m2 (one block is one metre). The collapsed level, the inventory (`liquidMassKg`) and `VesselWaterGeometry` stay one thing: the level above
   the lip is `60 in + rise / 0.0254`, and the drawn surface is the same rise above the drawn lip.
