@@ -110,11 +110,11 @@ public final class CavityFloodTests {
             h.assertTrue(item(items, "inflow").mark() == Mark.FAIL && item(items, "inflow").english().contains("Nothing is putting water in")
                     && item(items, "inflow").english().contains("Cavity Fill Port"), "nothing goes in: " + item(items, "inflow").english());
             var vessel = s.be.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 10.0);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 10.0);
             items = FloodReadiness.of(s.be);
             h.assertTrue(item(items, "level").mark() == Mark.FAIL && item(items, "level").english().contains("below the flange"), "under the flange: " + item(items, "level").english());
             // feedwater going in: it says so, and how long to the flange
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 1.0);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 1.0);
             s.be.core().setFeedwaterFlowKgPerS(1200.0);
             s.tick();
             items = FloodReadiness.of(s.be);
@@ -146,7 +146,7 @@ public final class CavityFloodTests {
             s.survey();
             s.be.setVesselState(VesselState.REFUELING);
             var vessel = s.be.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 0.2);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 0.2);
             s.be.core().setFeedwaterFlowKgPerS(1200.0);
             for (int i = 0; i < 200; i++) {
                 s.tick();
@@ -158,7 +158,7 @@ public final class CavityFloodTests {
             s.survey();
             h.assertTrue(s.seal().wellUsable(), "a short well: " + s.seal().english());
             double capacity = s.seal().profile().toWell().capacityM3();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn());
             vessel.restoreLiquidMassKg(vessel.getLiquidMassKg() + capacity * 1000.0);
             for (int i = 0; i < 100; i++) {
                 s.tick();
@@ -272,7 +272,7 @@ public final class CavityFloodTests {
         /** Water in the well with its surface {@code depth} metres over the port's sill (negative: under it, in the well over the flange). */
         void setWater(double depth) {
             double lip = VesselWaterGeometry.rim(s.env());
-            vessel().setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + (sillRow - s.bottom() + depth - lip) / PressureVessel.METRES_PER_INCH);
+            vessel().setCollapsedLevelIn(vessel().getFlangeLevelIn() + (sillRow - s.bottom() + depth - lip) / PressureVessel.METRES_PER_INCH);
         }
 
         void openValve() {

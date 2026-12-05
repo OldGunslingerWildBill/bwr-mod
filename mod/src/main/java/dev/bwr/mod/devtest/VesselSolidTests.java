@@ -324,7 +324,7 @@ public final class VesselSolidTests {
         double cx = min.getX() + 7.5, cz = min.getZ() + 7.5;
         var vessel = be.core().getPressureVessel();
         double massBefore;
-        vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 0.5);
+        vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 0.5);
         SpargerRegressionTests.validate(be);
         // over the top guide, in the middle of the vessel
         var inside = BlockPos.containing(cx, bottom + p.topGuide() + 2.5, cz);
@@ -376,7 +376,7 @@ public final class VesselSolidTests {
         SpargerRegressionTests.validate(be);
         check(h, l.getFluidState(inside).isEmpty(), "a drained vessel is still water over the core");
         // refilled and the head back on: closed again
-        vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 0.5);
+        vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 0.5);
         be.internalIn(VesselInternal.SEPARATOR);
         be.internalIn(VesselInternal.DRYER);
         check(h, be.setVesselState(VesselState.SHUTDOWN) == null, "head cannot close");
@@ -403,7 +403,7 @@ public final class VesselSolidTests {
             s.survey();
             check(h, s.be.setVesselState(VesselState.REFUELING) == null, "cold head cannot open");
             var vessel = s.be.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + 2.0 / PressureVessel.METRES_PER_INCH);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() + 2.0 / PressureVessel.METRES_PER_INCH);
             s.survey();
             double surface = s.be.wellSurfaceLocal();
             var e = s.env();

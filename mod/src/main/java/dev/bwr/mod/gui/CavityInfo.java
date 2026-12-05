@@ -69,7 +69,7 @@ public record CavityInfo(boolean known, boolean present, Component seal, boolean
         var c = be.cavity();
         var vessel = be.core().getPressureVessel();
         double capacity = c.profile() == null ? 0.0 : c.profile().toWell().capacityM3();
-        double rise = Math.max(0.0, vessel.getCollapsedLevelIn() - PressureVessel.FLANGE_LEVEL_IN) * PressureVessel.METRES_PER_INCH;
+        double rise = Math.max(0.0, vessel.getCollapsedLevelIn() - vessel.getFlangeLevelIn()) * PressureVessel.METRES_PER_INCH;
         var drains = new java.util.ArrayList<Drain>();
         for (var port : be.cavityDrains()) {
             if (drains.size() >= MAX_DRAINS) {

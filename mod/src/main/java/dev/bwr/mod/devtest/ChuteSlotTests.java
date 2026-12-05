@@ -164,7 +164,7 @@ public final class ChuteSlotTests {
         /** The well's water with its surface at world y {@code y} (above the lip). */
         void wellAt(double y) {
             double lip = VesselWaterGeometry.rim(s.env());
-            vessel().setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + (y - s.bottom() - lip) / PressureVessel.METRES_PER_INCH);
+            vessel().setCollapsedLevelIn(vessel().getFlangeLevelIn() + (y - s.bottom() - lip) / PressureVessel.METRES_PER_INCH);
         }
 
         double wellY() {

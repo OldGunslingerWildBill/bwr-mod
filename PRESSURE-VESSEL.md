@@ -57,9 +57,15 @@ install new visible fuel models or change the refuelling controls.
   internals are three: the fixed internals, the separator assembly and the dryer, so lifting one rebuilds nothing else. Shell
   blocks gain no block entities or tickers. A client appearance index hides the cube models only while their assembled
   controller is present.
-- **Visible water:** true to the drawn internals' scale up to +30 in (the operating level sits on the separators and the dryer
-  skirt dips into it). The physics keeps the lip at +60 in (`PressureVessel.FLANGE_LEVEL_IN`), so +30 to +60 in is stretched up
-  to the lip.
+- **Visible water:** true to the drawn internals' scale all the way to the flange (the operating level sits on the separators and
+  the dryer skirt dips into it). The physics puts the lip at the build's real flange, +225 in on Columbia's proportions
+  (`VesselShutdownRange.flangeLevelIn`, the drawn flange face mapped back to inches; `PressureVessel.setClosureTop`). A bare
+  `PressureVessel` that was never given a build keeps `FLANGE_LEVEL_IN` = +60 in, a default for unit tests only.
+- **Flood-up with the head on:** the vessel holds water from +60 through the separators and dryer, past the flange and into the
+  head (a dome of the real 251 in diameter, then the 2 in vent line) up to the top tap of the shutdown range (+400 in on Columbia);
+  the shutdown range follows it all the way, the narrow and wide ranges peg at +60 and the upset range at +180. The steam dome
+  volume is the calibrated pressure constant and does not shrink with the water, so it stays positive; the level stays at the
+  top tap and the extra water is still counted. With the head off the flange is the lip and the well takes over.
 - **Sync:** shape and port data are synchronized on the existing controller channel. Changed geometry rebuilds affected render
   sections; routine readout packets do not rebuild them. Resource reload clears cached component meshes.
 

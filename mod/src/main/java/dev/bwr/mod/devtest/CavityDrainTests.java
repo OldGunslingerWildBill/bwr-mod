@@ -96,7 +96,7 @@ public final class CavityDrainTests {
         /** Water in the well with its surface {@code depth} metres over the port's sill. */
         void setWater(double depth) {
             double lip = VesselWaterGeometry.rim(s.env());
-            vessel().setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + (sillLocal() + depth - lip) / PressureVessel.METRES_PER_INCH);
+            vessel().setCollapsedLevelIn(vessel().getFlangeLevelIn() + (sillLocal() + depth - lip) / PressureVessel.METRES_PER_INCH);
         }
 
         void openValve() {

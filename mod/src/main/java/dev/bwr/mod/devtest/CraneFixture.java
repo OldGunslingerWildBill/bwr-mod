@@ -71,7 +71,7 @@ final class CraneFixture {
         r.internalIn(VesselInternal.DRYER);
         r.internalIn(VesselInternal.SEPARATOR);
         r.setVesselState(VesselState.SHUTDOWN);
-        r.core().getPressureVessel().setCollapsedLevelIn(60.0);
+        r.core().getPressureVessel().setCollapsedLevelIn(r.core().getPressureVessel().getFlangeLevelIn());
         for (BlockPos pad : f.pads) {
             for (int y = 1; y <= 8; y++) {
                 level.setBlock(pad.above(y), Blocks.AIR.defaultBlockState(), 2);

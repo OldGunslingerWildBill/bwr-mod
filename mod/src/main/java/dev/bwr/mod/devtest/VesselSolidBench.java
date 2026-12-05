@@ -75,7 +75,7 @@ public final class VesselSolidBench {
         h.assertTrue(be.isFormed(), "fixture did not form");
         log.info("VESSEL SOLID BENCH: one closed vessel far away: getFluidState {} ns, entity move {} ns",
                 String.format("%.2f", fluid(l, here)), String.format("%.1f", move(l, here.getX() + .5, here.getY(), here.getZ() + .5)));
-        be.core().getPressureVessel().setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 0.5);
+        be.core().getPressureVessel().setCollapsedLevelIn(be.core().getPressureVessel().getFlangeLevelIn() - 0.5);
         h.assertTrue(be.setVesselState(VesselState.REFUELING) == null, "head off");
         be.internalOut(VesselInternal.DRYER, be.getBlockPos().above(40));
         be.internalOut(VesselInternal.SEPARATOR, be.getBlockPos().above(44));

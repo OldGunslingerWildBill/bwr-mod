@@ -352,7 +352,7 @@ public final class CavityClientCheck {
         // a wall two blocks away on the west
         wallsAndDeck(level, reactorB, 1, 1, 3, 1, 19);
         reactorB.markStructureDirty();
-        reactorB.core().getPressureVessel().setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 0.2);
+        reactorB.core().getPressureVessel().setCollapsedLevelIn(reactorB.core().getPressureVessel().getFlangeLevelIn() - 0.2);
         reactorB.core().setFeedwaterFlowKgPerS(1500.0);
         buildDrain(level);
         buildFill(level);
@@ -471,7 +471,7 @@ public final class CavityClientCheck {
         }
         // the well already holding water a little under the port, the valve powered and opening: the fill runs from here to the end of the check
         var vessel = reactorE.core().getPressureVessel();
-        vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + (19 - 3 - 1.2 - VesselWaterGeometry.rim(env)) / PressureVessel.METRES_PER_INCH);
+        vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() + (19 - 3 - 1.2 - VesselWaterGeometry.rim(env)) / PressureVessel.METRES_PER_INCH);
         WaterValveTests.power(valveE, 20_000);
         valveE.setTarget(1.0);
     }
@@ -497,7 +497,7 @@ public final class CavityClientCheck {
                 var vessel = reactorD.core().getPressureVessel();
                 var env = reactorD.vesselEnvelope();
                 double portLocal = 19 - 3;
-                vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + (portLocal + 4.0 - VesselWaterGeometry.rim(env)) / PressureVessel.METRES_PER_INCH);
+                vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() + (portLocal + 4.0 - VesselWaterGeometry.rim(env)) / PressureVessel.METRES_PER_INCH);
                 WaterValveTests.power(valveD, 20_000);
                 valveD.setTarget(1.0);
                 LogUtils.getLogger().info("CAVITY CLIENT CHECK D: {} / well {} m3 / surface {} / sill {}", reactorD.cavity().english(),
@@ -511,7 +511,7 @@ public final class CavityClientCheck {
             }
             case 1 -> {
                 var vessel = reactorA.core().getPressureVessel();
-                vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + 2.5 / PressureVessel.METRES_PER_INCH);
+                vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() + 2.5 / PressureVessel.METRES_PER_INCH);
                 LogUtils.getLogger().info("CAVITY CLIENT CHECK A: {} / well {} m3 / surface {} / spill {}", reactorA.cavity().english(),
                         vessel.getWellWaterM3(), reactorA.wellSurfaceLocal(), vessel.getWellSpillKgPerS());
             }
@@ -521,7 +521,7 @@ public final class CavityClientCheck {
             case 4 -> {
                 var f = fixture;
                 var vessel = f.reactor.core().getPressureVessel();
-                vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + 1.0 / PressureVessel.METRES_PER_INCH);
+                vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() + 1.0 / PressureVessel.METRES_PER_INCH);
                 f.openGate();
                 f.bridge.refreshSite();
                 LogUtils.getLogger().info("CAVITY CLIENT CHECK bridge floor: {} / cover {} m / chute {}", f.reactor.cavity().english(),

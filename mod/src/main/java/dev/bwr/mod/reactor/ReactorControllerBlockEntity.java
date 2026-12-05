@@ -75,7 +75,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         double water = vessel.getWellWaterM3();
         if (!(water > 0)) return 0;
         return cavity.profile().surface(water,
-                (vessel.getCollapsedLevelIn() - dev.bwr.core.thermal.PressureVessel.FLANGE_LEVEL_IN) * dev.bwr.core.thermal.PressureVessel.METRES_PER_INCH);
+                (vessel.getCollapsedLevelIn() - vessel.getFlangeLevelIn()) * dev.bwr.core.thermal.PressureVessel.METRES_PER_INCH);
     }
     private int clientBoundaryMask;
     private long[] clientBoundaryLeaks = new long[0];
@@ -898,6 +898,12 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         // The shutdown range reaches the top of this vessel's head: its top follows the build (indication only).
         core.getPressureVessel().setShutdownRangeTopIn(VesselShutdownRange.topIn(width + 2, depth + 2,
                 found.interiorMax().getY() - found.interiorMin().getY() + 3));
+        // The flange and the head under it come from the same drawn vessel: the real closure flange (+225 in on Columbia's
+        // proportions, worked back from the profile's flange face) with the head above, up to its top tap, which the shutdown
+        // range reaches or passes. The drawn water reads the same flange (VesselWaterGeometry.flangeLevelIn).
+        int envHeight = found.interiorMax().getY() - found.interiorMin().getY() + 3;
+        core.getPressureVessel().setClosureTop(VesselShutdownRange.flangeLevelIn(width + 2, depth + 2, envHeight),
+                VesselShutdownRange.headTopLevelIn(width + 2, depth + 2, envHeight));
         double ratedFlow=dev.bwr.mod.flow.RecirculationNetwork.sizing(found).ratedFlowKgPerS();
         if (ratedFlow != core.getVoidModel().getRatedCoreFlowKgPerS()) {
             core.setRatedCoreFlowKgPerS(ratedFlow);
@@ -1701,10 +1707,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (!internalInstalled(which)) return BwrText.tr("status.bwr.reactor_controller.internal_already_out", "the %s is already out of the vessel", which.title);
         if (which == VesselInternal.SEPARATOR && internalInstalled(VesselInternal.DRYER))
             return BwrText.tr("status.bwr.reactor_controller.dryer_first", "the steam dryer sits over the separators and must come out first");
-        if (core.getCollapsedLevelIn() < dev.bwr.core.thermal.PressureVessel.FLANGE_LEVEL_IN - 1.0)
+        if (core.getCollapsedLevelIn() < core.getPressureVessel().getFlangeLevelIn() - 1.0)
             return BwrText.tr("status.bwr.reactor_controller.internals_flood_first",
                     "flood the vessel to its flange first (the level is %s in; the flange is at +%s in): the assemblies are lifted out of a full vessel into the flooded well",
-                    Math.round(core.getCollapsedLevelIn()), Math.round(dev.bwr.core.thermal.PressureVessel.FLANGE_LEVEL_IN));
+                    Math.round(core.getCollapsedLevelIn()), Math.round(core.getPressureVessel().getFlangeLevelIn()));
         return null;
     }
 

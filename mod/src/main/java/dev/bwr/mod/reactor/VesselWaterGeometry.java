@@ -13,6 +13,10 @@ public final class VesselWaterGeometry {
     }
     /** Instrument level (in) up to which the drawn surface is true to the drawn internals' scale: the top of the normal band. */
     public static final double TRUE_SCALE_TOP_IN = 30;
+    /** The flange of this envelope's vessel on the instrument scale: where the physics puts the lip (VesselShutdownRange.flangeLevelIn). */
+    public static double flangeLevelIn(VesselAppearance.Envelope e) {
+        return VesselShutdownRange.flangeLevelIn(e.width(), e.depth(), e.height());
+    }
     public static double height(VesselAppearance.Envelope e,double levelIn) {
         double zero=-PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN;
         double baf=PressureVessel.BAF_ON_INSTRUMENT_SCALE_IN,taf=PhysicalConstants.TAF_ON_INSTRUMENT_SCALE_IN;
@@ -20,13 +24,12 @@ public final class VesselWaterGeometry {
         if(levelIn<=baf)return .28+(2-.28)*(levelIn-zero)/(baf-zero);
         double top=VesselInternalsGeometry.coreTop(e);
         if(levelIn<=taf)return 2+(top-2)*(levelIn-baf)/(taf-baf);
-        // Above the fuel: true to the drawn vessel's scale (VesselProfile) up to +30 in, so the operating level sits on the
-        // separators and the dryer skirt dips into it as in a real vessel. The physics keeps the lip at +60 in
-        // (PressureVessel.FLANGE_LEVEL_IN), so the last 30 in are stretched up to the drawn lip; overfill stays inside it.
+        // Above the fuel the surface is true to the drawn vessel's scale (VesselProfile) all the way to the flange: the operating
+        // level sits on the separators and the dryer skirt dips into it as in a real vessel, and the flange (+225 in on Columbia's
+        // proportions, flangeLevelIn: the profile's own flange face mapped back to inches) is the drawn lip. Water over the flange is
+        // not drawn here: with the head on it is inside the head, with it off it is the well's (VesselWellWater).
         var p=VesselProfile.of(e,false);
-        double at30=p.up(PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN+TRUE_SCALE_TOP_IN);
-        if(levelIn<=TRUE_SCALE_TOP_IN)return p.up(PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN+levelIn);
-        return at30+(rim(e)-at30)*Math.clamp((levelIn-TRUE_SCALE_TOP_IN)/(60-TRUE_SCALE_TOP_IN),0,1);
+        return Math.min(rim(e),p.up(PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN+levelIn));
     }
     /** Inverse of the rendered collapsed/free-surface scale, for physical nozzle heights. */
     public static double levelAtHeight(VesselAppearance.Envelope e, double height) {
@@ -37,9 +40,7 @@ public final class VesselWaterGeometry {
         if(height<=2) return zero+(height-.28)/(2-.28)*(baf-zero);
         if(height<=top) return baf+(height-2)/(top-2)*(taf-baf);
         var p=VesselProfile.of(e,false);
-        double at30=p.up(PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN+TRUE_SCALE_TOP_IN);
-        if(height<=at30) return p.inchAt(height)-PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN;
-        return TRUE_SCALE_TOP_IN+(height-at30)/(rim(e)-at30)*(60-TRUE_SCALE_TOP_IN);
+        return p.inchAt(Math.min(height,rim(e)))-PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN;
     }
     /** The drawn inner wall at height y, a fraction of the width: the v2 bottom head (VesselProfile). */
     public static double radiusFraction(VesselAppearance.Envelope e,double y) {

@@ -334,14 +334,14 @@ public final class CavitySealTests {
             s.survey();
             s.be.setVesselState(VesselState.REFUELING);
             var vessel = s.be.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 1.0);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 1.0);
             var well = vessel.getWell();
             h.assertTrue(well != null && well.capacityM3() > 300.0, "the sealed well has room: " + (well == null ? 0 : well.capacityM3()) + " m3");
             // the lip is 1 inch away: a few seconds of feed reach it, then the level keeps rising over it
             flood(s, 1200.0, 400);
             double level = vessel.getCollapsedLevelIn();
-            h.assertTrue(level > PressureVessel.FLANGE_LEVEL_IN + 0.5, "the level rose over the flange into the well: " + level + " in");
-            double rise = (level - PressureVessel.FLANGE_LEVEL_IN) * PressureVessel.METRES_PER_INCH;
+            h.assertTrue(level > vessel.getFlangeLevelIn() + 0.5, "the level rose over the flange into the well: " + level + " in");
+            double rise = (level - vessel.getFlangeLevelIn()) * PressureVessel.METRES_PER_INCH;
             h.assertTrue(vessel.getWellWaterM3() > rise * 40.0, "the well's cross-section is far larger than the vessel's: " + vessel.getWellWaterM3() + " m3 for " + rise + " m");
             h.assertTrue(vessel.getWellSpillKgPerS() == 0.0, "nothing is lost while the well has room: " + vessel.getWellSpillKgPerS());
             h.assertTrue(s.be.wellSurfaceLocal() > VesselWaterGeometryHelper.rim(s.env()), "the clients draw the water above the lip: " + s.be.wellSurfaceLocal());
@@ -369,18 +369,18 @@ public final class CavitySealTests {
             h.assertTrue(s.seal().present() && s.seal().sealRow() == s.bottom() + 7 && s.seal().wellUsable(), "setup: " + s.seal().english());
             s.be.setVesselState(VesselState.REFUELING);
             var vessel = s.be.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 0.1);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 0.1);
             double annulus = s.seal().profile().annulusM3();
             double plate = s.seal().profile().plateTop();
             double lip = s.seal().profile().lip();
             flood(s, 1000.0, 60);
             h.assertTrue(vessel.getWellWaterM3() > 0 && vessel.getWellWaterM3() < annulus, "part of the annulus is full: " + vessel.getWellWaterM3() + " of " + annulus);
-            h.assertTrue(Math.abs(vessel.getCollapsedLevelIn() - PressureVessel.FLANGE_LEVEL_IN) < 1.0e-6,
+            h.assertTrue(Math.abs(vessel.getCollapsedLevelIn() - vessel.getFlangeLevelIn()) < 1.0e-6,
                     "the level in the vessel stands at the lip while the annulus fills: " + vessel.getCollapsedLevelIn());
             double surface = s.be.wellSurfaceLocal();
             h.assertTrue(surface > plate && surface < lip, "the water in the annulus is between the plate and the lip: " + plate + " < " + surface + " < " + lip);
             flood(s, 3000.0, 1400);
-            h.assertTrue(vessel.getCollapsedLevelIn() > PressureVessel.FLANGE_LEVEL_IN + 0.01, "once the annulus is full the level rises: " + vessel.getCollapsedLevelIn());
+            h.assertTrue(vessel.getCollapsedLevelIn() > vessel.getFlangeLevelIn() + 0.01, "once the annulus is full the level rises: " + vessel.getCollapsedLevelIn());
             h.assertTrue(s.be.wellSurfaceLocal() > lip, "and the surface is over the lip: " + s.be.wellSurfaceLocal());
         } finally {
             s.clear();
@@ -396,7 +396,7 @@ public final class CavitySealTests {
             h.assertTrue(s.seal() != null && !s.seal().present(), "no walls, no seal: " + s.seal().english());
             s.be.setVesselState(VesselState.REFUELING);
             var vessel = s.be.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 0.5);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 0.5);
             s.be.core().setFeedwaterFlowKgPerS(1200.0);
             double worst = 0;
             double leak = 0;
@@ -405,7 +405,7 @@ public final class CavitySealTests {
                 worst = Math.max(worst, vessel.getCollapsedLevelIn());
                 leak = Math.max(leak, vessel.getWellSpillKgPerS());
             }
-            h.assertTrue(worst <= PressureVessel.FLANGE_LEVEL_IN + 1.0e-6, "the level never passes the flange: " + worst);
+            h.assertTrue(worst <= vessel.getFlangeLevelIn() + 1.0e-6, "the level never passes the flange: " + worst);
             h.assertTrue(leak > 1000.0 && leak < 1400.0, "the leak is what the feed brings (kg/s): " + leak);
             var info = CavityInfo.capture(s.be);
             h.assertTrue(info.known() && !info.present() && info.spillsToDrywell() && info.spillKgPerS() > 500.0, "the screen shows a leak to the drywell: " + info);
@@ -415,7 +415,7 @@ public final class CavitySealTests {
                 s.tick();
             }
             h.assertTrue(vessel.getWellSpillKgPerS() == 0.0, "no leak with the head on: " + vessel.getWellSpillKgPerS());
-            h.assertTrue(vessel.getCollapsedLevelIn() > PressureVessel.FLANGE_LEVEL_IN + 0.01, "and the level goes on rising: " + vessel.getCollapsedLevelIn());
+            h.assertTrue(vessel.getCollapsedLevelIn() > vessel.getFlangeLevelIn() + 0.01, "and the level goes on rising: " + vessel.getCollapsedLevelIn());
             s.be.core().setFeedwaterFlowKgPerS(0.0);
         } finally {
             s.clear();
@@ -432,12 +432,12 @@ public final class CavitySealTests {
             s.be.setVesselState(VesselState.REFUELING);
             var vessel = s.be.core().getPressureVessel();
             var well = vessel.getWell();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + (well.riseM().length > 0 ? 0.5 / PressureVessel.METRES_PER_INCH : 0));
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() + (well.riseM().length > 0 ? 0.5 / PressureVessel.METRES_PER_INCH : 0));
             s.be.core().setFeedwaterFlowKgPerS(3000.0);
             for (int i = 0; i < 2400; i++) {
                 s.tick();
             }
-            double top = PressureVessel.FLANGE_LEVEL_IN;
+            double top = vessel.getFlangeLevelIn();
             for (double r : well.riseM()) {
                 top += r / PressureVessel.METRES_PER_INCH;
             }
@@ -458,7 +458,7 @@ public final class CavitySealTests {
             s.survey();
             s.be.setVesselState(VesselState.REFUELING);
             var vessel = s.be.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN + 1.0 / PressureVessel.METRES_PER_INCH);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() + 1.0 / PressureVessel.METRES_PER_INCH);
             double mass = vessel.getLiquidMassKg();
             double level = vessel.getCollapsedLevelIn();
             s.be.setVesselState(VesselState.SHUTDOWN);
@@ -488,18 +488,18 @@ public final class CavitySealTests {
             s.survey();
             s.be.setVesselState(VesselState.REFUELING);
             var vessel = s.be.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn());
             double atTheLip = BridgeSite.cavityWaterM(s.be);
-            h.assertTrue(Math.abs(atTheLip - (PressureVessel.FLANGE_LEVEL_IN - PhysicalConstants.TAF_ON_INSTRUMENT_SCALE_IN) * 0.0254) < 1.0e-9, "cover at the lip: " + atTheLip);
+            h.assertTrue(Math.abs(atTheLip - (vessel.getFlangeLevelIn() - PhysicalConstants.TAF_ON_INSTRUMENT_SCALE_IN) * 0.0254) < 1.0e-9, "cover at the lip: " + atTheLip);
             // raise the water 1.5 m up the well by the feed
-            double target = PressureVessel.FLANGE_LEVEL_IN + 1.5 / PressureVessel.METRES_PER_INCH;
+            double target = vessel.getFlangeLevelIn() + 1.5 / PressureVessel.METRES_PER_INCH;
             s.be.core().setFeedwaterFlowKgPerS(1500.0);
             for (int i = 0; i < 4000 && vessel.getCollapsedLevelIn() < target; i++) {
                 s.tick();
             }
             s.be.core().setFeedwaterFlowKgPerS(0.0);
             double cover = BridgeSite.cavityWaterM(s.be);
-            double rise = (vessel.getCollapsedLevelIn() - PressureVessel.FLANGE_LEVEL_IN) * PressureVessel.METRES_PER_INCH;
+            double rise = (vessel.getCollapsedLevelIn() - vessel.getFlangeLevelIn()) * PressureVessel.METRES_PER_INCH;
             h.assertTrue(rise >= 1.49, "the well was filled 1.5 m: " + rise);
             h.assertTrue(Math.abs(cover - (atTheLip + rise)) < 1.0e-9, "the bridge's cover is the cover at the lip plus the well's rise: " + cover + " vs " + (atTheLip + rise));
             h.assertTrue(cover > atTheLip + 1.4, "a flooded well adds to the water over the fuel: " + cover + " > " + atTheLip);
@@ -536,7 +536,7 @@ public final class CavitySealTests {
             h.assertTrue(f.reactor.cavity() != null && f.reactor.cavity().present() && f.reactor.cavity().wellUsable(),
                     "the walls seal the cavity: " + (f.reactor.cavity() == null ? "no survey" : f.reactor.cavity().english()));
             f.reactor.core().setFeedwaterFlowKgPerS(3000.0);
-            for (int i = 0; i < 6000 && vessel.getCollapsedLevelIn() < PressureVessel.FLANGE_LEVEL_IN + 0.5 / 0.0254; i++) {
+            for (int i = 0; i < 6000 && vessel.getCollapsedLevelIn() < vessel.getFlangeLevelIn() + 0.5 / 0.0254; i++) {
                 ReactorControllerBlockEntity.serverTick(f.level, f.reactor.getBlockPos(), f.reactor.getBlockState(), f.reactor);
             }
             f.reactor.core().setFeedwaterFlowKgPerS(0.0);
@@ -639,7 +639,7 @@ public final class CavitySealTests {
             s.survey();
             s.be.setVesselState(VesselState.REFUELING);
             var vessel = s.be.core().getPressureVessel();
-            vessel.setCollapsedLevelIn(PressureVessel.FLANGE_LEVEL_IN - 0.1);
+            vessel.setCollapsedLevelIn(vessel.getFlangeLevelIn() - 0.1);
             // into the annulus (level flat at the lip) and then up the well
             flood(s, 1000.0, 120);
             double inAnnulus = vessel.getWellWaterM3();
@@ -654,7 +654,7 @@ public final class CavitySealTests {
             h.assertTrue(s.seal() != null && s.seal().present() && s.seal().sealRow() == s.bottom() + 7, "the seal is surveyed again from the blocks: " + (s.seal() == null ? "none" : s.seal().english()));
             flood(s, 3000.0, 1600);
             double high = vessel.getCollapsedLevelIn();
-            h.assertTrue(high > PressureVessel.FLANGE_LEVEL_IN + 0.05, "up the well: " + high);
+            h.assertTrue(high > vessel.getFlangeLevelIn() + 0.05, "up the well: " + high);
             double mass = vessel.getLiquidMassKg();
             saved = s.be.saveWithFullMetadata(s.level.registryAccess());
             reload(h, s, saved);

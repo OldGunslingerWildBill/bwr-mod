@@ -141,7 +141,7 @@ public final class BuildingCraneTests {
             h.assertTrue(!f.base.bridge.holding(), "the bridge's hoist is empty");
 
             // 6. reverse: the head cannot go on with an assembly out; the separators first, then the dryer
-            r.core().getPressureVessel().setCollapsedLevelIn(60.0);
+            r.core().getPressureVessel().setCollapsedLevelIn(r.core().getPressureVessel().getFlangeLevelIn());
             why = f.crane.queueHead(false);
             h.assertTrue(why != null && english(why).contains("out of the vessel"), "the head waits for both: " + english(why));
             why = f.crane.queueInternal(VesselInternal.DRYER, false);

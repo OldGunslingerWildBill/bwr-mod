@@ -305,7 +305,7 @@ public final class BuildingCraneClientCheck {
             }
             case 6 -> {
                 f.base.floodCavity(0.0);
-                r.core().getPressureVessel().setCollapsedLevelIn(60.0);
+                r.core().getPressureVessel().setCollapsedLevelIn(r.core().getPressureVessel().getFlangeLevelIn());
                 check(crane.queueInternal(VesselInternal.DRYER, true) == null, "queue the dryer");
                 stepUntil(level, () -> crane.phase() == Phase.TRANSIT && crane.progress() > 0.45);
                 check(crane.carriedInternal() == VesselInternal.DRYER, "the hook holds the dryer");
