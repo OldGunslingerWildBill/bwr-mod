@@ -13,7 +13,7 @@ public final class BwrSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ANNUNCIATOR_HORN = register("annunciator_horn");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALARM_ACKNOWLEDGE = register("alarm_acknowledge");
     public static final DeferredHolder<SoundEvent, SoundEvent> ALARM_CLEAR = register("alarm_clear");
-    /** The annunciator TEST tone: a looping two-tone warble while a TEST button is held (tools-make-alarm-sounds.py, played by AlarmHorns). */
+    /** The annunciator TEST tone: the ring-back bell's own samples, looped while a TEST button is held (tools-make-alarm-sounds.py, played by AlarmHorns). */
     public static final DeferredHolder<SoundEvent, SoundEvent> ANNUNCIATOR_TEST_TONE = register("annunciator_test_tone");
     public static final DeferredHolder<SoundEvent, SoundEvent> RELAY_CLICK = register("relay_click");
     /** An annunciator button (ACK, RESET, SILENCE, TEST) pressed: a recorded click (Pixabay, see SOUND-CREDITS.md), cut and encoded by tools-make-alarm-sounds.py. */

@@ -11,8 +11,8 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run 
 
   annunciator_horn.ogg        2.56 s  the annunciator horn: a chirp rising 568 to 782 Hz every 0.64 s with soft harmonics and a horn body, four whole cycles, a seamless loop.
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: the panel button click and a short falling blip.
-  annunciator_test_tone.ogg   2.0 s   the annunciator TEST tone: a soft two-tone warble, 850 and 1062 Hz, a quarter second each, gliding from one to the other in 12 ms with no gap, four whole cycles, a seamless loop.
-  alarm_clear.ogg             1.44 s the ring-back bell: a soft bell (1.18 kHz, inharmonic partials at 2.76x and 5.40x) struck every 0.72 s, the tails ringing on under the next ding and wrapped round the end of the file: a seamless loop that never falls silent.
+  annunciator_test_tone.ogg   1.8 s  the annunciator TEST sound: the ring-back bell itself (the same samples as alarm_clear.ogg, from the same function), looped while TEST is held.
+  alarm_clear.ogg             1.8 s  the ring-back bell: a soft bell (1.18 kHz, inharmonic partials at 2.76x and 5.40x) struck gently every 0.9 s, the tails ringing on under the next ding and wrapped round the end of the file: a seamless loop that never falls silent.
   panel_button_click.ogg      0.28 s a panel pushbutton: the one recorded sound here (Pixabay, Dragon Studio, see SOUND-CREDITS.md), cut, faded and peak-normalised.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
@@ -60,19 +60,16 @@ HORN_DROP_DIP_DB = 4.5
 HORN_RMS, HORN_CYCLES = 0.082, 4
 #: The horn's own Vorbis bitrate and PCM width of the encoder's input (the others: BITRATE, 16 bit).
 HORN_BITRATE, HORN_PCM_BITS = 112_000, 24
-# The annunciator TEST tone (designed, not measured): a two-tone warble. The fundamental sits TEST_HOLD_S near TEST_F_LOW, then as long
-# near TEST_F_HIGH (Hz); it moves between them as a raised cosine in frequency over TEST_GLIDE_S (no gap, no click). One cycle is
-# 2 * TEST_HOLD_S, a whole number of samples and (mean pitch 1124 Hz * 0.5 s = 562) a whole number of turns, so every cycle is the same samples.
-TEST_F_LOW, TEST_F_HIGH, TEST_HOLD_S, TEST_GLIDE_S = 850.0, 1062.0, 0.25, 0.012  # 15 % under the first 1000 / 1248 Hz (owner, 2026-12-05); 478 whole turns a cycle
-#: Harmonics 2 and 3 re the fundamental (dB), phase-locked: a soft electronic tone, not a buzzer. RMS of the file; whole cycles in it.
-TEST_HARMONICS_DB, TEST_RMS, TEST_CYCLES = (-16.0, -24.0), 0.070, 4
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 # The alarm-cleared ding (informational: quieter than the horn).
-CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.35, 0.12)
-#: CLEAR_RING_S: the fundamental's time to fall 60 dB (1.92 s: 22.5 dB in one CLEAR_PERIOD_S, so a ding sounds over the tail of the last
+CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.22, 0.05)
+#: CLEAR_RING_S: the fundamental's time to fall 60 dB (2.4 s: 22.5 dB in one CLEAR_PERIOD_S, so a ding sounds over the tail of the last
 #: ones and the bell never falls silent). CLEAR_LENGTH_S: the file, a whole number of periods; the tails wrap round its end.
-CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 1.92, 0.5, 0.005, 1.44, 0.16
-CLEAR_PERIOD_S = 0.72
+#: CLEAR_ATTACK_S: the strike, a raised cosine. The owner found the first continuous bell (5 ms attack, partials 1, 0.35, 0.12, peak 0.16,
+#: a ding every 0.72 s) too aggressive and too fast (2026-12-05): same pitch and partial ratios, but a gentler strike (18 ms), less of the
+#: two upper partials (the hard metallic part of the onset), a lower peak, and a ding every 0.9 s again.
+CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 2.4, 0.5, 0.018, 1.8, 0.13
+CLEAR_PERIOD_S = 0.9
 #: The panel pushbutton click: a recording (Pixabay, "button-press-3" by Dragon Studio, id 386171, Pixabay Content License; see
 #: SOUND-CREDITS.md), converted to 48 kHz mono in art/sounds/panel_button_click_source.wav. The cut starts BUTTON_PRE_S before the first
 #: sample over BUTTON_ONSET of the peak and is BUTTON_LENGTH_S long (the press and the release), with BUTTON_FADE_S fades at both ends.
@@ -209,33 +206,6 @@ def annunciator_horn():
     return np.tile(cycle, HORN_CYCLES)
 
 
-def annunciator_test_tone():
-    """TEST_CYCLES whole cycles of the two-tone warble. The frequency of a cycle is a smoothed square wave about the mean pitch (the two
-    glides are mirror images, so the mean is exact); the phase is its running sum, and a cycle ends a whole number of turns after it
-    began (checked), so the harmonics return too and the file loops sample-exactly. The level never changes: the tone is never silent."""
-    half = int(round(TEST_HOLD_S * SAMPLE_RATE))
-    glide = int(round(TEST_GLIDE_S * SAMPLE_RATE))
-    n = 2 * half
-    # +1 near the high tone, -1 near the low one: the change to low is centred on sample 0 (and n), the change to high on sample `half`.
-    k = np.arange(n)
-    up = np.sin(np.pi * np.clip((k - half) / glide, -0.5, 0.5))
-    down = -np.sin(np.pi * np.clip(np.where(k < half, k, k - n) / glide, -0.5, 0.5))
-    square = np.where((k >= half // 2) & (k < half + half // 2), up, down)
-    # a midpoint sum: the frequency of each sample interval is the mean of its two ends, so the mirrored glides cancel exactly
-    freq = (TEST_F_LOW + TEST_F_HIGH) / 2.0 + (TEST_F_HIGH - TEST_F_LOW) / 2.0 * square
-    step = (freq + np.roll(freq, -1)) / 2.0 / SAMPLE_RATE
-    turns = float(np.sum(step))
-    if abs(turns - round(turns)) > 1e-6:
-        raise SystemExit(f"the TEST tone's cycle is {turns} turns, not a whole number: it would not loop")
-    phase = np.concatenate(((0.0,), np.cumsum(step)[:-1]))
-    cycle = np.zeros(n)
-    for harmonic, db in enumerate((0.0,) + TEST_HARMONICS_DB, start=1):
-        cycle += 10.0 ** (db / 20.0) * np.sin(2 * np.pi * harmonic * phase)
-    cycle -= np.mean(cycle)
-    cycle *= TEST_RMS / np.sqrt(np.mean(cycle ** 2))
-    return np.tile(cycle, TEST_CYCLES)
-
-
 def scram_buzzer():
     beep = 1.0 / SCRAM_BEEP_HZ
     on = beep * SCRAM_DUTY
@@ -252,7 +222,7 @@ def scram_buzzer():
 
 def alarm_clear():
     """The ring-back bell as a seamless loop: a soft bell ding every CLEAR_PERIOD_S whose tail rings on under the next ones. A ding is three
-    inharmonic partials (a struck bell's ratios) with a 5 ms raised-cosine attack (no click) and exponential decays that are shorter for
+    inharmonic partials (a struck bell's ratios) with a CLEAR_ATTACK_S raised-cosine attack (a soft strike, no click) and exponential decays that are shorter for
     the higher partials. Each ding is written round the end of the file (its tail wraps to the start), so the file's end runs into its
     start exactly as one ding runs into the next (every ding meets the tails before it in the same way). Everything is under 8 kHz, so nothing needs a filter."""
     n = int(round(CLEAR_LENGTH_S * SAMPLE_RATE))
@@ -268,6 +238,11 @@ def alarm_clear():
     for i in range(dings):
         np.add.at(out, (int(round(i * CLEAR_PERIOD_S * SAMPLE_RATE)) + np.arange(len(ding))) % n, ding)
     return normalise_peak(out, CLEAR_PEAK)
+
+
+def annunciator_test_tone():
+    """The annunciator TEST sound is the ring-back bell itself (owner, 2026-12-05): the same function, so the two never drift."""
+    return alarm_clear()
 
 
 def panel_button_click_raw():
@@ -468,7 +443,7 @@ def main():
         for name, signal in sounds():
             report(name, signal)
             wav = Path(tmp) / (name + ".wav")
-            horn = name in ("annunciator_horn", "annunciator_test_tone")  # the two pure looping tones: 24 bit PCM in
+            horn = name == "annunciator_horn"  # the pure looping tone: 24 bit PCM in
             write_wav(wav, signal, HORN_PCM_BITS if horn else 16)
             target = args.out / (name + ".ogg")
             run_blender(args.blender, "--encode", wav, target, HORN_BITRATE if name == "annunciator_horn" else BITRATE)

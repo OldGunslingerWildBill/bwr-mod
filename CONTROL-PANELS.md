@@ -229,7 +229,7 @@ pushbutton with that role does (`AnnunciatorGroups`, once per press, for the mod
 more. SILENCE mutes the board's horn and the ring-back bell without acknowledging anything. ACK and RESET reach every window with
 the same group number on the module's joined board and on any connected panel block of another type (a header strip above a desk
 counts); panels that do not touch are separate. TEST is a lamp and horn test: while it is held, **every window on every
-connected board flashes together** (twice a second), whatever its group number, and a **test tone** (a two-tone warble,
+connected board flashes together** (twice a second), whatever its group number, and a **test tone** (the same soft bell as the ring-back bell,
 `bwr:annunciator_test_tone`) sounds at the board. Both stop when the button is let go, and each window then shows what it
 showed before. TEST reaches the same connected panel blocks as ACK and RESET; there is one tone per connected set however
 many TEST buttons are held. It changes no alarm, acknowledge or ring-back state and sends nothing to the plant (the client

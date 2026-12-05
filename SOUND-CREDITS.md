@@ -42,7 +42,7 @@ not another decoder's padding convention, is the client-check expectation.
 ## Alarm and panel sounds (alpha.64): synthesised, no longer placeholders
 
 Eight events were silent placeholders until alpha.64 and are now **real sounds**: `annunciator_horn`,
-`alarm_acknowledge`, `alarm_clear` (the ring-back bell, a soft synthesised bell: partials at 1,180 Hz, 2.76x and 5.40x, a ding every 0.72 s ringing on under the next, a seamless 1.44 s loop), `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
+`alarm_acknowledge`, `alarm_clear` (the ring-back bell, a soft synthesised bell: partials at 1,180 Hz, 2.76x and 5.40x, a soft ding every 0.9 s ringing on under the next, a seamless 1.8 s loop), `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
 (`annunciator_horn.ogg` and the others of the table below). **All eight are synthesised from code by the project**:
 [`tools-make-alarm-sounds.py`](tools-make-alarm-sounds.py) makes them from sine waves and fixed-seed noise with numpy, the buzzer from a
 square wave, the clicks and thumps from simple physical models (an armature impact, a struck frame's inharmonic modes,
@@ -84,7 +84,7 @@ events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.jso
 | `bwr:annunciator_horn` | `annunciator_horn.ogg` (synthesised, alpha.64) | `subtitle.bwr.annunciator_horn` |
 | `bwr:alarm_acknowledge` | `alarm_acknowledge.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_acknowledge` |
 | `bwr:alarm_clear` | `alarm_clear.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_clear` |
-| `bwr:annunciator_test_tone` | `annunciator_test_tone.ogg` (synthesised from code by the project, alpha.66: a two-tone warble, no recording; docs/ALARM-SOUNDS.md) | `subtitle.bwr.annunciator_test_tone` |
+| `bwr:annunciator_test_tone` | `annunciator_test_tone.ogg` (synthesised from code by the project, alpha.66: the ring-back bell itself, the same synthesised samples as `alarm_clear`, no recording; docs/ALARM-SOUNDS.md) | `subtitle.bwr.annunciator_test_tone` |
 | `bwr:relay_click` | `relay_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.relay_click` |
 | `bwr:panel_button_click` | `panel_button_click.ogg` (recording: Dragon Studio, Pixabay id 386171, Pixabay Content License; alpha.66) | `subtitle.bwr.panel_button_click` |
 | `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |
