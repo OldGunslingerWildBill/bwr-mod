@@ -298,6 +298,14 @@ public final class ContainmentControllerBlockEntity extends BlockEntity {
                     String.format(java.util.Locale.ROOT, "%.2f", gas.getOxygenPercent()),
                     String.format(java.util.Locale.ROOT, "%.2f", gas.getDrywellPressurePsig()),
                     String.format(java.util.Locale.ROOT, "%.2f", gas.getWetwellPressurePsig())));
+            String mode = gas.getSprayMode();
+            String modeWord = switch (mode) { case "drywell" -> "Drywell"; case "wetwell" -> "Wetwell"; case "both" -> "Drywell and wetwell"; default -> "Off"; };
+            lines.add(BwrText.tr(
+                    "status.bwr.containment_controller.sprays",
+                    "Sprays: %s (drywell %s kg/s, wetwell %s kg/s)",
+                    BwrText.tr("status.bwr.containment_controller.sprays." + mode, modeWord),
+                    String.format(java.util.Locale.ROOT, "%.0f", gas.getLastDrywellSprayFlowKgPerS()),
+                    String.format(java.util.Locale.ROOT, "%.0f", gas.getLastWetwellSprayFlowKgPerS())));
             break;
         }
         return lines;
