@@ -69,9 +69,14 @@ public final class AlarmSounds {
         play(level, pos, BwrSounds.RELAY_CLICK, RELAY_VOLUME, 0.6f);
     }
 
-    /** A control switch handle moved to a new position. */
+    /** A control switch handle was turned into its left or right position. */
     public static void switchDetent(ServerLevel level, BlockPos pos) {
         play(level, pos, BwrSounds.CONTROL_SWITCH_DETENT, SWITCH_VOLUME);
+    }
+
+    /** A control switch handle went back to the middle (the spring return, or a turn back by hand). */
+    public static void switchReturn(ServerLevel level, BlockPos pos) {
+        play(level, pos, BwrSounds.CONTROL_SWITCH_RETURN, SWITCH_VOLUME);
     }
 
     public static void breakerClose(ServerLevel level, BlockPos pos) {

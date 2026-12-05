@@ -18,6 +18,7 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run 
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
   contactor_click.ogg         0.45 s a power contactor closing: a heavy clack, the frame's low modes and the magnet's 120 Hz hum dying away.
   control_switch_detent.ogg   0.2 s  a control switch turned into its detent: a recording (Marsh, from OpenLWR, used with the author's permission), cut and faded.
+  control_switch_return.ogg   0.15 s the handle returning to the middle: the second event of the same recording, cut and faded the same way.
   breaker_close.ogg           0.6 s  a breaker closing: latch clack, then the closing thud and the cabinet ringing.
   breaker_trip.ogg            0.7 s  a breaker tripping: a sharp crack, the cabinet ringing and the mechanism rattling.
 
@@ -79,10 +80,14 @@ BUTTON_SOURCE = "art/sounds/panel_button_click_source.wav"
 BUTTON_PRE_S, BUTTON_ONSET, BUTTON_LENGTH_S, BUTTON_FADE_S, BUTTON_PEAK = 0.006, 0.05, 0.28, 0.003, 0.80
 #: The control switch turning into its detent: a recording by Marsh, the switch sound of OpenLWR, used with the author's permission
 #: (2026-12-05, see SOUND-CREDITS.md), converted to 48 kHz mono in art/sounds/control_switch_detent_source.wav. The source holds two
-#: turns; the cut is the first (it starts SWITCH_PRE_S before the first sample over SWITCH_ONSET of the peak, SWITCH_LENGTH_S long,
-#: which ends before the second turn), with SWITCH_FADE_S fades at both ends.
+#: events: the handle turned into its position (at about 1.16 s) and the handle returning to the middle (at about 1.45 s). The
+#: detent cut is the first (it starts SWITCH_PRE_S before the first sample over SWITCH_ONSET of the peak, SWITCH_LENGTH_S long,
+#: which ends before the second event), with SWITCH_FADE_S fades at both ends. The return cut (control_switch_return) is the second:
+#: the same rule, the onset looked for after the end of the first cut, SWITCH_RETURN_LENGTH_S long (the recording ends 0.153 s
+#: after its start), the same fades and peak.
 SWITCH_SOURCE = "art/sounds/control_switch_detent_source.wav"
 SWITCH_PRE_S, SWITCH_ONSET, SWITCH_LENGTH_S, SWITCH_FADE_S, SWITCH_PEAK = 0.006, 0.05, 0.20, 0.003, 0.80
+SWITCH_RETURN_LENGTH_S = 0.15
 #: In alarm_acknowledge the blip starts this long after the start of the button click (the press itself).
 ACK_BLIP_AT_S, ACK_LENGTH_S = 0.030, 0.40
 ACK_BLIP_HZ = (720.0, 540.0)
@@ -253,16 +258,23 @@ def annunciator_test_tone():
     return alarm_clear()
 
 
-def cut_recording(source, pre_s, onset_fraction, length_s, fade_s):
+def cut_recording(source, pre_s, onset_fraction, length_s, fade_s, after_s=None):
     """A cut out of a recorded source (16-bit mono 48 kHz): from pre_s before the first sample over onset_fraction of the peak,
-    length_s long, mean removed, faded at both ends over fade_s, peak 1."""
+    length_s long, mean removed, faded at both ends over fade_s, peak 1. With after_s, the cut is of a later event: the onset
+    is the first such sample at least after_s after the first one."""
     with wave.open(str(_HERE / source), "rb") as w:
         if (w.getnchannels(), w.getframerate(), w.getsampwidth()) != (1, SAMPLE_RATE, 2):
             raise SystemExit(f"{source}: expected 16-bit mono 48 kHz")
         x = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float64) / 32768.0
-    onset = int(np.argmax(np.abs(x) > onset_fraction * np.max(np.abs(x))))
+    loud = np.abs(x) > onset_fraction * np.max(np.abs(x))
+    onset = int(np.argmax(loud))
+    if after_s is not None:
+        later = onset + int(round(after_s * SAMPLE_RATE))
+        onset = later + int(np.argmax(loud[later:]))
     start = max(0, onset - int(pre_s * SAMPLE_RATE))
     cut = x[start:start + int(round(length_s * SAMPLE_RATE))].copy()
+    if len(cut) != int(round(length_s * SAMPLE_RATE)):
+        raise SystemExit(f"{source}: the cut runs past the end of the recording")
     cut -= np.mean(cut)
     fade = int(fade_s * SAMPLE_RATE)
     ramp = 0.5 - 0.5 * np.cos(np.pi * np.arange(fade) / fade)
@@ -327,6 +339,12 @@ def control_switch_detent():
     return SWITCH_PEAK * cut_recording(SWITCH_SOURCE, SWITCH_PRE_S, SWITCH_ONSET, SWITCH_LENGTH_S, SWITCH_FADE_S)
 
 
+def control_switch_return():
+    """The control switch handle returning to the middle: the second event of Marsh's recording (SWITCH_SOURCE)."""
+    return SWITCH_PEAK * cut_recording(SWITCH_SOURCE, SWITCH_PRE_S, SWITCH_ONSET, SWITCH_RETURN_LENGTH_S, SWITCH_FADE_S,
+                                       after_s=SWITCH_LENGTH_S - SWITCH_PRE_S)
+
+
 def breaker_close():
     out = np.zeros(int(0.6 * SAMPLE_RATE))
     place(out, 0.0, 0.5 * hp_noise(0.01, 61, 1500, 8000, 0.002))  # the latch clack
@@ -373,7 +391,7 @@ def sounds():
     horn = annunciator_horn()
     scram = match_rms(scram_buzzer(), target)
     return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram), ("alarm_clear", alarm_clear()), ("annunciator_test_tone", annunciator_test_tone()),
-            ("relay_click", relay_click()), ("panel_button_click", panel_button_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()),
+            ("relay_click", relay_click()), ("panel_button_click", panel_button_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()), ("control_switch_return", control_switch_return()),
             ("breaker_close", breaker_close()), ("breaker_trip", breaker_trip())]
 
 

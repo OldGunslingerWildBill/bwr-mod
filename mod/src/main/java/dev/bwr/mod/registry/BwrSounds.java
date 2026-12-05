@@ -20,6 +20,7 @@ public final class BwrSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> PANEL_BUTTON_CLICK = register("panel_button_click");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONTACTOR_CLICK = register("contactor_click");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONTROL_SWITCH_DETENT = register("control_switch_detent");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONTROL_SWITCH_RETURN = register("control_switch_return");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREAKER_CLOSE = register("breaker_close");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREAKER_TRIP = register("breaker_trip");
     public static final DeferredHolder<SoundEvent, SoundEvent> PUMP_MOTOR = register("pump_motor");

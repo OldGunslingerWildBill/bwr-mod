@@ -387,10 +387,10 @@ public final class PanelModelTests {
 
     @GameTest(template = "empty")
     public static void panelPoseAnglesPerPositionAreExact(GameTestHelper helper) {
-        // The real models hang the grip straight down at NORMAL; CLOSE (-1) turns it clockwise, TRIP (the mod's OPEN, +1) counter-clockwise.
-        helper.assertTrue(Poses.controlSwitchAngle(-1) == 45.0f && Poses.controlSwitchAngle(0) == 0.0f
-                && Poses.controlSwitchAngle(1) == -45.0f, "CLOSE +45 clockwise, NORMAL 0, OPEN -45");
-        helper.assertTrue(Poses.controlSwitchAngle(7) == -45.0f && Poses.controlSwitchAngle(-7) == 45.0f, "out of range clamps");
+        // The real models hang the grip straight down at NORMAL; the right, on position (+1, OPEN) turns it clockwise, the left, off position (-1, CLOSE) counter-clockwise.
+        helper.assertTrue(Poses.controlSwitchAngle(-1) == -45.0f && Poses.controlSwitchAngle(0) == 0.0f
+                && Poses.controlSwitchAngle(1) == 45.0f, "left (-1) -45, NORMAL 0, right (+1) +45 clockwise");
+        helper.assertTrue(Poses.controlSwitchAngle(7) == 45.0f && Poses.controlSwitchAngle(-7) == -45.0f, "out of range clamps");
         helper.assertTrue(Poses.detentAngle(0, 3) == -45.0f && Poses.detentAngle(1, 3) == 0.0f && Poses.detentAngle(2, 3) == 45.0f,
                 "three positions");
         helper.assertTrue(Poses.detentAngle(0, 4) == -67.5f && Poses.detentAngle(1, 4) == -22.5f
@@ -421,13 +421,14 @@ public final class PanelModelTests {
         for (int position = -1; position <= 1; position++) {
             float bearing = draw(handle, place, Poses.controlSwitchAngle(position), 0).outerBearing(px, py);
             double turned = ((bearing - rest + 540.0) % 360.0) - 180.0;
-            helper.assertTrue(near(turned, -45.0 * position, 0.2), "position " + position + " turned the tip " + turned);
+            helper.assertTrue(near(turned, 45.0 * position, 0.2), "position " + position + " turned the tip " + turned);
         }
-        // From hanging down, a clockwise turn (CLOSE) swings the tip to the operator's left, TRIP (OPEN) to the right.
+        // From hanging down, the clockwise turn to the right position (+1) swings the grip's tip (its tail) to the operator's
+        // left, so its top points at the right legend; the left position (-1) swings the tail to the right.
         Recorder open = draw(handle, place, Poses.controlSwitchAngle(1), 0);
         Recorder close = draw(handle, place, Poses.controlSwitchAngle(-1), 0);
         Recorder normal = draw(handle, place, 0, 0);
-        helper.assertTrue(open.maxX > normal.maxX + 0.5 && close.minX < normal.minX - 0.5, "OPEN tip right, CLOSE tip left");
+        helper.assertTrue(open.minX < normal.minX - 0.5 && close.maxX > normal.maxX + 0.5, "right position: tail left; left position: tail right");
         helper.assertTrue(near(open.maxY - open.minY, close.maxY - close.minY, 0.05), "symmetric swing");
         // Rotation about the pivot leaves the pivot's own point where it was, and normals turn with the part.
         Recorder quarter = new Recorder();
@@ -557,45 +558,36 @@ public final class PanelModelTests {
                 "a lit lamp input decides");
         helper.assertTrue(FlagState.colour(true, false, -1) == FlagState.RED && FlagState.colour(false, true, 1) == FlagState.GREEN,
                 "the lamp wins over the last operation");
-        helper.assertTrue(FlagState.colour(false, false, -1) == FlagState.RED && FlagState.colour(false, false, 1) == FlagState.GREEN,
-                "no lamp: CLOSE leaves it red, OPEN (TRIP) green, as on a GE breaker control switch");
-        helper.assertTrue(FlagState.colour(true, true, -1) == FlagState.RED && FlagState.colour(true, true, 1) == FlagState.GREEN,
+        helper.assertTrue(FlagState.colour(false, false, 1) == FlagState.RED && FlagState.colour(false, false, -1) == FlagState.GREEN,
+                "no lamp: the right, on turn (+1) leaves it red, the left, off turn (-1) green, as on a GE breaker control switch");
+        helper.assertTrue(FlagState.colour(true, true, 1) == FlagState.RED && FlagState.colour(true, true, -1) == FlagState.GREEN,
                 "both lit says nothing: last operation");
         helper.assertTrue(FlagState.colour(false, false, 0) == FlagState.NEUTRAL, "never operated, no lamps: neutral");
-        // The per-switch "Target red after: OPEN" setting reverses only the last-operation fallback.
-        helper.assertTrue(FlagState.colour(false, false, 1, false) == FlagState.RED
-                        && FlagState.colour(false, false, -1, false) == FlagState.GREEN,
-                "red-after-OPEN setting: OPEN leaves it red, CLOSE green");
-        helper.assertTrue(FlagState.colour(true, false, -1, false) == FlagState.RED
-                        && FlagState.colour(false, true, 1, false) == FlagState.GREEN,
-                "wired lamps still win under either setting");
-        helper.assertTrue(FlagState.colour(false, false, 0, false) == FlagState.NEUTRAL, "never operated stays neutral");
         helper.succeed();
     }
 
     @GameTest(template = "empty")
-    public static void panelControlSwitchFlagSettingSavesAndDefaultsToClose(GameTestHelper helper) {
+    public static void panelControlSwitchFlagColourIsNotASetting(GameTestHelper helper) {
+        // Red is always on and green always off (the owner, 2026-12-05): no "Target red after" choice, nothing saved for one,
+        // and the FlagRed key of an older save changes nothing.
         var fresh = new dev.bwr.mod.panel.component.ControlSwitchData();
-        helper.assertTrue(dev.bwr.mod.panel.component.ControlSwitchData.FLAG_RED_AFTER_CLOSE.equals(fresh.flagRed),
-                "a new switch defaults to red after CLOSE");
-        fresh.flagRed = dev.bwr.mod.panel.component.ControlSwitchData.FLAG_RED_AFTER_OPEN;
         var tag = new net.minecraft.nbt.CompoundTag();
         fresh.save(tag);
-        var loaded = new dev.bwr.mod.panel.component.ControlSwitchData();
-        loaded.load(tag);
-        helper.assertTrue(dev.bwr.mod.panel.component.ControlSwitchData.FLAG_RED_AFTER_OPEN.equals(loaded.flagRed),
-                "the setting round-trips");
-        tag.remove("FlagRed");
-        loaded.load(tag);
-        helper.assertTrue(dev.bwr.mod.panel.component.ControlSwitchData.FLAG_RED_AFTER_CLOSE.equals(loaded.flagRed),
-                "a save from before the setting loads as red after CLOSE");
-        tag.putString("FlagRed", "purple");
-        loaded.load(tag);
-        helper.assertTrue(dev.bwr.mod.panel.component.ControlSwitchData.FLAG_RED_AFTER_CLOSE.equals(loaded.flagRed),
-                "an unknown value falls back to red after CLOSE");
+        helper.assertTrue(!tag.contains("FlagRed"), "nothing is written for a flag colour setting");
+        for (String old : new String[] {"close", "open", "purple"}) {
+            tag.putString("FlagRed", old);
+            tag.putInt("LastOperated", 1);
+            var loaded = new dev.bwr.mod.panel.component.ControlSwitchData();
+            loaded.load(tag);
+            helper.assertTrue(loaded.lastOperated == 1 && FlagState.colour(false, false, loaded.lastOperated) == FlagState.RED,
+                    "an old save with FlagRed " + old + " still shows red after the right (on) turn");
+            var again = new net.minecraft.nbt.CompoundTag();
+            loaded.save(again);
+            helper.assertTrue(!again.contains("FlagRed"), "and the old value is not written back");
+        }
         helper.assertTrue(dev.bwr.mod.panel.component.ComponentTypes.CONTROL_SWITCH.configSchema().stream()
-                        .anyMatch(field -> field.key().equals("FlagRed")),
-                "the wrench screen offers the setting");
+                        .noneMatch(field -> field.key().equals("FlagRed")),
+                "the wrench screen offers no flag colour setting");
         helper.succeed();
     }
 
@@ -614,14 +606,14 @@ public final class PanelModelTests {
                 && caption.align() == BakedPanelModel.Align.CENTER, "the component label at the caption anchor, scaled by cap height");
         Legends.Item close = find(items, "CLOSE");
         Legends.Item open = find(items, "OPEN");
-        // The grip turns clockwise to CLOSE, so CLOSE is the legend on the right (TRIP, the mod's OPEN, on the left).
-        helper.assertTrue(close != null && close.rotation() == 55.0f && close.x() > caption.x(), "CLOSE at the right anchor, tilted +55");
-        helper.assertTrue(open != null && open.rotation() == -55.0f && open.x() < caption.x(), "OPEN at the left anchor, tilted -55");
+        // The grip turns clockwise to the right, on position (+1), so its legend (OpenText) is on the right and the off legend (CloseText) on the left.
+        helper.assertTrue(close != null && close.rotation() == -55.0f && close.x() < caption.x(), "CLOSE at the left anchor, tilted -55");
+        helper.assertTrue(open != null && open.rotation() == 55.0f && open.x() > caption.x(), "OPEN at the right anchor, tilted +55");
         helper.assertTrue(find(items, "NORMAL") == null && find(items, "MSIV-A") != null, "no NORMAL anchor, none drawn; the maker is not drawn");
         helper.assertTrue(caption.ink() == PanelModelParser.INK_LIGHT, "light ink on the black plate");
         ControlSwitchData data = (ControlSwitchData) component.data();
-        data.closeText = "START";
-        data.openText = "TRIP";
+        data.openText = "START";
+        data.closeText = "TRIP";
         items = Legends.items(sw, place, "control_switch", component);
         helper.assertTrue(find(items, "START").x() > find(items, "TRIP").x() && find(items, "CLOSE") == null,
                 "the caption config is what is drawn: START right, TRIP left");
@@ -1362,11 +1354,11 @@ public final class PanelModelTests {
             helper.assertTrue(spring.output(0) == 1.0 && data.lastOperated == 1, "OPEN latches +1");
             type.operate(context, OperateAction.RELEASE, 0.0);
             helper.assertTrue(spring.output(0) == 0.0 && data.position == 0 && data.lastOperated == 1, "the spring return keeps the latch");
-            helper.assertTrue(FlagState.colour(false, false, data.lastOperated) == FlagState.GREEN, "flag green after OPEN (TRIP)");
+            helper.assertTrue(FlagState.colour(false, false, data.lastOperated) == FlagState.RED, "flag red after the right, on turn (OPEN)");
             type.operate(context, OperateAction.PRESS, -1.0);
             helper.assertTrue(data.lastOperated == -1, "CLOSE latches -1");
             type.operate(context, OperateAction.RELEASE, 0.0);
-            helper.assertTrue(data.lastOperated == -1 && FlagState.colour(false, false, data.lastOperated) == FlagState.RED, "flag red after CLOSE");
+            helper.assertTrue(data.lastOperated == -1 && FlagState.colour(false, false, data.lastOperated) == FlagState.GREEN, "flag green after the left, off turn (CLOSE)");
             type.operate(context, OperateAction.TURN, 1.0);
             helper.assertTrue(data.lastOperated == 1, "a scroll flick counts");
             type.operate(context, OperateAction.RELEASE, 0.0);

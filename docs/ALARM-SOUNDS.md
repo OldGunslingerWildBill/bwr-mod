@@ -102,6 +102,7 @@ of the recording, but it is what the clip sounds like, so the horn gets a small 
 | `relay_click` | 0.25 s | A small relay armature: 0.9 ms noise burst at 1.8-9 kHz, the frame ringing at 2.25, 3.1 and 4.7 kHz (decay 4-9 ms), a 260 to 140 Hz thud, and one bounce 1.9 ms later. |
 | `contactor_click` | 0.45 s | A power contactor closing: a clack burst, the frame's modes at 680, 1330, 2380 and 3550 Hz (decay 30 to 8 ms), a 190 to 72 Hz thump, the armature seating 11 ms later and the magnet's 120 Hz hum dying over 90 ms. |
 | `control_switch_detent` | 0.20 s | A control switch turned into its detent: **a recording** by Marsh (OpenLWR's switch sound, used with the author's permission). See "The control switch" below. |
+| `control_switch_return` | 0.15 s | The control switch handle returning to the middle: the second event of the same **recording** by Marsh (OpenLWR's switch sound, used with the author's permission). See "The control switch" below. |
 | `breaker_close` | 0.60 s | The latch clack, then 26 ms later the main contacts meeting: a burst, the cabinet's modes at 330, 610, 1150 and 1980 Hz (decay 90 to 16 ms) and a 150 to 58 Hz thump. |
 | `breaker_trip` | 0.70 s | A sharp crack, the cabinet ringing at 360, 690, 1240, 2250 and 3400 Hz (decay 110 to 14 ms), a 170 to 62 Hz thump and four decreasing rattles at 42, 78, 131 and 190 ms. |
 
@@ -188,9 +189,14 @@ the mean, fades 3 ms in and out (raised cosine) and normalises the peak to 0.80,
 ## The control switch (alpha.66)
 
 `control_switch_detent` is also a recording: Switch sound by Marsh, from OpenLWR, used with the author's permission (2026-12-05). `art/sounds/control_switch_detent_source.wav` is its
-48 kHz mono conversion (ffmpeg, `-ac 1 -ar 48000`, metadata dropped); the clip holds two turns. The script cuts the first, 0.20 s from 6 ms
-before it starts (it ends before the second turn), removes the mean, fades 3 ms in and out and normalises the peak to 0.80. It replaces the
-synthesised cam-switch snap of alpha.64. Only the turn-handle control switches play it; push-turn, key and toggle switches are unchanged.
+48 kHz mono conversion (ffmpeg, `-ac 1 -ar 48000`, metadata dropped); the clip holds two events, the handle turned into its position (at
+about 1.16 s) and the handle returning to the middle (at about 1.45 s). The script cuts the first, 0.20 s from 6 ms before it starts (it
+ends before the second event), removes the mean, fades 3 ms in and out and normalises the peak to 0.80. It replaces the synthesised
+cam-switch snap of alpha.64. `control_switch_return` is the second event of the same recording (Marsh, from OpenLWR, used with the
+author's permission): 0.15 s from 6 ms before the first loud sample after the first cut ends, with the same fades and peak. A control
+switch plays `control_switch_detent` when its handle is turned to the left or right position and `control_switch_return` when the handle
+goes back to the middle (the spring return, or a turn back by hand). Only the turn-handle control switches play them; push-turn, key and
+toggle switches are unchanged.
 
 ## Where they play
 
@@ -208,7 +214,7 @@ synthesised cam-switch snap of alpha.64. Only the turn-handle control switches p
 * **Button click.** `panel_button_click`, played at the panel block when an **annunciator button** is pressed (not on release): ACK, RESET,
   SILENCE and TEST of the annunciator control module, and a pushbutton whose role is ACK or RESET. An Acknowledge that changes something
   plays the acknowledge sound instead, which starts with the same click, so the click is never heard twice. Other pushbuttons and all
-  switches keep their sounds (a plain pushbutton is silent, a control switch plays `control_switch_detent`).
+  switches keep their sounds (a plain pushbutton is silent, a control switch plays `control_switch_detent` and `control_switch_return`).
 * **Ring-back (alarm cleared).** The windows follow ISA-18.1 sequence R. When a window's condition clears, whether it was acknowledged or not, it does not go dark but **rings back**: it flashes slowly (0.5 Hz, against the 1.25 Hz of a new alarm) and a **ring-back bell**, the looped `alarm_clear` (a soft ding every 0.75 s, ringing on in between), sounds at the same place as the group's horn until a player presses Acknowledge, which takes every ring-back window dark and silences the bell. If the condition returns while ringing back it is a new alarm (fast flash, horn). Machines: reactor controller and turbine train windows (`AlarmSequence`: level code 3 of a window's bits is ring-back, saved in the same `AlarmWindows` value, only while a window is in or ringing back); panels: `AnnunciatorLogic` states `RINGBACK` (saved as state 3). One bell per machine or panel group like the horn (`AlarmHorns`, kind ring-back), sent to the players within 48 blocks when it starts and every second after, lapsing on the client when the repeats stop, never started by a world or chunk load, a panel re-read or a rebind, and played at the **`alarmHornVolume` option** (0 silences it). A horn and a bell can sound at once when a group has a new alarm and a cleared one. SILENCE on an annunciator control module silences both. With `alarmWindowFlash` off a ring-back window is steadily lit with a black mark in each *bottom* corner (an unacknowledged alarm's marks are at the top).
 * **TEST tone.** The looped `annunciator_test_tone` (the same soft bell as the ring-back bell, a ding every 0.75 s) sounds while a **TEST** button of an annunciator control module is held, at the same
   place as the horn of that connected set of panel blocks (`AnnunciatorGroups.hornKey`). It is a third kind of loop in `AlarmHorns`
@@ -220,7 +226,7 @@ synthesised cam-switch snap of alpha.64. Only the turn-handle control switches p
   whatever its group number. It reads no alarm and changes none: horn, bell, and every window's state go on underneath.
 * **Scram buzzer.** Played once at the reactor controller when its SCRAM window goes red (the scram signal comes in; a half scram is not a
   scram). A scram already in progress when the world loads makes no sound.
-* **Relay click**: an interlock relay trips or is reset. **Control switch detent**: a panel control switch handle moves to a new position.
+* **Relay click**: an interlock relay trips or is reset. **Control switch detent**: a panel control switch handle is turned to its left or right position. **Control switch return**: the handle goes back to the middle.
   **Breaker close / trip**: the grid tie's export breaker closes or trips. **`contactor_click`** has no natural event in the mod yet and is
   not played anywhere.
 
@@ -232,6 +238,6 @@ synthesised cam-switch snap of alpha.64. Only the turn-handle control switches p
 
 ## Regenerating
 
-`py -3.13 tools-make-alarm-sounds.py --blender "C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"` rewrites the eleven files
+`py -3.13 tools-make-alarm-sounds.py --blender "C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"` rewrites the twelve files
 byte for byte (fixed seeds, fixed Ogg serial; the button click from `art/sounds/panel_button_click_source.wav`, the control switch from `art/sounds/control_switch_detent_source.wav`). `tools-audit-sounds.py` checks them (mono, 48 kHz, length, size floor that a silent placeholder
 cannot meet; the horn must be exactly 2.56 s, four whole cycles; the bell and the TEST tone, which is the same bell, 1.46 to 1.54 s).
