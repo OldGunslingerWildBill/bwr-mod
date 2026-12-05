@@ -772,11 +772,12 @@ public final class PanelInputTests {
         Stage.run(helper, 32, s -> {
             s.wall(2, 2);
             BlockPos left = s.at(0, 0);
+            BlockPos right = s.at(1, 0);
             PanelBlockEntity leftBe = s.be(left);
             PanelComponent a1 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 0, left, 0, 0);
             PanelComponent ack = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 12, 0);
-            PanelComponent reset = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 12, 4);
-            PanelComponent plain = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 8, 4);
+            PanelComponent reset = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 0, 12);
+            PanelComponent plain = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, left, 12, 12);
             PanelComponent module = s.put(helper, BwrItems.ANNUNCIATOR_CONTROL.get(), 3, left, 0, 8);
             helper.assertTrue(s.configure(left, ack, config("Role", PushbuttonData.ROLE_ACK, "AnnGroup", 1)), "ack button");
             helper.assertTrue(s.configure(left, reset, config("Role", PushbuttonData.ROLE_RESET, "AnnGroup", 1)), "reset button");
@@ -785,7 +786,7 @@ public final class PanelInputTests {
             dev.bwr.mod.alarm.AlarmHorns.clearAll();
             var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> { });
             dev.bwr.mod.alarm.AlarmSounds.setObserver((sound, pos) -> {
-                if (pos.equals(left)) {
+                if (pos.equals(left) || pos.equals(right)) {
                     played.add(sound.getLocation().getPath());
                 }
             });
@@ -801,9 +802,10 @@ public final class PanelInputTests {
                     helper.assertTrue(played.size() == 1, "and the release is silent: " + played);
                 }
                 for (PanelComponent button : List.of(ack, reset)) {
+                    BlockPos at = left;
                     played.clear();
-                    helper.assertTrue(s.operate(left, button, OperateAction.PRESS, 0), "press a role pushbutton");
-                    s.operate(left, button, OperateAction.RELEASE, 0);
+                    helper.assertTrue(s.operate(at, button, OperateAction.PRESS, 0), "press a role pushbutton");
+                    s.operate(at, button, OperateAction.RELEASE, 0);
                     helper.assertTrue(played.equals(List.of("panel_button_click")), "an ACK or RESET pushbutton with nothing to do clicks once: " + played);
                 }
                 played.clear();
