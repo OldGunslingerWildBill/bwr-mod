@@ -22,6 +22,8 @@ public final class NetworkingScreenPayloads {
     /** Most signals, commands or links one {@link ScreenData} lists. */
     public static final int MAX_LISTED = 512;
     public static final int MAX_LINKS = 128;
+    /** Most annunciator panels one {@link ScreenData} lists. */
+    public static final int MAX_PANELS = 64;
     private static final int MAX_KEY = 64;
     private static final int MAX_LABEL = 96;
     private static final int MAX_TEXT = NetworkingPayloads.MAX_TEXT;
@@ -76,11 +78,19 @@ public final class NetworkingScreenPayloads {
     /**
      * The whole Networking screen of a device. {@code port} is the CC port (-1 when none is set) and {@code portUsers}
      * how many machines claim that port on the CC network of the device (0 when unknown); {@code cc} says whether CC
-     * ports apply at all (CC:Tweaked is installed).
+     * ports apply at all (CC:Tweaked is installed). {@code panels} are the annunciator panel blocks whose machine list holds this
+     * machine (each with a Remove on the screen).
      */
     public record ScreenData(BlockPos device, String typeKey, String name, String template, int port, int portUsers,
-                             boolean cc, List<NetSignal> signals, List<NetCommand> commands, List<NetLink> links)
+                             boolean cc, List<NetSignal> signals, List<NetCommand> commands, List<NetLink> links,
+                             List<BlockPos> panels)
             implements CustomPacketPayload {
+        /** A screen for a machine that is on no annunciator panel's list. */
+        public ScreenData(BlockPos device, String typeKey, String name, String template, int port, int portUsers,
+                          boolean cc, List<NetSignal> signals, List<NetCommand> commands, List<NetLink> links) {
+            this(device, typeKey, name, template, port, portUsers, cc, signals, commands, links, List.of());
+        }
+
         public static final Type<ScreenData> TYPE = new Type<>(BwrMod.id("network_screen"));
         public static final StreamCodec<RegistryFriendlyByteBuf, ScreenData> STREAM_CODEC = StreamCodec.of(
                 (buf, data) -> {
@@ -120,6 +130,10 @@ public final class NetworkingScreenPayloads {
                         buf.writeBlockPos(link.device);
                         buf.writeVarInt(link.sinkMode);
                     }
+                    buf.writeVarInt(data.panels.size());
+                    for (BlockPos panel : data.panels) {
+                        buf.writeBlockPos(panel);
+                    }
                 },
                 buf -> {
                     BlockPos device = buf.readBlockPos();
@@ -157,7 +171,15 @@ public final class NetworkingScreenPayloads {
                                 buf.readUtf(MAX_LABEL), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(),
                                 buf.readUtf(MAX_KEY), buf.readUtf(MAX_LABEL), buf.readBlockPos(), buf.readVarInt()));
                     }
-                    return new ScreenData(device, typeKey, name, template, port, portUsers, cc, signals, commands, links);
+                    int panelCount = buf.readVarInt();
+                    if (panelCount < 0 || panelCount > MAX_PANELS) {
+                        throw new DecoderException("network panel list too large: " + panelCount);
+                    }
+                    List<BlockPos> panels = new ArrayList<>(panelCount);
+                    for (int i = 0; i < panelCount; i++) {
+                        panels.add(buf.readBlockPos());
+                    }
+                    return new ScreenData(device, typeKey, name, template, port, portUsers, cc, signals, commands, links, panels);
                 });
 
         @Override

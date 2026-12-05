@@ -2,6 +2,7 @@ package dev.bwr.mod.panel.wiring;
 
 import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelConfig;
+import dev.bwr.mod.panel.PanelEditorOps;
 import dev.bwr.mod.panel.PanelGroup;
 import dev.bwr.mod.panel.PanelMessages;
 import dev.bwr.mod.panel.LinkTools;
@@ -118,17 +119,22 @@ public final class WiringOps {
             return Result.BAD_VALUE;
         }
         ItemStack linker = LinkTools.held(player);
+        BlockPos ownerPos = request.pos();
+        if (linker.isEmpty() && kind == BindKind.PLANT && !request.output() && PanelEditorOps.sessionCovers(player, ownerPos, request.id())) {
+            // The annunciator editor can be open with the Panel Wrench: it binds a machine from the panel's list, which needs no selected machine.
+            linker = PanelOps.heldWrench(player);
+        }
         if (linker.isEmpty()) {
             return Result.NOT_HOLDING_LINKER;
         }
-        BlockPos ownerPos = request.pos();
         if (!AssemblyAccess.mayEdit(player)) {
             lastRefusal = PanelMessages.whyNotAllowed(player, ownerPos, false);
             return Result.NOT_PERMITTED;
         }
         // Taking a link away may be done from the Networking screen, which lists panels well beyond arm's reach.
         boolean unlink = kind == BindKind.NONE || kind == BindKind.REMOVE_SINK;
-        boolean near = PanelOps.inReach(player, ownerPos);
+        boolean near = PanelOps.inReach(player, ownerPos)
+                || !request.output() && (kind == BindKind.PLANT || kind == BindKind.NONE) && PanelEditorOps.sessionCovers(player, ownerPos, request.id());
         if (!level.isLoaded(ownerPos) || !near && (!unlink || request.id() < 0)) {
             lastRefusal = PanelMessages.outOfReach(player, ownerPos, false);
             return Result.OUT_OF_REACH;
@@ -518,25 +524,33 @@ public final class WiringOps {
     /** Shared checks for a plant binding: the linker's device, dimension, range, permission, and the key. */
     public static Result checkDevice(ServerPlayer player, ServerLevel level, ItemStack linker, BlockPos panel,
                                       PanelPayloads.Bind request, boolean command) {
-        GlobalPos link = PanelLinkerItem.linked(linker);
-        if (link == null) {
-            return Result.NO_LINK;
-        }
-        if (!link.dimension().equals(level.dimension())) {
-            return Result.WRONG_DIMENSION;
-        }
-        if (!link.pos().equals(request.device())) {
-            return Result.DEVICE_MISMATCH;
+        BlockPos device;
+        if (!command && PanelEditorOps.listed(level, panel, request.device())) {
+            // A machine on the annunciator panel's own list (the editor's list, built with the Networking Wrench): an input may read it
+            // without it being selected on the tool. Range and permission are checked below exactly as for a selected machine.
+            device = request.device();
+        } else {
+            GlobalPos link = PanelLinkerItem.linked(linker);
+            if (link == null) {
+                return Result.NO_LINK;
+            }
+            if (!link.dimension().equals(level.dimension())) {
+                return Result.WRONG_DIMENSION;
+            }
+            if (!link.pos().equals(request.device())) {
+                return Result.DEVICE_MISMATCH;
+            }
+            device = link.pos();
         }
         long range = PanelConfig.linkRange();
-        if (panel.distSqr(link.pos()) > range * range) {
-            lastRefusal = PanelMessages.outOfRange(Math.sqrt(panel.distSqr(link.pos())), (int) range);
+        if (panel.distSqr(device) > range * range) {
+            lastRefusal = PanelMessages.outOfRange(Math.sqrt(panel.distSqr(device)), (int) range);
             return Result.OUT_OF_RANGE;
         }
-        if (!AssemblyAccess.permitted(level, player, link.pos())) {
+        if (!AssemblyAccess.permitted(level, player, device)) {
             return Result.NOT_PERMITTED;
         }
-        SignalProvider provider = SignalProviders.at(level, link.pos());
+        SignalProvider provider = SignalProviders.at(level, device);
         if (provider == null) {
             return Result.NO_DEVICE;
         }
@@ -563,8 +577,9 @@ public final class WiringOps {
      * linker's device is bindable) or the reason it is not.
      */
     public static boolean openScreen(ServerPlayer player, BlockPos ownerPos, int id) {
-        if (AlarmLinkOps.selectedPanel(player) != null) {
+        if (AlarmLinkOps.selectedPanel(player) != null && linkableAt(player, ownerPos, id)) {
             // An annunciator panel is selected, not a machine: this click links a control module or an ACK / RESET button to it.
+            // Any other part still opens its binding screen (which says no machine is selected), so a selected panel never hides it.
             AlarmLinkOps.link(player, ownerPos, id);
             return false;
         }
@@ -576,6 +591,13 @@ public final class WiringOps {
         }
         PacketDistributor.sendToPlayer(player, screen);
         return true;
+    }
+
+    /** Whether component {@code id} of the panel block at {@code ownerPos} can be linked to an annunciator panel (a control module, an ACK or RESET button). */
+    private static boolean linkableAt(ServerPlayer player, BlockPos ownerPos, int id) {
+        ServerLevel level = player.serverLevel();
+        return id >= 0 && level.isLoaded(ownerPos) && level.getBlockEntity(ownerPos) instanceof PanelBlockEntity owner
+                && dev.bwr.mod.panel.component.BoardLinks.linkable(owner.component(id));
     }
 
     /** The screen contents {@link #openScreen} would send, or null when the player may not open it. */
@@ -597,6 +619,9 @@ public final class WiringOps {
             }
         }
         GlobalPos link = PanelLinkerItem.linked(LinkTools.held(player));
+        if (link != null && level.isLoaded(link.pos()) && level.getBlockEntity(link.pos()) instanceof PanelBlockEntity) {
+            link = null; // an annunciator panel is selected on the tool, not a machine: there is no machine to list
+        }
         int status = PanelPayloads.LINK_OK;
         BlockPos device = BlockPos.ZERO;
         String name = "";

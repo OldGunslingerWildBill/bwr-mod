@@ -118,6 +118,13 @@ public final class PanelClientInput {
             }
             event.setCanceled(true);
             event.setSwingHand(true);
+        } else if ((stack.getItem() instanceof dev.bwr.mod.panel.NetworkingWrenchItem || stack.getItem() instanceof PanelWrenchItem)
+                && editorGesture(minecraft, target)) {
+            // A plain click on an annunciator window or panel: the zoomed editor, or (Networking Wrench with a machine selected) the
+            // machine joins the panel's list. The server decides again from the same rule (PanelEditorOps.gesture).
+            PacketDistributor.sendToServer(new dev.bwr.mod.panel.net.EditorPayloads.Click(target.block.getBlockPos(), target.cell[0], target.cell[1]));
+            event.setSwingHand(true);
+            event.setCanceled(true);
         } else if (stack.getItem() instanceof PanelLinkerItem || stack.getItem() instanceof dev.bwr.mod.panel.NetworkingWrenchItem) {
             // Right-click a component to wire it (the linker and the Networking Wrench do the same here); the server answers with the device lists for the screen.
             PanelBlockEntity.Claim claim = target.block.claimAt(target.cell[0], target.cell[1]);
@@ -167,6 +174,16 @@ public final class PanelClientInput {
             }
             event.setCanceled(true);
         }
+    }
+
+    /** Whether a plain click here is the annunciator editor's (see {@code PanelEditorOps.gesture}); a mimic path under the crosshair keeps its own screens. */
+    private static boolean editorGesture(Minecraft minecraft, Target target) {
+        PanelBlockEntity.Claim claim = target.block.claimAt(target.cell[0], target.cell[1]);
+        if (claim == null && pathUnderCrosshair(minecraft) != null) {
+            return false;
+        }
+        return dev.bwr.mod.panel.PanelEditorOps.gesture(minecraft.level, minecraft.player, target.block, claim)
+                != dev.bwr.mod.panel.PanelEditorOps.Gesture.NONE;
     }
 
     /** The mimic path under the crosshair on a panel face, or null. */

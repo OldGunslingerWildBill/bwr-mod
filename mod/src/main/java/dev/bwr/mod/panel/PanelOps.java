@@ -255,7 +255,7 @@ public final class PanelOps {
      */
     public static boolean configure(ServerPlayer player, BlockPos ownerPos, int id, CompoundTag edit) {
         ServerLevel level = player.serverLevel();
-        if (!AssemblyAccess.mayEdit(player) || heldWrench(player).isEmpty() && LinkTools.held(player).isEmpty() || !inReach(player, ownerPos)
+        if (!AssemblyAccess.mayEdit(player) || heldWrench(player).isEmpty() && LinkTools.held(player).isEmpty() || !PanelEditorOps.reaches(player, ownerPos, id)
                 || !AssemblyAccess.permitted(level, player, ownerPos) || !level.isLoaded(ownerPos) || !(level.getBlockEntity(ownerPos) instanceof PanelBlockEntity owner)) {
             return false;
         }

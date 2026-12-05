@@ -96,6 +96,8 @@ public final class PanelBlockEntity extends BlockEntity {
     private final List<MimicPath> mimic = new ArrayList<>();
     private final List<MimicPath> mimicView = Collections.unmodifiableList(mimic);
     private int nextMimicId = 1;
+    /** The machines added to this annunciator panel block with the Networking Wrench (see {@link PanelMachines}). */
+    private final PanelMachines machineList = new PanelMachines();
     /** Bumped when the paths change in a way that changes how they draw (client mesh signature). */
     private int mimicRevision;
     /** What the last load or change left in the paths' saved form, to tell a real change from a repeat of the same state. */
@@ -105,6 +107,11 @@ public final class PanelBlockEntity extends BlockEntity {
 
     public PanelBlockEntity(BlockPos pos, BlockState state) {
         super(BwrBlockEntities.PANEL.get(), pos, state);
+    }
+
+    /** The machine list of this block (the editor's list of machines to offer); empty unless a player added some. */
+    public PanelMachines machineList() {
+        return machineList;
     }
 
     public PanelType panelType() {
@@ -992,6 +999,7 @@ public final class PanelBlockEntity extends BlockEntity {
             // The counter never goes back: an emptied layer must not hand out an id a stale request may still name.
             tag.putInt("NextMimicId", nextMimicId);
         }
+        machineList.save(tag);
         return tag;
     }
 
@@ -1025,6 +1033,7 @@ public final class PanelBlockEntity extends BlockEntity {
         }
         nextId = Math.max(tag.getInt("NextId"), highest + 1);
         loadMimic(tag);
+        machineList.load(tag);
         grid = null;
         renderBounds = null;
         for (PanelComponent component : owned) {
@@ -1071,7 +1080,7 @@ public final class PanelBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         // An emptied block still saves its id counters, so a part placed later never gets an id an old link names.
-        if (!owned.isEmpty() || !foreign.isEmpty() || !mimic.isEmpty() || nextId > 1 || nextMimicId > 1) {
+        if (!owned.isEmpty() || !foreign.isEmpty() || !mimic.isEmpty() || nextId > 1 || nextMimicId > 1 || !machineList.isEmpty()) {
             tag.put(KEY, savePanel(false));
         }
     }

@@ -36,6 +36,7 @@ public final class PanelWrenchItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.bwr.panel_wrench.use").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.bwr.panel_wrench.remove").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.bwr.panel_wrench.editor").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.bwr.panel_wrench.finish").withStyle(ChatFormatting.GRAY));
     }
 
