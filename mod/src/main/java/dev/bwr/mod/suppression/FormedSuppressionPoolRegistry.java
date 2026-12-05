@@ -19,13 +19,28 @@ public final class FormedSuppressionPoolRegistry {
         Level level = pool.getLevel();
         if (level == null || level.isClientSide()) return;
         Set<BlockPos> positions = FORMED.computeIfAbsent(level, unused -> new HashSet<>());
-        if (!pool.isRemoved() && pool.isFormed()) positions.add(pool.getBlockPos().immutable());
-        else positions.remove(pool.getBlockPos());
+        boolean formed = !pool.isRemoved() && pool.isFormed();
+        boolean changed = formed ? positions.add(pool.getBlockPos().immutable()) : positions.remove(pool.getBlockPos());
+        if (changed) pool.invalidateShellCapabilities();
+    }
+
+    /**
+     * The formed pool a shell block (wall, roof, floor, inner wall) or a quencher belongs to, or null. Server side,
+     * loaded blocks only: it never loads a chunk. Unformed shell blocks have no pool.
+     */
+    public static SuppressionPoolBlockEntity ownerOf(Level level, BlockPos pos) {
+        if (level == null || level.isClientSide() || !level.isLoaded(pos)) return null;
+        var state = level.getBlockState(pos);
+        boolean quencher = state.is(dev.bwr.mod.registry.BwrBlocks.SUPPRESSION_POOL_QUENCHER.get());
+        if (!quencher && !ConcreteBasin.shell(state)) return null;
+        for (var pool : controllers(level))
+            if (quencher ? pool.ownsQuencherSpace(pos) : pool.ownsShell(pos)) return pool;
+        return null;
     }
 
     public static void remove(SuppressionPoolBlockEntity pool) {
         Set<BlockPos> positions = FORMED.get(pool.getLevel());
-        if (positions != null) positions.remove(pool.getBlockPos());
+        if (positions != null && positions.remove(pool.getBlockPos())) pool.invalidateShellCapabilities();
     }
 
     public static List<SuppressionPoolBlockEntity> controllers(Level level) {

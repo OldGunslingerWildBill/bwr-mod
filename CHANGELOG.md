@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: suppression pool on the computer from any block
+
+- **Any block of a formed suppression pool gives the `bwr_suppression_pool` peripheral** to a modem or computer touching it (wall, floor and roof panels, a ring pool's inner wall, quenchers; ports and the controller already did). It reaches that pool's controller. Box tank and ring pool alike. An unformed or stray panel or quencher offers nothing; nothing loads a chunk.
+- **The Networking Wrench and panel links resolve any pool block to the pool**, so a link can be made from the wall as well as the controller.
+- No new blocks. No effect without CC:Tweaked.
+
 ## Unreleased: linking screens (linking fix round, screens)
 
 - **The Interlock Relay has its own settings screen** (Panel Wrench): "Channels in use", how many must agree, what happens after a trip, then only the channels in use, each with what it reads (in plain words), its live value with unit and what the channel is doing (clear, condition present, timing, blocked), next to its direction, setpoint, deadband, delay and lamp name. The reset and bypass inputs and what the trip output sends are listed below. Same settings and the same `Configure` edit as before.

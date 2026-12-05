@@ -24,6 +24,7 @@ their names. New measurement peripherals include:
 | Physical control-rod drive | `bwr_control_rod_drive` | `getStatus()`: attachment, rod index/notch, accumulator, water, power and health |
 | RPV water/recirculation penetration | `bwr_rpv_water_port` | `getStatus()`: reactor connection, vessel pressure and water temperature |
 | Jet-pump assembly | `bwr_jet_pump` | `getStatus()`: passive hardware, size and assembly completeness |
+| Suppression pool (box tank or ring pool) | `bwr_suppression_pool` | offered by the controller, every port, and (when the pool is formed) any wall, floor, roof, ring inner wall panel and quencher of that pool; see [SUPPRESSION-BASIN.md](SUPPRESSION-BASIN.md) |
 
 Cooling equipment retains its existing peripheral types and `setSpeed(0..1)`
 where an electric drive exists. `getStatus()` now includes `inletC` and `outletC`.

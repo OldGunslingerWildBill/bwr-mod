@@ -388,6 +388,34 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
     }
     public void invalidateConcrete() { formed=false;markStructureDirty();syncVisual(); }
     public boolean ownsPort(BlockPos p) { return formed&&concreteLayout!=null&&concreteLayout.ports().contains(p); }
+    /**
+     * Whether {@code p} is a shell block of this formed concrete pool: outer wall, floor, roof, inner wall of a ring and
+     * the ports. Never the water, never the pit of a ring. Cheap: a box test first, then the loaded block state.
+     */
+    public boolean ownsShell(BlockPos p) {
+        if(level==null||isRemoved()||!isFormed()||concreteLayout==null||concreteLayout.problem()!=null)return false;
+        var min=concreteLayout.min();var max=concreteLayout.max();
+        if(p.getX()<min.getX()||p.getX()>max.getX()||p.getY()<min.getY()||p.getY()>max.getY()||p.getZ()<min.getZ()||p.getZ()>max.getZ())return false;
+        if(concreteLayout.cells().contains(p.asLong()))return false;
+        if(concreteLayout.isRing()) {
+            var in0=concreteLayout.innerMin();var in1=concreteLayout.innerMax();
+            if(p.getX()>in0.getX()&&p.getX()<in1.getX()&&p.getZ()>in0.getZ()&&p.getZ()<in1.getZ())return false; // the pit
+        }
+        return level.isLoaded(p)&&ConcreteBasin.shell(level.getBlockState(p));
+    }
+    /** Whether a quencher at {@code p} belongs to this formed pool (inside a concrete pool's water space, whatever the level). */
+    public boolean ownsQuencherSpace(BlockPos p) {
+        if(!isFormed()||isRemoved())return false;
+        return concreteMode?containsConcrete(p):ownsQuencher(p);
+    }
+    /** Capabilities of the shell blocks follow the pool: ask the neighbours (modems) to look again when it forms or unforms. */
+    public void invalidateShellCapabilities() {
+        if(level==null||level.isClientSide())return;
+        BlockPos lo=worldPosition.offset(-16,0,-16),hi=worldPosition.offset(16,0,16);
+        if(concreteLayout!=null){lo=concreteLayout.min();hi=concreteLayout.max();}
+        for(int cx=(lo.getX()-1)>>4;cx<=(hi.getX()+1)>>4;cx++)for(int cz=(lo.getZ()-1)>>4;cz<=(hi.getZ()+1)>>4;cz++)
+            level.invalidateCapabilities(new net.minecraft.world.level.ChunkPos(cx,cz));
+    }
     public void reportPhysicalCooling(BlockPos p,long tick,double mw) {
         if(Double.isFinite(mw)&&mw>=0)physicalCooling.put(p.immutable(),new DutyReport(tick,mw));
     }
