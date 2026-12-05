@@ -11,7 +11,7 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run 
 
   annunciator_horn.ogg        2.56 s  the annunciator horn: a chirp rising 568 to 782 Hz every 0.64 s with soft harmonics and a horn body, four whole cycles, a seamless loop.
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: the panel button click and a short falling blip.
-  annunciator_test_tone.ogg   2.0 s   the annunciator TEST tone: a soft two-tone warble, 1000 and 1248 Hz, a quarter second each, gliding from one to the other in 12 ms with no gap, four whole cycles, a seamless loop.
+  annunciator_test_tone.ogg   2.0 s   the annunciator TEST tone: a soft two-tone warble, 850 and 1062 Hz, a quarter second each, gliding from one to the other in 12 ms with no gap, four whole cycles, a seamless loop.
   alarm_clear.ogg             1.44 s the ring-back bell: a soft bell (1.18 kHz, inharmonic partials at 2.76x and 5.40x) struck every 0.72 s, the tails ringing on under the next ding and wrapped round the end of the file: a seamless loop that never falls silent.
   panel_button_click.ogg      0.28 s a panel pushbutton: the one recorded sound here (Pixabay, Dragon Studio, see SOUND-CREDITS.md), cut, faded and peak-normalised.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
@@ -63,7 +63,7 @@ HORN_BITRATE, HORN_PCM_BITS = 112_000, 24
 # The annunciator TEST tone (designed, not measured): a two-tone warble. The fundamental sits TEST_HOLD_S near TEST_F_LOW, then as long
 # near TEST_F_HIGH (Hz); it moves between them as a raised cosine in frequency over TEST_GLIDE_S (no gap, no click). One cycle is
 # 2 * TEST_HOLD_S, a whole number of samples and (mean pitch 1124 Hz * 0.5 s = 562) a whole number of turns, so every cycle is the same samples.
-TEST_F_LOW, TEST_F_HIGH, TEST_HOLD_S, TEST_GLIDE_S = 1000.0, 1248.0, 0.25, 0.012
+TEST_F_LOW, TEST_F_HIGH, TEST_HOLD_S, TEST_GLIDE_S = 850.0, 1062.0, 0.25, 0.012  # 15 % under the first 1000 / 1248 Hz (owner, 2026-12-05); 478 whole turns a cycle
 #: Harmonics 2 and 3 re the fundamental (dB), phase-locked: a soft electronic tone, not a buzzer. RMS of the file; whole cycles in it.
 TEST_HARMONICS_DB, TEST_RMS, TEST_CYCLES = (-16.0, -24.0), 0.070, 4
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
