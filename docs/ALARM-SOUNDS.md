@@ -101,7 +101,7 @@ of the recording, but it is what the clip sounds like, so the horn gets a small 
 | `scram_buzzer` | 3.00 s | Twelve beeps at 4 Hz (125 ms on, 125 ms off) of a 1.1 kHz square wave (odd harmonics, 1/k), 4 ms attack, 6 ms release: faster, higher and drier than the horn, so a scram is never mistaken for an ordinary alarm. **Not in the reference; invented.** |
 | `relay_click` | 0.25 s | A small relay armature: 0.9 ms noise burst at 1.8-9 kHz, the frame ringing at 2.25, 3.1 and 4.7 kHz (decay 4-9 ms), a 260 to 140 Hz thud, and one bounce 1.9 ms later. |
 | `contactor_click` | 0.45 s | A power contactor closing: a clack burst, the frame's modes at 680, 1330, 2380 and 3550 Hz (decay 30 to 8 ms), a 190 to 72 Hz thump, the armature seating 11 ms later and the magnet's 120 Hz hum dying over 90 ms. |
-| `control_switch_detent` | 0.20 s | A cam switch into its detent: a 2.5-11 kHz snap (1.6 ms), 2.9, 4.3 and 5.9 kHz ringing, a 950 and 1500 Hz body and a 330 to 190 Hz plastic knock. |
+| `control_switch_detent` | 0.20 s | A control switch turned into its detent: **a recording** by Marsh (OpenLWR's switch sound, used with the author's permission). See "The control switch" below. |
 | `breaker_close` | 0.60 s | The latch clack, then 26 ms later the main contacts meeting: a burst, the cabinet's modes at 330, 610, 1150 and 1980 Hz (decay 90 to 16 ms) and a 150 to 58 Hz thump. |
 | `breaker_trip` | 0.70 s | A sharp crack, the cabinet ringing at 360, 690, 1240, 2250 and 3400 Hz (decay 110 to 14 ms), a 170 to 62 Hz thump and four decreasing rattles at 42, 78, 131 and 190 ms. |
 
@@ -185,6 +185,13 @@ sound may not be sold or passed on by itself as a sound file). `art/sounds/panel
 the mean, fades 3 ms in and out (raised cosine) and normalises the peak to 0.80, the level of `relay_click`; it is encoded like the others.
 `alarm_acknowledge` is this click followed by the synthesised blip. `relay_click` is unchanged and still what relays play.
 
+## The control switch (alpha.66)
+
+`control_switch_detent` is also a recording: Switch sound by Marsh, from OpenLWR, used with the author's permission (2026-12-05). `art/sounds/control_switch_detent_source.wav` is its
+48 kHz mono conversion (ffmpeg, `-ac 1 -ar 48000`, metadata dropped); the clip holds two turns. The script cuts the first, 0.20 s from 6 ms
+before it starts (it ends before the second turn), removes the mean, fades 3 ms in and out and normalises the peak to 0.80. It replaces the
+synthesised cam-switch snap of alpha.64. Only the turn-handle control switches play it; push-turn, key and toggle switches are unchanged.
+
 ## Where they play
 
 * **Horn.** `AlarmHorns` (server) keeps one looping horn per **reactor controller**, per **turbine train** (at its first section) and per
@@ -226,5 +233,5 @@ the mean, fades 3 ms in and out (raised cosine) and normalises the peak to 0.80,
 ## Regenerating
 
 `py -3.13 tools-make-alarm-sounds.py --blender "C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"` rewrites the eleven files
-byte for byte (fixed seeds, fixed Ogg serial; the button click from `art/sounds/panel_button_click_source.wav`). `tools-audit-sounds.py` checks them (mono, 48 kHz, length, size floor that a silent placeholder
+byte for byte (fixed seeds, fixed Ogg serial; the button click from `art/sounds/panel_button_click_source.wav`, the control switch from `art/sounds/control_switch_detent_source.wav`). `tools-audit-sounds.py` checks them (mono, 48 kHz, length, size floor that a silent placeholder
 cannot meet; the horn must be exactly 2.56 s, four whole cycles; the bell and the TEST tone, which is the same bell, 1.46 to 1.54 s).

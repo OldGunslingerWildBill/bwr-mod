@@ -40,7 +40,7 @@ SYNTHESISED = {
     "annunciator_horn": (("annunciator_horn",), 2.56, 2.56, 20_000, 8_000),
     "alarm_acknowledge": (("alarm_acknowledge",), 0.35, 0.45, 12_000, 4_600),
     "scram_buzzer": (("scram_buzzer",), 2.9, 3.1, 40_000, 8_000),
-    # The ring-back bell: two dings 0.9 s apart, 1.8 s (the owner chose 0.9 s again on 2026-12-05; it was 1.40-1.48 for the 0.72 s bell).
+    # The ring-back bell: a ding every 0.75 s, two dings, 1.5 s (owner, 2026-12-05).
     "alarm_clear": (("alarm_clear",), 1.46, 1.54, 24_000, 4_600),
     # The annunciator TEST sound is the same bell (the same samples, from the same function of the generator): the same bounds.
     "annunciator_test_tone": (("annunciator_test_tone",), 1.46, 1.54, 24_000, 4_600),
@@ -48,6 +48,7 @@ SYNTHESISED = {
     # The annunciator buttons' click: the one recorded sound of the set (Pixabay, SOUND-CREDITS.md), cut and encoded by the same script.
     "panel_button_click": (("panel_button_click",), 0.2, 0.3, 12_000, 4_600),
     "contactor_click": (("contactor_click",), 0.4, 0.5, 14_000, 4_600),
+    # The control switch detent: a recording (Marsh, from OpenLWR, used with the author's permission; SOUND-CREDITS.md), cut by the same script.
     "control_switch_detent": (("control_switch_detent",), 0.15, 0.25, 10_000, 4_600),
     "breaker_close": (("breaker_close",), 0.55, 0.65, 16_000, 4_600),
     "breaker_trip": (("breaker_trip",), 0.65, 0.75, 18_000, 4_600),

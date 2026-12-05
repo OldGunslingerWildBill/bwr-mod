@@ -3,7 +3,7 @@
 
     py -3.13 tools-make-alarm-sounds.py --blender "C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"
 
-Everything but the panel button click is generated here from fixed-seed noise and sine waves with numpy: no other recording or sample is used or kept.
+Everything but the panel button click and the control switch detent is generated here from fixed-seed noise and sine waves with numpy: no other recording or sample is used or kept.
 The parameters (pitch, pulse rate, on/off ratio) are the numbers in docs/ALARM-SOUNDS.md; the reference clip that was analysed to choose
 them is a reference only and nothing of it is copied. Encoding is done by a separate headless Blender through Audaspace (Blender ships
 FFmpeg), the way tools-make-turbine-sounds.py and tools-make-rumble-sounds.py do; the script never touches a scene or a running Blender.
@@ -17,7 +17,7 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run 
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
   relay_click.ogg             0.25 s a small relay's armature: pull-in click, a bounce, the frame ringing.
   contactor_click.ogg         0.45 s a power contactor closing: a heavy clack, the frame's low modes and the magnet's 120 Hz hum dying away.
-  control_switch_detent.ogg   0.2 s  a cam switch stepping into a detent: a sharp snap and a plastic knock.
+  control_switch_detent.ogg   0.2 s  a control switch turned into its detent: a recording (Marsh, from OpenLWR, used with the author's permission), cut and faded.
   breaker_close.ogg           0.6 s  a breaker closing: latch clack, then the closing thud and the cabinet ringing.
   breaker_trip.ogg            0.7 s  a breaker tripping: a sharp crack, the cabinet ringing and the mechanism rattling.
 
@@ -77,6 +77,12 @@ CLEAR_PERIOD_S = 0.75
 #: sample over BUTTON_ONSET of the peak and is BUTTON_LENGTH_S long (the press and the release), with BUTTON_FADE_S fades at both ends.
 BUTTON_SOURCE = "art/sounds/panel_button_click_source.wav"
 BUTTON_PRE_S, BUTTON_ONSET, BUTTON_LENGTH_S, BUTTON_FADE_S, BUTTON_PEAK = 0.006, 0.05, 0.28, 0.003, 0.80
+#: The control switch turning into its detent: a recording by Marsh, the switch sound of OpenLWR, used with the author's permission
+#: (2026-12-05, see SOUND-CREDITS.md), converted to 48 kHz mono in art/sounds/control_switch_detent_source.wav. The source holds two
+#: turns; the cut is the first (it starts SWITCH_PRE_S before the first sample over SWITCH_ONSET of the peak, SWITCH_LENGTH_S long,
+#: which ends before the second turn), with SWITCH_FADE_S fades at both ends.
+SWITCH_SOURCE = "art/sounds/control_switch_detent_source.wav"
+SWITCH_PRE_S, SWITCH_ONSET, SWITCH_LENGTH_S, SWITCH_FADE_S, SWITCH_PEAK = 0.006, 0.05, 0.20, 0.003, 0.80
 #: In alarm_acknowledge the blip starts this long after the start of the button click (the press itself).
 ACK_BLIP_AT_S, ACK_LENGTH_S = 0.030, 0.40
 ACK_BLIP_HZ = (720.0, 540.0)
@@ -247,21 +253,27 @@ def annunciator_test_tone():
     return alarm_clear()
 
 
-def panel_button_click_raw():
-    """The pushbutton click cut out of the recording (BUTTON_SOURCE): the press and the release, faded at both ends, peak 1."""
-    with wave.open(str(_HERE / BUTTON_SOURCE), "rb") as w:
+def cut_recording(source, pre_s, onset_fraction, length_s, fade_s):
+    """A cut out of a recorded source (16-bit mono 48 kHz): from pre_s before the first sample over onset_fraction of the peak,
+    length_s long, mean removed, faded at both ends over fade_s, peak 1."""
+    with wave.open(str(_HERE / source), "rb") as w:
         if (w.getnchannels(), w.getframerate(), w.getsampwidth()) != (1, SAMPLE_RATE, 2):
-            raise SystemExit(f"{BUTTON_SOURCE}: expected 16-bit mono 48 kHz")
+            raise SystemExit(f"{source}: expected 16-bit mono 48 kHz")
         x = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float64) / 32768.0
-    onset = int(np.argmax(np.abs(x) > BUTTON_ONSET * np.max(np.abs(x))))
-    start = max(0, onset - int(BUTTON_PRE_S * SAMPLE_RATE))
-    cut = x[start:start + int(round(BUTTON_LENGTH_S * SAMPLE_RATE))].copy()
+    onset = int(np.argmax(np.abs(x) > onset_fraction * np.max(np.abs(x))))
+    start = max(0, onset - int(pre_s * SAMPLE_RATE))
+    cut = x[start:start + int(round(length_s * SAMPLE_RATE))].copy()
     cut -= np.mean(cut)
-    fade = int(BUTTON_FADE_S * SAMPLE_RATE)
+    fade = int(fade_s * SAMPLE_RATE)
     ramp = 0.5 - 0.5 * np.cos(np.pi * np.arange(fade) / fade)
     cut[:fade] *= ramp
     cut[-fade:] *= ramp[::-1]
     return cut / np.max(np.abs(cut))
+
+
+def panel_button_click_raw():
+    """The pushbutton click cut out of the recording (BUTTON_SOURCE): the press and the release, faded at both ends, peak 1."""
+    return cut_recording(BUTTON_SOURCE, BUTTON_PRE_S, BUTTON_ONSET, BUTTON_LENGTH_S, BUTTON_FADE_S)
 
 
 def panel_button_click():
@@ -311,12 +323,8 @@ def contactor_click():
 
 
 def control_switch_detent():
-    out = np.zeros(int(0.2 * SAMPLE_RATE))
-    place(out, 0.0, 1.0 * hp_noise(0.01, 51, 2500, 11000, 0.0016))
-    place(out, 0.0, 0.9 * modes(0.06, (4300, 5900, 2900), (0.003, 0.0022, 0.005), (1.0, 0.6, 0.7), 52))
-    place(out, 0.0, 0.7 * modes(0.06, (950, 1500), (0.009, 0.006), (1.0, 0.5), 53))
-    place(out, 0.0, 0.6 * falling_thump(0.04, 330, 190, 0.005, 0.010))  # the plastic knock
-    return fade_end(normalise_peak(out, 0.80), 0.002)
+    """The control switch turned into its detent: the first turn cut out of Marsh's recording (SWITCH_SOURCE)."""
+    return SWITCH_PEAK * cut_recording(SWITCH_SOURCE, SWITCH_PRE_S, SWITCH_ONSET, SWITCH_LENGTH_S, SWITCH_FADE_S)
 
 
 def breaker_close():

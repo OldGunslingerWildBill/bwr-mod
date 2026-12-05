@@ -58,7 +58,14 @@ the sound may not be sold or redistributed by itself as a sound file, and it is 
 `art/sounds/panel_button_click_source.wav` is its 48 kHz mono conversion; `tools-make-alarm-sounds.py` cuts the click (0.28 s, press and
 release), fades 3 ms in and out, normalises the peak to that of `relay_click` and encodes it like the others. It plays when an annunciator
 button (ACK, RESET, SILENCE, TEST) is pressed. Since alpha.66 `alarm_acknowledge.ogg` is this click followed by the synthesised blip, so
-that file contains the recording too. Every statement below that the alarm sounds hold no recording excepts these two files.
+that file contains the recording too.
+
+**`control_switch_detent.ogg` (alpha.66) is a recording, not synthesised.** Switch sound by Marsh, from OpenLWR, used with the author's permission. Marsh made it as the switch
+sound of OpenLWR and gave the project owner permission to use the original sound on 2026-12-05 (the message is kept with the project's
+references). It is **not** under the repository's `LICENSE` or OpenLWR's AGPL distribution of it: it is used by the author's own permission.
+`art/sounds/control_switch_detent_source.wav` is its 48 kHz mono conversion (the clip holds two turns); `tools-make-alarm-sounds.py` cuts the
+first turn (0.20 s), fades 3 ms in and out, normalises the peak to 0.80 and encodes it like the others. It plays when a control switch
+is turned into a position. Every statement below that the alarm sounds hold no recording excepts these three files.
 
 **`annunciator_horn.ogg` is synthesised from code by the project, to the project owner's design.** The owner
 (OldGunslingerWildBill, the mod's author) made a horn in Audacity; it set the pitch (574 to 773 Hz), the timing (a 0.60 s rise, a cycle
@@ -88,7 +95,7 @@ events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.jso
 | `bwr:relay_click` | `relay_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.relay_click` |
 | `bwr:panel_button_click` | `panel_button_click.ogg` (recording: Dragon Studio, Pixabay id 386171, Pixabay Content License; alpha.66) | `subtitle.bwr.panel_button_click` |
 | `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |
-| `bwr:control_switch_detent` | `control_switch_detent.ogg` (synthesised, alpha.64) | `subtitle.bwr.control_switch_detent` |
+| `bwr:control_switch_detent` | `control_switch_detent.ogg` (recording: Marsh, from OpenLWR, used with the author's permission; alpha.66) | `subtitle.bwr.control_switch_detent` |
 | `bwr:breaker_close` | `breaker_close.ogg` (synthesised, alpha.64) | `subtitle.bwr.breaker_close` |
 | `bwr:breaker_trip` | `breaker_trip.ogg` (synthesised, alpha.64) | `subtitle.bwr.breaker_trip` |
 | `bwr:pump_motor` | `pump_motor.ogg` | `subtitle.bwr.pump_motor` |

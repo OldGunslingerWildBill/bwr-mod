@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: the control switch sound
+
+- **Control switches sound real.** `bwr:control_switch_detent` is now a recording: Switch sound by Marsh, from OpenLWR, used with the author's permission (2026-12-05; credited in SOUND-CREDITS.md and THIRD-PARTY-NOTICES.md). `tools-make-alarm-sounds.py` cuts one turn (0.20 s) from `art/sounds/control_switch_detent_source.wav`, fades it and matches its peak to the other clicks. It plays when a turn-handle control switch steps into a position, as before; push-turn, key and toggle switches, pushbuttons and relays are unchanged. Every other sound file is byte for byte the same.
+
 ## Unreleased: the real flange and flood-up to the head
 
 - **The vessel's flange is now at its real height, +225 in on Columbia's proportions** (it was +60 in, the top of the narrow range). The number comes from the drawn vessel: the profile's flange face mapped back to inches, so the physics, the drawn water and the cavity seal's lip agree exactly on every build, and the water is drawn true to the drawn vessel's scale all the way up to the lip (it used to be stretched from +30 in).
