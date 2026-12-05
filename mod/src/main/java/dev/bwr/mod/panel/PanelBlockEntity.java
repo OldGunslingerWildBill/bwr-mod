@@ -334,7 +334,7 @@ public final class PanelBlockEntity extends BlockEntity {
             }
             if (!level.isClientSide() && component.outputCount() > 0) {
                 // Anything reading this component's outputs now reads "no signal".
-                PanelWiring.refreshReaders(this, worldPosition, id);
+                PanelWiring.dropReaders(this, worldPosition, id);
             }
             dev.bwr.mod.advancement.PlantMilestones.panelChanged(this);
             return component;
@@ -987,6 +987,9 @@ public final class PanelBlockEntity extends BlockEntity {
             }
             tag.put("MimicPaths", paths);
             tag.putInt("NextMimicId", nextMimicId);
+        } else if (nextMimicId > 1) {
+            // The counter never goes back: an emptied layer must not hand out an id a stale request may still name.
+            tag.putInt("NextMimicId", nextMimicId);
         }
         return tag;
     }
@@ -1065,7 +1068,8 @@ public final class PanelBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        if (!owned.isEmpty() || !foreign.isEmpty() || !mimic.isEmpty()) {
+        // An emptied block still saves its id counters, so a part placed later never gets an id an old link names.
+        if (!owned.isEmpty() || !foreign.isEmpty() || !mimic.isEmpty() || nextId > 1 || nextMimicId > 1) {
             tag.put(KEY, savePanel(false));
         }
     }

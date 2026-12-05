@@ -73,6 +73,17 @@ public final class PanelLinkerItem extends Item {
             sender.displayClientMessage(Component.translatable("message.bwr.grid_linker."+action),true);
             return InteractionResult.CONSUME;
         }
+        if (player != null && !player.isShiftKeyDown() && !(level.getBlockState(pos).getBlock() instanceof PanelBlock)
+                && SignalProviders.at(level, pos) != null) {
+            // A plain click never operates the machine (BwrTools); say how to link it instead.
+            if (level.isClientSide()) {
+                return InteractionResult.SUCCESS;
+            }
+            if (player instanceof ServerPlayer sender) {
+                sender.displayClientMessage(Component.translatable("message.bwr.panel_linker.sneak_to_link"), true);
+            }
+            return InteractionResult.CONSUME;
+        }
         if (player == null || !player.isShiftKeyDown() || level.getBlockState(pos).getBlock() instanceof PanelBlock) {
             return InteractionResult.PASS;
         }

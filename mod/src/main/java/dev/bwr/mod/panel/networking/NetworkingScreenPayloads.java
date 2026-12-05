@@ -65,10 +65,12 @@ public final class NetworkingScreenPayloads {
     /**
      * One line link to the device: the panel block and component, the caption it carries, the signal or command key
      * and its label, and where on the component it sits ({@code port}, and for a command the sink position) so the
-     * row's Unlink can send an ordinary bind request.
+     * row's Unlink can send an ordinary bind request. For a command, {@code device} and {@code sinkMode} (a
+     * {@code PlantSink.Mode} ordinal) with {@code key} identify the sink itself, so Unlink removes that command and
+     * never "whatever is now at position {@code sink}".
      */
     public record NetLink(BlockPos panel, int id, String component, String caption, boolean command, int port, int sink,
-                          String key, String keyLabel) {
+                          String key, String keyLabel, BlockPos device, int sinkMode) {
     }
 
     /**
@@ -115,6 +117,8 @@ public final class NetworkingScreenPayloads {
                         buf.writeVarInt(link.sink);
                         buf.writeUtf(link.key, MAX_KEY);
                         buf.writeUtf(link.keyLabel, MAX_LABEL);
+                        buf.writeBlockPos(link.device);
+                        buf.writeVarInt(link.sinkMode);
                     }
                 },
                 buf -> {
@@ -151,7 +155,7 @@ public final class NetworkingScreenPayloads {
                     for (int i = 0; i < linkCount; i++) {
                         links.add(new NetLink(buf.readBlockPos(), buf.readVarInt(), buf.readUtf(MAX_LABEL),
                                 buf.readUtf(MAX_LABEL), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(),
-                                buf.readUtf(MAX_KEY), buf.readUtf(MAX_LABEL)));
+                                buf.readUtf(MAX_KEY), buf.readUtf(MAX_LABEL), buf.readBlockPos(), buf.readVarInt()));
                     }
                     return new ScreenData(device, typeKey, name, template, port, portUsers, cc, signals, commands, links);
                 });

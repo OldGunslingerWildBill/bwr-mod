@@ -286,6 +286,16 @@ public final class PanelComponent {
         }
     }
 
+    /** Replaces the sink at {@code position} of output {@code index}; returns whether it existed. */
+    public boolean replaceSink(int index, int position, OutputSink sink) {
+        if (index < 0 || index >= sinks.size() || position < 0 || position >= sinks.get(index).size()) {
+            return false;
+        }
+        sinks.get(index).set(position, sink);
+        touch();
+        return true;
+    }
+
     /** Removes the sink at {@code position} of output {@code index}; returns whether it existed. */
     public boolean removeSink(int index, int position) {
         if (index < 0 || index >= sinks.size() || position < 0 || position >= sinks.get(index).size()) {

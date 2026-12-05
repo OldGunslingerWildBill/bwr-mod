@@ -911,7 +911,13 @@ public final class BindModel {
                 BlockPos.ZERO, "", BlockPos.ZERO, 0, 0, 1.0);
     }
 
+    /** Removes the sink at {@code position} of the list as shown, named by what it is (device, key, mode), not by place. */
     public PanelPayloads.Bind toRemoveSink(int position) {
+        OutputSink sink = component.sinks(port.index()).get(position);
+        if (sink instanceof PlantSink plant) {
+            return new PanelPayloads.Bind(owner, componentId, true, port.index(), WiringOps.BindKind.REMOVE_SINK.ordinal(),
+                    plant.device(), plant.key(), BlockPos.ZERO, 0, 0, 1.0, plant.mode().ordinal(), 0.0);
+        }
         return new PanelPayloads.Bind(owner, componentId, true, port.index(), WiringOps.BindKind.REMOVE_SINK.ordinal(),
                 BlockPos.ZERO, "", BlockPos.ZERO, 0, position, 1.0);
     }

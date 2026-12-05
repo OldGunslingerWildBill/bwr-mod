@@ -97,6 +97,13 @@ public final class PlantSink implements OutputSink {
         }
         SignalProvider provider = SignalProviders.at(context.level(), device);
         if (provider == null) {
+            net.minecraft.server.level.ServerPlayer operator = dev.bwr.mod.panel.PanelOps.currentOperator();
+            if (operator != null) {
+                // Feedback only: the command reached no machine (missing, or its chunk is not loaded).
+                operator.displayClientMessage(dev.bwr.mod.text.BwrText.tr("message.bwr.panel_bind.no_machine_here",
+                        "%s: no machine answers at %s, %s, %s (missing or not loaded)", context.component().label(),
+                        device.getX(), device.getY(), device.getZ()), true);
+            }
             return;
         }
         for (CommandSpec spec : provider.commands()) {

@@ -80,6 +80,24 @@ public final class PanelWiring {
         }
     }
 
+    /**
+     * Component {@code id} left the panel: every input in the group that read it is cleared to "no signal" and its link
+     * is dropped, so a part later placed at the same spot can never be read by an old link (ids restart on a re-placed
+     * block).
+     */
+    public static void dropReaders(PanelBlockEntity owner, BlockPos ownerPos, int id) {
+        dev.bwr.mod.advancement.PlantMilestones.beginPanelEdit();
+        try {
+            forEachReader(owner, ownerPos, id, -1, (be, reader, input) -> {
+                reader.setSource(input, InputSources.NONE);
+                be.resample(reader, true);
+                be.syncFull();
+            });
+        } finally {
+            dev.bwr.mod.advancement.PlantMilestones.endPanelEdit();
+        }
+    }
+
     @FunctionalInterface
     private interface ReaderVisitor {
         void visit(PanelBlockEntity block, PanelComponent reader, int input);

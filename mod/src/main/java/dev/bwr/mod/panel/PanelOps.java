@@ -40,7 +40,7 @@ public final class PanelOps {
     }
 
     /** Extra reach beyond the vanilla interaction range, for latency. */
-    private static final double REACH_SLACK = 1.0;
+    static final double REACH_SLACK = 1.0;
 
     public static boolean inReach(ServerPlayer player, BlockPos pos) {
         return player.canInteractWithBlock(pos, REACH_SLACK);
@@ -255,7 +255,7 @@ public final class PanelOps {
      */
     public static boolean configure(ServerPlayer player, BlockPos ownerPos, int id, CompoundTag edit) {
         ServerLevel level = player.serverLevel();
-        if (!AssemblyAccess.mayEdit(player) || heldWrench(player).isEmpty() || !inReach(player, ownerPos)
+        if (!AssemblyAccess.mayEdit(player) || heldWrench(player).isEmpty() && LinkTools.held(player).isEmpty() || !inReach(player, ownerPos)
                 || !AssemblyAccess.permitted(level, player, ownerPos) || !level.isLoaded(ownerPos) || !(level.getBlockEntity(ownerPos) instanceof PanelBlockEntity owner)) {
             return false;
         }
@@ -363,7 +363,19 @@ public final class PanelOps {
                 component.notePress(player.getUUID(), seq);
             }
         }
-        return component.type().operate(new ComponentType.OperateContext(level, player, owner, component), action, value);
+        operator = player;
+        try {
+            return component.type().operate(new ComponentType.OperateContext(level, player, owner, component), action, value);
+        } finally {
+            operator = null;
+        }
+    }
+
+    private static ServerPlayer operator;
+
+    /** The player whose click is being carried out right now (so a command that reaches nothing can tell them), or null. */
+    public static ServerPlayer currentOperator() {
+        return operator;
     }
 
     /**

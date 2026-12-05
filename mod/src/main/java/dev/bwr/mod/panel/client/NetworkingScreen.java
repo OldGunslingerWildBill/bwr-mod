@@ -192,8 +192,9 @@ public final class NetworkingScreen extends Screen {
 
     private void unlink(NetworkingScreenPayloads.NetLink link) {
         PacketDistributor.sendToServer(new PanelPayloads.Bind(link.panel(), link.id(), link.command(), link.port(),
-                (link.command() ? WiringOps.BindKind.REMOVE_SINK : WiringOps.BindKind.NONE).ordinal(), BlockPos.ZERO, "",
-                BlockPos.ZERO, 0, link.command() ? link.sink() : 0, 1.0));
+                (link.command() ? WiringOps.BindKind.REMOVE_SINK : WiringOps.BindKind.NONE).ordinal(),
+                link.command() ? link.device() : BlockPos.ZERO, link.command() ? link.key() : "",
+                BlockPos.ZERO, 0, 0, 1.0, link.command() ? link.sinkMode() : 0, 0.0));
         PacketDistributor.sendToServer(new NetworkingScreenPayloads.Open(data.device()));
     }
 

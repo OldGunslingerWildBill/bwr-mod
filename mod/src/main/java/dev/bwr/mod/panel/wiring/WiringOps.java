@@ -3,6 +3,7 @@ package dev.bwr.mod.panel.wiring;
 import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelConfig;
 import dev.bwr.mod.panel.PanelGroup;
+import dev.bwr.mod.panel.PanelMessages;
 import dev.bwr.mod.panel.LinkTools;
 import dev.bwr.mod.panel.PanelLinkerItem;
 import dev.bwr.mod.panel.PanelOps;
@@ -52,7 +53,10 @@ public final class WiringOps {
         COMPONENT,
         REDSTONE,
         CC,
-        /** Removes one sink (its position is {@code refOutput}) of an output. */
+        /**
+         * Removes one sink of an output: the plant command named by {@code device}, {@code key} and {@code sinkMode}; with
+         * an empty key (a redstone sink) the sink at position {@code refOutput}.
+         */
         REMOVE_SINK,
         /**
          * A signal of the machine that answers on a CC port: the port travels in {@code refOutput} and the signal in
@@ -78,7 +82,9 @@ public final class WiringOps {
         /** No machine answers on that port of the panel's CC network. */
         PORT_EMPTY,
         /** Two or more machines answer on that port of the panel's CC network; nothing is guessed. */
-        PORT_CONFLICT
+        PORT_CONFLICT,
+        /** A remove named a command that is no longer on the output (the wiring changed since the screen was built). */
+        LINK_CHANGED
     }
 
     /** A bind result with, for {@link Result#REFUSED}, the reason the component type gave. */
@@ -92,8 +98,7 @@ public final class WiringOps {
     public static Outcome bindDetailed(ServerPlayer player, PanelPayloads.Bind request) {
         lastRefusal = null;
         Result result = bind(player, request);
-        net.minecraft.network.chat.Component detail = result == Result.REFUSED || result == Result.MEASURES_MISMATCH
-                || result == Result.PORT_CONFLICT ? lastRefusal : null;
+        net.minecraft.network.chat.Component detail = result == Result.OK ? null : lastRefusal;
         lastRefusal = null;
         return new Outcome(result, detail);
     }
@@ -114,14 +119,20 @@ public final class WiringOps {
         if (linker.isEmpty()) {
             return Result.NOT_HOLDING_LINKER;
         }
+        BlockPos ownerPos = request.pos();
         if (!AssemblyAccess.mayEdit(player)) {
+            lastRefusal = PanelMessages.whyNotAllowed(player, ownerPos, false);
             return Result.NOT_PERMITTED;
         }
-        BlockPos ownerPos = request.pos();
-        if (!PanelOps.inReach(player, ownerPos) || !level.isLoaded(ownerPos)) {
+        // Taking a link away may be done from the Networking screen, which lists panels well beyond arm's reach.
+        boolean unlink = kind == BindKind.NONE || kind == BindKind.REMOVE_SINK;
+        boolean near = PanelOps.inReach(player, ownerPos);
+        if (!level.isLoaded(ownerPos) || !near && (!unlink || request.id() < 0)) {
+            lastRefusal = PanelMessages.outOfReach(player, ownerPos, false);
             return Result.OUT_OF_REACH;
         }
         if (!AssemblyAccess.permitted(level, player, ownerPos)) {
+            lastRefusal = PanelMessages.whyNotAllowed(player, ownerPos, false);
             return Result.NOT_PERMITTED;
         }
         if (!(level.getBlockEntity(ownerPos) instanceof PanelBlockEntity owner)) {
@@ -139,6 +150,10 @@ public final class WiringOps {
         if (request.port() < 0 || request.port() >= ports) {
             return Result.BAD_PORT;
         }
+        if (!near && !remoteUnlinkAllowed(player, level, owner, component, request)) {
+            lastRefusal = PanelMessages.outOfReach(player, ownerPos, false);
+            return Result.OUT_OF_REACH;
+        }
         Result result = request.output() ? bindOutput(player, level, linker, owner, component, kind, request)
                 : bindInput(player, level, linker, owner, component, kind, request);
         if (result == Result.OK) {
@@ -147,6 +162,33 @@ public final class WiringOps {
             if (request.output()) dev.bwr.mod.advancement.PlantMilestones.panelChanged(owner);
         }
         return result;
+    }
+
+    /**
+     * Whether a player out of reach of the panel may still take one link off it: the Networking screen lists every panel
+     * within the link range of the machine, so its Unlink must work for any of them. Only the removal of a line link to
+     * a machine counts (an input read from it, or the one command named by device, key and mode), the panel must lie
+     * within {@link PanelConfig#linkRange()} of that machine (the screen's own listing range), the player must be within
+     * the same range of it, and the player must be permitted on the machine. The caller has already checked the tool,
+     * the mode and the permission on the panel. Nothing here acts on the plant.
+     */
+    private static boolean remoteUnlinkAllowed(ServerPlayer player, ServerLevel level, PanelBlockEntity owner,
+                                               PanelComponent component, PanelPayloads.Bind request) {
+        BlockPos device = null;
+        if (request.output()) {
+            if (request.kind() == BindKind.REMOVE_SINK.ordinal() && !request.key().isEmpty()) {
+                device = request.device();
+            }
+        } else if (request.kind() == BindKind.NONE.ordinal() && component.source(request.port()) instanceof PlantSource plant) {
+            device = plant.device();
+        }
+        if (device == null) {
+            return false;
+        }
+        double range = PanelConfig.linkRange();
+        return owner.getBlockPos().distSqr(device) <= range * range
+                && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(device)) <= range * range
+                && AssemblyAccess.permitted(level, player, device);
     }
 
     private static Result bindInput(ServerPlayer player, ServerLevel level, ItemStack linker, PanelBlockEntity owner,
@@ -207,6 +249,7 @@ public final class WiringOps {
                 }
                 long range = PanelConfig.linkRange();
                 if (owner.getBlockPos().distSqr(machine.getBlockPos()) > range * range) {
+                    lastRefusal = PanelMessages.outOfRange(Math.sqrt(owner.getBlockPos().distSqr(machine.getBlockPos())), (int) range);
                     return Result.OUT_OF_RANGE;
                 }
                 if (!AssemblyAccess.permitted(level, player, machine.getBlockPos())) {
@@ -272,10 +315,27 @@ public final class WiringOps {
                 component.clearSinks(port);
             }
             case REMOVE_SINK -> {
-                if (request.refOutput() >= 0 && request.refOutput() < component.sinks(port).size()) {
+                int position = request.refOutput();
+                if (!request.key().isEmpty()) {
+                    // By contents (device, key, mode), never by list position: a list that changed since the screen
+                    // was built (a double click, another player) must not make this remove some other link.
+                    position = -1;
+                    List<OutputSink> have = component.sinks(port);
+                    for (int i = 0; i < have.size(); i++) {
+                        if (have.get(i) instanceof PlantSink old && old.device().equals(request.device())
+                                && old.key().equals(request.key()) && old.mode().ordinal() == request.sinkMode()) {
+                            position = i;
+                            break;
+                        }
+                    }
+                    if (position < 0) {
+                        return Result.LINK_CHANGED;
+                    }
+                }
+                if (position >= 0 && position < component.sinks(port).size()) {
                     owner.releaseHeld(component);
                 }
-                if (!component.removeSink(port, request.refOutput())) {
+                if (!component.removeSink(port, position)) {
                     return Result.BAD_PORT;
                 }
             }
@@ -303,7 +363,18 @@ public final class WiringOps {
                 if (mode == PlantSink.Mode.FOLLOW && !validScale(request.scale()) || !Double.isFinite(request.fixed())) {
                     return Result.BAD_VALUE;
                 }
-                if (component.sinks(port).size() >= MAX_SINKS) {
+                // The same device and command already on this output is replaced, never added twice: one press
+                // must send one command (a rod notch, a breaker trip), however often Apply is pressed.
+                List<OutputSink> have = component.sinks(port);
+                int duplicate = -1;
+                for (int i = 0; i < have.size(); i++) {
+                    if (have.get(i) instanceof PlantSink old && old.device().equals(request.device())
+                            && old.key().equals(request.key())) {
+                        duplicate = i;
+                        break;
+                    }
+                }
+                if (duplicate < 0 && have.size() >= MAX_SINKS) {
                     return Result.TOO_MANY;
                 }
                 Result checked = checkDevice(player, level, linker, owner.getBlockPos(), request, true);
@@ -313,15 +384,30 @@ public final class WiringOps {
                 if (mode == PlantSink.Mode.MOMENTARY && !fixedInRange(level, request)) {
                     return Result.BAD_VALUE;
                 }
-                component.addSink(port, mode == PlantSink.Mode.MOMENTARY
+                PlantSink made = mode == PlantSink.Mode.MOMENTARY
                         ? new PlantSink(request.device(), request.key(), 1.0, mode, request.fixed())
-                        : new PlantSink(request.device(), request.key(), request.scale()));
+                        : new PlantSink(request.device(), request.key(), request.scale());
+                if (duplicate < 0) {
+                    component.addSink(port, made);
+                } else if (!sameSink((PlantSink) have.get(duplicate), made)) {
+                    owner.releaseHeld(component);
+                    component.replaceSink(port, duplicate, made);
+                }
             }
             default -> {
                 return Result.BAD_VALUE;
             }
         }
         return Result.OK;
+    }
+
+    /** Whether two command sinks do exactly the same thing: device, key, mode and value. */
+    private static boolean sameSink(PlantSink a, PlantSink b) {
+        if (!a.device().equals(b.device()) || !a.key().equals(b.key()) || a.mode() != b.mode()) {
+            return false;
+        }
+        return a.mode() == PlantSink.Mode.MOMENTARY ? Double.compare(a.fixed(), b.fixed()) == 0
+                : Double.compare(a.scale(), b.scale()) == 0;
     }
 
     /**
@@ -432,6 +518,7 @@ public final class WiringOps {
         }
         long range = PanelConfig.linkRange();
         if (panel.distSqr(link.pos()) > range * range) {
+            lastRefusal = PanelMessages.outOfRange(Math.sqrt(panel.distSqr(link.pos())), (int) range);
             return Result.OUT_OF_RANGE;
         }
         if (!AssemblyAccess.permitted(level, player, link.pos())) {
@@ -466,6 +553,8 @@ public final class WiringOps {
     public static boolean openScreen(ServerPlayer player, BlockPos ownerPos, int id) {
         PanelPayloads.LinkerScreen screen = screenFor(player, ownerPos, id);
         if (screen == null) {
+            net.minecraft.network.chat.Component why = PanelMessages.whyNotAllowed(player, ownerPos, false);
+            player.displayClientMessage(why != null ? why : PanelMessages.wiringResult(Result.NO_SUCH_COMPONENT), true);
             return false;
         }
         PacketDistributor.sendToPlayer(player, screen);
