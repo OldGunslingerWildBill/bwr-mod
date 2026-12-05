@@ -71,6 +71,7 @@ public final class BatchCheck {
         put("pool", "bwr.spentFuelPoolCheck");
         put("radiation", "bwr.radiationClientCheck");
         put("networking", "bwr.networkingClientCheck");
+        put("editor", "bwr.editorClientCheck");
         put("alpha", "bwr.alphaClientCheck");
         put("tank", "bwr.tankPanelCheck");
         put("shielding", "bwr.shieldingClientCheck");

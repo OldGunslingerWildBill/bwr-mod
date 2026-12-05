@@ -57,6 +57,8 @@ public final class EditorScreen extends Screen {
     private String status = "";
     private List<BlockPos> listed = List.of();
     private int listTop, listBottom;
+    /** The checks point the cursor here instead of at the real mouse. */
+    private double[] pointed;
 
     public EditorScreen(BlockPos anchor) {
         super(BwrText.tr("screen.bwr.editor.title", "Annunciator panel"));
@@ -69,6 +71,14 @@ public final class EditorScreen extends Screen {
 
     public EditorModel model() {
         return model;
+    }
+
+    public ConfigModel config() {
+        return config;
+    }
+
+    public String search() {
+        return model.search;
     }
 
     public EditorView view() {
@@ -112,6 +122,11 @@ public final class EditorScreen extends Screen {
         tab = window != null && window.component().source(0) instanceof dev.bwr.mod.panel.wiring.PlantSource == false
                 && !listed.isEmpty() ? 1 : 0;
         rebuildWidgets();
+    }
+
+    /** For the client checks: the cursor stands at this point of the screen (GUI pixels) until the real mouse is used. */
+    public void pointAt(double x, double y) {
+        pointed = new double[] {x, y};
     }
 
     public void showTab(int tab) {
@@ -333,6 +348,10 @@ public final class EditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        if (pointed != null) {
+            mouseX = (int) pointed[0];
+            mouseY = (int) pointed[1];
+        }
         super.render(g, mouseX, mouseY, partial);
         int x = 6;
         int w = colW - 12;
@@ -443,6 +462,7 @@ public final class EditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        pointed = null;
         if (mouseX < colW) {
             if (super.mouseClicked(mouseX, mouseY, button)) {
                 return true;

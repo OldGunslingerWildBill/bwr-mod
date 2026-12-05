@@ -128,11 +128,11 @@
     {
       "title": "Annunciators: setting up",
       "text": [
-        "Wire a window with the Networking Wrench: its port is Input. A new window alarms above 0.5, which suits an on/off signal. For a number such as pressure, set Alarm when input is and Alarm setpoint with the Panel Wrench.",
+        "Plain right-click an annunciator panel with the Panel Wrench, or with the Networking Wrench and no machine selected, to zoom in. Click a window: the left column sets its lines, colour, alarm test and group, and lists every signal of the machines on the panel (search by machine or signal). Esc leaves.",
         "",
-        "An Annunciator Control Module (ACK, RESET, SILENCE, TEST) or an ACK pushbutton reaches the windows with its Annunciator group number on panels that touch.",
+        "With a machine selected, right-click the panel to add it to the list. Remove it on the machine's Networking screen.",
         "",
-        "A board elsewhere: with the Networking Wrench, sneak-right-click the annunciator panel, then right-click the module. It is now linked to that annunciator panel. Sneak-right-click the module to remove the link."
+        "Sneak-right-click the panel, then right-click a control module or ACK button, to link it. Sneak-right-click the module to remove links."
       ],
       "icons": [
         "bwr:annunciator",

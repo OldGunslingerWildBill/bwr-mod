@@ -2401,5 +2401,7 @@
   "screen.bwr.editor.unreadable": "(not available)",
   "screen.bwr.editor.picked": "Wired to %s",
   "screen.bwr.networking.panels": "On annunciator panels (%s)",
-  "screen.bwr.networking.panel_at": "Annunciator panel at %s %s %s"
+  "screen.bwr.networking.panel_at": "Annunciator panel at %s %s %s",
+  "tooltip.bwr.networking_wrench.editor": "Right-click an annunciator panel to zoom in and edit its windows. With a machine selected it adds the machine to the panel's list instead.",
+  "tooltip.bwr.panel_wrench.editor": "Right-click an annunciator panel to zoom in and edit its windows."
 }
