@@ -35,7 +35,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
  */
 public final class RedstoneConverterBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
-    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+    public static final BooleanProperty POWERED = BooleanProperty.create("powered");
     public static final MapCodec<RedstoneConverterBlock> CODEC = simpleCodec(RedstoneConverterBlock::new);
 
     public RedstoneConverterBlock(Properties properties) {

@@ -89,6 +89,7 @@ public final class FabricationDeskTests {
             Map.entry("toggle_switch", FabricationCategory.SWITCHES), Map.entry("thumbwheel", FabricationCategory.SWITCHES),
             Map.entry("pushbutton", FabricationCategory.SWITCHES), Map.entry("rps_trip", FabricationCategory.SWITCHES),
             Map.entry("push_turn_switch", FabricationCategory.SWITCHES), Map.entry("interlock_relay", FabricationCategory.SWITCHES),
+            Map.entry("redstone_converter", FabricationCategory.SWITCHES),
             Map.entry("dial_gauge", FabricationCategory.GAUGES), Map.entry("edgewise_gauge_horizontal", FabricationCategory.GAUGES),
             Map.entry("edgewise_gauge_vertical", FabricationCategory.GAUGES), Map.entry("bar_gauge", FabricationCategory.GAUGES),
             Map.entry("lamp", FabricationCategory.LAMPS), Map.entry("annunciator", FabricationCategory.LAMPS), Map.entry("annunciator_control", FabricationCategory.LAMPS),
@@ -217,7 +218,7 @@ public final class FabricationDeskTests {
     @GameTest(template = "empty", templateNamespace = "bwrfab")
     public static void everyOneOfTheFortyTwoHasExactlyOneLiveDeskRecipeAndNoGridRecipe(GameTestHelper h) {
         var manager = h.getLevel().getServer().getRecipeManager();
-        check(h, PARTS.size() == 44, "the list has " + PARTS.size() + " parts, expected 44");
+        check(h, PARTS.size() == 45, "the list has " + PARTS.size() + " parts, expected 45");
         Set<ResourceLocation> gridResults = new HashSet<>();
         for (RecipeHolder<CraftingRecipe> holder : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
             gridResults.add(BuiltInRegistries.ITEM.getKey(holder.value().getResultItem(h.getLevel().registryAccess()).getItem()));
@@ -241,10 +242,10 @@ public final class FabricationDeskTests {
         for (var holder : FabricationCrafting.recipes(manager)) {
             String made = BuiltInRegistries.ITEM.getKey(holder.value().getResultItem(h.getLevel().registryAccess()).getItem()).getPath();
             if (!PARTS.containsKey(made)) {
-                problems.add(holder.id() + " makes " + made + ", which is not one of the 44");
+                problems.add(holder.id() + " makes " + made + ", which is not one of the 45");
             }
         }
-        check(h, FabricationCrafting.recipes(manager).size() == 44, FabricationCrafting.recipes(manager).size() + " live desk recipes, expected 44");
+        check(h, FabricationCrafting.recipes(manager).size() == 45, FabricationCrafting.recipes(manager).size() + " live desk recipes, expected 45");
         check(h, problems.isEmpty(), problems.size() + " problem(s): " + problems.subList(0, Math.min(6, problems.size())));
         h.succeed();
     }

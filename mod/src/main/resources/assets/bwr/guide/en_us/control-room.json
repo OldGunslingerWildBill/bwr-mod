@@ -27,7 +27,7 @@
     {
       "title": "The fabrication desk",
       "text": [
-        "The panel bodies, trim, desks, cabinets and wall displays, the gauges, switches, lamps, annunciators and segment displays, and the Interlock Relay and Annunciator Control Module are made at a Fabrication Desk, not in the crafting grid. Craft the desk, place it and right-click it.",
+        "The panel bodies, trim, desks, cabinets and wall displays, the gauges, switches, lamps, annunciators and segment displays, the Interlock Relay, the Annunciator Control Module and the Redstone Converter are made at a Fabrication Desk, not in the crafting grid. Craft the desk, place it and right-click it.",
         "",
         "Pick a tab and a part. The screen shows its materials: green when you have enough, red when you are short. Craft makes one; Shift-click makes up to eight. The Panel Wrench, Networking Wrench and Panel Linker are crafted in the grid; the last two each use up a Panel Wrench."
       ],

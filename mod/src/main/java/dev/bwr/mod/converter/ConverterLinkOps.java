@@ -156,8 +156,8 @@ public final class ConverterLinkOps {
             int lamps = fillLamp(component, 0, converterPos, ConverterSignals.ON) + fillLamp(component, 1, converterPos, ConverterSignals.OFF);
             finish(level, owner, component);
             say(player, lamps == 2
-                    ? BwrText.tr("message.bwr.converter.linked_switch", "%s linked: right turns it on and it stays on, left turns it off. Lamps wired: red is on, green is off", label)
-                    : BwrText.tr("message.bwr.converter.linked_switch_lamps", "%s linked: right turns it on and it stays on, left turns it off. %s of 2 lamps wired; the others already had a wire and were left alone", label, lamps));
+                    ? BwrText.tr("message.bwr.converter.linked_switch", "%s linked: turn right to switch it on (it stays on), turn left to switch it off. Lamps wired: red is on, green is off", label)
+                    : BwrText.tr("message.bwr.converter.linked_switch_lamps", "%s linked: turn right to switch it on (it stays on), turn left to switch it off. %s of 2 lamps wired; a lamp that already had a wire was left alone", label, lamps));
             return Result.OK;
         }
         if (type == ComponentTypes.PUSHBUTTON) {

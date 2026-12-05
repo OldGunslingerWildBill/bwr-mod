@@ -103,6 +103,7 @@ for n in ("area_radiation_monitor", "rod_worth_minimizer", "survey_meter", "fe_m
     e(n, sub={CMP: C2})
 e("seven_segment_display", one={RS: C1})
 e("interlock_relay", sub={CMP: C2})
+e("redstone_converter", sub={RS: C1})
 e("plant_computer", sub={CMP: C3})
 e("grid_tie", sub={CMP: C3})
 e("paperless_recorder_dx2000", sub={RS: C2})
@@ -320,7 +321,7 @@ FAB_NAMES = (
     "supervisor_desk", "relay_cabinet", "relay_cabinet_plain",
     # Switches
     "control_switch", "key_switch", "rotary_selector", "setpoint_knob", "toggle_switch", "thumbwheel", "pushbutton", "rps_trip",
-    "push_turn_switch", "interlock_relay",
+    "push_turn_switch", "interlock_relay", "redstone_converter",
     # Gauges and meters
     "dial_gauge", "edgewise_gauge_horizontal", "edgewise_gauge_vertical", "bar_gauge",
     # Lamps and annunciators
