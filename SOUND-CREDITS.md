@@ -42,7 +42,7 @@ not another decoder's padding convention, is the client-check expectation.
 ## Alarm and panel sounds (alpha.64): synthesised, no longer placeholders
 
 Eight events were silent placeholders until alpha.64 and are now **real sounds**: `annunciator_horn`,
-`alarm_acknowledge`, `alarm_clear` (the ring-back bell, a soft synthesised bell: partials at 1,180 Hz, 2.76x and 5.40x, a soft ding every 0.9 s ringing on under the next, a seamless 1.8 s loop), `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
+`alarm_acknowledge`, `alarm_clear` (the ring-back bell, a soft synthesised bell: partials at 1,180 Hz, 2.76x and 5.40x, a soft ding every 0.64 s ringing on under the next, a seamless 1.28 s loop), `scram_buzzer`, `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close` and `breaker_trip`
 (`annunciator_horn.ogg` and the others of the table below). **All eight are synthesised from code by the project**:
 [`tools-make-alarm-sounds.py`](tools-make-alarm-sounds.py) makes them from sine waves and fixed-seed noise with numpy, the buzzer from a
 square wave, the clicks and thumps from simple physical models (an armature impact, a struck frame's inharmonic modes,
