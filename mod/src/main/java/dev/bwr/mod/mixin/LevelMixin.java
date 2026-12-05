@@ -1,13 +1,12 @@
 package dev.bwr.mod.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.bwr.mod.reactor.VesselSolid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FluidState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * The water in an open, flooded reactor vessel and its well is drawn from the reactor's inventory; there are no water blocks. This
@@ -18,10 +17,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Level.class)
 public abstract class LevelMixin {
 
-    @Inject(method = "getFluidState", at = @At("RETURN"), cancellable = true)
-    private void bwr$vesselWater(BlockPos pos, CallbackInfoReturnable<FluidState> cir) {
-        if (VesselSolid.none() || !cir.getReturnValue().isEmpty()) return;
+    // ModifyReturnValue, not Inject: no callback object is made per call. With no vessel anywhere this is one array-length
+    // test; with vessels, one box test per vessel before anything else is looked at.
+    @ModifyReturnValue(method = "getFluidState", at = @At("RETURN"))
+    private FluidState bwr$vesselWater(FluidState own, BlockPos pos) {
+        if (VesselSolid.none() || !own.isEmpty()) return own;
         FluidState water = VesselSolid.fluidAt((Level) (Object) this, pos);
-        if (water != null) cir.setReturnValue(water);
+        return water != null ? water : own;
     }
 }

@@ -44,7 +44,11 @@ public final class RpvRemodelClientCheck {
     private static final BlockPos O = new BlockPos(400, 150, 400);
     private static final String[] NAMES = {"1-exterior-17x17x28", "2-head-off-dryer", "3-dryer-lifted", "4-dryer-on-pad", "5-separators-on-core",
             "6-separators-lifted", "7-core-both-out", "8-both-on-pads", "9-size-7x7x10", "10-size-23x23x40", "11-size-15x11x22",
-            "12-size-23x23x40-head-off", "13-size-7x7x10-head-off"};
+            "12-size-23x23x40-head-off", "13-size-7x7x10-head-off",
+            // close-ups (a66): the dryer's vane plates, the separators' open bores from straight above, the diver's view under
+            // the water of the open vessel, and blocks placed right against the round wall
+            "closeups/1-dryer-vane-plates", "closeups/2-separator-bores-from-above", "closeups/3-underwater-in-open-vessel",
+            "closeups/4-blocks-against-the-vessel"};
 
     private record Shot(Vec3 stand, Vec3 target) {
     }
@@ -66,7 +70,9 @@ public final class RpvRemodelClientCheck {
             new Shot(v(-29.5, 24, 14), v(-29.5, 18, 50.5)),
             new Shot(v(-34.5, 12, -48), v(-34.5, 9, -30)),
             new Shot(v(-36, 58, 42), v(-29.5, 30, 50.5)),
-            new Shot(v(-38.5, 16, -0.5), v(-37.5, 6, 2.5))};
+            new Shot(v(-38.5, 16, -0.5), v(-37.5, 6, 2.5)),
+            // the close-ups' places depend on each vessel's own proportions: act() sets them
+            null, null, null, null};
 
     private static boolean started, requested, standing, built;
     private static volatile Throwable failure;
@@ -156,9 +162,9 @@ public final class RpvRemodelClientCheck {
         mc.player.xRotO = (float) aim.y;
         if (mc.player.position().distanceToSqr(shot.stand) > 0.25) return;
         if (++shown < 120) return;
-        var dir = mc.gameDirectory.toPath().resolve("rpv-remodel-check");
-        Files.createDirectories(dir);
-        CheckShots.save(mc, dir.resolve(NAMES[stage] + ".png"));
+        var file = mc.gameDirectory.toPath().resolve("rpv-remodel-check").resolve(NAMES[stage] + ".png");
+        Files.createDirectories(file.getParent());
+        CheckShots.save(mc, file);
         LogUtils.getLogger().info("RPV REMODEL CLIENT CHECK: captured {}", NAMES[stage]);
         requested = false;
         stage++;
@@ -217,8 +223,65 @@ public final class RpvRemodelClientCheck {
         while (bridge.busy() && !done.getAsBoolean() && n++ < 80_000) bridge.scheduledTick(level);
     }
 
-    private static void act(ServerLevel level, int stage) {
+    /** A shot by where the eye is, not the feet. */
+    private static Shot eye(double x, double y, double z, double tx, double ty, double tz) {
+        return new Shot(new Vec3(x, y - 1.62, z), new Vec3(tx, ty, tz));
+    }
+
+    private static void act(ServerLevel level, int stage) throws Exception {
         switch (stage) {
+            case 13 -> {
+                // the large vessel, head off since stage 11: drained under the dryer, seen from just over the flange
+                level(large, -100);
+                var p = dev.bwr.mod.reactor.VesselProfile.of(large.vesselEnvelope(), false);
+                var e = large.vesselEnvelope();
+                double cx = e.min().getX() + e.width() / 2.0, cz = e.min().getZ() + e.depth() / 2.0, y = e.min().getY();
+                SHOTS[stage] = eye(cx - 3.5, y + p.flangeFace + 1.6, cz - 3.5, cx - .5, y + p.flangeFace - 1.6, cz - .5);
+            }
+            case 14 -> {
+                // its dryer away (as the crane leaves it), the eye over the middle separator, looking straight down the bores
+                large.internalOut(VesselInternal.DRYER, large.getBlockPos().above(70));
+                SpargerRegressionTests.validate(large);
+                var p = dev.bwr.mod.reactor.VesselProfile.of(large.vesselEnvelope(), false);
+                var e = large.vesselEnvelope();
+                double cx = e.min().getX() + e.width() / 2.0, cz = e.min().getZ() + e.depth() / 2.0;
+                double top = e.min().getY() + p.up(dev.bwr.mod.reactor.VesselProfile.IN_SEP_TOP);
+                SHOTS[stage] = eye(cx, top + 5.5, cz, cx, top, cz + .001);
+            }
+            case 15 -> {
+                // the reference vessel, dryer and separators out: flooded to the flange, the eye under water over the core
+                level(main, dev.bwr.core.thermal.PressureVessel.FLANGE_LEVEL_IN - 0.5);
+                var p = dev.bwr.mod.reactor.VesselProfile.of(main.vesselEnvelope(), false);
+                double cx = O.getX() + 7.5, cz = O.getZ() + 7.5, guide = O.getY() - 1 + p.topGuide();
+                SHOTS[stage] = eye(cx + 3, guide + 3.4, cz - 3, cx - 2.5, guide + .2, cz + 3.5);
+            }
+            case 16 -> {
+                // a walkway built right up to the round wall: stone bricks in the box's clear cells, stone outside the box
+                level(main, -100);
+                for (int i = -2; i <= 9; i++) {
+                    level.setBlock(O.offset(-2, 12, i), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                    level.setBlock(O.offset(i, 12, -2), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                }
+                for (int i = -1; i <= 4; i++) {
+                    for (BlockPos cell : new BlockPos[]{O.offset(-1, 12, i), O.offset(i, 12, -1)}) {
+                        // only where the game itself would let a block in
+                        if (dev.bwr.mod.reactor.VesselSolid.clear(level, cell)) level.setBlock(cell, Blocks.STONE_BRICKS.defaultBlockState(), 3);
+                    }
+                }
+                // and the pocket inside the box's corner, outside the round wall: ordinary air cells, filled where no steel is
+                for (int x = 0; x <= 4; x++) {
+                    for (int z = 0; z <= 4; z++) {
+                        BlockPos cell = O.offset(x, 12, z);
+                        var box = new net.minecraft.world.phys.AABB(cell);
+                        if (dev.bwr.mod.reactor.VesselSolid.withCollisions(level, box, java.util.List.of()).isEmpty()) {
+                            level.setBlock(cell, Blocks.STONE_BRICKS.defaultBlockState(), 3);
+                        }
+                    }
+                }
+                SpargerRegressionTests.validate(main);
+                check(main.isFormed(), "the vessel stays formed with blocks in its clear cells: " + main.statusLines());
+                SHOTS[stage] = eye(O.getX() - 3.5, O.getY() + 16.5, O.getZ() - 3.5, O.getX() + 1.5, O.getY() + 12.5, O.getZ() + 1.5);
+            }
             case 1 -> {
                 check(main.setVesselState(VesselState.REFUELING) == null, "head off");
                 level(main, 30);

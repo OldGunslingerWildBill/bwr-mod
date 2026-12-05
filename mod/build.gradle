@@ -851,6 +851,7 @@ tasks.named('jar', Jar).configure {
     exclude 'data/bwrvacuum/**'
     exclude 'data/bwrfwheat/**'
     exclude 'data/bwrsolid/**'
+    exclude 'data/bwrsolidbench/**'
     exclude 'data/bwrcorner/**'
     exclude 'data/bwra63/**'
     exclude 'data/bwrcorium/**'
