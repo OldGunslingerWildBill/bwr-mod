@@ -88,6 +88,7 @@ public final class EditorClientCheck {
         if (!started && mc.screen != null && mc.getOverlay() == null) {
             started = true;
             mc.options.pauseOnLostFocus = false;
+            mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             mc.options.renderDistance().set(10);
             mc.options.guiScale().set(2);
             mc.createWorldOpenFlows().createFreshLevel("bwr-editor-client-" + System.currentTimeMillis(),
@@ -131,6 +132,7 @@ public final class EditorClientCheck {
             return;
         }
         if (!built) return;
+        if (!(mc.level.getBlockEntity(blockAt(1, 0)) instanceof dev.bwr.mod.panel.PanelBlockEntity)) return; // the client has not got the board's chunk yet
         if (stage == 0 && shown == 0) {
             // open the zoomed view the way a click does: the server checks and tells the client
             mc.options.hideGui = false;
@@ -194,7 +196,19 @@ public final class EditorClientCheck {
                     return;
                 }
                 if (shown < 90) return;
-                var data = (AnnunciatorData) screen.selected().component().data();
+                var clientBe = (PanelBlockEntity) mc.level.getBlockEntity(screen.selected().ownerPos());
+                var data = (AnnunciatorData) clientBe.component(screen.selected().id()).data();
+                if (!"INLET".equals(data.line1) && shown < 160) return;
+                if (!"INLET".equals(data.line1)) {
+                    var sel = screen.selected();
+                    var srv = mc.getSingleplayerServer();
+                    String[] onServer = new String[1];
+                    srv.executeBlocking(() -> {
+                        var be = (PanelBlockEntity) srv.overworld().getBlockEntity(sel.ownerPos());
+                        onServer[0] = String.valueOf(((AnnunciatorData) be.component(sel.id()).data()).line1);
+                    });
+                    LogUtils.getLogger().info("EDITOR CLIENT CHECK server line1 = {}", onServer[0]);
+                }
                 if (!"INLET".equals(data.line1)) throw new AssertionError("The edited line did not come back from the server: '" + data.line1 + "'");
                 shoot(mc, directory, 1, true);
                 screen.showTab(1);
@@ -254,7 +268,7 @@ public final class EditorClientCheck {
         if (!Boolean.getBoolean("bwr.editorClientCheck") || stage != 3) return;
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.screen instanceof EditorScreen screen)) return;
-        var source = screen.selected().component().source(0);
+        var source = ((PanelBlockEntity) mc.level.getBlockEntity(screen.selected().ownerPos())).component(screen.selected().id()).source(0);
         if (source instanceof PlantSource plant && plant.device().equals(VALVE_B)) {
             LogUtils.getLogger().info("EDITOR CLIENT CHECK PASS: {} pictures, window wired to {} {} from the list", captures, plant.device(), plant.key());
             screen.onClose();

@@ -26,7 +26,7 @@ public final class EditorView {
     /** The vertical field of view the editor renders with. */
     public static final double FOV_DEGREES = 60.0;
     /** Gap in GUI pixels between the settings column, the screen edges and the board. */
-    private static final int MARGIN = 10;
+    private static final int MARGIN = 36;
     /** Nearest the camera comes to the face, in blocks. */
     private static final double MIN_DISTANCE = 1.5;
 
