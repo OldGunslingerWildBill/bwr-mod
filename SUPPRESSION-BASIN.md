@@ -75,6 +75,21 @@ to two decimal places. CC:Tweaked `getStatus()` additionally exposes
 
 ![Steam admission and heat removal on the tank panel](art/models/suppression/tank-panel.png)
 
+## Computer and panel access from any pool block
+
+A CC:Tweaked modem or computer touching **any block of a formed pool** gets the same `bwr_suppression_pool` peripheral, for
+that pool's controller: the controller, the wall, floor and roof panels, the inner wall of a ring pool, the water, suction,
+return, drain and steam ports, and the T-quenchers inside. Works the same for a box tank and a ring pool.
+
+- The pool must be formed. A wall panel or quencher with no formed pool behind it offers nothing, and a wall block standing
+  in the dry pit of a ring is not part of the pool.
+- Nothing loads a chunk to look: an unloaded pool is simply not offered.
+- **Vanilla blocks:** the shell is built from Suppression Pool Concrete only, so there is no vanilla block to attach a
+  computer to. A legacy dug pool has vanilla blocks around its water; they offer nothing. Put the modem on a Suppression
+  Pool port, drain, quencher, the controller or a wall panel instead.
+- The Networking Wrench and the panel signal layer follow the same rule: pointing at any block of a formed pool selects
+  the pool's controller. (There are no hatches in the pool.)
+
 ## Regular fill and tank spray
 
 The spray hardware operates inside the enclosed shell; legacy open pools show

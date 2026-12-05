@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Finds the block entity that owns a device at a position: the controller of a multiblock pump or MSIV,
- * the root of a vault door, airlock, condenser, cooling unit or storage tank, the pool behind a pool port.
+ * the root of a vault door, airlock, condenser, cooling unit or storage tank, the pool behind a pool port, wall, roof or quencher.
  * Shared by the CC peripheral lookup and the signal layer so both always agree on which device a position
  * means. Never loads a chunk.
  */
@@ -36,6 +36,8 @@ public final class DeviceResolver {
         else if (state.getBlock() instanceof dev.bwr.mod.isotope.LargeRtgBlock) be = dev.bwr.mod.isotope.LargeRtgBlock.controller(level, pos, state);
         else if (state.getBlock() instanceof MainSteamIsolationValveBlock msiv) be = msiv.controller(level, pos, state);
         else if (state.getBlock() instanceof dev.bwr.mod.grid.GridTieBlock tie) be = tie.controller(level, pos, state);
+        else if (state.getBlock() instanceof dev.bwr.mod.suppression.SuppressionPoolWallBlock || state.getBlock() instanceof dev.bwr.mod.suppression.SuppressionPoolQuencherBlock)
+            be = dev.bwr.mod.suppression.FormedSuppressionPoolRegistry.ownerOf(level, pos); // no block entity: the formed pool that owns it
         else be = dev.bwr.mod.world.LoadedWorld.blockEntity(level, pos);
         if (be == null || be.isRemoved()) return null;
         if (be instanceof CondenserBlockEntity part) be = part.owner();
