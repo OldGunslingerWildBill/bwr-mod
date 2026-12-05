@@ -1444,6 +1444,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         headAt = null;
         studsOff = 0;
         refreshHeadAccess();
+        syncHeadToVessel();
         setChanged();
         syncToClients();
         return null;
@@ -1488,6 +1489,11 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         return studTotal() - studsOff();
     }
 
+    /** Tells the vessel at once whether its head is on and tight, so the water over the flange is mapped to the right place now, not on the next tick. */
+    private void syncHeadToVessel() {
+        if (core != null) core.getPressureVessel().setWellSpilling(!headSealed());
+    }
+
     /** The head is on the flange with every stud at load: the only state in which the vessel holds pressure. */
     public boolean headSealed() {
         return vesselState.canHoldPressure() && studsOff <= 0;
@@ -1527,6 +1533,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         int next = Math.max(0, Math.min(studTotal(), count));
         if (next != studsOff) {
             studsOff = next;
+            syncHeadToVessel();
             setChanged();
             syncToClients();
         }
@@ -1562,6 +1569,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         vesselState = VesselState.REFUELING;
         headAt = at.immutable();
         studsOff = 0;
+        syncHeadToVessel();
         refreshHeadAccess();
         setChanged();
         syncToClients();
@@ -1581,6 +1589,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         vesselState = VesselState.SHUTDOWN;
         headAt = null;
         studsOff = studTotal();
+        syncHeadToVessel();
         refreshHeadAccess();
         setChanged();
         syncToClients();

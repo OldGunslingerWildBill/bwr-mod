@@ -29,7 +29,13 @@ public final class VesselWaterGeometry {
         // proportions, flangeLevelIn: the profile's own flange face mapped back to inches) is the drawn lip. Water over the flange is
         // not drawn here: with the head on it is inside the head, with it off it is the well's (VesselWellWater).
         var p=VesselProfile.of(e,false);
-        return Math.min(rim(e),p.up(PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN+levelIn));
+        double flange=flangeLevelIn(e);
+        if(levelIn>=flange)return rim(e);
+        // The drawn lip stands .08 block under the drawn flange face: that drop is taken up evenly between +30 in and the flange,
+        // so the flange level is the lip exactly on every build.
+        double y=p.up(PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN+levelIn);
+        if(levelIn>TRUE_SCALE_TOP_IN)y-=(p.flangeFace-rim(e))*(levelIn-TRUE_SCALE_TOP_IN)/(flange-TRUE_SCALE_TOP_IN);
+        return y;
     }
     /** Inverse of the rendered collapsed/free-surface scale, for physical nozzle heights. */
     public static double levelAtHeight(VesselAppearance.Envelope e, double height) {
@@ -39,8 +45,14 @@ public final class VesselWaterGeometry {
         if(height<=.28) return zero;
         if(height<=2) return zero+(height-.28)/(2-.28)*(baf-zero);
         if(height<=top) return baf+(height-2)/(top-2)*(taf-baf);
+        double flange=flangeLevelIn(e);
+        if(height>=rim(e))return flange;
         var p=VesselProfile.of(e,false);
-        return p.inchAt(Math.min(height,rim(e)))-PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN;
+        double at30=p.up(PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN+TRUE_SCALE_TOP_IN);
+        if(height<=at30)return p.inchAt(height)-PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN;
+        double lo=TRUE_SCALE_TOP_IN,hi=flange;
+        for(int i=0;i<100;i++){double mid=.5*(lo+hi);if(height(e,mid)<height)lo=mid;else hi=mid;}
+        return .5*(lo+hi);
     }
     /** The drawn inner wall at height y, a fraction of the width: the v2 bottom head (VesselProfile). */
     public static double radiusFraction(VesselAppearance.Envelope e,double y) {
