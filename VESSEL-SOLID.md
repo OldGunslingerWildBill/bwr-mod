@@ -12,7 +12,7 @@ the four classes in `mod/src/main/java/dev/bwr/mod/mixin/`. Tests: `VesselSolidT
   only where the vessel is drawn through it (quarter-block columns, heights to an eighth).
 - **Blocks go right against the vessel.** A shell cell the closed vessel never touches is *clear*: empty, and a block can be
   placed straight into it, like into tall grass. The vessel block that was there pops out as an item (not in creative). The
-  reactor stays formed. Clear cells are the box corners and the cells round the heads; a 3-wide vessel has none.
+  reactor stays formed for as long as the cell holds a block; an empty clear cell is a hole, as before. Clear cells are the box corners and the cells round the heads; a 3-wide vessel has none.
 - **The internals are solid when the head is off.** Steam dryer (rings, vane banks, hoods), steam separators and standpipes,
   shroud head, the top of the core (top guide and fuel tops, one flat floor), shroud, shroud support plate, jet pumps, the
   lower plenum. A player who drops in lands on the dryer; with the dryer out, on the separators; with both out, on the top

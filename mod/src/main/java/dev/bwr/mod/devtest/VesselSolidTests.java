@@ -217,10 +217,13 @@ public final class VesselSolidTests {
         l.setBlock(hole, BwrBlocks.REACTOR_VESSEL.get().defaultBlockState(), 3);
         SpargerRegressionTests.validate(be);
         check(h, be.isFormed(), "mending the hole did not form it again: " + be.statusLines());
-        // taking the stone out again leaves air in a clear cell: still formed
+        // taking the stone out again leaves a hole, as breaking any shell block does; a vessel block back in mends it
         l.removeBlock(corner, false);
         SpargerRegressionTests.validate(be);
-        check(h, be.isFormed(), "an empty clear cell unformed the vessel: " + be.statusLines());
+        check(h, !be.isFormed(), "an empty clear cell left the vessel formed");
+        l.setBlock(corner, BwrBlocks.REACTOR_VESSEL.get().defaultBlockState(), 3);
+        SpargerRegressionTests.validate(be);
+        check(h, be.isFormed() && be.structure().releasedShellCells() == 1, "the vessel block back in the corner did not form it: " + be.statusLines());
         h.succeed();
     }
 

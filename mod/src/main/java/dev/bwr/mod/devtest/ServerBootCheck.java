@@ -101,6 +101,8 @@ public final class ServerBootCheck {
     private static void add(List<String> names, String entry) {
         if (!entry.startsWith("dev/bwr/") || !entry.endsWith(".class") || entry.contains("/client/")
                 || entry.startsWith("dev/bwr/mod/devtest/") || entry.endsWith("package-info.class")
+                // mixin classes are merged into their targets at start-up and can never be loaded by name
+                || entry.startsWith("dev/bwr/mod/mixin/")
                 || entry.endsWith("module-info.class")
                 || (entry.startsWith("dev/bwr/mod/peripheral/") && !ModList.get().isLoaded("computercraft"))
                 || (entry.startsWith("dev/bwr/mod/mekanism/") && !ModList.get().isLoaded("mekanism"))

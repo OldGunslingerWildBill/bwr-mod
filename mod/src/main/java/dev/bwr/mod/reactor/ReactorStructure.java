@@ -607,7 +607,8 @@ public final class ReactorStructure {
                     // block.
                     BlockState state = dev.bwr.mod.world.LoadedWorld.block(level, p);
                     if (!isShell(state)) {
-                        if (clear != null && clear.test(p)) {
+                        // a clear cell is excused only while it holds the player's own block: an empty one is a hole, as ever
+                        if (clear != null && !state.isAir() && clear.test(p)) {
                             released++;
                             continue;
                         }
