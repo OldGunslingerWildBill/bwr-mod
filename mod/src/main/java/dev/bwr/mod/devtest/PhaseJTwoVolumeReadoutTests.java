@@ -119,4 +119,57 @@ public final class PhaseJTwoVolumeReadoutTests {
                 FixtureChunks.force(level, cx, cz, false);
         }
     }
+
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void drywellAndWetwellSprayFlowsAndModeReachTheRoomSignals(GameTestHelper helper) throws Exception {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = new BlockPos(65_900, 190, 65_900);
+        BlockPos lo = base.offset(-6, -5, -6), hi = base.offset(17, 15, 17);
+        int cx0 = lo.getX() >> 4, cx1 = hi.getX() >> 4;
+        int cz0 = lo.getZ() >> 4, cz1 = hi.getZ() >> 4;
+        try {
+            for (int cx = cx0; cx <= cx1; cx++) for (int cz = cz0; cz <= cz1; cz++) {
+                FixtureChunks.force(level, cx, cz, true);
+                level.getChunk(cx, cz);
+            }
+            for (int x = lo.getX(); x <= hi.getX(); x++)
+                for (int z = lo.getZ(); z <= hi.getZ(); z++)
+                    for (int y = lo.getY(); y <= hi.getY(); y++) {
+                        boolean shell = x == lo.getX() || x == hi.getX() || z == lo.getZ() || z == hi.getZ()
+                                || y == lo.getY() || y == hi.getY();
+                        level.setBlock(new BlockPos(x, y, z),
+                                (shell ? Blocks.OBSIDIAN : Blocks.AIR).defaultBlockState(), 2);
+                    }
+            ReactorControllerBlockEntity reactor = CompactCoreRegressionTests.build(level, base, 11, 11, 8, false);
+            helper.assertTrue(reactor.isFormed(), "spray fixture reactor did not form");
+            BlockPos roomPos = base.offset(-4, 0, -4);
+            level.setBlock(roomPos, BwrBlocks.CONTAINMENT_CONTROLLER.get().defaultBlockState(), 3);
+            var room = (ContainmentControllerBlockEntity) level.getBlockEntity(roomPos);
+            room.markDirty();
+            for (int i = 0; i < 64 && (room.isScanning() || !room.isSealed() || !room.strengthReady()); i++)
+                ContainmentControllerBlockEntity.serverTick(level, roomPos, room.getBlockState(), room);
+            helper.assertTrue(room.isSealed() && room.linkedReactors().contains(reactor.getBlockPos()), "spray room did not link reactor");
+            ContainmentAtmosphere gas = reactor.core().getContainment();
+            var roomSignals = SignalProviders.of(room);
+            helper.assertTrue(roomSignals != null, "room signal adapter unavailable");
+            gas.setSteamInputs(new ContainmentAtmosphere.SteamInputs(0, 2800, 0, 0, 0, 0, 0, 0));
+            gas.step(0, 0, 0, .05);
+            helper.assertTrue("off".equals(roomSignals.readText("spray_mode").orElse("?"))
+                    && roomSignals.read("drywell_spray_flow").orElse(Double.NaN) == 0.0, "no spray: mode off");
+            gas.setSteamInputs(new ContainmentAtmosphere.SteamInputs(0, 2800, 0, 0, 120, 300, 0, 0));
+            gas.step(0, 0, 0, .05);
+            helper.assertTrue("drywell".equals(roomSignals.readText("spray_mode").orElse("?"))
+                    && roomSignals.read("drywell_spray_flow").orElse(Double.NaN) == 120.0
+                    && roomSignals.read("wetwell_spray_flow").orElse(Double.NaN) == 0.0, "drywell spray only");
+            gas.setSteamInputs(new ContainmentAtmosphere.SteamInputs(0, 2800, 0, 0, 120, 300, 30, 300));
+            gas.step(0, 0, 0, .05);
+            helper.assertTrue("both".equals(roomSignals.readText("spray_mode").orElse("?"))
+                    && roomSignals.read("wetwell_spray_flow").orElse(Double.NaN) == 30.0
+                    && roomSignals.read("spray_flow").orElse(Double.NaN) == 150.0, "both sprays, flows kept apart and the total is their sum");
+            helper.succeed();
+        } finally {
+            for (int cx = cx0; cx <= cx1; cx++) for (int cz = cz0; cz <= cz1; cz++)
+                FixtureChunks.force(level, cx, cz, false);
+        }
+    }
 }

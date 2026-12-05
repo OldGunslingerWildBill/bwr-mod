@@ -236,6 +236,8 @@ public final class ContainmentAtmosphere {
     private double wetwellHydrogenBurnedKg;
     private double wetwellLastBurnPeakPsig;
     private double lastSprayFlowKgPerS;
+    /** The two zones' share of {@link #lastSprayFlowKgPerS} at the last step; a readout only, not saved (the next step recomputes it). */
+    private double lastDrywellSprayKgPerS, lastWetwellSprayKgPerS;
     private SteamInputs pendingSteamInputs = SteamInputs.NONE;
     private boolean inertingCommanded;
     private boolean ventOpen;
@@ -622,6 +624,8 @@ public final class ContainmentAtmosphere {
         double spray = nonNegative(in.sprayKgPerS());
         double wetSpray = nonNegative(in.wetwellSprayKgPerS());
         lastSprayFlowKgPerS = spray + wetSpray;
+        lastDrywellSprayKgPerS = spray;
+        lastWetwellSprayKgPerS = wetSpray;
         lastPoolSurfaceCondensedKgPerS = 0;
         lastPoolEvaporatedKgPerS = 0;
         lastDowncomerSteamKgPerS = 0;
@@ -1074,6 +1078,14 @@ public final class ContainmentAtmosphere {
     public double getWetwellGasTemperatureK() { return wetwellGasTemperatureK; }
     public double getWetwellWallTemperatureK() { return wetwellWallTemperatureK; }
     public double getLastSprayFlowKgPerS() { return lastSprayFlowKgPerS; }
+    public double getLastDrywellSprayFlowKgPerS() { return lastDrywellSprayKgPerS; }
+    public double getLastWetwellSprayFlowKgPerS() { return lastWetwellSprayKgPerS; }
+
+    /** Which sprays are running: {@code "off"}, {@code "drywell"}, {@code "wetwell"} or {@code "both"}. */
+    public String getSprayMode() {
+        boolean dry = lastDrywellSprayKgPerS > 0.0, wet = lastWetwellSprayKgPerS > 0.0;
+        return dry && wet ? "both" : dry ? "drywell" : wet ? "wetwell" : "off";
+    }
     public double getLastDowncomerSteamKgPerS() { return lastDowncomerSteamKgPerS; }
     public double getLastPoolSurfaceCondensedKgPerS() { return lastPoolSurfaceCondensedKgPerS; }
     public double getLastPoolEvaporatedKgPerS() { return lastPoolEvaporatedKgPerS; }

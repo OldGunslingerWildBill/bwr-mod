@@ -912,4 +912,96 @@ public final class RelayTests {
             RelayCcChecks.run(helper, block, relay, (port, value) -> s.cc(block, relay, port, value));
         });
     }
+
+    // ---- linking fix round: channels in use, reset under bypass, live status, refused wired reset
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aChannelWiredAboveChannelsInUseRaisesTheCountAndTheWarningShowsOnlyWhenOutside(GameTestHelper helper) {
+        Stage.run(helper, 40, s -> {
+            s.wall(1);
+            PanelBlockEntity block = s.be(0);
+            PanelComponent relay = s.relay(0);
+            RelayData data = (RelayData) relay.data();
+            check(helper, data.logic.channels == 1, "a new relay uses one channel");
+            s.bindCc(block, relay, 1);
+            check(helper, data.logic.channels == 2, "wiring channel 2 raises Channels in use to cover it");
+            check(helper, !data.wiredOutsideCount(1) && !data.anyWiredOutsideCount(), "and nothing is outside the count");
+            s.configure(block, relay, config("Channels", 1));
+            check(helper, data.logic.channels == 1, "the setting can still be lowered afterwards");
+            check(helper, data.wiredOutsideCount(1) && data.anyWiredOutsideCount(), "a wired channel outside the count is flagged for the face");
+            s.cc(block, relay, 1, 1.0);
+            check(helper, data.logic.channels == 1 && !tripped(relay), "later readings do not raise it again, and the ignored channel trips nothing");
+            RelayData copy = new RelayData();
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            data.save(tag);
+            copy.load(tag);
+            check(helper, copy.wiredOutsideCount(1), "the flag reaches the client in the data tag");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBypassedRelayCanBeResetWhileItsConditionHoldsAndAWiredResetRefusalMakesASound(GameTestHelper helper) {
+        Stage.run(helper, 41, s -> {
+            s.wall(1);
+            PanelBlockEntity block = s.be(0);
+            PanelComponent relay = s.relay(0);
+            RelayData data = (RelayData) relay.data();
+            s.configure(block, relay, config("C1Setpoint", 0.5));
+            s.bindCc(block, relay, 0);
+            s.bindCc(block, relay, RelayType.RESET_INPUT);
+            s.bindCc(block, relay, RelayType.BYPASS_INPUT);
+            s.cc(block, relay, 0, 1.0);
+            check(helper, tripped(relay) && data.conditionPresent(0) && data.active(0), "tripped, with the condition present and the channel active");
+            check(helper, !data.resetReady() && !data.byTest(), "reset is not ready while the condition holds, and it is a real trip");
+            int[] clicks = new int[1];
+            dev.bwr.mod.alarm.AlarmSounds.setObserver((sound, pos) -> {
+                if (sound == dev.bwr.mod.registry.BwrSounds.RELAY_CLICK.get()) {
+                    clicks[0]++;
+                }
+            });
+            try {
+                s.cc(block, relay, RelayType.RESET_INPUT, 1.0);
+                check(helper, tripped(relay) && clicks[0] == 1, "a wired reset refused while the condition holds gives a click");
+                s.cc(block, relay, RelayType.RESET_INPUT, 0.0);
+            } finally {
+                dev.bwr.mod.alarm.AlarmSounds.setObserver(null);
+            }
+            s.cc(block, relay, RelayType.BYPASS_INPUT, 1.0);
+            check(helper, data.resetReady(), "under bypass a reset is ready");
+            check(helper, s.press(block, relay, RelayFace.RESET) && !tripped(relay), "a bypassed relay is reset while its condition holds");
+            s.cc(block, relay, RelayType.BYPASS_INPUT, 0.0);
+            check(helper, tripped(relay), "lifting the bypass with the condition present trips it again");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theRelayStatusShowsBlockedTimingAndTestAndReachesTheClientTag(GameTestHelper helper) {
+        Stage.run(helper, 42, s -> {
+            s.wall(1);
+            PanelBlockEntity block = s.be(0);
+            PanelComponent relay = s.relay(0);
+            RelayData data = (RelayData) relay.data();
+            s.configure(block, relay, config("C1Setpoint", 0.5, "C1Delay", 5.0));
+            s.bindCc(block, relay, 0);
+            s.cc(block, relay, 0, 1.0);
+            check(helper, data.conditionPresent(0) && data.timing(0) && !data.active(0) && !tripped(relay), "a delayed channel is timing");
+            check(helper, data.timingRemainingSeconds(0) > 3.0 && data.timingRemainingSeconds(0) <= 5.0, "with its seconds left");
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            data.save(tag);
+            RelayData copy = new RelayData();
+            copy.load(tag);
+            check(helper, copy.conditionPresent(0) && copy.timing(0) && !copy.blocked(0), "the status survives the data tag");
+            s.cc(block, relay, 0, 0.0);
+            check(helper, !data.conditionPresent(0) && !data.timing(0), "cleared: neither");
+            // a condition already there while a setting is edited is blocked until it clears
+            s.cc(block, relay, 0, 1.0);
+            s.cc(block, relay, 0, 0.0);
+            s.configure(block, relay, config("C1Delay", 0.0));
+            s.cc(block, relay, 0, 1.0);
+            check(helper, tripped(relay), "a live crossing trips");
+            s.cc(block, relay, 0, 0.0);
+            s.press(block, relay, RelayFace.RESET);
+            check(helper, s.press(block, relay, RelayFace.TEST) && data.byTest() && data.resetReady(), "a TEST trip is marked and can be reset");
+        });
+    }
 }

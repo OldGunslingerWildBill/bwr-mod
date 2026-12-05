@@ -997,4 +997,126 @@ public final class PanelInputTests {
             helper.assertTrue(clientTs.component(ts.id()).output(0) == 0.0, "an output delta moves the toggle on the client");
         });
     }
+
+    // ---- linking fix round: alarm reach across panel types, stuck windows
+
+    private static final class Horn {
+        final java.util.ArrayList<dev.bwr.mod.alarm.AlarmHornPayload> sent = new java.util.ArrayList<>();
+    }
+
+    @GameTest(template = "empty", batch = "alarm_reach_a", timeoutTicks = 300)
+    public static void aControlModuleOnTheDeskReachesHeaderStripWindowsWithOneHorn(GameTestHelper helper) {
+        Stage.run(helper, 40, 30, s -> {
+            BlockPos deskPos = s.at(0, 0);
+            BlockPos stripPos = s.at(0, 0).above();
+            s.level.setBlock(deskPos, BwrBlocks.CONTROL_PANEL_DESK.get().defaultBlockState().setValue(PanelBlock.FACING, FACING), 3);
+            s.level.setBlock(stripPos, BwrBlocks.CONTROL_PANEL_HEADER_STRIP.get().defaultBlockState().setValue(PanelBlock.FACING, FACING), 3);
+            PanelBlockEntity deskBe = s.be(deskPos);
+            PanelBlockEntity stripBe = s.be(stripPos);
+            helper.assertTrue(deskBe.group() != stripBe.group(), "the desk and the strip are different panel groups");
+            PanelComponent a1 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 4, stripPos, 0, 0);
+            PanelComponent a2 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 4, stripPos, 8, 0);
+            PanelComponent module = s.put(helper, BwrItems.ANNUNCIATOR_CONTROL.get(), 3, deskPos, 0, 0);
+            AnnunciatorData d1 = (AnnunciatorData) a1.data();
+            AnnunciatorData d2 = (AnnunciatorData) a2.data();
+            BlockPos key = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(stripBe);
+            helper.assertTrue(key.equals(dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(deskBe)), "both panel types share one horn key");
+            Horn horn = new Horn();
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> {
+                if (payload.key() == key.asLong()) {
+                    horn.sent.add(payload);
+                }
+            });
+            try {
+                stripBe.setInput(a1, 0, 0.0);
+                stripBe.setInput(a2, 0, 0.0);
+                stripBe.setInput(a1, 0, 1.0);
+                stripBe.setInput(a2, 0, 1.0);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && horn.sent.size() == 1 && horn.sent.get(0).on(),
+                        "two windows alarming give one horn");
+                helper.assertTrue(s.configure(stripPos, a2, config("AnnGroup", 2)), "window 2 is group 2");
+                helper.assertTrue(s.operate(deskPos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.SILENCE), "SILENCE");
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && d1.logic.display() == AnnunciatorLogic.Display.FLASH,
+                        "SILENCE on the desk stops the strip's horn and acknowledges nothing");
+                helper.assertTrue(s.operate(deskPos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK), "ACK");
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.STEADY, "ACK on the desk module acknowledges the strip window of its group");
+                helper.assertTrue(d2.logic.display() == AnnunciatorLogic.Display.FLASH, "a window of another group number is left alone");
+                helper.assertTrue(s.configure(stripPos, a2, config("AnnGroup", 1)), "back to group 1");
+                s.operate(deskPos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK);
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(d2.logic.display() == AnnunciatorLogic.Display.STEADY, "now it is acknowledged too");
+                // clear and RESET (manual) from the desk
+                helper.assertTrue(s.configure(stripPos, a1, config("Reset", AnnunciatorData.RESET_MANUAL)), "manual reset");
+                stripBe.setInput(a1, 0, 0.0);
+                s.operate(deskPos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK);
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.STEADY, "manual: acknowledged and cleared holds steady");
+                s.operate(deskPos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.RESET);
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.OFF, "RESET on the desk resets the strip window");
+            } finally {
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
+
+    @GameTest(template = "empty", batch = "alarm_reach_b", timeoutTicks = 300)
+    public static void anUnlinkedWindowGoesBackToNormalAndItsHornStopsAndNoSignalCanBeReset(GameTestHelper helper) {
+        Stage.run(helper, 41, 30, s -> {
+            s.wall(1, 1);
+            BlockPos pos = s.at(0, 0);
+            PanelBlockEntity be = s.be(pos);
+            PanelComponent a1 = s.put(helper, BwrItems.ANNUNCIATOR.get(), 0, pos, 0, 0);
+            PanelComponent module = s.put(helper, BwrItems.ANNUNCIATOR_CONTROL.get(), 3, pos, 0, 8);
+            AnnunciatorData d1 = (AnnunciatorData) a1.data();
+            BlockPos key = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(be);
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> { });
+            try {
+                a1.setSource(0, dev.bwr.mod.panel.wiring.RedstoneSource.INSTANCE);
+                be.resample(a1, false);
+                be.setInput(a1, 0, 0.0);
+                be.setInput(a1, 0, 1.0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.FLASH && dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "in alarm, horn sounding");
+                be.setInput(a1, 0, Double.NaN);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.FLASH, "a wired window that reads nothing holds its state");
+                // unlink: back to normal, horn stops
+                a1.setSource(0, dev.bwr.mod.panel.component.InputSources.NONE);
+                be.resample(a1, true);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.OFF, "unlinking puts the window back to normal");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "and the horn stops, nothing else alarms");
+
+                // acknowledged, then no signal: RESET clears it
+                a1.setSource(0, dev.bwr.mod.panel.wiring.RedstoneSource.INSTANCE);
+                be.resample(a1, false);
+                be.setInput(a1, 0, 0.0);
+                be.setInput(a1, 0, 1.0);
+                s.operate(pos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK);
+                s.operate(pos, module, OperateAction.RELEASE, 0);
+                be.setInput(a1, 0, Double.NaN);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.STEADY, "acknowledged and then no signal: steady");
+                s.operate(pos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.RESET);
+                s.operate(pos, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.OFF, "RESET clears an acknowledged window that has no signal");
+
+                // deadband: a hovering signal does not re-alarm
+                be.setInput(a1, 0, 0.0);
+                helper.assertTrue(s.configure(pos, a1, config("Setpoint", 10.0, "Deadband", 2.0)), "deadband 2");
+                be.setInput(a1, 0, 11.0);
+                s.operate(pos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK);
+                s.operate(pos, module, OperateAction.RELEASE, 0);
+                be.setInput(a1, 0, 9.0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.STEADY, "9 is within the deadband of 10: still in alarm");
+                be.setInput(a1, 0, 7.0);
+                helper.assertTrue(d1.logic.display() == AnnunciatorLogic.Display.RINGBACK, "7 is past the deadband: cleared");
+            } finally {
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
 }
