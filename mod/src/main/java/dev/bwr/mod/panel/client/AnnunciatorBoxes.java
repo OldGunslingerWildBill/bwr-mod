@@ -130,7 +130,7 @@ public final class AnnunciatorBoxes {
         }
     }
 
-    /** The lamp test's flash: 2 Hz (lit a quarter second, dark a quarter second), the pace of the TEST tone's warble. */
+    /** The lamp test's flash: 2 Hz (lit a quarter second, dark a quarter second). */
     public static final float TEST_FLASH_HZ = 2.0f;
 
     /** Whether a lamp test is on for the window, as of the last scan of its panel group: a TEST button is held on its connected set. */

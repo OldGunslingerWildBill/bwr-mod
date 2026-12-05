@@ -24,7 +24,7 @@ import java.util.function.BooleanSupplier;
  * alarm that nobody has acknowledged: it starts when a <i>new</i> alarm comes in, and stops when the last unacknowledged alarm there is
  * acknowledged (or, for a machine's windows, clears), or when someone presses SILENCE on a panel.
  *
- * <p>The third loop kept here is the annunciator <b>TEST tone</b> ({@link #startTestTone}): a two-tone warble that sounds while a TEST button
+ * <p>The third loop kept here is the annunciator <b>TEST tone</b> ({@link #startTestTone}): the same soft bell as the ring-back bell, which sounds while a TEST button
  * of a panel is held, one per connected set of panel blocks, started and stopped by the button and checked every second like a horn.
  * It reads no alarm and changes none.
  *

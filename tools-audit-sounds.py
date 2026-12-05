@@ -40,9 +40,10 @@ SYNTHESISED = {
     "annunciator_horn": (("annunciator_horn",), 2.56, 2.56, 20_000, 8_000),
     "alarm_acknowledge": (("alarm_acknowledge",), 0.35, 0.45, 12_000, 4_600),
     "scram_buzzer": (("scram_buzzer",), 2.9, 3.1, 40_000, 8_000),
-    "alarm_clear": (("alarm_clear",), 1.40, 1.48, 24_000, 4_600),
-    # The annunciator TEST tone: a seamless loop of four whole 0.5 s cycles of a two-tone warble, exactly 2.0 s (96,000 samples).
-    "annunciator_test_tone": (("annunciator_test_tone",), 2.0, 2.0, 16_000, 8_000),
+    # The ring-back bell: two dings 0.9 s apart, 1.8 s (the owner chose 0.9 s again on 2026-12-05; it was 1.40-1.48 for the 0.72 s bell).
+    "alarm_clear": (("alarm_clear",), 1.75, 1.85, 24_000, 4_600),
+    # The annunciator TEST sound is the same bell (the same samples, from the same function of the generator): the same bounds.
+    "annunciator_test_tone": (("annunciator_test_tone",), 1.75, 1.85, 24_000, 4_600),
     "relay_click": (("relay_click",), 0.2, 0.3, 10_000, 4_600),
     # The annunciator buttons' click: the one recorded sound of the set (Pixabay, SOUND-CREDITS.md), cut and encoded by the same script.
     "panel_button_click": (("panel_button_click",), 0.2, 0.3, 12_000, 4_600),
@@ -283,7 +284,7 @@ def synthesised_negative_checks(definitions, language, files):
     must_fail("a silent placeholder in place of the alarm horn", name="annunciator_horn", fls=dict(files, **{"annunciator_horn.ogg": files["turbine_whine.ogg"]}))
     must_fail("a horn that is not four whole cycles long", name="annunciator_horn", fls=dict(files, **{"annunciator_horn.ogg": files["scram_buzzer.ogg"]}))
     must_fail("a silent placeholder in place of the TEST tone", name="annunciator_test_tone", fls=dict(files, **{"annunciator_test_tone.ogg": files["turbine_whine.ogg"]}))
-    must_fail("a TEST tone that is not four whole cycles long", name="annunciator_test_tone", fls=dict(files, **{"annunciator_test_tone.ogg": files["annunciator_horn.ogg"]}))
+    must_fail("a TEST tone that is not the bell's length", name="annunciator_test_tone", fls=dict(files, **{"annunciator_test_tone.ogg": files["annunciator_horn.ogg"]}))
     must_fail("a silent-sized file in place of a click", name="relay_click", fls=dict(files, **{"relay_click.ogg": files["turbine_whine.ogg"]}))
     return cases
 
