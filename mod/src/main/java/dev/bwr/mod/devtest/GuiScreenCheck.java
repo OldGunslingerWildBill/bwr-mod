@@ -278,6 +278,29 @@ public final class GuiScreenCheck {
         return new dev.bwr.mod.panel.client.ConfigScreen(owner, component);
     }
 
+    /**
+     * The relay's own settings screen ({@code RelaySetupScreen}), which the Panel Wrench opens now: {@code channels} in use,
+     * channel 1 wired to a computer and the rest not wired, the reset input wired.
+     */
+    private static Screen relaySetup(int channels) {
+        var owner = new dev.bwr.mod.panel.PanelBlockEntity(P,
+                dev.bwr.mod.registry.BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState());
+        var component = new dev.bwr.mod.panel.component.PanelComponent(1, dev.bwr.mod.panel.component.ComponentTypes.INTERLOCK_RELAY,
+                0, 0, dev.bwr.mod.panel.component.Footprint.of(16, 12), "RLY-1");
+        var data = (dev.bwr.mod.panel.component.RelayData) component.data();
+        data.logic.channels = channels;
+        data.logic.required = Math.min(2, channels);
+        data.logic.mode[0] = dev.bwr.mod.panel.component.RelayLogic.BELOW;
+        data.logic.setpoint[0] = 57.5;
+        data.logic.delaySeconds[0] = 5.0;
+        if (channels > 1) {
+            data.logic.mode[1] = dev.bwr.mod.panel.component.RelayLogic.TRUE;
+        }
+        component.setSource(0, new dev.bwr.mod.panel.wiring.CcSource());
+        component.setSource(4, new dev.bwr.mod.panel.wiring.CcSource());
+        return new dev.bwr.mod.panel.client.RelaySetupScreen(owner, component);
+    }
+
     private static Component t(String s) {
         return Component.literal(s);
     }
@@ -1240,6 +1263,9 @@ public final class GuiScreenCheck {
         s.add(new Scenario("guide-page-book-end", i -> guideLast(i)));
         // The panel wrench screen of the interlock relay: label, caption, 19 settings and 6 inputs in the scrolling rows.
         s.add(new Scenario("relay-wrench", i -> relayWrench()));
+        // The relay's own settings screen: one channel (no scrolling at scale 2), and all four (it scrolls).
+        s.add(new Scenario("relay-setup-1", i -> relaySetup(1)));
+        s.add(new Scenario("relay-setup-4", i -> relaySetup(4)));
         // The Breeding and decay chapter (BREEDING-TARGETS.md): its first page, a route with icons and arrows, and a decay series page.
         s.add(new Scenario("guide-breeding-first", i -> guideAt(i, "breeding-and-decay", 0)));
         s.add(new Scenario("guide-breeding-route", i -> guideAt(i, "breeding-and-decay", 5)));

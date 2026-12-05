@@ -133,12 +133,16 @@ public final class ConfigScreen extends Screen {
                     .create(layout.widgetX, y, half - 2, layout.rowHeight - 2, Component.empty(),
                             (button, value) -> {
                                 input.constant = value;
+                                input.touched = true;
                                 refresh();
                             })));
             EditBox value = new EditBox(font, layout.widgetX + half, y, layout.widgetWidth - half, layout.rowHeight - 2,
                     Component.empty());
             value.setValue(input.valueText);
             value.setResponder(text -> {
+                if (!text.equals(input.valueText)) {
+                    input.touched = true;
+                }
                 input.valueText = text;
                 refresh();
             });
@@ -147,12 +151,15 @@ public final class ConfigScreen extends Screen {
         }
 
         if (model.powerApplicable) {
-            // Part 6: what the power unit does to the range, and "Fit range" (applied by the server on Done).
+            // Part 6: what the power unit does to the range.
             warningRows.add(new Object[] {row, null});
             row++;
+        }
+        if (model.fitApplicable) {
+            // "Fit range" (applied by the server on Done), for any gauge or bar wired to a machine.
             int y = layout.rowY(row);
             rowLabel(row, Component.translatable("screen.bwr.panel_config.fit_range_label"));
-            rowTip = Component.translatable("screen.bwr.panel_config.fit_range_label");
+            rowTip = Component.translatable("screen.bwr.panel_config.fit_range.tip");
             rows.add(addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_config.fit_range"), button -> {
                 model.fitRange = true;
                 button.setMessage(Component.translatable("screen.bwr.panel_config.fit_range_set"));
@@ -163,7 +170,7 @@ public final class ConfigScreen extends Screen {
             // Networking section: a line link can take its caption from the machine's name (a click, never automatic).
             int y = layout.rowY(row);
             rowLabel(row, Component.translatable("screen.bwr.panel_config.networking"));
-            rowTip = Component.translatable("screen.bwr.panel_config.networking");
+            rowTip = Component.translatable("screen.bwr.panel_config.use_machine_name.tip");
             rows.add(addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_config.use_machine_name"),
                     button -> {
                         PacketDistributor.sendToServer(new dev.bwr.mod.panel.networking.NetworkingPayloads.UseMachineName(

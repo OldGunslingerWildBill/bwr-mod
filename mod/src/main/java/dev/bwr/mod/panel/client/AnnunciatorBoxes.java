@@ -19,7 +19,8 @@ import java.util.WeakHashMap;
 
 /**
  * The client's view of the annunciator boxes of each panel group: which windows touch (so they draw as one grouped box,
- * see {@link AnnunciatorBox}) and which groups have a TEST button held (the lamp test). Both come from what the client
+ * see {@link AnnunciatorBox}) and which groups have a TEST button held (the lamp test, read from every panel block
+ * connected to the group, as the server's ACK and RESET are). Both come from what the client
  * already has, the components of the group's loaded blocks, and nothing is sent.
  *
  * <p>Once a frame per group (the first block of the group to draw asks) the group's annunciators are folded into a
@@ -37,6 +38,9 @@ public final class AnnunciatorBoxes {
         long signature;
         /** Bit {@code n - 1} set while a TEST button of annunciator group {@code n} is held. */
         int testing;
+        /** The panel blocks connected to the group, walked at most twice a second (the walk is up to 512 blocks). */
+        List<PanelBlockEntity> connected = List.of();
+        float connectedAt = Float.NaN;
     }
 
     private static final Map<PanelGroup, State> STATES = new WeakHashMap<>();
@@ -87,7 +91,24 @@ public final class AnnunciatorBoxes {
                     signature = mix(signature, System.identityHashCode(c));
                     signature = mix(signature, ((long) group.columnOf(pos) << 48) ^ ((long) group.rowOf(pos) << 40)
                             ^ ((long) c.x() << 24) ^ ((long) c.y() << 16) ^ ((long) c.w() << 8) ^ c.h());
-                } else if (c.type() == ComponentTypes.ANNUNCIATOR_CONTROL && c.output(AnnunciatorControlType.TEST) > 0.5
+                }
+            }
+        }
+        // The lamp test reaches what the server's ACK and RESET reach: every panel block connected to this one, of any
+        // type and facing (a control module on the desk tests the windows of the header strip above it).
+        if (!(Math.abs(time - state.connectedAt) < 10.0f)) {
+            state.connected = dev.bwr.mod.panel.component.AnnunciatorGroups.connected(level, be.getBlockPos());
+            state.connectedAt = time;
+        }
+        List<PanelBlockEntity> connected = state.connected;
+        for (int m = 0; m < connected.size(); m++) {
+            if (connected.get(m).isRemoved()) {
+                continue;
+            }
+            List<PanelComponent> components = connected.get(m).owned();
+            for (int i = 0; i < components.size(); i++) {
+                PanelComponent c = components.get(i);
+                if (c.type() == ComponentTypes.ANNUNCIATOR_CONTROL && c.output(AnnunciatorControlType.TEST) > 0.5
                         && c.data() instanceof AnnunciatorControlData data) {
                     testing |= 1 << (data.group - AnnunciatorData.MIN_GROUP);
                 }

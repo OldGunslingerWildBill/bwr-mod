@@ -19,6 +19,10 @@ import java.util.List;
  * or command of the linked device, another component's output, the redstone back face, CC), Apply. Display
  * only; the choices live in {@link BindModel}, placement in {@link BindLayout}, and Apply sends one
  * {@link PanelPayloads.Bind} that the server validates.
+ *
+ * <p>The screen stays open on the same port after Apply, Clear and Remove: it follows the panel's state, shows what
+ * the port is connected to in plain words with its live value, and says "Connected: machine -> signal" once the server
+ * has made the link. Done closes it. An annunciator window's alarm direction and setpoint are set here too.
  */
 public final class BindScreen extends Screen {
     private final BindModel model;
@@ -27,6 +31,8 @@ public final class BindScreen extends Screen {
     private EditBox filterBox;
     private EditBox portBox;
     private Button apply;
+    /** Whether the player holds the Networking Wrench (its gesture differs from the Panel Linker's). */
+    private final boolean wrench;
     /** Ports a selector page shows; a component with more has a pager above the selector. */
     static final int PORTS_PER_PAGE = 12;
     private int portPage = -1;
@@ -35,9 +41,60 @@ public final class BindScreen extends Screen {
         super(Component.translatable("screen.bwr.panel_bind.title", component.label()));
         this.model = new BindModel(block, component, device);
         var player = net.minecraft.client.Minecraft.getInstance().player;
-        if (player != null && !dev.bwr.mod.panel.LinkTools.heldWrench(player).isEmpty()) {
-            model.preselect(); // the Networking Wrench offers the best fitting signal, so one click confirms
+        this.wrench = player != null && !dev.bwr.mod.panel.LinkTools.heldWrench(player).isEmpty();
+        if (wrench) {
+            model.preselect(); // the Networking Wrench highlights a fitting signal where there is an obvious one
         }
+    }
+
+    /** The model (the client checks drive it the way the widgets do). */
+    public BindModel model() {
+        return model;
+    }
+
+    /** Follows the panel while open: a change to the port (our Apply arriving, another player's edit) redraws it. */
+    @Override
+    public void tick() {
+        super.tick();
+        Boolean changed = model.sync();
+        if (changed == null) {
+            onClose(); // the component is gone
+        } else if (changed) {
+            rebuildWidgets();
+        }
+    }
+
+    /** Apply: the link, then what goes with it (a gauge's first range, an alarm window's direction and setpoint). */
+    private void applyNow() {
+        if (!model.canApply()) {
+            return;
+        }
+        boolean alarm = model.usesAlarm() && model.annunciatorDirty();
+        if (model.bindsOnApply()) {
+            boolean fit = model.firstGaugeLink();
+            PacketDistributor.sendToServer(model.toBind());
+            model.applied();
+            if (fit) {
+                PacketDistributor.sendToServer(new PanelPayloads.Configure(model.owner, model.componentId, BindModel.fitRangeEdit()));
+            }
+        } else if (alarm) {
+            model.awaitAlarm();
+        }
+        if (alarm) {
+            PacketDistributor.sendToServer(new PanelPayloads.Configure(model.owner, model.componentId, model.toAlarmEdit()));
+        }
+        refresh();
+    }
+
+    /** Enter applies, like the button. */
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if ((key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) && model.hasPorts()
+                && model.canApply() && !(getFocused() instanceof Button)) {
+            applyNow();
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
     }
 
     @Override
@@ -45,9 +102,12 @@ public final class BindScreen extends Screen {
         boolean listed = model.hasPorts() && model.listed();
         boolean scaled = model.hasPorts() && (model.usesScale() || model.usesSinkMode() || model.usesTransform());
         boolean presets = model.hasPorts() && model.usesTransform();
-        int currentRows = model.port != null && model.port.output() ? model.sinkCount() + 1 : 1;
+        boolean under = presets || model.hasPorts() && model.usesSinkMode();
+        boolean alarm = model.hasPorts() && model.usesAlarm();
+        int currentHeight = model.port != null && model.port.output()
+                ? model.sinkCount() * BindLayout.ROW + BindLayout.LINE : 2 * BindLayout.LINE;
         boolean pager = model.hasPorts() && model.choices.size() > PORTS_PER_PAGE;
-        layout = new BindLayout(width, height, currentRows, listed, scaled, presets, pager);
+        layout = new BindLayout(width, height, currentHeight, listed, scaled, under, alarm, pager);
         if (!model.hasPorts()) {
             addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
                     .bounds(layout.left, layout.portY, layout.width, 20).build());
@@ -83,14 +143,18 @@ public final class BindScreen extends Screen {
         addRenderableWidget(CycleButton.<BindModel.PortChoice>builder(BindModel.PortChoice::text)
                 .withValues(shown).withInitialValue(model.port)
                 .displayOnlyValue()
-                .create(layout.left, layout.portY, layout.width, 20, Component.empty(), (button, value) -> {
+                .withTooltip(value -> net.minecraft.client.gui.components.Tooltip.create(
+                        Component.translatable("screen.bwr.panel_bind.port.tip")))
+                .create(layout.left, layout.portY, layout.portWidth, 20, Component.empty(), (button, value) -> {
                     model.choose(value);
                     rebuildWidgets();
                 }));
         addRenderableWidget(CycleButton.<BindModel.Mode>builder(mode -> Component.translatable(mode.translationKey()))
                 .withValues(model.modes()).withInitialValue(model.mode)
                 .displayOnlyValue()
-                .create(layout.left, layout.modeY, layout.width, 20, Component.empty(), (button, value) -> {
+                .withTooltip(value -> net.minecraft.client.gui.components.Tooltip.create(
+                        Component.translatable(value.translationKey() + ".tip")))
+                .create(layout.modeX, layout.portY, layout.modeWidth, 20, Component.empty(), (button, value) -> {
                     model.setMode(value);
                     rebuildWidgets();
                 }));
@@ -98,12 +162,14 @@ public final class BindScreen extends Screen {
         if (model.port.output()) {
             for (int i = 0; i < model.sinkCount(); i++) {
                 int position = i;
-                addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_bind.remove", i + 1)
-                                .append(": ").append(model.sinkText(i)), button -> {
+                // The link in plain words (drawn in render), with its own Remove button at the right.
+                addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_bind.remove_link"), button -> {
                             PacketDistributor.sendToServer(model.toRemoveSink(position));
-                            onClose();
+                            model.cleared();
                         })
-                        .bounds(layout.left, layout.currentY + i * BindLayout.ROW, layout.width, 20).build());
+                        .tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                                Component.translatable("screen.bwr.panel_bind.remove_link.tip")))
+                        .bounds(layout.left + layout.width - REMOVE_WIDTH, layout.currentY + i * BindLayout.ROW, REMOVE_WIDTH, 20).build());
             }
         }
 
@@ -144,8 +210,11 @@ public final class BindScreen extends Screen {
         if (scaled) {
             int half = layout.width / 2;
             if (model.usesSinkMode()) {
-                addRenderableWidget(CycleButton.booleanBuilder(Component.translatable("screen.bwr.panel_bind.sink_momentary"),
-                                Component.translatable("screen.bwr.panel_bind.sink_follow"))
+                boolean relay = model.isRelay();
+                addRenderableWidget(CycleButton.booleanBuilder(
+                                Component.translatable(relay ? "screen.bwr.panel_bind.send_once_trip" : "screen.bwr.panel_bind.sink_momentary"),
+                                Component.translatable(relay ? "screen.bwr.panel_bind.send_follow_trip" : "screen.bwr.panel_bind.sink_follow"))
+                        .displayOnlyValue()
                         .withInitialValue(model.momentary)
                         .create(layout.left, layout.scaleY, half - 4, 20, Component.empty(), (button, value) -> {
                             model.momentary = value;
@@ -202,26 +271,75 @@ public final class BindScreen extends Screen {
             }
         }
 
+        if (alarm) {
+            // An annunciator window: when it alarms, set here so the Panel Wrench is not needed for it.
+            int half = layout.width / 2;
+            addRenderableWidget(CycleButton.<String>builder(value -> Component.translatable("component.bwr.option.Condition." + value))
+                    .withValues(model.conditions()).withInitialValue(model.conditionText)
+                    .withTooltip(value -> net.minecraft.client.gui.components.Tooltip.create(
+                            Component.translatable("component.bwr.field.condition.tip")))
+                    .create(layout.left, layout.alarmY, half - 4, 20, Component.translatable("screen.bwr.panel_bind.alarm_when"),
+                            (button, value) -> {
+                                model.conditionText = value;
+                                refresh();
+                            }));
+            EditBox setpoint = new EditBox(font, layout.left + half, layout.alarmY, half - UNIT_WIDTH, 20,
+                    Component.translatable("component.bwr.field.setpoint"));
+            setpoint.setMaxLength(24);
+            setpoint.setValue(model.setpointText);
+            setpoint.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                    Component.translatable("component.bwr.field.setpoint.tip")));
+            setpoint.setResponder(value -> {
+                model.setpointText = value;
+                refresh();
+            });
+            addRenderableWidget(setpoint);
+        }
+
         int third = (layout.width - 8) / 3;
-        apply = addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_bind.apply"), button -> {
-            if (model.canApply()) {
-                PacketDistributor.sendToServer(model.toBind());
-                onClose();
-            }
-        }).bounds(layout.left, layout.buttonY, third, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_bind.clear"), button -> {
+        apply = addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_bind.apply"), button -> applyNow())
+                .bounds(layout.left, layout.buttonY, third, 20).build());
+        Button clear = addRenderableWidget(Button.builder(Component.translatable("screen.bwr.panel_bind.clear"), button -> {
             PacketDistributor.sendToServer(model.toClear());
-            onClose();
-        }).bounds(layout.left + third + 4, layout.buttonY, third, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
+            model.cleared();
+        }).tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.bwr.panel_bind.clear.tip")))
+                .bounds(layout.left + third + 4, layout.buttonY, third, 20).build());
+        clear.active = model.port.output() ? model.sinkCount() > 0 : !model.unwired();
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
                 .bounds(layout.left + 2 * (third + 4), layout.buttonY, third, 20).build());
         refresh();
     }
 
+    /** Width of a link's Remove button, and of the unit after an alarm setpoint. */
+    private static final int REMOVE_WIDTH = 62;
+    private static final int UNIT_WIDTH = 56;
+
     private void refresh() {
         if (apply != null) {
             apply.active = model.canApply();
+            apply.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(
+                    apply.active ? "screen.bwr.panel_bind.apply.tip" : model.whyNot())));
         }
+    }
+
+    /** A line of text cut to {@code room} pixels with an ellipsis, so nothing runs over the panel. */
+    private void line(GuiGraphics graphics, Component text, int x, int y, int room, int color) {
+        if (font.width(text) <= room) {
+            graphics.drawString(font, text, x, y, color);
+        } else {
+            graphics.drawString(font, font.substrByWidth(text, Math.max(0, room - font.width("..."))).getString() + "...", x, y, color);
+        }
+    }
+
+    /** The machine line: the selected machine, or why there is none (with the gesture of the tool in hand). */
+    private Component machineLine() {
+        if (model.deviceUsable()) {
+            return Component.translatable("screen.bwr.panel_bind.machine", model.machineText());
+        }
+        if (model.device.status() == PanelPayloads.LINK_NONE) {
+            return Component.translatable(wrench ? "screen.bwr.panel_bind.no_machine.wrench" : "screen.bwr.panel_bind.no_machine.linker");
+        }
+        return Component.translatable("screen.bwr.panel_bind.link." + model.device.status());
     }
 
     @Override
@@ -231,15 +349,12 @@ public final class BindScreen extends Screen {
         graphics.drawString(font, title, layout.left, layout.titleY, 0xFFFFFF);
         boolean ccMode = model.mode == BindModel.Mode.CCNET;
         Component status = ccMode ? ccStatus() : model.device.ccPort() >= 0
-                ? Component.translatable("screen.bwr.panel_bind.cc_hint")
-                : model.deviceUsable()
-                ? Component.translatable("screen.bwr.panel_bind.device",
-                        (model.device.machineName().isEmpty() ? "" : model.device.machineName() + " - ")
-                                + Component.translatable(model.device.deviceName()).getString() + " "
-                                + model.device.device().toShortString())
-                : Component.translatable("screen.bwr.panel_bind.link." + model.device.status());
-        graphics.drawString(font, status, layout.left, layout.statusY,
+                ? Component.translatable("screen.bwr.panel_bind.cc_hint") : machineLine();
+        line(graphics, status, layout.left, layout.statusY, layout.width,
                 ccMode ? (model.ccUsable() ? 0x9FE0FF : 0xFFDD33) : model.deviceUsable() ? 0x9FE0FF : 0xFFB070);
+        if (model.result != null) {
+            line(graphics, model.result, layout.left, layout.resultY, layout.width, model.resultGood ? 0x7CE08A : 0xFFB070);
+        }
         if (model.hasPorts() && model.choices.size() > PORTS_PER_PAGE) {
             int pages = (model.choices.size() + PORTS_PER_PAGE - 1) / PORTS_PER_PAGE;
             graphics.drawCenteredString(font, Component.translatable("screen.bwr.panel_bind.page", portPage + 1, pages),
@@ -247,12 +362,24 @@ public final class BindScreen extends Screen {
         }
         if (model.hasPorts()) {
             if (model.port != null && !model.port.output()) {
-                graphics.drawString(font, Component.translatable("screen.bwr.panel_bind.current",
-                        model.current().get(0)), layout.left, layout.currentY + 5, 0xCCCCCC);
+                line(graphics, Component.translatable("screen.bwr.panel_bind.current", model.current().get(0)), layout.left,
+                        layout.currentY, layout.width, 0xCCCCCC);
+                Component live = model.live();
+                if (live != null) {
+                    line(graphics, live, layout.left, layout.currentY + BindLayout.LINE, layout.width, 0xE8E8A0);
+                }
             } else {
                 List<Component> lines = model.current();
-                graphics.drawString(font, lines.get(lines.size() - 1), layout.left,
-                        layout.currentY + model.sinkCount() * BindLayout.ROW + 5, 0xCCCCCC);
+                for (int i = 0; i < lines.size(); i++) {
+                    line(graphics, lines.get(i), layout.left, layout.currentY + i * BindLayout.ROW + 6,
+                            layout.width - REMOVE_WIDTH - 4, 0xCCCCCC);
+                }
+                line(graphics, model.outputNote(), layout.left, layout.currentY + model.sinkCount() * BindLayout.ROW,
+                        layout.width, 0x9A9A9A);
+            }
+            if (model.listed() && list != null && list.children().isEmpty()) {
+                graphics.drawCenteredString(font, Component.translatable(model.emptyReason()), layout.left + layout.width / 2,
+                        layout.listY + layout.listHeight / 2 - 4, 0x9A9A9A);
             }
             if (model.usesTransform()) {
                 graphics.drawString(font, Component.translatable("screen.bwr.panel_bind.scale"), layout.left,
@@ -263,6 +390,14 @@ public final class BindScreen extends Screen {
             if (model.usesScale() && !model.usesSinkMode()) {
                 graphics.drawString(font, Component.translatable("screen.bwr.panel_bind.scale"), layout.left,
                         layout.scaleY + 6, 0xCCCCCC);
+            }
+            Component preview = model.preview();
+            if (preview != null) {
+                line(graphics, preview, layout.left, layout.presetY + 5, layout.width, 0xE8E8A0);
+            }
+            if (model.usesAlarm()) {
+                line(graphics, Component.literal(model.setpointUnit()), layout.left + layout.width - UNIT_WIDTH + 4,
+                        layout.alarmY + 6, UNIT_WIDTH - 4, 0xCCCCCC);
             }
         }
         // The backdrop was already drawn above. Calling Screen.render here applies a second

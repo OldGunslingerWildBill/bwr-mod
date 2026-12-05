@@ -25,7 +25,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.OptionalDouble;
 
 /**
- * While a panel linker or a Networking Wrench is held and the crosshair is on a bound component, draws a see-through outline around
+ * While a panel linker or a Networking Wrench is held and the crosshair is on a bound component, draws a see-through outline around the whole body of
  * every plant device that component reads from (cyan) or commands (orange), so a long wiring run can be
  * followed to its end across a room or a wall. Client only; reads the bindings the full-state packet already
  * carries.
@@ -82,14 +82,14 @@ public final class LinkerHighlight {
         boolean drew = false;
         for (int i = 0; i < hovered.inputCount(); i++) {
             if (hovered.source(i) instanceof PlantSource plant) {
-                box(pose, lines, camera, plant.device(), 0.3f, 0.9f, 1.0f);
+                box(minecraft.level, pose, lines, camera, plant.device(), 0.3f, 0.9f, 1.0f);
                 drew = true;
             }
         }
         for (int i = 0; i < hovered.outputCount(); i++) {
             for (OutputSink sink : hovered.sinks(i)) {
                 if (sink instanceof PlantSink plant) {
-                    box(pose, lines, camera, plant.device(), 1.0f, 0.6f, 0.2f);
+                    box(minecraft.level, pose, lines, camera, plant.device(), 1.0f, 0.6f, 0.2f);
                     drew = true;
                 }
             }
@@ -100,8 +100,49 @@ public final class LinkerHighlight {
         }
     }
 
-    private static void box(PoseStack pose, VertexConsumer lines, Vec3 camera, BlockPos device, float r, float g, float b) {
-        AABB box = new AABB(device).inflate(0.01).move(-camera.x, -camera.y, -camera.z);
-        LevelRenderer.renderLineBox(pose, lines, box, r, g, b, 1.0f);
+    /** The colour of a link whose machine is gone: unlike the cyan of a reading and the orange of a command. */
+    static final float[] BROKEN = {1.0f, 0.25f, 0.75f};
+    private static long debugBroken;
+
+    /** Number of broken-link outlines drawn, for the opt-in client check. */
+    public static long debugBroken() { return debugBroken; }
+
+    /**
+     * The outline of a linked machine: its whole body ({@link MachineBounds}), in the link's colour. A link whose machine
+     * is gone gets the block it pointed at in the broken colour, crossed out.
+     */
+    private static void box(net.minecraft.world.level.Level level, PoseStack pose, VertexConsumer lines, Vec3 camera,
+                            BlockPos device, float r, float g, float b) {
+        MachineBounds.Found found = MachineBounds.of(level, device);
+        AABB box = found.box().inflate(0.01).move(-camera.x, -camera.y, -camera.z);
+        if (found.present()) {
+            LevelRenderer.renderLineBox(pose, lines, box, r, g, b, 1.0f);
+            return;
+        }
+        LevelRenderer.renderLineBox(pose, lines, box, BROKEN[0], BROKEN[1], BROKEN[2], 1.0f);
+        cross(pose, lines, box);
+        debugBroken++;
+    }
+
+    /** The two long diagonals of a box, in the broken colour. */
+    static void cross(PoseStack pose, VertexConsumer lines, AABB box) {
+        diagonal(pose, lines, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        diagonal(pose, lines, box.maxX, box.minY, box.minZ, box.minX, box.maxY, box.maxZ);
+    }
+
+    private static void diagonal(PoseStack pose, VertexConsumer lines, double x0, double y0, double z0, double x1, double y1,
+                                 double z1) {
+        float dx = (float) (x1 - x0);
+        float dy = (float) (y1 - y0);
+        float dz = (float) (z1 - z0);
+        float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (length < 1.0e-6f) {
+            return;
+        }
+        PoseStack.Pose last = pose.last();
+        lines.addVertex(last, (float) x0, (float) y0, (float) z0).setColor(BROKEN[0], BROKEN[1], BROKEN[2], 1.0f)
+                .setNormal(last, dx / length, dy / length, dz / length);
+        lines.addVertex(last, (float) x1, (float) y1, (float) z1).setColor(BROKEN[0], BROKEN[1], BROKEN[2], 1.0f)
+                .setNormal(last, dx / length, dy / length, dz / length);
     }
 }

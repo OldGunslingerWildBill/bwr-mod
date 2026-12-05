@@ -9,15 +9,10 @@ import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.component.PortSpec;
 import dev.bwr.mod.panel.net.PanelPayloads;
 import dev.bwr.mod.panel.wiring.CcPortSource;
-import dev.bwr.mod.panel.wiring.CcSource;
-import dev.bwr.mod.panel.wiring.ComponentSource;
 import dev.bwr.mod.panel.wiring.PlantSink;
 import dev.bwr.mod.panel.wiring.PlantSource;
-import dev.bwr.mod.panel.wiring.RedstoneSink;
-import dev.bwr.mod.panel.wiring.RedstoneSource;
 import dev.bwr.mod.panel.wiring.WiringOps;
 import dev.bwr.mod.signal.Kind;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
@@ -61,7 +56,21 @@ public final class BindModel {
     public final PanelPayloads.LinkerScreen device;
     public final List<PortChoice> choices = new ArrayList<>();
     private final PanelBlockEntity block;
-    private final PanelComponent component;
+    /** The component as the last full state gave it; {@link #sync} swaps it when the panel's state is replaced. */
+    private PanelComponent component;
+    /** The wiring of the selected port as last seen, to notice a change (ours or another player's). */
+    private String seen = "";
+    /** Ticks left to wait for the answer to the last Apply, Clear or Remove; 0 when none is awaited. */
+    private int awaiting;
+    private Component awaitedText;
+    /** The line under the machine line: what the last Apply did ("Connected: ..."), or null. */
+    public Component result;
+    public boolean resultGood;
+    /** An annunciator window's alarm direction and setpoint, edited here so a second tool is not needed. */
+    public String conditionText = "";
+    public String setpointText = "";
+    private String conditionWas = "";
+    private String setpointWas = "";
 
     public PortChoice port;
     public Mode mode;
@@ -98,6 +107,8 @@ public final class BindModel {
             choices.add(new PortChoice(true, i, outputs.get(i)));
         }
         choose(choices.isEmpty() ? null : choices.get(0));
+        loadAnnunciator();
+        seen = signature();
         if (device.ccPort() >= 0 && modes().contains(Mode.CCNET)) {
             // The answer to a CC port lookup: back on the port the player was editing, in the CC network mode.
             if (owner.equals(lookupOwner) && componentId == lookupComponent && lookupPortChoice < choices.size()) {
@@ -160,7 +171,8 @@ public final class BindModel {
         if (dev.bwr.mod.BwrMod.isComputerCraftPresent()) {
             return List.of(Mode.PLANT, Mode.COMPONENT, Mode.REDSTONE, Mode.CC, Mode.CCNET);
         }
-        return List.of(Mode.PLANT, Mode.COMPONENT, Mode.REDSTONE, Mode.CC);
+        // Without CC:Tweaked there is no computer to set an input, so the mode is not offered.
+        return List.of(Mode.PLANT, Mode.COMPONENT, Mode.REDSTONE);
     }
 
     public void setMode(Mode mode) {
@@ -214,6 +226,15 @@ public final class BindModel {
             String output = port.spec().key();
             boolean switchPort = type.equals("control_switch") && (output.equals("open") || output.equals("close"));
             boolean button = type.equals("pushbutton");
+            // A relay's outputs go to 1 on the trip and back to 0 on the reset. Following that would send the command's
+            // "off" value when the relay is reset (a trip that shuts a valve would open it again), so a relay sends once,
+            // on the trip, like a pushbutton. A pulse command included, so the screen says the same for every command.
+            boolean relay = isRelay();
+            if (command != null && relay && !isHeldControl(command.key()) && command.kind() != Kind.TEXT.ordinal()
+                    && command.kind() != Kind.NUMBER.ordinal()) {
+                momentary = true;
+                fixedText = command.min() <= 1.0 && command.max() >= 1.0 ? "1" : trim(command.max());
+            }
             if (command != null && (switchPort || button) && !isHeldControl(command.key())
                     && (command.kind() == Kind.BOOLEAN.ordinal() || command.kind() == Kind.LEVEL.ordinal())) {
                 momentary = true;
@@ -314,8 +335,8 @@ public final class BindModel {
         if (mode == Mode.PLANT && deviceUsable() || mode == Mode.CCNET && ccUsable() && !port.output()) {
             if (port.output()) {
                 for (PanelPayloads.CommandEntry command : device.commands()) {
-                    all.add(new Entry(command.key(), Component.literal(command.label() + (command.pulse() ? " (pulse)" : "")
-                            + "  [" + command.key() + "]"), BlockPos.ZERO, 0, 0));
+                    all.add(new Entry(command.key(), Component.literal(command.label()).append(commandNote(command))
+                            .append(keyNote(command.key())), BlockPos.ZERO, 0, 0));
                 }
             } else {
                 dev.bwr.mod.signal.Quantity wanted = measures();
@@ -324,7 +345,7 @@ public final class BindModel {
                         continue; // a gauge that measures one quantity is offered only the signals of that quantity
                     }
                     all.add(new Entry(signal.key(), Component.literal(signal.label()
-                            + (signal.unit().isEmpty() ? "" : " (" + signal.unit() + ")") + "  [" + signal.key() + "]"),
+                            + (signal.unit().isEmpty() ? "" : " (" + signal.unit() + ")")).append(keyNote(signal.key())),
                             BlockPos.ZERO, 0, 0));
                 }
             }
@@ -340,7 +361,8 @@ public final class BindModel {
                             List<PortSpec> outputs = other.type().outputPorts(other.data());
                             for (int i = 0; i < outputs.size(); i++) {
                                 all.add(new Entry(other.label() + "." + outputs.get(i).key(),
-                                        Component.literal(other.label() + "." + outputs.get(i).key()), pos, other.id(), i));
+                                        Component.literal(other.label() + ": ").append(Component.translatable(outputs.get(i).labelKey())),
+                                        pos, other.id(), i));
                             }
                         }
                     }
@@ -365,10 +387,11 @@ public final class BindModel {
     }
 
     /**
-     * Preselects the best fitting entry of the current port and mode, so one click on Apply confirms (the Networking
-     * Wrench does this; the Panel Linker does not). A lamp or annunciator input prefers a BOOLEAN signal, any other
-     * input the first numeric one that the component's Measures setting accepts; an output prefers the first command
-     * a switch or button can send. Nothing is bound until Apply.
+     * Preselects a fitting entry of the current port and mode when there is an obvious one, so the player only has to
+     * read the highlighted line and press Apply (the Networking Wrench does this; the Panel Linker does not). Nothing is
+     * bound until Apply, and where no entry is clearly meant (a relay, an alarm window on a machine with no alarm
+     * signal, a button on a machine that only takes numbers) nothing is preselected: a wrong guess that one click
+     * confirms is worse than an empty selection.
      */
     public void preselect() {
         autoSelect = true;
@@ -379,13 +402,11 @@ public final class BindModel {
         if (all.isEmpty()) {
             return;
         }
+        String type = component.type().id().getPath();
         if (port.output()) {
-            for (Entry entry : all) {
-                PanelPayloads.CommandEntry command = command(entry.key());
-                if (command != null && command.kind() != Kind.TEXT.ordinal()) {
-                    select(entry);
-                    return;
-                }
+            Entry best = bestCommand(type, port.spec().key(), all);
+            if (best != null) {
+                select(best);
             }
             return;
         }
@@ -397,8 +418,11 @@ public final class BindModel {
                 }
             }
         }
-        String type = component.type().id().getPath();
-        boolean wantsBoolean = type.equals("lamp") || type.equals("annunciator");
+        if (isRelay()) {
+            return; // a trip channel can be anything: the player picks
+        }
+        boolean annunciator = type.equals("annunciator");
+        boolean wantsBoolean = type.equals("lamp") || annunciator;
         int boolQuantity = dev.bwr.mod.signal.Quantity.BOOLEAN.ordinal();
         Entry best = null;
         for (Entry entry : all) {
@@ -408,12 +432,409 @@ public final class BindModel {
                     quantity = signal.quantity();
                 }
             }
-            if (wantsBoolean == (quantity == boolQuantity)) {
+            if (annunciator) {
+                // An alarm window wants an alarm: "formed" or "running" would light it whenever the machine exists.
+                if (quantity == boolQuantity && alarmLike(entry.key())) {
+                    best = entry;
+                    break;
+                }
+            } else if (wantsBoolean == (quantity == boolQuantity)) {
                 best = entry;
                 break;
             }
         }
-        select(best != null ? best : all.get(0));
+        if (best != null) {
+            select(best);
+        } else if (!annunciator) {
+            select(all.get(0));
+        }
+    }
+
+    /** Whether an on/off signal reads as an alarm by its key: a trip, an alarm, a fault, a high or a low. */
+    static boolean alarmLike(String key) {
+        for (String token : key.split("_")) {
+            if (token.equals("high") || token.equals("low") || token.equals("hi") || token.equals("lo")) {
+                return true;
+            }
+            for (String stem : new String[] {"alarm", "trip", "fault", "fail", "trouble", "leak", "block", "scram", "overspeed",
+                    "overheat", "isolat"}) {
+                if (token.startsWith(stem)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The command a wrench click preselects for an output, or null for none.
+     * <ul>
+     *   <li>A relay: none. Its trip can mean a half scram, a breaker trip or a valve; a guess is dangerous.</li>
+     *   <li>An RPS trip unit's outputs a and b: the scram channel of that letter, where the machine has one.</li>
+     *   <li>A pushbutton: a button-press command first (on a Grid Tie the breaker, not the demand mode), then an on/off
+     *       one. Never a number.</li>
+     *   <li>A switch: an on/off or position command first, then a button press. Never a number.</li>
+     *   <li>A knob, thumbwheel or controller station: a number first.</li>
+     * </ul>
+     */
+    private Entry bestCommand(String type, String output, List<Entry> all) {
+        if (isRelay()) {
+            return null;
+        }
+        if (type.equals("rps_trip")) {
+            for (Entry entry : all) {
+                if (entry.key().equals("scram_channel_" + output)) {
+                    return entry;
+                }
+            }
+        }
+        boolean analog = type.equals("setpoint_knob") || type.equals("thumbwheel") || percentOutput(type, output);
+        boolean button = type.equals("pushbutton") || type.equals("rps_trip");
+        int[] order = analog ? new int[] {Kind.NUMBER.ordinal(), Kind.LEVEL.ordinal()}
+                : button ? new int[] {Kind.PULSE.ordinal(), Kind.BOOLEAN.ordinal(), Kind.LEVEL.ordinal()}
+                : new int[] {Kind.BOOLEAN.ordinal(), Kind.LEVEL.ordinal(), Kind.PULSE.ordinal()};
+        for (int kind : order) {
+            Entry first = null;
+            for (Entry entry : all) {
+                PanelPayloads.CommandEntry command = command(entry.key());
+                if (command == null || command.kind() != kind) {
+                    continue;
+                }
+                if (button && kind == Kind.PULSE.ordinal() && entry.key().contains("breaker")) {
+                    return entry; // the Grid Tie's breaker is what a button there is for
+                }
+                if (first == null) {
+                    first = entry;
+                }
+            }
+            if (first != null) {
+                return first;
+            }
+        }
+        return null;
+    }
+
+    public boolean isRelay() {
+        return component.type().id().getPath().equals("interlock_relay");
+    }
+
+    // ---- list notes
+
+    /** What a command takes, after its name: a button press, on/off, or its range. */
+    private static Component commandNote(PanelPayloads.CommandEntry command) {
+        if (command.pulse() || command.kind() == Kind.PULSE.ordinal()) {
+            return Component.literal(" ").append(Component.translatable("screen.bwr.panel_bind.takes_press"));
+        }
+        if (command.kind() == Kind.BOOLEAN.ordinal()) {
+            return Component.literal(" ").append(Component.translatable("screen.bwr.panel_bind.takes_on_off"));
+        }
+        if (command.kind() == Kind.TEXT.ordinal() || !Double.isFinite(command.min()) || !Double.isFinite(command.max())) {
+            return Component.empty();
+        }
+        return Component.literal(" ").append(Component.translatable("screen.bwr.panel_bind.takes_range", trim(command.min()),
+                trim(command.max())));
+    }
+
+    /** The key a computer program uses, dim, after the name (it also lets the filter find it). */
+    private static Component keyNote(String key) {
+        return Component.literal("  " + key).withStyle(net.minecraft.ChatFormatting.DARK_GRAY);
+    }
+
+    // ---- staying open: follow the panel's state
+
+    /** Everything about the selected port's wiring that the screen shows, as one string to compare. */
+    private String signature() {
+        if (port == null) {
+            return "";
+        }
+        StringBuilder text = new StringBuilder();
+        if (port.output()) {
+            for (OutputSink sink : component.sinks(port.index())) {
+                text.append(dev.bwr.mod.panel.component.OutputSinks.save(sink)).append('|');
+            }
+        } else {
+            text.append(InputSources.save(component.source(port.index())));
+        }
+        if (!port.output()) {
+            text.append('#').append(component.boundUnit(port.index()));
+        }
+        if (component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData data) {
+            text.append('#').append(data.condition).append(data.setpoint);
+        }
+        return text.toString();
+    }
+
+    /**
+     * Follows the panel: picks up the component again after a full state replaced it, and reports whether what the
+     * screen shows of the port has changed (our own Apply arriving, or another player's edit), so the screen redraws.
+     * Returns null when the component is gone and the screen should close.
+     */
+    public Boolean sync() {
+        PanelComponent now = block.isRemoved() ? null : block.component(componentId);
+        if (now == null || now.type() == null || now.type() != component.type()) {
+            return null;
+        }
+        component = now;
+        String signature = signature();
+        boolean changed = !signature.equals(seen);
+        if (changed) {
+            seen = signature;
+            if (awaiting > 0) {
+                awaiting = 0;
+                result = awaitedText;
+                resultGood = true;
+            }
+            if (!annunciatorDirty()) {
+                loadAnnunciator();
+            }
+        } else if (awaiting > 0 && --awaiting == 0) {
+            // Nothing changed: the server refused it (its reason is on the action bar) or it was already wired so.
+            result = Component.translatable("screen.bwr.panel_bind.nothing_changed");
+            resultGood = false;
+            return true;
+        }
+        return changed;
+    }
+
+    /** Starts waiting for the answer to a request; {@code text} is shown once the panel's state shows it took. */
+    private void await(Component text) {
+        awaiting = 40;
+        awaitedText = text;
+        result = null;
+    }
+
+    /** Call when Apply is sent: what the "Connected" line will say once the server has made the link. */
+    public void applied() {
+        Component what;
+        if (selected != null && (mode == Mode.PLANT || mode == Mode.CCNET)) {
+            String label = selected.label().getString();
+            for (PanelPayloads.SignalEntry signal : device.signals()) {
+                if (!port.output() && signal.key().equals(selected.key())) {
+                    label = signal.label();
+                }
+            }
+            PanelPayloads.CommandEntry command = port.output() ? command(selected.key()) : null;
+            if (command != null) {
+                label = command.label();
+            }
+            what = Component.translatable("screen.bwr.panel_bind.connected", machineText(), label);
+        } else if (selected != null) {
+            what = Component.translatable("screen.bwr.panel_bind.connected_other", selected.label());
+        } else {
+            what = Component.translatable("screen.bwr.panel_bind.connected_other", Component.translatable(mode.translationKey()));
+        }
+        await(what);
+    }
+
+    /** The alarm direction or setpoint alone was sent: the line says so once the window shows it. */
+    public void awaitAlarm() {
+        await(Component.translatable("screen.bwr.panel_bind.alarm_set"));
+    }
+
+    /** Whether the selected input reads nothing (so there is nothing for Clear to do). */
+    public boolean unwired() {
+        return port != null && !port.output() && InputSources.KIND_NONE.equals(component.source(port.index()).kind());
+    }
+
+    /** Why Apply is greyed out, as a translation key, for its tooltip. */
+    public String whyNot() {
+        if ((usesScale() || usesTransform()) && scale() == null) {
+            return "screen.bwr.panel_bind.why.scale";
+        }
+        if (usesTransform() && offset() == null) {
+            return "screen.bwr.panel_bind.why.offset";
+        }
+        if (usesFixed() && fixed() == null) {
+            return "screen.bwr.panel_bind.why.fixed";
+        }
+        if (usesAlarm() && setpoint() == null) {
+            return "screen.bwr.panel_bind.why.setpoint";
+        }
+        if (mode == Mode.CCNET && !(ccUsable() && portNumber() == device.ccPort())) {
+            return "screen.bwr.panel_bind.why.port";
+        }
+        if (mode == Mode.PLANT && !deviceUsable()) {
+            return "screen.bwr.panel_bind.why.machine";
+        }
+        return "screen.bwr.panel_bind.why.pick";
+    }
+
+    /** Why the list is empty, as a translation key. */
+    public String emptyReason() {
+        if (!filter.isBlank()) {
+            return "screen.bwr.panel_bind.empty.filter";
+        }
+        if (mode == Mode.COMPONENT) {
+            return "screen.bwr.panel_bind.empty.component";
+        }
+        if (port != null && !port.output() && measures() != null) {
+            return "screen.bwr.panel_bind.empty.measures";
+        }
+        return port != null && port.output() ? "screen.bwr.panel_bind.empty.commands" : "screen.bwr.panel_bind.empty.signals";
+    }
+
+    public void cleared() {
+        await(Component.translatable("screen.bwr.panel_bind.disconnected"));
+    }
+
+    /** The selected machine by its own name, else its block name. */
+    public Component machineText() {
+        return device.machineName().isEmpty() ? Component.translatable(device.deviceName()) : Component.literal(device.machineName());
+    }
+
+    // ---- live value
+
+    /** The unit of what the selected input reads now ("" when it has none or is not wired to a machine). */
+    public String boundUnit() {
+        return port == null || port.output() ? "" : component.boundUnit(port.index());
+    }
+
+    /**
+     * "Reading now: 1012 psig" for a wired input (the value the component itself shows, after scale and offset), "Now: on"
+     * for an output, or null when there is nothing to show.
+     */
+    public Component live() {
+        if (port == null) {
+            return null;
+        }
+        if (port.output()) {
+            double value = component.output(port.index());
+            return Double.isNaN(value) ? null : Component.translatable("screen.bwr.panel_bind.output_now", LinkText.trim(value));
+        }
+        InputSource source = component.source(port.index());
+        if (InputSources.KIND_NONE.equals(source.kind())) {
+            return null;
+        }
+        boolean onOff = component.boundQuantity(port.index()) == dev.bwr.mod.signal.Quantity.BOOLEAN.ordinal();
+        return Component.translatable("screen.bwr.panel_bind.reading_now", LinkText.value(component.input(port.index()), boundUnit(), onOff));
+    }
+
+    // ---- an annunciator window's alarm test, on this screen
+
+    public boolean isAnnunciator() {
+        return component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData;
+    }
+
+    /** Whether the alarm direction and setpoint are shown: an annunciator window's input. */
+    public boolean usesAlarm() {
+        return isAnnunciator() && port != null && !port.output();
+    }
+
+    private void loadAnnunciator() {
+        if (component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData data) {
+            conditionWas = conditionText = data.condition;
+            setpointWas = setpointText = trimPlain(data.setpoint);
+        }
+    }
+
+    public List<String> conditions() {
+        return dev.bwr.mod.panel.component.AnnunciatorData.CONDITIONS;
+    }
+
+    public boolean annunciatorDirty() {
+        return isAnnunciator() && (!conditionText.equals(conditionWas) || !setpointText.strip().equals(setpointWas));
+    }
+
+    public Double setpoint() {
+        try {
+            double value = Double.parseDouble(setpointText.trim());
+            return Double.isFinite(value) && Math.abs(value) <= dev.bwr.mod.panel.component.AnnunciatorData.LIMIT ? value : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** The unit the setpoint is in: that of the signal picked in the list, else of the signal wired now. */
+    public String setpointUnit() {
+        if (selected != null && mode == Mode.PLANT) {
+            for (PanelPayloads.SignalEntry signal : device.signals()) {
+                if (signal.key().equals(selected.key())) {
+                    return signal.unit();
+                }
+            }
+        }
+        return boundUnit();
+    }
+
+    /** The configure edit that sets only the alarm direction and setpoint; call when {@link #annunciatorDirty()}. */
+    public net.minecraft.nbt.CompoundTag toAlarmEdit() {
+        net.minecraft.nbt.CompoundTag config = new net.minecraft.nbt.CompoundTag();
+        config.putString("Condition", conditionText);
+        config.putDouble("Setpoint", setpoint());
+        net.minecraft.nbt.CompoundTag edit = new net.minecraft.nbt.CompoundTag();
+        edit.put("Config", config);
+        conditionWas = conditionText;
+        setpointWas = setpointText.strip();
+        return edit;
+    }
+
+    // ---- a gauge's first link fits its range
+
+    /**
+     * Whether this Apply is the first machine link of a gauge or bar whose range is still the 0 to 100 it was placed
+     * with: the screen then asks the server to fit Min and Max to the signal's own range, so a 1000 psig reading does not
+     * sit pinned at the top of a 0 to 100 dial. Display only; the player can still type a range or press Fit range.
+     */
+    public boolean firstGaugeLink() {
+        if (port == null || port.output() || mode != Mode.PLANT || selected == null) {
+            return false;
+        }
+        double min;
+        double max;
+        if (component.data() instanceof dev.bwr.mod.panel.component.GaugeData gauge) {
+            min = gauge.min;
+            max = gauge.max;
+        } else if (component.data() instanceof dev.bwr.mod.panel.component.BarGraphData) {
+            net.minecraft.nbt.CompoundTag tag = component.data().toTag();
+            min = tag.getDouble("Min");
+            max = tag.getDouble("Max");
+        } else {
+            return false;
+        }
+        if (min != 0.0 || max != 100.0) {
+            return false;
+        }
+        for (int i = 0; i < component.inputCount(); i++) {
+            if (component.source(i) instanceof PlantSource) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static net.minecraft.nbt.CompoundTag fitRangeEdit() {
+        net.minecraft.nbt.CompoundTag edit = new net.minecraft.nbt.CompoundTag();
+        edit.putBoolean("FitRange", true);
+        return edit;
+    }
+
+    // ---- what a command link will do
+
+    /** One line under the send controls: what the link sends and when, in plain words. Null when no command is picked. */
+    public Component preview() {
+        if (!usesSinkMode() || selected == null) {
+            return null;
+        }
+        PanelPayloads.CommandEntry command = command(selected.key());
+        if (command == null) {
+            return null;
+        }
+        boolean relay = isRelay();
+        if (momentary) {
+            Double value = fixed();
+            return Component.translatable(relay ? "screen.bwr.panel_bind.preview_once_trip" : "screen.bwr.panel_bind.preview_once",
+                    command.label(), value == null ? "?" : trim(value));
+        }
+        if (command.pulse() || command.kind() == Kind.PULSE.ordinal()) {
+            return Component.translatable(relay ? "screen.bwr.panel_bind.preview_press_trip" : "screen.bwr.panel_bind.preview_press",
+                    command.label());
+        }
+        return Component.translatable(relay ? "screen.bwr.panel_bind.preview_follow_trip" : "screen.bwr.panel_bind.preview_follow",
+                command.label());
+    }
+
+    private static String trimPlain(double value) {
+        return value == Math.rint(value) && Math.abs(value) < 1.0e9 ? Long.toString((long) value) : Double.toString(value);
     }
 
     /** Whether Apply has everything it needs. */
@@ -424,6 +845,12 @@ public final class BindModel {
         if ((usesScale() || usesTransform()) && scale() == null || usesTransform() && offset() == null
                 || usesFixed() && fixed() == null) {
             return false;
+        }
+        if (usesAlarm() && setpoint() == null) {
+            return false;
+        }
+        if (usesAlarm() && annunciatorDirty() && selected == null && (mode == Mode.PLANT || mode == Mode.COMPONENT || mode == Mode.CCNET)) {
+            return true; // only the alarm direction or setpoint changed: Apply sends just that
         }
         return switch (mode) {
             case PLANT, COMPONENT -> selected != null;
@@ -450,7 +877,12 @@ public final class BindModel {
         }
     }
 
-    /** The bind packet for the current selection; only call when {@link #canApply()}. */
+    /** Whether Apply makes a link (false when it only sends an annunciator's changed alarm direction or setpoint). */
+    public boolean bindsOnApply() {
+        return selected != null || mode == Mode.REDSTONE || mode == Mode.CC;
+    }
+
+    /** The bind packet for the current selection; only call when {@link #canApply()} and {@link #bindsOnApply()}. */
     public PanelPayloads.Bind toBind() {
         WiringOps.BindKind kind = switch (mode) {
             case PLANT -> WiringOps.BindKind.PLANT;
@@ -484,7 +916,7 @@ public final class BindModel {
                 BlockPos.ZERO, "", BlockPos.ZERO, 0, position, 1.0);
     }
 
-    /** How the current port is wired now: the source of an input, or the sinks of an output. */
+    /** How the current port is wired now, in plain words: the source of an input, or one line per link of an output. */
     public List<Component> current() {
         List<Component> lines = new ArrayList<>();
         if (port == null) {
@@ -492,16 +924,21 @@ public final class BindModel {
         }
         if (port.output()) {
             for (OutputSink sink : component.sinks(port.index())) {
-                lines.add(describeSink(sink));
+                lines.add(LinkText.sink(sink, isRelay()));
             }
-            if (lines.isEmpty()) {
-                lines.add(Component.translatable("sink.bwr.panel.none"));
-            }
-            lines.add(Component.translatable("sink.bwr.panel.cc"));
         } else {
-            lines.add(describeSource(component.source(port.index())));
+            lines.add(LinkText.source(component.source(port.index())));
         }
         return lines;
+    }
+
+    /** The note under an output's links: nothing connected yet, and (with CC:Tweaked) that a computer hears it anyway. */
+    public Component outputNote() {
+        boolean none = sinkCount() == 0;
+        if (dev.bwr.mod.BwrMod.isComputerCraftPresent()) {
+            return Component.translatable(none ? "screen.bwr.panel_bind.output_none_cc" : "screen.bwr.panel_bind.output_cc");
+        }
+        return none ? Component.translatable("screen.bwr.panel_bind.output_none") : Component.empty();
     }
 
     public int sinkCount() {
@@ -509,72 +946,20 @@ public final class BindModel {
     }
 
     public Component sinkText(int position) {
-        return describeSink(component.sinks(port.index()).get(position));
+        return LinkText.sink(component.sinks(port.index()).get(position), isRelay());
     }
 
     // ---- descriptions (also used by the wrench screen)
 
     public static Component describeSource(InputSource source) {
-        if (source instanceof PlantSource plant) {
-            BlockPos device = plant.device();
-            if (plant.scale() != 1.0 || plant.offset() != 0.0) {
-                return Component.translatable("source.bwr.panel.plant_scaled", plant.key(), device.getX(), device.getY(),
-                        device.getZ(), trim(plant.scale()), trim(plant.offset()));
-            }
-            return Component.translatable("source.bwr.panel.plant", plant.key(), device.getX(), device.getY(), device.getZ());
-        }
-        if (source instanceof CcPortSource cc) {
-            return Component.translatable("source.bwr.panel.cc_port", dev.bwr.mod.panel.MachinePorts.format(cc.port()), cc.key(),
-                    trim(cc.scale()), trim(cc.offset()));
-        }
-        if (source instanceof ComponentSource reference) {
-            return Component.translatable("source.bwr.panel.component", referenceLabel(reference));
-        }
-        if (source instanceof RedstoneSource) {
-            return Component.translatable("source.bwr.panel.redstone");
-        }
-        if (source instanceof CcSource cc) {
-            return Component.translatable(cc.awaiting() ? "source.bwr.panel.cc_awaiting" : "source.bwr.panel.cc");
-        }
-        if (InputSources.KIND_NONE.equals(source.kind())) {
-            return Component.translatable("source.bwr.panel.none");
-        }
-        return Component.translatable("source.bwr.panel.other", source.kind());
+        return LinkText.source(source);
     }
 
     public static Component describeSink(OutputSink sink) {
-        if (sink instanceof PlantSink plant) {
-            BlockPos device = plant.device();
-            if (plant.mode() == PlantSink.Mode.MOMENTARY) {
-                return Component.translatable("sink.bwr.panel.plant_momentary", plant.key(), device.getX(), device.getY(),
-                        device.getZ(), trim(plant.fixed()));
-            }
-            return Component.translatable("sink.bwr.panel.plant", plant.key(), device.getX(), device.getY(), device.getZ(),
-                    trim(plant.scale()));
-        }
-        if (sink instanceof RedstoneSink redstone) {
-            return Component.translatable("sink.bwr.panel.redstone", trim(redstone.scale()));
-        }
-        return Component.translatable("sink.bwr.panel.other", sink.kind());
+        return LinkText.sink(sink, false);
     }
 
     private static String trim(double value) {
         return value == Math.rint(value) ? Long.toString((long) value) : String.format(Locale.ROOT, "%.3g", value);
-    }
-
-    /** "LABEL.port" of a referenced component, or its raw id when the client does not know it. */
-    private static String referenceLabel(ComponentSource reference) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level != null && minecraft.level.isLoaded(reference.owner())
-                && minecraft.level.getBlockEntity(reference.owner()) instanceof PanelBlockEntity be) {
-            PanelComponent target = be.component(reference.componentId());
-            if (target != null && target.type() != null) {
-                List<PortSpec> outputs = target.type().outputPorts(target.data());
-                String port = reference.output() >= 0 && reference.output() < outputs.size()
-                        ? outputs.get(reference.output()).key() : Integer.toString(reference.output());
-                return target.label() + "." + port;
-            }
-        }
-        return "#" + reference.componentId() + "." + reference.output();
     }
 }
