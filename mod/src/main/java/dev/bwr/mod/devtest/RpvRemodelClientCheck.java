@@ -48,7 +48,7 @@ public final class RpvRemodelClientCheck {
             // close-ups (a66): the dryer's vane plates, the separators' open bores from straight above, the diver's view under
             // the water of the open vessel, and blocks placed right against the round wall
             "closeups/1-dryer-vane-plates", "closeups/2-separator-bores-from-above", "closeups/3-underwater-in-open-vessel",
-            "closeups/4-blocks-against-the-vessel"};
+            "closeups/4-blocks-against-the-vessel", "closeups/5-underwater-in-suppression-pool"};
 
     private record Shot(Vec3 stand, Vec3 target) {
     }
@@ -72,7 +72,7 @@ public final class RpvRemodelClientCheck {
             new Shot(v(-36, 58, 42), v(-29.5, 30, 50.5)),
             new Shot(v(-38.5, 16, -0.5), v(-37.5, 6, 2.5)),
             // the close-ups' places depend on each vessel's own proportions: act() sets them
-            null, null, null, null};
+            null, null, null, null, null};
 
     private static boolean started, requested, standing, built;
     private static volatile Throwable failure;
@@ -230,6 +230,15 @@ public final class RpvRemodelClientCheck {
 
     private static void act(ServerLevel level, int stage) throws Exception {
         switch (stage) {
+            case 17 -> {
+                // a ring suppression pool, filled to the rim from its metered inventory: the eye under water in the ring,
+                // looking along it between the outer and the inner wall
+                BlockPos o = O.offset(50, 0, 45);
+                var pool = A63RingPoolTests.buildRing(level, o, false, true);
+                check(pool.isFormed(), "the ring pool forms: " + pool.statusLines());
+                pool.pool().receiveWaterKg(pool.pool().getDesignMassKg(), 30);
+                SHOTS[stage] = eye(o.getX() + 2.5, o.getY() + 3.2, o.getZ() + 2.2, o.getX() + 2.5, o.getY() + 2.4, o.getZ() + 12);
+            }
             case 13 -> {
                 // the large vessel, head off since stage 11: drained under the dryer, seen from just over the flange
                 level(large, -100);

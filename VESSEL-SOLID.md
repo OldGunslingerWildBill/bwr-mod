@@ -21,6 +21,9 @@ the four classes in `mod/src/main/java/dev/bwr/mod/mixin/`. Tests: `VesselSolidT
   flange, when the cavity seal holds it), the player swims, sinks, floats, sees the underwater fog, makes bubbles and runs out
   of air exactly as in vanilla water, up to the drawn surface. A closed vessel, a drained one, and everything above the
   surface are as before.
+- **The suppression pool is water too.** A formed concrete suppression pool, enclosed tank or ring pool: the cells under the
+  drawn surface of its metered water are water to the game (swim, fog, bubbles). An empty pool is air; a ring pool's inner wall
+  and dry pit stay dry. The inventory is only read, and a water source the player puts inside still adds nothing to it.
 - **The cavity seal plate is the well's floor.** It collides wherever it is drawn, including over the one-block gap and
   through the box corners.
 
@@ -45,6 +48,16 @@ round wall, a second water surface next to the drawn one, and leaks the moment a
 player-only movement mixin: bubbles, camera fog, breathing, item and mob behaviour all read the level's fluid, so each would
 need its own patch.
 
+The pool: its controller tells `VesselSolid.pool` its box and drawn surface in its own tick (server and client), and the same
+hook answers for its air cells. The pool's survey, the relief valves' open-water search and `LoadedWorld.fluid` read the block's
+own fluid, so the drawn water is never mistaken for water blocks.
+
+## Cost
+
+One flag (`VesselSolid.none()`) is read first by every hook: with no formed vessel and no formed pool anywhere a call returns
+at once. Otherwise each vessel costs one box test and each pool a few integer compares before anything else is looked at. The
+fluid hook makes no object per call. `VesselSolidBench` (`-PbwrGameTestNamespaces=bwrsolidbench`) logs nanoseconds per call.
+
 ## Forming and old saves
 
 The classic rule (every face cell of the box is a vessel block or a port) is unchanged and is tried first, so every old
@@ -55,6 +68,9 @@ vessel blocks back once to form it again.
 
 ## Limits
 
+- A block placed in a box cell is only let in where no steel passes, so against the round wall a stepped edge of under one
+  block remains (see `closeups/4-blocks-against-the-vessel.png`). The air cells inside the box's corners, outside the round
+  wall, take ordinary blocks.
 - Thin parts have no collision: core spray rings, feedwater spargers, head studs, lifting rods. Nozzle and port blocks keep
   their full cube.
 - The refuelling bridge, mast, grapple and the crane are not entities and are not affected.

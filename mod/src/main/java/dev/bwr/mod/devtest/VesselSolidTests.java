@@ -447,4 +447,90 @@ public final class VesselSolidTests {
         }
         h.succeed();
     }
+
+    // ---------------------------------------------------------------
+    // 5. The suppression pool's metered water is water too
+    // ---------------------------------------------------------------
+
+    private static void tickPool(ServerLevel l, dev.bwr.mod.suppression.SuppressionPoolBlockEntity pool) {
+        dev.bwr.mod.suppression.SuppressionPoolBlockEntity.serverTick(l, pool.getBlockPos(), pool.getBlockState(), pool);
+    }
+
+    /** The enclosed tank (9 x 5 x 7 shell, roof on): empty it is air; filled, its cells are water up to the drawn surface. */
+    @GameTest(template = "empty", templateNamespace = "bwrsolid", timeoutTicks = 400)
+    public static void suppressionTankIsWaterUpToItsSurface(GameTestHelper h) throws Exception {
+        var l = h.getLevel();
+        var o = origin(8);
+        var pool = SuppressionTankRegressionTests.build(l, o);
+        var water = pool.pool();
+        // empty: air
+        water.drainWaterKg(water.getMassKg());
+        tickPool(l, pool);
+        var low = o.offset(3, 1, 3);
+        check(h, pool.isFormed() && water.getLevelFraction() < 1e-9, "fixture: the tank is not formed and empty: " + water.getLevelFraction());
+        check(h, l.getFluidState(low).isEmpty() && !VesselSolid.inPoolWater(l, low), "an empty tank is water to the game");
+        // half full: the surface is drawn 1.5 blocks over the floor (three rows of water space)
+        water.receiveWaterKg(water.getDesignMassKg() / 2, 30);
+        tickPool(l, pool);
+        double mass = water.getMassKg(), fraction = water.getLevelFraction();
+        double surface = o.getY() + 1 + 3 * fraction;
+        check(h, fraction > .3 && fraction < .7, "fixture: the tank is not about half full: " + fraction);
+        check(h, l.getBlockState(low).isAir() && l.getFluidState(low).is(FluidTags.WATER) && l.getFluidState(low).isSource(),
+                "the filled tank's bottom row is not water: " + l.getFluidState(low));
+        var over = BlockPos.containing(o.getX() + 3.5, surface + 1.01, o.getZ() + 3.5);
+        check(h, l.getFluidState(over).isEmpty(), "water above the tank's drawn surface at " + over + " (surface " + surface + ")");
+        check(h, l.getFluidState(o.offset(0, 1, 3)).isEmpty() && l.getFluidState(o.offset(3, 0, 3)).isEmpty(), "the tank's wall or floor is water");
+        check(h, l.getFluidState(o.offset(-1, 1, 3)).isEmpty(), "water outside the tank");
+        var pig = EntityType.PIG.create(l);
+        pig.setPos(low.getX() + .5, low.getY(), low.getZ() + .5);
+        pig.baseTick();
+        check(h, pig.isInWater(), "a body in the filled tank is not in water");
+        // nothing was written, nothing was taken: no water block, the same inventory, and a survey still sees no sources
+        SuppressionBasinRegressionTests.validate(pool);
+        tickPool(l, pool);
+        check(h, pool.isFormed() && l.getBlockState(low).isAir(), "a water block was written into the tank, or it unformed: " + pool.statusLines());
+        check(h, Math.abs(water.getMassKg() - mass) < 1e-6, "the inventory changed: " + water.getMassKg() + " from " + mass);
+        // a real water source put inside is the player's own block and adds nothing
+        var bucket = o.offset(5, 3, 3);
+        l.setBlock(bucket, Blocks.WATER.defaultBlockState(), 3);
+        SuppressionBasinRegressionTests.validate(pool);
+        tickPool(l, pool);
+        check(h, Math.abs(water.getMassKg() - mass) < 1e-6, "a water source inside filled the inventory: " + water.getMassKg() + " from " + mass);
+        l.setBlock(bucket, Blocks.AIR.defaultBlockState(), 3);
+        // drained again: air again
+        water.drainWaterKg(water.getMassKg());
+        tickPool(l, pool);
+        check(h, l.getFluidState(low).isEmpty(), "a drained tank is still water to the game");
+        // gone with its controller
+        water.receiveWaterKg(water.getDesignMassKg() / 2, 30);
+        tickPool(l, pool);
+        check(h, l.getFluidState(low).is(FluidTags.WATER), "refilled tank is not water");
+        l.removeBlock(pool.getBlockPos(), false);
+        check(h, l.getFluidState(low).isEmpty(), "the water outlived the pool's controller");
+        h.succeed();
+    }
+
+    /** The ring pool: a section of the ring is water, the inner wall and the dry pit are not. */
+    @GameTest(template = "empty", templateNamespace = "bwrsolid", timeoutTicks = 400)
+    public static void ringPoolSectionIsWaterAndItsPitIsDry(GameTestHelper h) throws Exception {
+        var l = h.getLevel();
+        var o = origin(9);
+        var pool = A63RingPoolTests.buildRing(l, o, false, true);
+        check(h, pool.isFormed() && pool.isConcreteBasin(), "ring did not form: " + pool.statusLines());
+        var water = pool.pool();
+        water.drainWaterKg(water.getMassKg());
+        tickPool(l, pool);
+        check(h, l.getFluidState(o.offset(2, 2, 2)).isEmpty(), "an empty ring pool is water to the game");
+        water.receiveWaterKg(water.getDesignMassKg(), 30);
+        tickPool(l, pool);
+        check(h, water.getLevelFraction() > .95, "fixture: the ring is not full: " + water.getLevelFraction());
+        for (BlockPos cell : new BlockPos[]{o.offset(2, 2, 2), o.offset(12, 3, 7), o.offset(7, 1, 12), o.offset(1, 4, 13)}) {
+            check(h, l.getBlockState(cell).isAir() && l.getFluidState(cell).is(FluidTags.WATER), "a ring section is not water at " + cell.subtract(o));
+        }
+        check(h, l.getFluidState(o.offset(7, 2, 7)).isEmpty() && l.getFluidState(o.offset(5, 1, 5)).isEmpty(), "the dry pit is water");
+        check(h, l.getFluidState(o.offset(4, 2, 7)).isEmpty() && l.getFluidState(o.offset(10, 2, 4)).isEmpty(), "the inner wall is water");
+        check(h, l.getFluidState(o.offset(2, 6, 2)).isEmpty() && l.getFluidState(o.offset(-1, 2, 2)).isEmpty(), "water over the rim or outside the wall");
+        l.removeBlock(pool.getBlockPos(), false);
+        h.succeed();
+    }
 }

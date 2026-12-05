@@ -6,6 +6,7 @@
 - **Collision inside the open vessel.** Dryer, separators and standpipes, shroud head, top guide and fuel tops, shroud, support plate, jet pumps and lower plenum carry the player. Dropping in no longer ends on the bottom head. The cavity seal plate is the well's floor.
 - **Swimmable water.** The flooded open vessel and the flooded reactor well are water to the game up to the drawn surface (a `Level.getFluidState` hook; no water blocks, no change to the reactor's inventory): vanilla swimming, fog, bubbles, air. Closed or drained vessels are as before.
 - **Hollow tubes.** Standpipes and separator barrels are real tubes with an inner barrel and turning vanes; the dryer banks are upright vane plates, the hoods folded plate, the drain channels rectangular tube (new part `rpv_dryer_drain`). Blender source `art/models/reactor_vessel_v2/build_parts.py`.
+- **The suppression pool is swimmable as well.** The metered water of a formed concrete pool, enclosed tank or ring pool is water to the game under its drawn surface (`VesselSolid.pool`, fed by the pool controller's own tick). Empty pools are air, the ring's pit is dry, the inventory is only read, and a water source placed inside still adds nothing.
 - First use of mixins in the mod (`bwr.mixins.json`, four small ones). Details and limits: [VESSEL-SOLID.md](VESSEL-SOLID.md). Tests: `VesselSolidTests` (`bwrsolid`).
 
 ## Unreleased: loss of feedwater heating towards the real range

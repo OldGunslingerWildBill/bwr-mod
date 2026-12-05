@@ -387,8 +387,9 @@ public class SafetyReliefValveBlockEntity extends BlockEntity {
         for (int i = 0; i < DISCHARGE_SEARCH_DEPTH; i++) {
             p.move(0, -1, 0);
             if(!level.isLoaded(p))return DischargePath.NONE;
-            if (level.getFluidState(p).getType() == Fluids.WATER
-                    || level.getFluidState(p).getType() == Fluids.FLOWING_WATER) {
+            // real water blocks only: a concrete pool's metered water is reached through a quencher, as before
+            var own = level.getBlockState(p).getFluidState();
+            if (own.getType() == Fluids.WATER || own.getType() == Fluids.FLOWING_WATER) {
                 return DischargePath.OPEN_WATER;
             }
             if(getBlockState().getBlock() instanceof AdsReliefValveBlock&&!level.getBlockState(p).isAir()

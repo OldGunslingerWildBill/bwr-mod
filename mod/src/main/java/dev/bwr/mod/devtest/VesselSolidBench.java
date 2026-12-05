@@ -93,6 +93,14 @@ public final class VesselSolidBench {
                 String.format("%.1f", move(l, min.getX() + 7.8, bottom + p.topGuide() + 3, min.getZ() + 7.7)),
                 String.format("%.1f", move(l, here.getX() + .5, here.getY(), here.getZ() + .5)));
         FixtureCleanup.drainAt(l, be.getBlockPos());
+        // a filled suppression tank as well (9 x 5 x 7 shell): the lookups over its interior and walls, and far from everything
+        var tank = SuppressionTankRegressionTests.build(l, new BlockPos(141400, 190, 141000));
+        tank.pool().receiveWaterKg(tank.pool().getDesignMassKg(), 30);
+        dev.bwr.mod.suppression.SuppressionPoolBlockEntity.serverTick(l, tank.getBlockPos(), tank.getBlockState(), tank);
+        var inTank = new BlockPos(141400, 190, 141000);
+        log.info("VESSEL SOLID BENCH: vessel and a filled suppression tank loaded: getFluidState in the tank {} ns ({}), far away {} ns, entity move far away {} ns",
+                String.format("%.2f", fluid(l, inTank)), l.getFluidState(inTank.offset(3, 1, 3)), String.format("%.2f", fluid(l, here)),
+                String.format("%.1f", move(l, here.getX() + .5, here.getY(), here.getZ() + .5)));
         h.succeed();
     }
 }

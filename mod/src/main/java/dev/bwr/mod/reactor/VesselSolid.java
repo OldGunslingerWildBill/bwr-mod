@@ -337,12 +337,84 @@ public final class VesselSolid {
 
     private static volatile Body[] BODIES = new Body[0];
 
+    /**
+     * A formed concrete suppression pool or tank: its metered water is drawn by its controller and, like the vessel's, is
+     * water to the game without a water block. Outer shell corners, the inner wall of a ring pool (or null), the drawn surface.
+     */
+    private static final class Pool {
+        final WeakReference<Level> level;
+        final BlockPos owner, min, max, innerMin, innerMax;
+        volatile double surface;
+
+        Pool(Level level, BlockPos owner, BlockPos min, BlockPos max, BlockPos innerMin, BlockPos innerMax) {
+            this.level = new WeakReference<>(level);
+            this.owner = owner;
+            this.min = min;
+            this.max = max;
+            this.innerMin = innerMin;
+            this.innerMax = innerMax;
+        }
+
+        /** How much of the cell is under the pool's water, 0..1: inside the walls, over the floor, outside a ring's inner wall and pit. */
+        double waterIn(int x, int y, int z) {
+            if (x <= min.getX() || x >= max.getX() || z <= min.getZ() || z >= max.getZ() || y <= min.getY() || y >= max.getY()) return 0;
+            if (innerMin != null && x >= innerMin.getX() && x <= innerMax.getX() && z >= innerMin.getZ() && z <= innerMax.getZ()) return 0;
+            return Math.clamp(surface - y, 0, 1);
+        }
+    }
+
+    private static volatile Pool[] POOLS = new Pool[0];
+    /** One flag for every hook: no formed vessel and no formed pool anywhere. */
+    private static volatile boolean NONE = true;
+
     private VesselSolid() {
     }
 
     /** No formed vessel anywhere: every hook returns at once. */
     public static boolean none() {
-        return BODIES.length == 0;
+        return NONE;
+    }
+
+    /**
+     * Registers, moves or (with null bounds) removes the water of the suppression pool whose controller is at {@code owner}.
+     * {@code surface}: the world height the water is drawn to. Called from the controller's own tick: cheap when nothing changed.
+     */
+    public static void pool(Level level, BlockPos owner, BlockPos min, BlockPos max, BlockPos innerMin, BlockPos innerMax, double surface) {
+        if (level == null) return;
+        for (Pool p : POOLS) {
+            if (p.owner.equals(owner) && p.level.get() == level) {
+                if (min != null && p.min.equals(min) && p.max.equals(max) && java.util.Objects.equals(p.innerMin, innerMin)
+                        && java.util.Objects.equals(p.innerMax, innerMax)) {
+                    if (p.surface != surface) p.surface = surface;
+                    return;
+                }
+                break;
+            }
+        }
+        if (min == null && POOLS.length == 0) return;
+        setPool(level, owner, min, max, innerMin, innerMax, surface);
+    }
+
+    private static synchronized void setPool(Level level, BlockPos owner, BlockPos min, BlockPos max, BlockPos innerMin, BlockPos innerMax, double surface) {
+        var next = new ArrayList<Pool>();
+        for (Pool p : POOLS) {
+            Level l = p.level.get();
+            if (l != null && !(l == level && p.owner.equals(owner))) next.add(p);
+        }
+        if (min != null) {
+            Pool p = new Pool(level, owner.immutable(), min, max, innerMin, innerMax);
+            p.surface = surface;
+            next.add(p);
+        }
+        POOLS = next.toArray(Pool[]::new);
+        NONE = BODIES.length == 0 && POOLS.length == 0;
+    }
+
+    /** Whether a formed pool's drawn water covers this cell, whatever block is in it. */
+    public static boolean inPoolWater(Level level, BlockPos pos) {
+        for (Pool p : POOLS)
+            if (p.waterIn(pos.getX(), pos.getY(), pos.getZ()) > 0 && p.level.get() == level) return true;
+        return false;
     }
 
     /**
@@ -375,6 +447,7 @@ public final class VesselSolid {
             return;
         }
         BODIES = next.toArray(Body[]::new);
+        NONE = BODIES.length == 0 && POOLS.length == 0;
     }
 
     private static boolean sameSeal(CavitySeal.Visual a, CavitySeal.Visual b) {
@@ -448,6 +521,14 @@ public final class VesselSolid {
             if (amount < 1 || !passable(level, pos)) continue;
             return amount >= 8 ? Fluids.WATER.getSource(false) : Fluids.WATER.getFlowing(amount, false);
         }
+        // a suppression pool's metered water: its air cells only (hardware and the player's own water answer for themselves)
+        for (Pool p : POOLS) {
+            double f = p.waterIn(pos.getX(), pos.getY(), pos.getZ());
+            if (f <= 0 || p.level.get() != level) continue;
+            int amount = (int) Math.round(f * 9);
+            if (amount < 1 || !level.getBlockState(pos).isAir()) continue;
+            return amount >= 8 ? Fluids.WATER.getSource(false) : Fluids.WATER.getFlowing(amount, false);
+        }
         return null;
     }
 
@@ -468,7 +549,7 @@ public final class VesselSolid {
     public static boolean flooded(Level level, BlockPos pos) {
         for (Body b : BODIES)
             if (b.level.get() == level && b.reach.contains(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) && b.waterIn(pos) > 0) return true;
-        return false;
+        return inPoolWater(level, pos);
     }
 
     /** Whether the cell answers "water" to the level (air or a hidden vessel cell under the drawn surface). */
@@ -478,11 +559,13 @@ public final class VesselSolid {
 
     /** Whether the entity is within a formed vessel's box or well, where the server must not take standing or swimming for flying. */
     public static boolean around(Entity entity) {
-        Body[] bodies = BODIES;
-        if (bodies.length == 0) return false;
+        if (NONE) return false;
         AABB box = entity.getBoundingBox().inflate(.0625).expandTowards(0, -.55, 0);
-        for (Body b : bodies)
+        for (Body b : BODIES)
             if (b.reach.intersects(box) && b.level.get() == entity.level()) return true;
+        for (Pool p : POOLS)
+            if (box.intersects(p.min.getX(), p.min.getY(), p.min.getZ(), p.max.getX() + 1, p.max.getY() + 1, p.max.getZ() + 1)
+                    && p.level.get() == entity.level()) return true;
         return false;
     }
 }
