@@ -22,6 +22,7 @@ public final class BwrItems {
     public static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(BwrMod.MOD_ID);
     public static final DeferredItem<BlockItem> FE_METER=ITEMS.registerSimpleBlockItem(BwrBlocks.FE_METER);
+    public static final DeferredItem<BlockItem> REDSTONE_CONVERTER=ITEMS.registerSimpleBlockItem(BwrBlocks.REDSTONE_CONVERTER);
     public static final DeferredItem<BlockItem> AREA_RADIATION_MONITOR = ITEMS.register("area_radiation_monitor",
             () -> new dev.bwr.mod.radiation.AreaRadiationMonitorItem(BwrBlocks.AREA_RADIATION_MONITOR.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> ROD_WORTH_MINIMIZER = ITEMS.register("rod_worth_minimizer",
@@ -909,6 +910,7 @@ public final class BwrItems {
                         output.accept(PLANT_COMPUTER.get());
                         output.accept(ANNUNCIATOR_CONTROL.get());
                         output.accept(INTERLOCK_RELAY.get());
+                        output.accept(REDSTONE_CONVERTER.get());
                         output.accept(RELAY_CABINET.get());
                         output.accept(RELAY_CABINET_PLAIN.get());
                         output.accept(OPERATOR_DESK.get());

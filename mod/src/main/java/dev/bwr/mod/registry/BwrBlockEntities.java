@@ -40,6 +40,9 @@ public final class BwrBlockEntities {
             ROD_WORTH_MINIMIZER = BLOCK_ENTITIES.register("rod_worth_minimizer", () -> BlockEntityType.Builder.of(
                     dev.bwr.mod.rods.RodWorthMinimizerBlockEntity::new, BwrBlocks.ROD_WORTH_MINIMIZER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<dev.bwr.mod.grid.FeMeterBlockEntity>> FE_METER=BLOCK_ENTITIES.register("fe_meter",()->BlockEntityType.Builder.of(dev.bwr.mod.grid.FeMeterBlockEntity::new,BwrBlocks.FE_METER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.converter.RedstoneConverterBlockEntity>>
+            REDSTONE_CONVERTER = BLOCK_ENTITIES.register("redstone_converter", () -> BlockEntityType.Builder.of(
+                    dev.bwr.mod.converter.RedstoneConverterBlockEntity::new, BwrBlocks.REDSTONE_CONVERTER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<dev.bwr.mod.grid.GridTieBlockEntity>> GRID_TIE=
             BLOCK_ENTITIES.register("grid_tie",()->BlockEntityType.Builder.of(dev.bwr.mod.grid.GridTieBlockEntity::new,BwrBlocks.GRID_TIE.get()).build(null));
 

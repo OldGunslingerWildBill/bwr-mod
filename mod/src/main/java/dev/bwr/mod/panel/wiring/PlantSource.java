@@ -30,16 +30,28 @@ public final class PlantSource implements InputSource {
     private final String key;
     private final double scale;
     private final double offset;
+    private final boolean auto;
 
     public PlantSource(BlockPos device, String key) {
         this(device, key, 1.0, 0.0);
     }
 
     public PlantSource(BlockPos device, String key, double scale, double offset) {
+        this(device, key, scale, offset, false);
+    }
+
+    /** {@code auto}: filled in by a Redstone Converter link, so unlinking it takes it away again (saved only when true). */
+    public PlantSource(BlockPos device, String key, double scale, double offset, boolean auto) {
         this.device = device.immutable();
         this.key = key;
         this.scale = scale;
         this.offset = offset;
+        this.auto = auto;
+    }
+
+    /** Whether a converter link put this source here. */
+    public boolean auto() {
+        return auto;
     }
 
     /** Multiplier applied to the raw signal (default 1). */
@@ -92,6 +104,9 @@ public final class PlantSource implements InputSource {
         if (offset != 0.0) {
             tag.putDouble("Offset", offset);
         }
+        if (auto) {
+            tag.putBoolean("Auto", true);
+        }
     }
 
     /** Loader: a tag without position and key is kept verbatim rather than rewritten. */
@@ -118,6 +133,6 @@ public final class PlantSource implements InputSource {
             offset = tag.getDouble("Offset");
         }
         return new PlantSource(new BlockPos(tag.getInt("X"), tag.getInt("Y"), tag.getInt("Z")), tag.getString("Key"),
-                scale, offset);
+                scale, offset, tag.getBoolean("Auto"));
     }
 }
