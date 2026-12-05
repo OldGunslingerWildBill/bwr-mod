@@ -91,7 +91,7 @@ public final class FabricationDeskTests {
             Map.entry("push_turn_switch", FabricationCategory.SWITCHES), Map.entry("interlock_relay", FabricationCategory.SWITCHES),
             Map.entry("dial_gauge", FabricationCategory.GAUGES), Map.entry("edgewise_gauge_horizontal", FabricationCategory.GAUGES),
             Map.entry("edgewise_gauge_vertical", FabricationCategory.GAUGES), Map.entry("bar_gauge", FabricationCategory.GAUGES),
-            Map.entry("lamp", FabricationCategory.LAMPS), Map.entry("annunciator", FabricationCategory.LAMPS), Map.entry("annunciator_control", FabricationCategory.LAMPS),
+            Map.entry("lamp", FabricationCategory.LAMPS), Map.entry("annunciator_box", FabricationCategory.LAMPS), Map.entry("annunciator_control", FabricationCategory.LAMPS),
             Map.entry("seven_segment_display", FabricationCategory.DISPLAYS), Map.entry("sixteen_segment_display", FabricationCategory.DISPLAYS),
             Map.entry("bar_graph", FabricationCategory.DISPLAYS), Map.entry("wall_display", FabricationCategory.DISPLAYS),
             Map.entry("wall_display_wide", FabricationCategory.DISPLAYS));
