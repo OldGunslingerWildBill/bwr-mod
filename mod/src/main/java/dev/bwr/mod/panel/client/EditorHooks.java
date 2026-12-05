@@ -13,6 +13,7 @@ public final class EditorHooks {
     /** Opens the editor on the panel block at {@code pos}, which the server has just checked. */
     public static void open(BlockPos pos) {
         Minecraft minecraft = Minecraft.getInstance();
+        com.mojang.logging.LogUtils.getLogger().info("EDITOR open {} level {} loaded {}", pos, minecraft.level != null, minecraft.level != null && minecraft.level.isLoaded(pos));
         if (minecraft.level != null && minecraft.level.isLoaded(pos) && minecraft.level.getBlockEntity(pos) instanceof PanelBlockEntity) {
             minecraft.setScreen(new EditorScreen(pos));
         }

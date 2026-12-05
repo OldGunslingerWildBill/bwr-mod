@@ -290,6 +290,10 @@ public final class EditorScreen extends Screen {
                 || mc.player.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(anchor)) > (double) PanelConfig.linkRange() * PanelConfig.linkRange()
                 || LinkTools.heldWrench(mc.player).isEmpty() && PanelOps.holdsTool(mc.player) == false
                 || !PanelEditorOps.isAnnunciatorPanel(mc.level, anchor)) {
+            com.mojang.logging.LogUtils.getLogger().info("EDITOR closing: player {} level {} loaded {} be {} far {} tool {} annunciator {}", mc.player != null, mc.level != null,
+                    mc.level != null && mc.level.isLoaded(anchor), mc.level != null && mc.level.getBlockEntity(anchor) instanceof PanelBlockEntity,
+                    mc.player != null && mc.player.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(anchor)),
+                    mc.player != null && !LinkTools.heldWrench(mc.player).isEmpty(), mc.level != null && PanelEditorOps.isAnnunciatorPanel(mc.level, anchor));
             onClose();
             return;
         }
