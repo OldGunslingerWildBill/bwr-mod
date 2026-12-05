@@ -841,6 +841,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             if (pendingRestore != null) {
                 tryRestore(pendingRestore);
                 pendingRestore = null;
+                syncHeadToVessel();
+                core.getPressureVessel().adoptHeadMapping();
             }
             // After tryRestore, never before. fromState puts the rods back where
             // the player left them, and the network's demand array is what
@@ -1052,6 +1054,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             vessel.restoreLiquidMassKg(pendingWellMassKg * (vessel.getInventoryScale() / pendingWellScale));
             pendingWellMassKg = -1;
             pendingWellScale = 1.0;
+            syncHeadToVessel();
+            vessel.adoptHeadMapping();
         }
     }
 

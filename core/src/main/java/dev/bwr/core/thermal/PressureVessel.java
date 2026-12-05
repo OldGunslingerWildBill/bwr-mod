@@ -369,6 +369,12 @@ public final class PressureVessel {
     private double flangeLevelIn = FLANGE_LEVEL_IN;
     /** Whether the closure head is modelled (flange at its real height, dome and vent above it): set by the plant, not saved. */
     private boolean closureTop;
+    /**
+     * Whether the water over the flange is mapped through the head (head on) rather than through the well. Taken from the head
+     * whenever the vessel holds no water over its flange, and kept while it does: closing the head over a flooded well leaves the
+     * water exactly where it is, and the head's dome takes over once the water is back at the flange.
+     */
+    private boolean headMapping;
     /** Top tap of the shutdown range on the head, instrument inches: the top of the head; {@link #flangeLevelIn} + 175 on Columbia. */
     private double headTopLevelIn = FLANGE_LEVEL_IN + FLANGE_TO_TOP_TAP_IN;
     private boolean wellSpilling;
@@ -725,6 +731,9 @@ public final class PressureVessel {
         double liquidDensity = Saturation.liquidDensityKgPerM3(psia);
 
         double liquidVolumeM3 = liquidMassKg / liquidDensity;
+        if (closureTop && liquidVolumeM3 <= volumeAtFlangeM3()) {
+            headMapping = !wellSpilling;
+        }
         double collapsedHeightM = liquidVolumeM3 / levelAreaM2;
         this.collapsedLevelIn = collapsedHeightM / METRES_PER_INCH
                 - PhysicalConstants.INSTRUMENT_ZERO_ABOVE_VESSEL_ZERO_IN;
@@ -1458,7 +1467,16 @@ public final class PressureVessel {
     }
 
     private boolean headOnMapping() {
-        return closureTop && !wellSpilling;
+        return closureTop && headMapping;
+    }
+
+    /**
+     * Takes the head's state now, whatever water is over the flange: used after a load, when the water is put back and the
+     * head's state is learned. The water inventory is not touched; the level it reads is.
+     */
+    public void adoptHeadMapping() {
+        headMapping = closureTop && !wellSpilling;
+        recomputeLevels();
     }
 
     private double headRiseMaxM() {
