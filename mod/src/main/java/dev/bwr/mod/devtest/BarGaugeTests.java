@@ -548,4 +548,33 @@ public final class BarGaugeTests {
         helper.assertTrue(type.designSide() == 8, "its caption is in proportion from the smallest big size (8 cells): " + type.designSide());
         helper.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void levelRangePresetsFillTheirScales(GameTestHelper helper) {
+        ComponentType type = ComponentTypes.BAR_GAUGE;
+        PanelComponent component = new PanelComponent(1, type, 0, 0, Footprint.of(10, 16), "BG-1");
+        GaugeData data = (GaugeData) component.data();
+        helper.assertTrue(GaugeData.PRESETS.containsAll(List.of("shutdown", "upset", "fuel_zone")), "the wrench offers the three new presets");
+        Object[][] expected = {{"shutdown", 0.0, 400.0}, {"upset", 0.0, 180.0}, {"fuel_zone", -310.0, -110.0}};
+        for (Object[] row : expected) {
+            CompoundTag incoming = new CompoundTag();
+            incoming.putString("Preset", (String) row[0]);
+            CompoundTag merged = ConfigSchema.merge(type.configSchema(), data.toTag(), incoming);
+            type.adjustConfig(component, merged);
+            data.load(merged);
+            helper.assertTrue(data.min == (double) row[1] && data.max == (double) row[2] && data.preset.equals(row[0]),
+                    row[0] + " fills " + row[1] + " to " + row[2] + ": " + data.toTag());
+            GaugeData again = new GaugeData(GaugeData.BAR_GAUGE);
+            again.load(data.toTag());
+            helper.assertTrue(again.toTag().equals(data.toTag()) && again.preset.equals(row[0]), row[0] + " survives a reload");
+        }
+        helper.assertTrue(data.bandLow[0] == -168.0 && data.bandHigh[0] == -166.0 && data.bandHigh[1] == 0.0,
+                "the fuel zone face marks only the top of the fuel");
+        GaugeData plain = new GaugeData(GaugeData.BAR_GAUGE);
+        plain.apply(GaugeData.PRESET_SHUTDOWN);
+        helper.assertTrue(plain.min == 0 && plain.max == 400 && plain.bandHigh[0] == 0.0 && plain.bandHigh[3] == 0.0, "the shutdown face is plain");
+        plain.apply(GaugeData.PRESET_UPSET);
+        helper.assertTrue(plain.bandLow[0] == 54.5 && plain.bandHigh[0] == 180.0, "the upset range is red above the level 8 trip");
+        helper.succeed();
+    }
 }

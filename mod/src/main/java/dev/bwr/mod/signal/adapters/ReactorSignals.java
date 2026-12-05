@@ -60,6 +60,10 @@ final class ReactorSignals {
             .number("reactivity_dollars", "Reactivity", "$", -5, 1, core(ReactorCore::getReactivityDollars))
             .number("pressure", "Dome pressure", "psig", 0, 1400, core(ReactorCore::getPressurePsig))
             .number("level", "Indicated water level", "in", -200, 100, core(ReactorCore::getIndicatedLevelIn))
+            .number("level_upset", "Upset range water level", "in", 0, 180, core(ReactorCore::getUpsetRangeLevelIn))
+            .number("level_fuel_zone", "Fuel zone water level, compensated", "in", -310, -110, core(ReactorCore::getFuelZoneLevelIn))
+            .number("level_fuel_zone_uncompensated", "Fuel zone water level, uncompensated", "in", -310, -110,
+                    core(ReactorCore::getFuelZoneLevelUncompensatedIn))
             .number("core_flow", "Core flow", "fraction of rated", 0, 1.2, core(ReactorCore::getCoreFlowFraction))
             .number("void_fraction", "Core void fraction", "fraction", 0, 1, core(ReactorCore::getVoidFraction))
             .number("natural_circulation", "Natural circulation flow", "fraction of rated", 0, 1, core(ReactorCore::getNaturalCirculationFlowFraction))
@@ -182,6 +186,8 @@ final class ReactorSignals {
         if (core == null) return List.of();
         int n = core.getControlRodCount();
         List<SignalSpec> specs = new ArrayList<>(n * 3);
+        // The shutdown range reaches the top of this vessel's head, so its top is this build's (0 to 400 in on Columbia's proportions).
+        specs.add(new SignalSpec("level_shutdown", "Shutdown range water level", "in", 0, core.getShutdownRangeTopIn(), Kind.NUMBER));
         for (int i = 1; i <= n; i++) {
             specs.add(new SignalSpec("rod_" + i + "_position", "Rod " + i + " position", "notch", 0, MAX_ROD_LABEL, Kind.LEVEL));
             specs.add(new SignalSpec("rod_" + i + "_demand", "Rod " + i + " demand", "notch", 0, MAX_ROD_LABEL, Kind.LEVEL));
@@ -244,6 +250,9 @@ final class ReactorSignals {
     }
 
     private static OptionalDouble readRod(ReactorControllerBlockEntity be, String key) {
+        if (key.equals("level_shutdown")) {
+            return be.core() == null ? OptionalDouble.empty() : OptionalDouble.of(be.core().getShutdownRangeLevelIn());
+        }
         if (key.startsWith("lprm_")) return readLprm(be, key);
         if (be.core()!=null && (key.startsWith("srm_")||key.startsWith("irm_"))) {
             for (var d:be.core().getStartupDetectorLocations()) {

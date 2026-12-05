@@ -25,6 +25,15 @@
 - The legend's four lines shrink together to fit the lit tile in the narrow sizes, as in every other size; lamp, flash and TEST draw the same.
 - Tests: `theSmallWindowSizesPlaceSaveLoadAndKeepAFourLineLegendInsideTheTile` (AnnunciatorBoxTests). Four existing test lines that pinned the old list and the 8x6 default were changed with the owner's approval: IndicatorSizeTableTests (the annunciator row) and RealScaleTests (the table default, the default-index rule, the default-size row, and the Annunciator Window taken out of the dense row of bare parts on one block face, where a 16x12 part no longer fits; the new test places the bare window instead).
 
+## Unreleased: the vessel level reads over the flange
+
+- **New reactor level readings**, from the same differential-pressure cell maths as the existing level, for panels (`level_shutdown`, `level_upset`, `level_fuel_zone`, `level_fuel_zone_uncompensated`) and for CC (`getShutdownRangeLevel()`, `getUpsetRangeLevel()`, `getFuelZoneLevel()`, `getFuelZoneLevelUncompensated()`). Columbia FSAR Am. 67, 7.5.1.1.1 and 14.2.12.3.16.
+  - **Shutdown range, 0 to +400 in on Columbia's proportions.** Calibrated cold (atmospheric pressure, about 100 degC), so it is true when the vessel is cold and reads low when it is hot and pressurised. With the head off it keeps reading as the water rises over the flange (+60 in) and up the well. **Its top follows the build:** it reaches the top of the head, so a vessel drawn at Columbia's proportions reads 0 to 400, a taller one more (0 to 600 at 57 high for a 17 wide vessel), a shorter one less, in steps of 50 in. Inches are real inches on every vessel: the other ranges do not move.
+  - **Upset range, 0 to +180 in.** Calibrated hot, like the existing level. **Fuel zone, -310 to -110 in**, with two readings: uncompensated is the raw cold-calibrated cell (reads low when hot and pressurised), compensated is corrected for the actual pressure and water density. All of them stop at their ends.
+  - The existing Indicated water level is unchanged. These only show the level; nothing in the plant acts on them.
+- **Bar Gauge presets** for the shutdown range, the upset range (0 to 180 in, red from the high level trip at +54.5 in) and the fuel zone (-310 to -110 in, the top of the fuel marked by a thin yellow band). Link the gauge and its range fits to the reactor's own shutdown range top.
+- The flood checklist, and the control room and refuelling guide pages, mention the shutdown range gauge.
+
 ## Unreleased: suppression pool on the computer from any block
 
 - **Any block of a formed suppression pool gives the `bwr_suppression_pool` peripheral** to a modem or computer touching it (wall, floor and roof panels, a ring pool's inner wall, quenchers; ports and the controller already did). It reaches that pool's controller. Box tank and ring pool alike. An unformed or stray panel or quencher offers nothing; nothing loads a chunk.

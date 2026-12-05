@@ -1080,6 +1080,33 @@ public class ReactorPeripheral implements IPeripheral {
     }
 
     /**
+     * Shutdown range level, 0 to +400 in. A cold-calibrated cell: true when the vessel is cold, low when hot. Keeps reading
+     * as the water rises over the flange and up the well; pegs at +400. An indication only.
+     */
+    @LuaFunction(mainThread = true)
+    public final double getShutdownRangeLevel() throws LuaException {
+        return core().getShutdownRangeLevelIn();
+    }
+
+    /** Upset range level, 0 to +180 in. Calibrated hot like the wide range; pegs at both ends. */
+    @LuaFunction(mainThread = true)
+    public final double getUpsetRangeLevel() throws LuaException {
+        return core().getUpsetRangeLevelIn();
+    }
+
+    /** Fuel zone level, compensated for the actual pressure and water density, -310 to -110 in; pegs at both ends. */
+    @LuaFunction(mainThread = true)
+    public final double getFuelZoneLevel() throws LuaException {
+        return core().getFuelZoneLevelIn();
+    }
+
+    /** Fuel zone level, uncompensated: the raw cold-calibrated cell, -310 to -110 in. Reads low when hot and pressurised. */
+    @LuaFunction(mainThread = true)
+    public final double getFuelZoneLevelUncompensated() throws LuaException {
+        return core().getFuelZoneLevelUncompensatedIn();
+    }
+
+    /**
      * Top of active fuel on the same scale, so a player can compute their own
      * margin.
      *
