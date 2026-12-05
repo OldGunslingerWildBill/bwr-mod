@@ -28,9 +28,9 @@ public final class SoundClientCheck {
     // output frames equal each EOS granule. Other decoders may handle priming differently.
     private static final long MIN_FRAMES = 12_000;
     private static final long MAX_FRAMES = 12_000;
-    /** The events that are real sounds (tools-make-alarm-sounds.py: nine synthesised since alpha.64, and the recorded panel_button_click since alpha.66); the other eight are still exact-zero placeholders. */
+    /** The events that are real sounds (tools-make-alarm-sounds.py: nine synthesised since alpha.64, the recorded panel_button_click and the synthesised annunciator_test_tone since alpha.66); the other eight are still exact-zero placeholders. */
     private static final java.util.Set<String> REAL = java.util.Set.of("annunciator_horn", "alarm_acknowledge", "alarm_clear", "scram_buzzer", "relay_click",
-            "contactor_click", "control_switch_detent", "breaker_close", "breaker_trip", "panel_button_click");
+            "contactor_click", "control_switch_detent", "breaker_close", "breaker_trip", "panel_button_click", "annunciator_test_tone");
     /** A real sound is between 0.1 and 5 seconds long and peaks between this (not silent) and 1.0 (not clipped). */
     private static final long REAL_MIN_FRAMES = SAMPLE_RATE / 10, REAL_MAX_FRAMES = SAMPLE_RATE * 5L;
     private static final float REAL_MIN_PEAK = 0.05f;

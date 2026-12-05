@@ -29,7 +29,11 @@ import java.util.List;
  *       lone window and an L of three, to show the frame of a window on its own and the inside corner.</li>
  *   <li>A box of 4 x 3 big windows (12 x 8 cells), three blocks wide, with the 24 x 6 module under it: the shape of the
  *       reference photos.</li>
- *   <li>The same real size box with the TEST button held (every window lit).</li>
+ *   <li>The same real size box with the TEST button held (every window flashing together), and over it a header strip
+ *       with windows of annunciator groups 2 and 3: another board, connected, that the group 1 module's TEST reaches too
+ *       (stage {@code annun-test-all-boards}). Both TEST stages are photographed while the flash is lit.</li>
+ *   <li>Every offered window size side by side (16x12, 12x8, 8x8, 8x6, 6x4, 4x6, 3x6), in alarm, each with a four line legend
+ *       (stage {@code annun-window-sizes}), four blocks from x 5508 down to 5505.</li>
  *   <li>The real size duplex board of {@link PanelRealScaleShowcase} from 6 and from 14 blocks, with the text fade on and
  *       off (a stage whose name ends in {@code -nofade} turns the client option off).</li>
  * </ul>
@@ -42,8 +46,16 @@ final class PanelAnnunciatorShowcase {
     private PanelAnnunciatorShowcase() {
     }
 
+    /** The stage of the TEST box and the header strip over it: two connected boards, three group numbers, all flashing. */
+    static final String TEST_ALL = "annun-test-all-boards";
+    /** The stage of every offered window size side by side, all in alarm, each with a four line legend. */
+    static final String SIZES_STAGE = "annun-window-sizes";
+    /** The first (leftmost, seen from the north) block of the sizes board, four blocks wide. */
+    private static final BlockPos SIZES = new BlockPos(5508, 127, 5261);
+    /** Every offered size, biggest first: {w, h}. */
+    static final int[][] OFFERED = {{16, 12}, {12, 8}, {8, 8}, {8, 6}, {6, 4}, {4, 6}, {3, 6}};
     static final String[] NAMES = {"annun-box-real-close", "annun-box-real", "annun-box-big", "annun-box-test",
-            "annun-mid-fade", "annun-mid-nofade", "annun-far-fade", "annun-far-nofade", "annun-side-vertical", "annun-side-header"};
+            "annun-mid-fade", "annun-mid-nofade", "annun-far-fade", "annun-far-nofade", "annun-side-vertical", "annun-side-header", TEST_ALL, SIZES_STAGE};
     private static final BlockPos REAL = new BlockPos(5518, 127, 5261);
     private static final BlockPos BIG = new BlockPos(5516, 127, 5261);
     private static final BlockPos TEST = new BlockPos(5512, 127, 5261);
@@ -51,10 +63,10 @@ final class PanelAnnunciatorShowcase {
     private static final double BOARD_X = 5443.0;
     private static final double[][] EYE = {{5518.5, 127.72, 5261.25}, {5518.5, 127.72, 5260.45}, {5515.5, 127.1, 5260.1},
             {5512.5, 127.72, 5261.25}, {BOARD_X, 128.4, 5252.0}, {BOARD_X, 128.4, 5252.0}, {BOARD_X, 128.4, 5244.0}, {BOARD_X, 128.4, 5244.0},
-            {5519.2, 127.78, 5261.3}, {5446.2, 129.55, 5260.2}};
+            {5519.2, 127.78, 5261.3}, {5446.2, 129.55, 5260.2}, {5512.5, 128.0, 5259.9}, {5507.0, 127.5, 5258.9}};
     private static final double[][] LOOK = {{5518.5, 127.72, 5262.5}, {5518.5, 127.72, 5262.5}, {5515.5, 127.1, 5262.5},
             {5512.5, 127.72, 5262.5}, {BOARD_X, 128.9, 5261.0}, {BOARD_X, 128.9, 5261.0}, {BOARD_X, 128.9, 5261.0}, {BOARD_X, 128.9, 5261.0},
-            {5518.4, 127.72, 5262.5}, {5443.9, 129.7, 5260.6}};
+            {5518.4, 127.72, 5262.5}, {5443.9, 129.7, 5260.6}, {5512.5, 128.05, 5262.5}, {5507.0, 127.5, 5262.5}};
 
     private static final List<BlockPos> PLACED = new ArrayList<>();
     private static int mounted;
@@ -71,6 +83,11 @@ final class PanelAnnunciatorShowcase {
 
     static boolean night(int stage) {
         return false;
+    }
+
+    /** Whether the stage shows a lamp test or windows in alarm, which flash: its picture is taken while they are lit. */
+    static boolean lampTest(int stage) {
+        return NAMES[stage].equals("annun-box-test") || NAMES[stage].equals(TEST_ALL) || NAMES[stage].equals(SIZES_STAGE);
     }
 
     /** Whether the stage draws with the text fade (the client option) on. */
@@ -156,7 +173,26 @@ final class PanelAnnunciatorShowcase {
         }
         realBox(level, REAL, -1, true);
         realBox(level, TEST, AnnunciatorControlType.TEST, false);
+        // A second board over the TEST box, connected to it: a header strip whose windows are groups 2 and 3 (dark, alarming and
+        // acknowledged). The module below is group 1; its TEST flashes these too.
+        BlockPos strip = TEST.above();
+        level.setBlock(strip, BwrBlocks.CONTROL_PANEL_HEADER_STRIP.get().defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH), 3);
+        PLACED.add(strip);
+        for (int i = 0; i < 16; i++) {
+            PanelComponent w = window(level, strip, i % 8 * 2, 4 + i / 8 * 2, 2, 2, i % 3, stateOf(i + 1), LEGENDS[(i + 5) % LEGENDS.length]);
+            ((AnnunciatorData) w.data()).group = 2 + i / 8;
+        }
         bigBox(level);
+        // Every offered size side by side with a cell between them (so each keeps its own frame), all in alarm.
+        for (int c = 0; c < 4; c++) {
+            level.setBlock(SIZES.west(c), panel, 3);
+            PLACED.add(SIZES.west(c));
+        }
+        int at = 0;
+        for (int i = 0; i < OFFERED.length; i++) {
+            window(level, SIZES.west(at / 16), at % 16, 2, OFFERED[i][0], OFFERED[i][1], i, 1, LEGENDS[i % 2]);
+            at += OFFERED[i][0] + 1;
+        }
         for (BlockPos pos : PLACED) {
             if (level.getBlockEntity(pos) instanceof PanelBlockEntity be) {
                 be.syncFull();

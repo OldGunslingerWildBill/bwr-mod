@@ -11,6 +11,7 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run 
 
   annunciator_horn.ogg        2.56 s  the annunciator horn: a chirp rising 568 to 782 Hz every 0.64 s with soft harmonics and a horn body, four whole cycles, a seamless loop.
   alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: the panel button click and a short falling blip.
+  annunciator_test_tone.ogg   2.0 s   the annunciator TEST tone: a soft two-tone warble, 1000 and 1248 Hz, a quarter second each, gliding from one to the other in 12 ms with no gap, four whole cycles, a seamless loop.
   alarm_clear.ogg             1.44 s the ring-back bell: a soft bell (1.18 kHz, inharmonic partials at 2.76x and 5.40x) struck every 0.72 s, the tails ringing on under the next ding and wrapped round the end of the file: a seamless loop that never falls silent.
   panel_button_click.ogg      0.28 s a panel pushbutton: the one recorded sound here (Pixabay, Dragon Studio, see SOUND-CREDITS.md), cut, faded and peak-normalised.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
@@ -59,6 +60,12 @@ HORN_DROP_DIP_DB = 4.5
 HORN_RMS, HORN_CYCLES = 0.082, 4
 #: The horn's own Vorbis bitrate and PCM width of the encoder's input (the others: BITRATE, 16 bit).
 HORN_BITRATE, HORN_PCM_BITS = 112_000, 24
+# The annunciator TEST tone (designed, not measured): a two-tone warble. The fundamental sits TEST_HOLD_S near TEST_F_LOW, then as long
+# near TEST_F_HIGH (Hz); it moves between them as a raised cosine in frequency over TEST_GLIDE_S (no gap, no click). One cycle is
+# 2 * TEST_HOLD_S, a whole number of samples and (mean pitch 1124 Hz * 0.5 s = 562) a whole number of turns, so every cycle is the same samples.
+TEST_F_LOW, TEST_F_HIGH, TEST_HOLD_S, TEST_GLIDE_S = 1000.0, 1248.0, 0.25, 0.012
+#: Harmonics 2 and 3 re the fundamental (dB), phase-locked: a soft electronic tone, not a buzzer. RMS of the file; whole cycles in it.
+TEST_HARMONICS_DB, TEST_RMS, TEST_CYCLES = (-16.0, -24.0), 0.070, 4
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 # The alarm-cleared ding (informational: quieter than the horn).
 CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.35, 0.12)
@@ -200,6 +207,33 @@ def annunciator_horn():
     cycle -= np.mean(cycle)
     cycle *= HORN_RMS / np.sqrt(np.mean(cycle ** 2))
     return np.tile(cycle, HORN_CYCLES)
+
+
+def annunciator_test_tone():
+    """TEST_CYCLES whole cycles of the two-tone warble. The frequency of a cycle is a smoothed square wave about the mean pitch (the two
+    glides are mirror images, so the mean is exact); the phase is its running sum, and a cycle ends a whole number of turns after it
+    began (checked), so the harmonics return too and the file loops sample-exactly. The level never changes: the tone is never silent."""
+    half = int(round(TEST_HOLD_S * SAMPLE_RATE))
+    glide = int(round(TEST_GLIDE_S * SAMPLE_RATE))
+    n = 2 * half
+    # +1 near the high tone, -1 near the low one: the change to low is centred on sample 0 (and n), the change to high on sample `half`.
+    k = np.arange(n)
+    up = np.sin(np.pi * np.clip((k - half) / glide, -0.5, 0.5))
+    down = -np.sin(np.pi * np.clip(np.where(k < half, k, k - n) / glide, -0.5, 0.5))
+    square = np.where((k >= half // 2) & (k < half + half // 2), up, down)
+    # a midpoint sum: the frequency of each sample interval is the mean of its two ends, so the mirrored glides cancel exactly
+    freq = (TEST_F_LOW + TEST_F_HIGH) / 2.0 + (TEST_F_HIGH - TEST_F_LOW) / 2.0 * square
+    step = (freq + np.roll(freq, -1)) / 2.0 / SAMPLE_RATE
+    turns = float(np.sum(step))
+    if abs(turns - round(turns)) > 1e-6:
+        raise SystemExit(f"the TEST tone's cycle is {turns} turns, not a whole number: it would not loop")
+    phase = np.concatenate(((0.0,), np.cumsum(step)[:-1]))
+    cycle = np.zeros(n)
+    for harmonic, db in enumerate((0.0,) + TEST_HARMONICS_DB, start=1):
+        cycle += 10.0 ** (db / 20.0) * np.sin(2 * np.pi * harmonic * phase)
+    cycle -= np.mean(cycle)
+    cycle *= TEST_RMS / np.sqrt(np.mean(cycle ** 2))
+    return np.tile(cycle, TEST_CYCLES)
 
 
 def scram_buzzer():
@@ -353,7 +387,7 @@ def sounds():
     target = reference_rms()
     horn = annunciator_horn()
     scram = match_rms(scram_buzzer(), target)
-    return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram), ("alarm_clear", alarm_clear()),
+    return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram), ("alarm_clear", alarm_clear()), ("annunciator_test_tone", annunciator_test_tone()),
             ("relay_click", relay_click()), ("panel_button_click", panel_button_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()),
             ("breaker_close", breaker_close()), ("breaker_trip", breaker_trip())]
 
@@ -434,10 +468,10 @@ def main():
         for name, signal in sounds():
             report(name, signal)
             wav = Path(tmp) / (name + ".wav")
-            horn = name == "annunciator_horn"
+            horn = name in ("annunciator_horn", "annunciator_test_tone")  # the two pure looping tones: 24 bit PCM in
             write_wav(wav, signal, HORN_PCM_BITS if horn else 16)
             target = args.out / (name + ".ogg")
-            run_blender(args.blender, "--encode", wav, target, HORN_BITRATE if horn else BITRATE)
+            run_blender(args.blender, "--encode", wav, target, HORN_BITRATE if name == "annunciator_horn" else BITRATE)
             target.write_bytes(_placeholder_tools().normalise_serial(target.read_bytes(), name))  # a fixed stream serial: the same bytes every run
             print(f"{target.name}: {target.stat().st_size} bytes")
     return 0

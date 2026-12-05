@@ -84,6 +84,7 @@ events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.jso
 | `bwr:annunciator_horn` | `annunciator_horn.ogg` (synthesised, alpha.64) | `subtitle.bwr.annunciator_horn` |
 | `bwr:alarm_acknowledge` | `alarm_acknowledge.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_acknowledge` |
 | `bwr:alarm_clear` | `alarm_clear.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_clear` |
+| `bwr:annunciator_test_tone` | `annunciator_test_tone.ogg` (synthesised from code by the project, alpha.66: a two-tone warble, no recording; docs/ALARM-SOUNDS.md) | `subtitle.bwr.annunciator_test_tone` |
 | `bwr:relay_click` | `relay_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.relay_click` |
 | `bwr:panel_button_click` | `panel_button_click.ogg` (recording: Dragon Studio, Pixabay id 386171, Pixabay Content License; alpha.66) | `subtitle.bwr.panel_button_click` |
 | `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |

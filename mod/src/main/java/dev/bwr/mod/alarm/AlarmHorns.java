@@ -24,6 +24,10 @@ import java.util.function.BooleanSupplier;
  * alarm that nobody has acknowledged: it starts when a <i>new</i> alarm comes in, and stops when the last unacknowledged alarm there is
  * acknowledged (or, for a machine's windows, clears), or when someone presses SILENCE on a panel.
  *
+ * <p>The third loop kept here is the annunciator <b>TEST tone</b> ({@link #startTestTone}): a two-tone warble that sounds while a TEST button
+ * of a panel is held, one per connected set of panel blocks, started and stopped by the button and checked every second like a horn.
+ * It reads no alarm and changes none.
+ *
  * <p>There is one horn per <i>key</i>: the position of the machine (the reactor controller; the first section of a turbine train) or the
  * first block of the panel group that owns the alarms, so a hundred windows on one board are one horn, and a second alarm while it
  * sounds does not start another. It is an effect only: it reads the alarm memory ({@link AlarmSequence}, {@code AnnunciatorLogic}) and
@@ -49,18 +53,20 @@ public final class AlarmHorns {
     /** Most horns that sound at once in all levels; a further one is refused (a runaway of alarms must not become a runaway of sounds). */
     public static final int MAX_HORNS = 256;
 
-    /** A horn and a ring-back bell are separate sounds at the same place: {@code ringback} tells them apart. */
-    private record Key(ResourceKey<Level> dimension, long pos, boolean ringback) { }
+    /** The loops one place can have at once, told apart by their kind: the horn, the ring-back bell and the TEST tone. */
+    public static final int HORN = 0, RINGBACK = 1, TEST_TONE = 2;
+
+    private record Key(ResourceKey<Level> dimension, long pos, int kind) { }
 
     private static final class Horn {
         final ServerLevel level;
         final BlockPos pos;
         final Vec3 at;
         final BooleanSupplier stillWanted;
-        final boolean ringback;
+        final int kind;
 
-        Horn(ServerLevel level, BlockPos pos, Vec3 at, BooleanSupplier stillWanted, boolean ringback) {
-            this.ringback = ringback;
+        Horn(ServerLevel level, BlockPos pos, Vec3 at, BooleanSupplier stillWanted, int kind) {
+            this.kind = kind;
             this.level = level;
             this.pos = pos;
             this.at = at;
@@ -95,12 +101,12 @@ public final class AlarmHorns {
         return old;
     }
 
-    private static Key key(ServerLevel level, BlockPos pos, boolean ringback) {
-        return new Key(level.dimension(), pos.asLong(), ringback);
+    private static Key key(ServerLevel level, BlockPos pos, int kind) {
+        return new Key(level.dimension(), pos.asLong(), kind);
     }
 
     private static AlarmHornPayload payload(Horn horn, boolean on) {
-        return new AlarmHornPayload(horn.pos.asLong(), on, horn.at.x, horn.at.y, horn.at.z, horn.ringback);
+        return new AlarmHornPayload(horn.pos.asLong(), on, horn.at.x, horn.at.y, horn.at.z, horn.kind);
     }
 
     // ---- the horns
@@ -110,7 +116,7 @@ public final class AlarmHorns {
      * once a second and must say whether an unacknowledged alarm is still there. Returns whether a horn started.
      */
     public static boolean start(ServerLevel level, BlockPos pos, BooleanSupplier stillWanted) {
-        return begin(level, pos, stillWanted, false);
+        return begin(level, pos, stillWanted, HORN);
     }
 
     /**
@@ -118,18 +124,36 @@ public final class AlarmHorns {
      * ring-back bell (the repeating clear ding), unless it already rings. {@code stillWanted} says whether a window is still ringing back.
      */
     public static boolean startRingback(ServerLevel level, BlockPos pos, BooleanSupplier stillWanted) {
-        return begin(level, pos, stillWanted, true);
+        return begin(level, pos, stillWanted, RINGBACK);
     }
 
-    private static boolean begin(ServerLevel level, BlockPos pos, BooleanSupplier stillWanted, boolean ringback) {
+    /**
+     * A TEST button of {@code pos}'s connected set of panel blocks is held: start the set's TEST tone, unless it already sounds (one tone
+     * however many buttons are held). {@code stillWanted} is asked once a second and says whether a TEST button is still held there.
+     */
+    public static boolean startTestTone(ServerLevel level, BlockPos pos, BooleanSupplier stillWanted) {
+        return begin(level, pos, stillWanted, TEST_TONE);
+    }
+
+    /** Stops the TEST tone of {@code pos}; returns whether it was sounding. */
+    public static boolean stopTestTone(ServerLevel level, BlockPos pos) {
+        return end(level, pos, TEST_TONE);
+    }
+
+    /** Whether the TEST tone of {@code pos} is sounding. */
+    public static boolean testToneSounding(ServerLevel level, BlockPos pos) {
+        return HORNS.containsKey(key(level, pos, TEST_TONE));
+    }
+
+    private static boolean begin(ServerLevel level, BlockPos pos, BooleanSupplier stillWanted, int kind) {
         if (level.isClientSide()) {
             return false;
         }
-        Key key = key(level, pos, ringback);
+        Key key = key(level, pos, kind);
         if (HORNS.containsKey(key) || HORNS.size() >= MAX_HORNS) {
             return false;
         }
-        Horn horn = new Horn(level, pos.immutable(), Vec3.atCenterOf(pos), stillWanted, ringback);
+        Horn horn = new Horn(level, pos.immutable(), Vec3.atCenterOf(pos), stillWanted, kind);
         HORNS.put(key, horn);
         sender.send(level, payload(horn, true), HEAR_BLOCKS);
         return true;
@@ -137,16 +161,16 @@ public final class AlarmHorns {
 
     /** Stops the horn of {@code pos} (acknowledged, cleared, silenced); returns whether one was sounding. */
     public static boolean stop(ServerLevel level, BlockPos pos) {
-        return end(level, pos, false);
+        return end(level, pos, HORN);
     }
 
     /** Stops the ring-back bell of {@code pos}; returns whether it was ringing. */
     public static boolean stopRingback(ServerLevel level, BlockPos pos) {
-        return end(level, pos, true);
+        return end(level, pos, RINGBACK);
     }
 
-    private static boolean end(ServerLevel level, BlockPos pos, boolean ringback) {
-        Horn horn = HORNS.remove(key(level, pos, ringback));
+    private static boolean end(ServerLevel level, BlockPos pos, int kind) {
+        Horn horn = HORNS.remove(key(level, pos, kind));
         if (horn == null) {
             return false;
         }
@@ -156,19 +180,19 @@ public final class AlarmHorns {
 
     /** Whether the horn of {@code pos} is sounding. */
     public static boolean sounding(ServerLevel level, BlockPos pos) {
-        return HORNS.containsKey(key(level, pos, false));
+        return HORNS.containsKey(key(level, pos, HORN));
     }
 
     /** Whether the ring-back bell of {@code pos} is ringing. */
     public static boolean ringing(ServerLevel level, BlockPos pos) {
-        return HORNS.containsKey(key(level, pos, true));
+        return HORNS.containsKey(key(level, pos, RINGBACK));
     }
 
     /** How many horns sound in {@code level}. */
     public static int count(ServerLevel level) {
         int n = 0;
         for (Key key : HORNS.keySet()) {
-            if (key.dimension.equals(level.dimension()) && !key.ringback) {
+            if (key.dimension.equals(level.dimension()) && key.kind == HORN) {
                 n++;
             }
         }
@@ -224,7 +248,7 @@ public final class AlarmHorns {
         for (Horn horn : new ArrayList<>(HORNS.values())) {
             boolean wanted = !horn.level.getServer().isStopped() && horn.level.isLoaded(horn.pos) && horn.stillWanted.getAsBoolean();
             if (!wanted) {
-                end(horn.level, horn.pos, horn.ringback);
+                end(horn.level, horn.pos, horn.kind);
             } else {
                 sender.send(horn.level, payload(horn, true), HEAR_BLOCKS);
             }
@@ -241,5 +265,6 @@ public final class AlarmHorns {
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent event) {
         clearAll();
+        dev.bwr.mod.panel.component.AnnunciatorGroups.forgetSide(false);
     }
 }

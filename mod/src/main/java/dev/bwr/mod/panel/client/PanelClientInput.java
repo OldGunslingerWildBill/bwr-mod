@@ -131,6 +131,18 @@ public final class PanelClientInput {
                     PacketDistributor.sendToServer(new PanelPayloads.LinkerOpen(target.block.getBlockPos(), -path.localId()));
                     event.setSwingHand(true);
                 }
+            } else if (stack.getItem() instanceof dev.bwr.mod.panel.NetworkingWrenchItem) {
+                // Sneak-right-click with the Networking Wrench. On a control module or an ACK / RESET button: the list of annunciator
+                // panels it is linked to. Anywhere else on a panel block, on a window or on the bare face: select that block as the
+                // annunciator panel to link (the server answers on the action bar).
+                PanelComponent hit = claim != null && minecraft.level.getBlockEntity(claim.owner()) instanceof PanelBlockEntity owner
+                        ? owner.component(claim.id()) : null;
+                if (dev.bwr.mod.panel.component.BoardLinks.linkable(hit)) {
+                    PanelClientHooks.openPanelLinks(claim.owner(), claim.id());
+                } else {
+                    PacketDistributor.sendToServer(new PanelPayloads.PanelSelect(target.block.getBlockPos()));
+                }
+                event.setSwingHand(true);
             }
             event.setCanceled(true);
         } else if (stack.getItem() instanceof PanelWrenchItem) {

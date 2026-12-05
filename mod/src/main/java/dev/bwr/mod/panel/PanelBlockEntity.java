@@ -326,6 +326,7 @@ public final class PanelBlockEntity extends BlockEntity {
             // the command it holds lives in the plant device and would otherwise never be released.
             releaseHeld(component);
             owned.remove(component);
+            dev.bwr.mod.panel.component.AnnunciatorGroups.linksChanged(this);
             structureChanged();
             for (BlockPos pos : coverage(component)) {
                 if (!pos.equals(worldPosition) && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof PanelBlockEntity other) {
@@ -1032,6 +1033,7 @@ public final class PanelBlockEntity extends BlockEntity {
             }
         }
         dev.bwr.mod.panel.wiring.PanelNetworkIndex.invalidate(); // the wrench's client side reverse index follows state packets
+        dev.bwr.mod.panel.component.AnnunciatorGroups.linksChanged(this); // and so does the list of blocks with an annunciator panel link
     }
 
     /** Reads the mimic layer of a saved or network form; a panel saved without one has none. */
@@ -1116,6 +1118,7 @@ public final class PanelBlockEntity extends BlockEntity {
     public void onLoad() {
         super.onLoad();
         dev.bwr.mod.advancement.PlantMilestones.loaded(this);
+        dev.bwr.mod.panel.component.AnnunciatorGroups.linksChanged(this);
         invalidateGroups();
         if (level != null && !level.isClientSide()) {
             dev.bwr.mod.advancement.PlantMilestones.beginPanelEdit();
@@ -1203,6 +1206,7 @@ public final class PanelBlockEntity extends BlockEntity {
         PanelConsistency.forget(this);
         invalidateGroups();
         dev.bwr.mod.panel.wiring.CcPortBridge.panelRemoved(this);
+        dev.bwr.mod.panel.component.AnnunciatorGroups.forget(this);
         if (level != null && level.isClientSide()) {
             dev.bwr.mod.panel.wiring.PanelNetworkIndex.detached(this);
         }
@@ -1213,6 +1217,7 @@ public final class PanelBlockEntity extends BlockEntity {
         releaseHeldControls();
         dev.bwr.mod.advancement.PlantMilestones.unloaded(this);
         super.onChunkUnloaded();
+        dev.bwr.mod.panel.component.AnnunciatorGroups.forget(this);
         dev.bwr.mod.panel.wiring.CcPortBridge.panelRemoved(this);
         if (level != null && level.isClientSide()) {
             dev.bwr.mod.panel.wiring.PanelNetworkIndex.detached(this);

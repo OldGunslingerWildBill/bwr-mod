@@ -94,10 +94,31 @@ public final class LinkerHighlight {
                 }
             }
         }
+        dev.bwr.mod.panel.component.BoardLinks boards = dev.bwr.mod.panel.component.BoardLinks.of(hovered);
+        if (boards != null) {
+            // The annunciator panels a control module or an ACK / RESET button is linked to: the linked panel block, green; pink
+            // and crossed out when the block is gone.
+            for (BlockPos anchor : boards.anchors()) {
+                AABB box = new AABB(anchor).inflate(0.01).move(-camera.x, -camera.y, -camera.z);
+                if (panelPresent(minecraft.level, anchor)) {
+                    LevelRenderer.renderLineBox(pose, lines, box, NetworkLines.ALARM[0], NetworkLines.ALARM[1], NetworkLines.ALARM[2], 1.0f);
+                } else {
+                    LevelRenderer.renderLineBox(pose, lines, box, BROKEN[0], BROKEN[1], BROKEN[2], 1.0f);
+                    cross(pose, lines, box);
+                    debugBroken++;
+                }
+                drew = true;
+            }
+        }
         if (drew) {
             debugDraws++;
             buffers.endBatch(Types.THROUGH_WALLS);
         }
+    }
+
+    /** Whether a linked annunciator panel is there: a panel block, or a place that is not loaded here (nothing is known, so nothing is called broken). */
+    static boolean panelPresent(net.minecraft.world.level.Level level, BlockPos anchor) {
+        return !level.isLoaded(anchor) || level.getBlockEntity(anchor) instanceof dev.bwr.mod.panel.PanelBlockEntity;
     }
 
     /** The colour of a link whose machine is gone: unlike the cyan of a reading and the orange of a command. */

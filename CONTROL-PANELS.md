@@ -112,7 +112,7 @@ use the same one.
 | Control switch | 8x12 (the default), 12x16, 6x9; retired 1x2, 2x3 |
 | Thumbwheel | 3 cells wide per digit, 6 tall: 9x6 (3 digits), 3x6 to 24x6 (1 to 8 digits); **real** 1 cell wide per digit, 2 tall: 3x2 (3 digits), 1x2 to 8x2; **default** 6x4 (3 digits, 2 wide and 4 tall each) |
 | Lamp | 4x4, 6x6, ~~1x1~~, 2x2 (kept for packed indicator strips), **new** 3x3 (**default**) |
-| Annunciator window | 12x8, 16x12, ~~1x1~~, ~~2x2~~, **new** 8x6 (**default**), 8x8 |
+| Annunciator window | 12x8, 16x12 (**default** since alpha.66), ~~1x1~~, ~~2x2~~, **new** 8x6, 8x8; alpha.66 adds 6x4, 3x6, 4x6 |
 | Annunciator control module | 24x6, ~~2x1~~, ~~4x2~~, **new** 16x4, 32x8 (**default**) |
 | Bar graph | 3x24, 3x12, 3x16, 3x32 and the same lying down (24x3 ...); one segment per 2 cells; ~~1x3~~, ~~3x1~~, ~~1x6~~, ~~6x1~~, 2x6 (**default**), **new** 6x2 |
 | Round dial | 12x12, 16x16, 20x20, 24x24, 32x32, ~~2x2~~, ~~3x3~~, 4x4 (**default**), **new** 6x6, 8x8 |
@@ -228,8 +228,30 @@ one button is held at a time; the quarter of the face a click lands on picks the
 pushbutton with that role does (`AnnunciatorGroups`, once per press, for the module's **Annunciator group**), nothing
 more. SILENCE mutes the board's horn and the ring-back bell without acknowledging anything. ACK and RESET reach every window with
 the same group number on the module's joined board and on any connected panel block of another type (a header strip above a desk
-counts); panels that do not touch are separate. TEST lights every window of the module's group while it
-is held (a lamp test the client draws from the synced output); it changes no alarm state and sends nothing to the plant.
+counts); panels that do not touch are separate. TEST is a lamp and horn test: while it is held, **every window on every
+connected board flashes together** (twice a second), whatever its group number, and a **test tone** (a two-tone warble,
+`bwr:annunciator_test_tone`) sounds at the board. Both stop when the button is let go, and each window then shows what it
+showed before. TEST reaches the same connected panel blocks as ACK and RESET; there is one tone per connected set however
+many TEST buttons are held. It changes no alarm, acknowledge or ring-back state and sends nothing to the plant (the client
+draws the flash from the synced output; the tone follows the horn's volume option).
+
+**Linking a module to an annunciator panel that does not touch** (alpha.66). A control module, or a pushbutton whose role is
+ACK or RESET, can be linked to an annunciator panel anywhere in the same dimension within the Networking Wrench's link range
+(`linkRange`, 64 blocks by default): hold the Networking Wrench, **sneak and right-click the annunciator panel** (anywhere on
+the block: a header, a header canopy or any panel block, on a part or on the bare face; the action bar says "Selected:
+annunciator panel"), then **right-click the module or button**. The action bar says "Connected: control module → annunciator
+panel (N alarm windows)". The link is to the panel block, and the panel blocks touching it come with it, exactly as they do
+for a module that touches. From then on ACK, RESET, SILENCE and TEST reach that board as if it touched the module's own:
+ACK and RESET for the module's group number, TEST flashes every window of it, and the module's board and its linked boards
+are **one set for the horn, the bell and the test tone** (one horn; SILENCE quiets it). Boards that touch keep working as
+before; a link only adds. A module holds up to 8 links; linking a panel it already reaches is refused, and so is one out of
+range (the message gives the distance and the limit). **To remove a link**, sneak and right-click the module with the
+Networking Wrench: its list of linked annunciator panels has a Remove button on each row. With the wrench in hand the links
+of the part you look at are drawn as green lines and outlines; a link whose panel is gone is pink with a cross. A broken or
+removed panel simply drops out (the stored link is dropped the next time the module is linked, or works again if a panel is
+put back there); a panel in an unloaded chunk is skipped and nothing loads a chunk. Links are saved on the module (`AnnPanels`,
+only when there is one) and sent to clients with the module's data. Display and alarm sequence only: a link changes nothing
+in the plant (`BoardLinks`, `AnnunciatorGroups.linkedSet`, `AlarmLinkOps`).
 
 **Distance fade of text.** Small printed text (annunciator legends, gauge numbers, captions) turns to speckle from across
 a room. The panel renderer works out, once per component per frame, how tall a glyph is on the screen (`TextFade`: the

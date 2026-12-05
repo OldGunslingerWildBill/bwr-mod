@@ -32,6 +32,7 @@ public final class PanelNetwork {
         registrar.playToServer(PanelPayloads.Operate.TYPE, PanelPayloads.Operate.STREAM_CODEC, PanelNetwork::handleOperate);
         registrar.playToServer(PanelPayloads.RecorderMessage.TYPE, PanelPayloads.RecorderMessage.STREAM_CODEC,
                 PanelNetwork::handleRecorderMessage);
+        registrar.playToServer(PanelPayloads.PanelSelect.TYPE, PanelPayloads.PanelSelect.STREAM_CODEC, PanelNetwork::handlePanelSelect);
         registrar.playToServer(PanelPayloads.LinkerOpen.TYPE, PanelPayloads.LinkerOpen.STREAM_CODEC,
                 PanelNetwork::handleLinkerOpen);
         registrar.playToServer(PanelPayloads.Bind.TYPE, PanelPayloads.Bind.STREAM_CODEC, PanelNetwork::handleBind);
@@ -91,6 +92,13 @@ public final class PanelNetwork {
     private static void handleRecorderMessage(PanelPayloads.RecorderMessage payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer sender) {
             PanelOps.recorderMessage(sender, payload.pos(), payload.id(), payload.text());
+        }
+    }
+
+    private static void handlePanelSelect(PanelPayloads.PanelSelect payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer sender
+                && dev.bwr.mod.panel.PanelRateLimit.tryAcquire(sender, dev.bwr.mod.panel.PanelRateLimit.Kind.OPEN_SCREEN)) {
+            dev.bwr.mod.panel.wiring.AlarmLinkOps.select(sender, payload.pos());
         }
     }
 

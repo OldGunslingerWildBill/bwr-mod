@@ -391,6 +391,23 @@ public final class PanelClientCheck {
         if (NAMES[stage].equals(PanelSpringCheck.NAME) && shown >= 70 && !PanelSpringCheck.tick(mc)) return;
         if (stage >= INPUT_FIRST && stage < PLANT_FIRST && shown >= 70 && !PanelSwitchInputCheck.tick(mc, stage - INPUT_FIRST)) return;
         if (shown < 105) return;
+        if (stage >= ANNUN_FIRST && stage < SPRING_FIRST && PanelAnnunciatorShowcase.lampTest(stage - ANNUN_FIRST)) {
+            // A lamp test flashes at 2 Hz (lit for the first 5 of every 10 ticks). -Dbwr.panelTestFrames=N saves N frames of the
+            // two-board stage first, one a tick, to make a film of the flash; the stage's own picture is taken while lit.
+            int frames = Integer.getInteger("bwr.panelTestFrames", 0);
+            if (NAMES[stage].equals(PanelAnnunciatorShowcase.TEST_ALL) && shown - 105 < frames) {
+                try {
+                    var directory = mc.gameDirectory.toPath().resolve("panel-client-check").resolve("test-frames");
+                    Files.createDirectories(directory);
+                    CheckShots.save(mc, directory.resolve(String.format("f%03d-t%d.png", shown - 105, mc.level.getGameTime() % 10)));
+                } catch (IOException ex) {
+                    throw new IllegalStateException("Panel screenshot failed", ex);
+                }
+                return;
+            }
+            long phase = mc.level.getGameTime() % 10;
+            if (phase < 1 || phase > 2) return;
+        }
         if (picker && !(mc.screen instanceof SizePickerScreen))
             throw new AssertionError("The size picker was closed before its screenshot");
         if ((stage == 5 || stage == 6) && mc.screen == null)

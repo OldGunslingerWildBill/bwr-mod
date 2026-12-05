@@ -12,44 +12,52 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import java.util.HashMap;
 import java.util.Map;
 
-/** The client half of the annunciator horns (docs/ALARM-SOUNDS.md): one looping {@link AlarmHornInstance} per horn the server keeps up. */
+/** The client half of the annunciator horns (docs/ALARM-SOUNDS.md): one looping {@link AlarmHornInstance} per horn, ring-back bell or TEST tone the server keeps up. */
 @EventBusSubscriber(modid = BwrMod.MOD_ID, value = Dist.CLIENT)
 public final class AlarmHornClient {
     private AlarmHornClient() { }
 
-    private static final Map<Long, AlarmHornInstance> HORNS = new HashMap<>();
+    /** The horn, the ring-back bell and the TEST tone of one block are separate loops. */
+    private record Id(long key, int kind) { }
 
-    /** The horn and the ring-back bell of one block are two loops: the bell's id is the block's with the top bit flipped. */
-    private static long id(long key, boolean ringback) {
-        return ringback ? key ^ Long.MIN_VALUE : key;
+    private static final Map<Id, AlarmHornInstance> HORNS = new HashMap<>();
+
+    private static Id id(long key, int kind) {
+        return new Id(key, kind);
     }
 
     /** A packet from the server. */
     public static void accept(AlarmHornPayload payload) {
-        AlarmHornInstance horn = HORNS.get(id(payload.key(), payload.ringback()));
+        Id id = id(payload.key(), payload.kind());
+        AlarmHornInstance horn = HORNS.get(id);
         if (horn != null && horn.isStopped()) {
-            HORNS.remove(id(payload.key(), payload.ringback()));
+            HORNS.remove(id);
             horn = null;
         }
         if (!payload.on()) {
             if (horn != null) {
                 horn.release();
-                HORNS.remove(id(payload.key(), payload.ringback()));
+                HORNS.remove(id);
             }
             return;
         }
         if (horn != null) {
             horn.refresh(payload.x(), payload.y(), payload.z());
         } else if (VisualEffectsConfig.alarmHornVolume() > 0 && Minecraft.getInstance().level != null) {
-            horn = new AlarmHornInstance(payload.ringback(), payload.x(), payload.y(), payload.z());
-            HORNS.put(id(payload.key(), payload.ringback()), horn);
+            horn = new AlarmHornInstance(payload.kind(), payload.x(), payload.y(), payload.z());
+            HORNS.put(id, horn);
             Minecraft.getInstance().getSoundManager().play(horn);
         }
     }
 
     /** The horn of a key, or null (tests). */
     public static AlarmHornInstance horn(long key) {
-        return HORNS.get(key);
+        return HORNS.get(id(key, dev.bwr.mod.alarm.AlarmHorns.HORN));
+    }
+
+    /** The loop of a key and kind ({@link dev.bwr.mod.alarm.AlarmHorns#TEST_TONE} and so on), or null (tests). */
+    public static AlarmHornInstance loop(long key, int kind) {
+        return HORNS.get(id(key, kind));
     }
 
     /** How many horns are up (tests). */

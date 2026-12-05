@@ -14,9 +14,14 @@ import java.util.List;
  *       group, once per press: they are the ISA-18.1 sequence's own acknowledge and reset, nothing more.</li>
  *   <li>SILENCE stops the group's annunciator horn ({@link dev.bwr.mod.alarm.AlarmHorns}) without acknowledging anything: the windows keep
  *       flashing and the next new alarm sounds the horn again. It is also an output, for a program or a sink to use.</li>
- *   <li>TEST lights every window of the module's group while it is held (a lamp test, drawn by the client from the
- *       synced output); it changes no alarm state and sends nothing to the plant.</li>
+ *   <li>TEST is a lamp and horn test: while it is held every annunciator window on every connected panel block flashes,
+ *       whatever its annunciator group number (drawn by the client from the synced output, over the connected set that ACK
+ *       and RESET walk), and a test tone sounds at the board ({@link AnnunciatorGroups#syncTestTone}, one per connected
+ *       set). It changes no window's alarm, acknowledge or ring-back state and sends nothing to the plant.</li>
  * </ul>
+ * The boards a module reaches are the panel blocks that touch its own and, since alpha.66, the annunciator panels it was
+ * linked to with the Networking Wrench ({@link BoardLinks}, {@link AnnunciatorGroups#linkedSet}): one set for ACK, RESET,
+ * SILENCE, TEST and the horn.
  * Nothing here acts without a press.
  */
 public final class AnnunciatorControlType extends PanelInputType {
@@ -114,6 +119,7 @@ public final class AnnunciatorControlType extends PanelInputType {
                 }
                 int button = Math.max(0, Math.min(BUTTONS - 1, (int) Math.round(value)));
                 boolean edge = component.output(button) == 0.0;
+                boolean testWasHeld = component.output(TEST) != 0.0;
                 for (int i = 0; i < BUTTONS; i++) {
                     if (i != button && component.output(i) != 0.0) {
                         context.setOutput(i, 0.0); // only one button is under the finger
@@ -135,14 +141,21 @@ public final class AnnunciatorControlType extends PanelInputType {
                         dev.bwr.mod.alarm.AlarmSounds.buttonClick(context.level(), context.owner().getBlockPos());
                     }
                 }
+                if (testWasHeld != (component.output(TEST) != 0.0)) {
+                    AnnunciatorGroups.syncTestTone(context.level(), context.owner()); // TEST pressed, or let go by sliding to another button
+                }
                 return true;
             }
             case RELEASE -> {
                 disarm(context);
+                boolean testWasHeld = component.output(TEST) != 0.0;
                 for (int i = 0; i < BUTTONS; i++) {
                     if (component.output(i) != 0.0) {
                         context.setOutput(i, 0.0);
                     }
+                }
+                if (testWasHeld) {
+                    AnnunciatorGroups.syncTestTone(context.level(), context.owner());
                 }
                 return true;
             }

@@ -127,5 +127,6 @@ public final class NetworkingWrenchItem extends Item {
         tooltip.add(Component.translatable("tooltip.bwr.networking_wrench.select").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.bwr.networking_wrench.screen").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.bwr.networking_wrench.bind").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.bwr.networking_wrench.alarm").withStyle(ChatFormatting.GRAY));
     }
 }

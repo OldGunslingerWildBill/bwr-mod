@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased: TEST flashes every connected board, with a test tone
+
+- **Holding TEST on an annunciator control module now flashes every annunciator window on every connected board**, whatever its group number (it used to light the windows of the module's own group steady). All windows flash together, twice a second, over the same connected panel blocks that ACK and RESET reach; a board that does not touch is not tested. When TEST is let go each window shows what it showed before.
+- **A test tone sounds while TEST is held.** New looping sound `bwr:annunciator_test_tone` ("Annunciator test tone sounds"): a soft two-tone warble (1,000 and 1,248 Hz, a quarter second each, no gap), synthesised by `tools-make-alarm-sounds.py`, clearly not the horn, the bell or the scram buzzer. One tone per connected set of boards however many TEST buttons are held; it stops when the last one is let go, when the module or its panel is broken, on chunk unload and on logout. It follows the `alarmHornVolume` option and the Blocks slider.
+- TEST is still display and sound only: it changes no window's alarm, acknowledge or ring-back state, stops no horn or bell, and sends nothing to the plant.
+- `tools-audit-sounds.py` knows the new file (exactly 2.0 s, 8 to 16 kB); no existing bound changed. `AlarmHornPayload` carries a kind (horn, bell, test tone) instead of the bell flag. No new saved data.
+- Tests: `testHeldSoundsOneToneForTheConnectedSetAndChangesNoWindow`, `aTestButtonNobodyHoldsLetsGoAndItsToneStops` (PanelInputTests), `testHeldOnTheDeskPutsEveryGroupOfAConnectedHeaderStripUnderTest` (AnnunciatorBoxTests). One existing assertion changed with the owner's approval: AnnunciatorBoxTests "TEST held: group 1 is lit, group 2 is not" now reads "TEST held: every group is under test, whatever the module's group".
+
+## Unreleased: a control module linked to an annunciator panel
+
+- **An Annunciator Control Module, or a pushbutton with the ACK or RESET role, can be linked to an annunciator panel that does not touch its own board.** Hold the Networking Wrench, sneak and right-click the annunciator panel (anywhere on the block: a header, a header canopy or any panel block, on a part or on the bare face), then right-click the module or button. The action bar says "Connected: control module → annunciator panel (N alarm windows)".
+- Once linked, the module's ACK, RESET, SILENCE and TEST reach that panel and the panel blocks touching it, as if they touched the module's board: ACK and RESET for the module's group number, TEST flashes every window (any size), and the module's board and its linked boards share one horn, one bell and one test tone; SILENCE quiets it. Boards that touch work exactly as before.
+- Same dimension only, within the Networking Wrench's link range (`linkRange`, 64 blocks by default); the refusal gives the distance and the limit. A panel the module already reaches is not linked twice. Up to 8 links on one module.
+- **Removing a link:** sneak and right-click the module or button with the Networking Wrench; its list of linked annunciator panels has a Remove button on each row. With the wrench in hand, the links of the part you look at are drawn as green lines and outlines; a link whose panel is gone is pink with a cross.
+- A broken or removed panel drops out quietly and a later link clears it; a panel in an unloaded chunk is skipped and nothing loads a chunk. The whole linked set is walked with the same 512-block cap as touching boards.
+- Saved on the module or button as `AnnPanels`, only when there is a link, and sent to clients with its data. Old saves load unchanged. Display and alarm sequence only: a link changes nothing in the plant.
+- Tests: four in PanelInputTests (`aLinkedAnnunciatorPanelGetsAckResetOneHornAndSilenceAndAnUnlinkedOneDoesNot`, `windowsOfEverySizeOnALinkedAnnunciatorPanelAnswerTheModule`, `anAnnunciatorPanelLinkIsSavedSyncedRemovedAndDropsOutWhenThePanelIsBroken`, `anAnnunciatorPanelBeyondTheLinkRangeIsRefused`) and `testHeldOnAModuleFlashesTheAnnunciatorPanelItIsLinkedTo` in AnnunciatorBoxTests.
+
+## Unreleased: three more annunciator window sizes
+
+- **Annunciator Window: new sizes 6x4, 3x6 and 4x6** (cells, width x height), next to 8x6, 8x8, 12x8 and 16x12. The 1x1 and 2x2 stay retired. The new sizes are appended to the list, so saved parts and item stacks keep their size.
+- **A new Annunciator Window item now starts at 16x12** (it was 8x6). Items that already hold a size keep it.
+- The legend's four lines shrink together to fit the lit tile in the narrow sizes, as in every other size; lamp, flash and TEST draw the same.
+- Tests: `theSmallWindowSizesPlaceSaveLoadAndKeepAFourLineLegendInsideTheTile` (AnnunciatorBoxTests). Four existing test lines that pinned the old list and the 8x6 default were changed with the owner's approval: IndicatorSizeTableTests (the annunciator row) and RealScaleTests (the table default, the default-index rule, the default-size row).
+
 ## Unreleased: suppression pool on the computer from any block
 
 - **Any block of a formed suppression pool gives the `bwr_suppression_pool` peripheral** to a modem or computer touching it (wall, floor and roof panels, a ring pool's inner wall, quenchers; ports and the controller already did). It reaches that pool's controller. Box tank and ring pool alike. An unformed or stray panel or quencher offers nothing; nothing loads a chunk.

@@ -34,6 +34,7 @@ public final class PanelClientCleanup {
     public static void releaseAll() {
         PanelMeshCache.releaseAll();
         PanelNetworkIndex.clear();
+        dev.bwr.mod.panel.component.AnnunciatorGroups.forgetSide(true);
         PanelClientInput.forgetWorld();
         PanelClientOperate.forgetWorld();
     }

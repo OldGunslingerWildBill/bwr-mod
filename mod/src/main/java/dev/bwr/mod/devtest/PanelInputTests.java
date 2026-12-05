@@ -1187,4 +1187,457 @@ public final class PanelInputTests {
             }
         });
     }
+
+    // ---- alpha.66: the annunciator TEST tone
+
+    private static long testTones(java.util.List<dev.bwr.mod.alarm.AlarmHornPayload> sent, boolean on) {
+        return sent.stream().filter(p -> p.testTone() && p.on() == on).count();
+    }
+
+    /** One TEST tone per connected set while any TEST button of it is held; it stops with the last button and changes no window. */
+    @GameTest(template = "empty", batch = "alarm_test_tone_a", timeoutTicks = 300)
+    public static void testHeldSoundsOneToneForTheConnectedSetAndChangesNoWindow(GameTestHelper helper) {
+        Stage.run(helper, 42, 30, s -> {
+            BlockPos deskPos = s.at(0, 0);
+            BlockPos stripPos = s.at(0, 0).above();
+            s.level.setBlock(deskPos, BwrBlocks.CONTROL_PANEL_DESK.get().defaultBlockState().setValue(PanelBlock.FACING, FACING), 3);
+            s.level.setBlock(stripPos, BwrBlocks.CONTROL_PANEL_HEADER_STRIP.get().defaultBlockState().setValue(PanelBlock.FACING, FACING), 3);
+            PanelBlockEntity deskBe = s.be(deskPos);
+            PanelBlockEntity stripBe = s.be(stripPos);
+            PanelComponent alarming = s.put(helper, BwrItems.ANNUNCIATOR.get(), 4, stripPos, 0, 0);
+            PanelComponent dark = s.put(helper, BwrItems.ANNUNCIATOR.get(), 4, stripPos, 8, 0);
+            PanelComponent module = s.put(helper, BwrItems.ANNUNCIATOR_CONTROL.get(), 3, deskPos, 0, 0);
+            PanelComponent second = s.put(helper, BwrItems.ANNUNCIATOR_CONTROL.get(), 3, deskPos, 0, 4);
+            helper.assertTrue(s.configure(stripPos, dark, config("AnnGroup", 2)), "the second window is group 2");
+            helper.assertTrue(s.configure(deskPos, second, config("AnnGroup", 5)), "the second module is group 5");
+            AnnunciatorData dAlarming = (AnnunciatorData) alarming.data();
+            AnnunciatorData dDark = (AnnunciatorData) dark.data();
+            BlockPos key = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(deskBe);
+            int test = dev.bwr.mod.panel.component.AnnunciatorControlType.TEST;
+            var sent = new java.util.ArrayList<dev.bwr.mod.alarm.AlarmHornPayload>();
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> {
+                if (payload.key() == key.asLong()) {
+                    sent.add(payload);
+                }
+            });
+            try {
+                stripBe.setInput(alarming, 0, 0.0);
+                stripBe.setInput(dark, 0, 0.0);
+                stripBe.setInput(alarming, 0, 1.0);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && !dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key)
+                        && testTones(sent, true) == 0, "an alarm sounds the horn, not the TEST tone");
+
+                helper.assertTrue(s.operate(deskPos, module, OperateAction.PRESS, test), "press TEST");
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, true) == 1,
+                        "TEST held: the set's tone starts and the clients are told once");
+                var on = sent.get(sent.size() - 1);
+                helper.assertTrue(on.testTone() && on.on() && !on.ringback() && on.kind() == dev.bwr.mod.alarm.AlarmHorns.TEST_TONE, "it is the TEST tone, not a horn or a bell");
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && !dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key),
+                        "the horn of the alarm goes on under it and no bell starts");
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.count(s.level) == 1, "the tone is not counted as a horn");
+                s.operate(deskPos, module, OperateAction.PRESS, test);
+                helper.assertTrue(testTones(sent, true) == 1, "the repeated press of a held button does not start it again");
+                helper.assertTrue(s.operate(deskPos, second, OperateAction.PRESS, test) && testTones(sent, true) == 1,
+                        "a second module's TEST on the same set is the same tone, not another");
+                dev.bwr.mod.alarm.AlarmHorns.step();
+                helper.assertTrue(testTones(sent, true) == 2, "it repeats every second while held, so a client that came late hears it");
+                helper.assertTrue(dAlarming.logic.state() == AnnunciatorLogic.State.ALARM && dAlarming.logic.display() == AnnunciatorLogic.Display.FLASH
+                        && dDark.logic.display() == AnnunciatorLogic.Display.OFF, "TEST held changes no window's alarm state");
+
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, false) == 0,
+                        "one button let go, the other still held: the tone goes on");
+                s.operate(deskPos, second, OperateAction.RELEASE, 0);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, false) == 1,
+                        "the last TEST let go: the tone stops and the clients are told");
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && dAlarming.logic.state() == AnnunciatorLogic.State.ALARM
+                        && dDark.logic.display() == AnnunciatorLogic.Display.OFF, "after TEST the alarm is still unacknowledged, its horn still sounds, the dark window is dark");
+
+                // an acknowledged window and a ring-back window are left as they are too
+                s.operate(deskPos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK);
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+                s.operate(deskPos, module, OperateAction.PRESS, test);
+                helper.assertTrue(dAlarming.logic.display() == AnnunciatorLogic.Display.STEADY, "TEST leaves an acknowledged window acknowledged");
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+                stripBe.setInput(alarming, 0, 0.0);
+                helper.assertTrue(dAlarming.logic.display() == AnnunciatorLogic.Display.RINGBACK && dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key), "cleared: rings back");
+                s.operate(deskPos, module, OperateAction.PRESS, test);
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+                helper.assertTrue(dAlarming.logic.display() == AnnunciatorLogic.Display.RINGBACK && dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key),
+                        "TEST leaves a ring-back window ringing back and its bell ringing");
+
+                // sliding from TEST to another button lets TEST go
+                s.operate(deskPos, module, OperateAction.PRESS, test);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "held again");
+                s.operate(deskPos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.RESET);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "sliding to another button stops the tone");
+                s.operate(deskPos, module, OperateAction.RELEASE, 0);
+
+                // the block with the held module is broken: the tone stops at the next repeat
+                s.operate(deskPos, module, OperateAction.PRESS, test);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "held once more");
+                long offs = testTones(sent, false);
+                s.level.setBlock(deskPos, Blocks.AIR.defaultBlockState(), 3);
+                dev.bwr.mod.alarm.AlarmHorns.step();
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, false) == offs + 1,
+                        "breaking the panel with the held module stops the tone within a repeat");
+            } finally {
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
+
+    /** A TEST button nobody holds any more (the player left, the client stopped repeating) lets go by itself, and the tone stops with it. */
+    @GameTest(template = "empty", batch = "alarm_test_tone_b", timeoutTicks = 300)
+    public static void aTestButtonNobodyHoldsLetsGoAndItsToneStops(GameTestHelper helper) {
+        Stage.run(helper, 43, dev.bwr.mod.panel.component.PanelInputType.HOLD_FAILSAFE_TICKS + 10, s -> {
+            s.wall(1, 1);
+            BlockPos pos = s.at(0, 0);
+            PanelComponent module = s.put(helper, BwrItems.ANNUNCIATOR_CONTROL.get(), 3, pos, 0, 8);
+            BlockPos key = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(s.be(pos));
+            int test = dev.bwr.mod.panel.component.AnnunciatorControlType.TEST;
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> { });
+            boolean armed = false;
+            try {
+                helper.assertTrue(s.operate(pos, module, OperateAction.PRESS, test) && module.output(test) == 1.0
+                        && dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "TEST held, the tone sounds");
+                s.after(() -> {
+                    try {
+                        helper.assertTrue(module.output(test) == 0.0, "the hold fail-safe let the button go");
+                        helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "and the tone stopped with it");
+                    } finally {
+                        dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                        dev.bwr.mod.alarm.AlarmHorns.clearAll();
+                    }
+                });
+                armed = true;
+            } finally {
+                if (!armed) {
+                    dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                    dev.bwr.mod.alarm.AlarmHorns.clearAll();
+                }
+            }
+        });
+    }
+
+    // ---- alpha.66: a control module or an ACK / RESET button linked to an annunciator panel with the Networking Wrench
+
+    /** A desk at column 0 with a control module, and the Networking Wrench in the player's off hand (the main hand is used to place and configure). */
+    private static final class Linked {
+        final Stage s;
+        final BlockPos deskPos;
+        final PanelBlockEntity desk;
+        final PanelComponent module;
+
+        Linked(GameTestHelper helper, Stage s) {
+            this.s = s;
+            deskPos = s.at(0, 0);
+            s.level.setBlock(deskPos, BwrBlocks.CONTROL_PANEL_DESK.get().defaultBlockState().setValue(PanelBlock.FACING, FACING), 3);
+            desk = s.be(deskPos);
+            module = s.put(helper, BwrItems.ANNUNCIATOR_CONTROL.get(), 3, deskPos, 0, 0);
+            s.player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(BwrItems.NETWORKING_WRENCH.get()));
+        }
+
+        /** A vertical panel block at a column that touches nothing else. */
+        PanelBlockEntity board(int column, int row) {
+            s.level.setBlock(s.at(column, row), BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, FACING), 3);
+            return s.be(s.at(column, row));
+        }
+
+        PanelComponent window(PanelBlockEntity be, int x, int y, int w, int h, int group) {
+            PanelComponent c = PanelOps.placeDirect(s.level, be.getBlockPos(), x, y, ComponentTypes.ANNUNCIATOR, Footprint.of(w, h));
+            if (c == null) {
+                throw new IllegalStateException("window " + w + "x" + h + " refused at " + x + "," + y);
+            }
+            ((AnnunciatorData) c.data()).group = group;
+            be.setInput(c, 0, 0.0);
+            return c;
+        }
+
+        void stand(BlockPos pos) {
+            s.player.setPos(pos.getX() + 0.5, pos.getY() - 1.0, pos.getZ() - 2.5);
+        }
+
+        /** Select the panel block the way the wrench's sneak-right-click does, then click the part on the desk. */
+        dev.bwr.mod.panel.wiring.AlarmLinkOps.Result link(BlockPos panel, PanelComponent part) {
+            stand(panel);
+            // a second sneak-right-click on the selected panel deselects it, so a panel that is still selected is left selected
+            if (!panel.equals(dev.bwr.mod.panel.wiring.AlarmLinkOps.selectedPanel(s.player)) && !dev.bwr.mod.panel.wiring.AlarmLinkOps.select(s.player, panel)) {
+                throw new IllegalStateException("the panel at " + panel + " was not selected");
+            }
+            stand(deskPos);
+            return dev.bwr.mod.panel.wiring.AlarmLinkOps.link(s.player, deskPos, part.id());
+        }
+
+        void press(PanelComponent part, int button) {
+            stand(deskPos);
+            s.operate(deskPos, part, OperateAction.PRESS, button);
+            s.operate(deskPos, part, OperateAction.RELEASE, 0);
+        }
+
+        List<BlockPos> anchors(PanelComponent part) {
+            return ((dev.bwr.mod.panel.component.BoardLinks.Holder) part.data()).boardLinks().anchors();
+        }
+
+        void done() {
+            s.player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        }
+    }
+
+    private static AnnunciatorLogic.Display shown(PanelComponent window) {
+        return ((AnnunciatorData) window.data()).logic.display();
+    }
+
+    /** A separate board gets ACK and RESET once linked and not before; an unlinked board never does; the linked set has one horn and SILENCE quiets it. */
+    @GameTest(template = "empty", batch = "alarm_link_a", timeoutTicks = 300)
+    public static void aLinkedAnnunciatorPanelGetsAckResetOneHornAndSilenceAndAnUnlinkedOneDoesNot(GameTestHelper helper) {
+        Stage.run(helper, 44, 30, s -> {
+            var horns = new java.util.ArrayList<dev.bwr.mod.alarm.AlarmHornPayload>();
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> horns.add(payload));
+            Linked f = new Linked(helper, s);
+            try {
+                int ack = dev.bwr.mod.panel.component.AnnunciatorControlType.ACK;
+                PanelBlockEntity linked = f.board(4, 0);
+                PanelBlockEntity apart = f.board(8, 0);
+                PanelComponent w1 = f.window(linked, 0, 0, 8, 6, 1);
+                PanelComponent w2 = f.window(linked, 8, 0, 8, 6, 2);
+                PanelComponent u1 = f.window(apart, 0, 0, 8, 6, 1);
+                PanelComponent own = PanelOps.placeDirect(s.level, f.deskPos, 0, 4, ComponentTypes.ANNUNCIATOR, Footprint.of(2, 2));
+                helper.assertTrue(own != null, "a window on the module's own desk");
+                f.desk.setInput(own, 0, 0.0);
+                helper.assertTrue(dev.bwr.mod.panel.component.AnnunciatorGroups.linkedSet(s.level, f.deskPos)
+                        .equals(dev.bwr.mod.panel.component.AnnunciatorGroups.connected(s.level, f.deskPos)), "with no link the alarm set is the touching set");
+
+                // not linked yet: the module reaches neither separate board
+                linked.setInput(w1, 0, 1.0);
+                apart.setInput(u1, 0, 1.0);
+                BlockPos keyLinked = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(linked);
+                BlockPos keyApart = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(apart);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, keyLinked) && dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, keyApart)
+                        && dev.bwr.mod.alarm.AlarmHorns.count(s.level) == 2, "two separate boards in alarm: two horns");
+                f.press(f.module, ack);
+                helper.assertTrue(shown(w1) == AnnunciatorLogic.Display.FLASH && shown(u1) == AnnunciatorLogic.Display.FLASH,
+                        "before any link the module's ACK reaches neither separate board");
+
+                // link the module to the first board: the click on a window of it selects the whole block
+                helper.assertTrue(f.link(linked.getBlockPos(), f.module) == dev.bwr.mod.panel.wiring.AlarmLinkOps.Result.OK, "linked");
+                helper.assertTrue(f.anchors(f.module).equals(List.of(linked.getBlockPos())), "the link is the panel block: " + f.anchors(f.module));
+                BlockPos key = dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(f.desk);
+                helper.assertTrue(key.equals(dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(linked))
+                        && !key.equals(dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(apart)), "the desk and the linked board share one horn key; the other board keeps its own");
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && dev.bwr.mod.alarm.AlarmHorns.count(s.level) == 2,
+                        "the linked board's horn goes on as the set's one horn (and the other board's as its own)");
+                helper.assertTrue(f.link(linked.getBlockPos(), f.module) == dev.bwr.mod.panel.wiring.AlarmLinkOps.Result.ALREADY
+                        && f.anchors(f.module).size() == 1, "linking the same panel again adds nothing");
+
+                // a second alarm, on the desk itself: still one horn for the set
+                f.desk.setInput(own, 0, 1.0);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.count(s.level) == 2, "an alarm on the module's own board is the same horn as the linked board's");
+
+                // SILENCE quiets the set's horn and nothing else
+                f.press(f.module, dev.bwr.mod.panel.component.AnnunciatorControlType.SILENCE);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, keyApart),
+                        "SILENCE on the module quiets the linked set's horn; the unlinked board's horn goes on");
+                helper.assertTrue(shown(w1) == AnnunciatorLogic.Display.FLASH && shown(own) == AnnunciatorLogic.Display.FLASH, "and acknowledges nothing");
+                linked.setInput(w2, 0, 1.0);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "a new alarm on the linked board sounds the set's horn again");
+
+                // ACK reaches the linked board (its group only), and never the unlinked one
+                f.press(f.module, ack);
+                helper.assertTrue(shown(w1) == AnnunciatorLogic.Display.STEADY && shown(own) == AnnunciatorLogic.Display.STEADY,
+                        "ACK on the module acknowledges its group on the linked board and on its own");
+                helper.assertTrue(shown(w2) == AnnunciatorLogic.Display.FLASH, "a window of another group number on the linked board is left alone");
+                helper.assertTrue(shown(u1) == AnnunciatorLogic.Display.FLASH, "the unlinked board is not acknowledged");
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key), "the group 2 window still sounds the horn");
+
+                // RESET reaches it too
+                ((AnnunciatorData) w1.data()).resetMode = AnnunciatorData.RESET_MANUAL;
+                ((AnnunciatorData) w1.data()).logic.setManualReset(true);
+                linked.setInput(w1, 0, 0.0);
+                f.press(f.module, ack);
+                helper.assertTrue(shown(w1) == AnnunciatorLogic.Display.STEADY, "manual reset: acknowledged and cleared holds steady");
+                f.press(f.module, dev.bwr.mod.panel.component.AnnunciatorControlType.RESET);
+                helper.assertTrue(shown(w1) == AnnunciatorLogic.Display.OFF, "RESET on the module resets the linked board's window");
+
+                // TEST: one tone for the whole linked set
+                f.stand(f.deskPos);
+                int before = (int) testTones(horns, true);
+                s.operate(f.deskPos, f.module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.TEST);
+                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(horns, true) == before + 1
+                        && dev.bwr.mod.panel.component.AnnunciatorGroups.testHeld(dev.bwr.mod.panel.component.AnnunciatorGroups.linkedSet(s.level, linked.getBlockPos())),
+                        "TEST held: one tone, and the linked board is under test");
+                helper.assertTrue(!dev.bwr.mod.panel.component.AnnunciatorGroups.testHeld(dev.bwr.mod.panel.component.AnnunciatorGroups.linkedSet(s.level, apart.getBlockPos())),
+                        "the unlinked board is not under test");
+                s.operate(f.deskPos, f.module, OperateAction.RELEASE, 0);
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "released: the tone stops");
+
+                // an ACK pushbutton links the same way; a plain pushbutton and a gauge do not
+                PanelComponent button = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, f.deskPos, 8, 4);
+                helper.assertTrue(f.link(apart.getBlockPos(), button) == dev.bwr.mod.panel.wiring.AlarmLinkOps.Result.NOT_LINKABLE,
+                        "a pushbutton without the ACK or RESET role is not linked");
+                helper.assertTrue(s.configure(f.deskPos, button, config("Role", PushbuttonData.ROLE_ACK, "AnnGroup", 1)), "ACK role");
+                f.stand(f.deskPos);
+                helper.assertTrue(dev.bwr.mod.panel.wiring.AlarmLinkOps.link(s.player, f.deskPos, button.id()) == dev.bwr.mod.panel.wiring.AlarmLinkOps.Result.OK,
+                        "an ACK pushbutton links to the selected panel");
+                s.operate(f.deskPos, button, OperateAction.PRESS, 0);
+                s.operate(f.deskPos, button, OperateAction.RELEASE, 0);
+                helper.assertTrue(shown(u1) == AnnunciatorLogic.Display.STEADY, "and its ACK now reaches that board");
+                helper.assertTrue(dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(apart).equals(dev.bwr.mod.panel.component.AnnunciatorGroups.hornKey(f.desk)),
+                        "all three boards are one set now");
+            } finally {
+                f.done();
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
+
+    /** Every window size on a linked panel block answers the module: 8x6, 8x8, 12x8, 16x12 and the retired 1x1 and 2x2. Clicking the bare face selects the block. */
+    @GameTest(template = "empty", batch = "alarm_link_b", timeoutTicks = 300)
+    public static void windowsOfEverySizeOnALinkedAnnunciatorPanelAnswerTheModule(GameTestHelper helper) {
+        Stage.run(helper, 45, 30, s -> {
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> { });
+            Linked f = new Linked(helper, s);
+            try {
+                PanelBlockEntity a = f.board(4, 0);
+                PanelBlockEntity b = f.board(5, 0);
+                PanelBlockEntity c = f.board(4, 1);
+                PanelBlockEntity bare = f.board(5, 1); // no window on this block: it is still part of the board
+                List<PanelComponent> windows = List.of(f.window(a, 0, 0, 8, 6, 1), f.window(a, 8, 0, 8, 8, 1), f.window(a, 0, 8, 1, 1, 1),
+                        f.window(a, 2, 8, 2, 2, 1), f.window(b, 0, 0, 12, 8, 1), f.window(c, 0, 0, 16, 12, 1));
+                PanelBlockEntity[] owners = {a, a, a, a, b, c};
+                for (int i = 0; i < windows.size(); i++) {
+                    owners[i].setInput(windows.get(i), 0, 1.0);
+                }
+                helper.assertTrue(f.link(bare.getBlockPos(), f.module) == dev.bwr.mod.panel.wiring.AlarmLinkOps.Result.OK,
+                        "a click on the bare face of a block of the board links the whole board");
+                helper.assertTrue(dev.bwr.mod.panel.component.AnnunciatorGroups.windowCount(
+                        dev.bwr.mod.panel.component.AnnunciatorGroups.connected(s.level, bare.getBlockPos())) == 6, "the board holds six alarm windows");
+                f.press(f.module, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK);
+                for (PanelComponent w : windows) {
+                    helper.assertTrue(shown(w) == AnnunciatorLogic.Display.STEADY, "a " + w.w() + "x" + w.h() + " window on the linked panel is acknowledged");
+                }
+                for (int i = 0; i < windows.size(); i++) {
+                    owners[i].setInput(windows.get(i), 0, 0.0);
+                }
+                f.press(f.module, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK);
+                for (PanelComponent w : windows) {
+                    helper.assertTrue(shown(w) == AnnunciatorLogic.Display.OFF, "a " + w.w() + "x" + w.h() + " window that rang back is put out by the module");
+                }
+            } finally {
+                f.done();
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
+
+    /** The link is saved only when there is one, survives a save and load and a settings edit, reaches the client, can be removed, and drops out quietly when the panel is broken. */
+    @GameTest(template = "empty", batch = "alarm_link_c", timeoutTicks = 300)
+    public static void anAnnunciatorPanelLinkIsSavedSyncedRemovedAndDropsOutWhenThePanelIsBroken(GameTestHelper helper) {
+        Stage.run(helper, 46, 30, s -> {
+            dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            var oldSender = dev.bwr.mod.alarm.AlarmHorns.setSender((lvl, payload, range) -> { });
+            Linked f = new Linked(helper, s);
+            try {
+                String key = dev.bwr.mod.panel.component.BoardLinks.KEY;
+                int ack = dev.bwr.mod.panel.component.AnnunciatorControlType.ACK;
+                PanelBlockEntity board = f.board(4, 0);
+                PanelComponent w1 = f.window(board, 0, 0, 8, 6, 1);
+                helper.assertTrue(!f.module.data().toTag().contains(key), "a module with no link saves no link key");
+                helper.assertTrue(f.link(board.getBlockPos(), f.module) == dev.bwr.mod.panel.wiring.AlarmLinkOps.Result.OK, "linked");
+                helper.assertTrue(f.module.data().toTag().contains(key), "a linked module saves its links");
+
+                var registries = s.level.registryAccess();
+                PanelBlockEntity copy = new PanelBlockEntity(f.deskPos, f.desk.getBlockState());
+                copy.loadWithComponents(f.desk.saveWithoutMetadata(registries), registries);
+                helper.assertTrue(copy.savePanel(false).equals(f.desk.savePanel(false)), "save is a fixed point of load");
+                helper.assertTrue(((dev.bwr.mod.panel.component.BoardLinks.Holder) copy.component(f.module.id()).data()).boardLinks().anchors()
+                        .equals(List.of(board.getBlockPos())), "the link survives a save and load");
+                PanelBlockEntity client = new PanelBlockEntity(f.deskPos, f.desk.getBlockState());
+                client.applyNetworkState(f.desk.savePanel(true));
+                helper.assertTrue(((dev.bwr.mod.panel.component.BoardLinks.Holder) client.component(f.module.id()).data()).boardLinks().anchors()
+                        .equals(List.of(board.getBlockPos())), "the link is sent to the client with the module's data");
+                dev.bwr.mod.panel.component.AnnunciatorGroups.forget(copy);
+                dev.bwr.mod.panel.component.AnnunciatorGroups.forget(client);
+                helper.assertTrue(s.configure(f.deskPos, f.module, config("AnnGroup", 1)) && f.anchors(f.module).size() == 1, "a settings edit keeps the link");
+
+                // the panel is broken: the link drops out quietly, the module still works on its own board
+                board.setInput(w1, 0, 1.0);
+                BlockPos boardPos = board.getBlockPos();
+                s.level.setBlock(boardPos, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(dev.bwr.mod.panel.component.AnnunciatorGroups.linkedSet(s.level, f.deskPos)
+                        .equals(dev.bwr.mod.panel.component.AnnunciatorGroups.connected(s.level, f.deskPos)), "a broken panel drops out of the alarm set");
+                f.press(f.module, ack);
+                helper.assertTrue(f.anchors(f.module).size() == 1, "the stored link is left alone (a panel put back there is linked again)");
+
+                // a later link, to a new panel, takes the place of the broken one
+                PanelBlockEntity fresh = f.board(8, 0);
+                PanelComponent w2 = f.window(fresh, 0, 0, 8, 6, 1);
+                fresh.setInput(w2, 0, 1.0);
+                helper.assertTrue(f.link(fresh.getBlockPos(), f.module) == dev.bwr.mod.panel.wiring.AlarmLinkOps.Result.OK
+                        && f.anchors(f.module).equals(List.of(fresh.getBlockPos())), "a later link fixes it and the broken link is dropped: " + f.anchors(f.module));
+                f.press(f.module, ack);
+                helper.assertTrue(shown(w2) == AnnunciatorLogic.Display.STEADY, "the new panel is acknowledged");
+
+                // Remove, as the list of linked panels sends it
+                f.stand(f.deskPos);
+                s.player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                var remove = new dev.bwr.mod.panel.net.PanelPayloads.Bind(f.deskPos, f.module.id(), true, 0,
+                        dev.bwr.mod.panel.wiring.WiringOps.BindKind.REMOVE_PANEL.ordinal(), fresh.getBlockPos(), "", BlockPos.ZERO, 0, 0, 1.0);
+                helper.assertTrue(dev.bwr.mod.panel.wiring.WiringOps.bind(s.player, remove) == dev.bwr.mod.panel.wiring.WiringOps.Result.OK
+                        && f.anchors(f.module).isEmpty() && !f.module.data().toTag().contains(key), "Remove takes the link away and the key with it");
+                helper.assertTrue(dev.bwr.mod.panel.wiring.WiringOps.bind(s.player, remove) == dev.bwr.mod.panel.wiring.WiringOps.Result.LINK_CHANGED,
+                        "removing it twice is refused");
+                fresh.setInput(w2, 0, 0.0);
+                fresh.setInput(w2, 0, 1.0);
+                f.press(f.module, ack);
+                helper.assertTrue(shown(w2) == AnnunciatorLogic.Display.FLASH, "unlinked again, the module no longer reaches it");
+            } finally {
+                f.done();
+                dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
+                dev.bwr.mod.alarm.AlarmHorns.clearAll();
+            }
+        });
+    }
+
+    /** A panel beyond the Networking Wrench's link range is refused, and the message says the range. */
+    @GameTest(template = "empty", batch = "alarm_link_d", timeoutTicks = 300)
+    public static void anAnnunciatorPanelBeyondTheLinkRangeIsRefused(GameTestHelper helper) {
+        Stage.run(helper, 47, 30, s -> {
+            Linked f = new Linked(helper, s);
+            int range = dev.bwr.mod.panel.PanelConfig.linkRange();
+            BlockPos far = f.deskPos.offset(0, 0, -(range + 6)); // north of the stage: nothing else is built there
+            int cx = far.getX() >> 4;
+            int cz = far.getZ() >> 4;
+            FixtureChunks.force(s.level, s.origin, cx, cz, true);
+            try {
+                s.level.getChunk(cx, cz);
+                s.level.setBlock(far, BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, FACING), 3);
+                helper.assertTrue(f.link(far, f.module) == dev.bwr.mod.panel.wiring.AlarmLinkOps.Result.OUT_OF_RANGE && f.anchors(f.module).isEmpty(),
+                        "a panel " + (range + 6) + " blocks away is refused (the limit is " + range + ")");
+                String said = net.minecraft.network.chat.Component.translatable("message.bwr.alarm_link.out_of_range", range + 6, range).getString();
+                helper.assertTrue(said.contains(Integer.toString(range)), "the refusal says the range: " + said);
+                BlockPos edge = f.deskPos.offset(0, 0, -(range - 14));
+                FixtureChunks.force(s.level, s.origin, edge.getX() >> 4, edge.getZ() >> 4, true);
+                try {
+                    s.level.getChunk(edge.getX() >> 4, edge.getZ() >> 4);
+                    s.level.setBlock(edge, BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, FACING), 3);
+                    helper.assertTrue(f.link(edge, f.module) == dev.bwr.mod.panel.wiring.AlarmLinkOps.Result.OK, "a panel inside the range is linked");
+                } finally {
+                    s.level.setBlock(edge, Blocks.AIR.defaultBlockState(), 3);
+                    FixtureChunks.force(s.level, s.origin, edge.getX() >> 4, edge.getZ() >> 4, false);
+                }
+            } finally {
+                s.level.setBlock(far, Blocks.AIR.defaultBlockState(), 3);
+                FixtureChunks.force(s.level, s.origin, cx, cz, false);
+                f.done();
+            }
+        });
+    }
 }

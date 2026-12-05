@@ -3,9 +3,6 @@ package dev.bwr.mod.panel.client;
 import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelGeometry;
 import dev.bwr.mod.panel.PanelGroup;
-import dev.bwr.mod.panel.component.AnnunciatorControlData;
-import dev.bwr.mod.panel.component.AnnunciatorControlType;
-import dev.bwr.mod.panel.component.AnnunciatorData;
 import dev.bwr.mod.panel.component.ComponentTypes;
 import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.model.AnnunciatorBox;
@@ -19,14 +16,15 @@ import java.util.WeakHashMap;
 
 /**
  * The client's view of the annunciator boxes of each panel group: which windows touch (so they draw as one grouped box,
- * see {@link AnnunciatorBox}) and which groups have a TEST button held (the lamp test, read from every panel block
- * connected to the group, as the server's ACK and RESET are). Both come from what the client
+ * see {@link AnnunciatorBox}) and whether a TEST button is held on any panel block connected to the group (the lamp
+ * test: every window of the connected set flashes, whatever its annunciator group number; the set is the one the server's
+ * ACK and RESET walk, {@link dev.bwr.mod.panel.component.AnnunciatorGroups#connected}). Both come from what the client
  * already has, the components of the group's loaded blocks, and nothing is sent.
  *
  * <p>Once a frame per group (the first block of the group to draw asks) the group's annunciators are folded into a
  * signature without allocating; only when it changed, a window was added, moved, resized or replaced, are the edge
  * words worked out again and written into each window's {@link RenderCache#boxEdges}. The lamp test is read on every
- * scan, as a bit per group number.
+ * scan.
  */
 public final class AnnunciatorBoxes {
     private AnnunciatorBoxes() {
@@ -36,8 +34,8 @@ public final class AnnunciatorBoxes {
     static final class State {
         float stamp = Float.NaN;
         long signature;
-        /** Bit {@code n - 1} set while a TEST button of annunciator group {@code n} is held. */
-        int testing;
+        /** Whether a TEST button of an annunciator control module (of any group number) is held on the connected set. */
+        boolean testing;
         /** The panel blocks connected to the group, walked at most twice a second (the walk is up to 512 blocks). */
         List<PanelBlockEntity> connected = List.of();
         float connectedAt = Float.NaN;
@@ -76,7 +74,6 @@ public final class AnnunciatorBoxes {
         state.stamp = time;
         List<BlockPos> members = group.members();
         long signature = 0x4A11C0DEL;
-        int testing = 0;
         int windows = 0;
         for (int m = 0; m < members.size(); m++) {
             BlockPos pos = members.get(m);
@@ -94,27 +91,14 @@ public final class AnnunciatorBoxes {
                 }
             }
         }
-        // The lamp test reaches what the server's ACK and RESET reach: every panel block connected to this one, of any
-        // type and facing (a control module on the desk tests the windows of the header strip above it).
+        // The lamp test reaches every panel block connected to this one, of any type and facing (a control module on the
+        // desk tests the windows of the header strip above it), the annunciator panels linked to it with the Networking
+        // Wrench, and every window there, whatever its group number.
         if (!(Math.abs(time - state.connectedAt) < 10.0f)) {
-            state.connected = dev.bwr.mod.panel.component.AnnunciatorGroups.connected(level, be.getBlockPos());
+            state.connected = dev.bwr.mod.panel.component.AnnunciatorGroups.linkedSet(level, be.getBlockPos());
             state.connectedAt = time;
         }
-        List<PanelBlockEntity> connected = state.connected;
-        for (int m = 0; m < connected.size(); m++) {
-            if (connected.get(m).isRemoved()) {
-                continue;
-            }
-            List<PanelComponent> components = connected.get(m).owned();
-            for (int i = 0; i < components.size(); i++) {
-                PanelComponent c = components.get(i);
-                if (c.type() == ComponentTypes.ANNUNCIATOR_CONTROL && c.output(AnnunciatorControlType.TEST) > 0.5
-                        && c.data() instanceof AnnunciatorControlData data) {
-                    testing |= 1 << (data.group - AnnunciatorData.MIN_GROUP);
-                }
-            }
-        }
-        state.testing = testing;
+        state.testing = dev.bwr.mod.panel.component.AnnunciatorGroups.testHeld(state.connected);
         if (signature == state.signature && windows > 0) {
             return;
         }
@@ -146,8 +130,19 @@ public final class AnnunciatorBoxes {
         }
     }
 
-    /** Whether a lamp test is on for annunciator group {@code number}, as of the last scan of the window's panel group. */
+    /** The lamp test's flash: 2 Hz (lit a quarter second, dark a quarter second), the pace of the TEST tone's warble. */
+    public static final float TEST_FLASH_HZ = 2.0f;
+
+    /** Whether a lamp test is on for the window, as of the last scan of its panel group: a TEST button is held on its connected set. */
+    public static boolean testing(RenderCache cache) {
+        return cache.boxState != null && cache.boxState.testing;
+    }
+
+    /**
+     * {@link #testing(RenderCache)}. {@code number} is the window's annunciator group number and makes no difference since alpha.66:
+     * a lamp test reaches the windows of every group.
+     */
     public static boolean testing(RenderCache cache, int number) {
-        return cache.boxState != null && (cache.boxState.testing >> (number - AnnunciatorData.MIN_GROUP) & 1) != 0;
+        return testing(cache);
     }
 }

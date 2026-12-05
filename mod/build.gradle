@@ -175,6 +175,8 @@ neoForge {
             if (project.hasProperty('bwrSwitchInputSurvey')) jvmArguments.add('-Dbwr.switchInputSurvey=true')
             if (project.hasProperty('bwrPanelClientStages')) jvmArguments.add('-Dbwr.panelClientStages=' + project.property('bwrPanelClientStages'))
             if (project.hasProperty('bwrPanelFixtureModels')) jvmArguments.add('-Dbwr.panelFixtureModels=true')
+            // Frames of the annunciator lamp test stage, one a tick, for a film of the flash (PanelClientCheck): -PbwrPanelTestFrames=40
+            if (project.hasProperty('bwrPanelTestFrames')) jvmArguments.add('-Dbwr.panelTestFrames=' + project.property('bwrPanelTestFrames'))
             if (project.hasProperty('bwrContainmentClientCheck')) jvmArguments.add('-Dbwr.containmentClientCheck=true')
             if (project.hasProperty('bwrAccidentBlastCheck')) jvmArguments.add('-Dbwr.accidentBlastClientCheck=true')
             // One session with whatever else is in the run's mods/ folder (Essential, Effortless ...): builds and uses the new hardware.

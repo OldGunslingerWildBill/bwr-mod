@@ -62,7 +62,9 @@ public final class WiringOps {
          * A signal of the machine that answers on a CC port: the port travels in {@code refOutput} and the signal in
          * {@code key}. Not line linking: no device position is involved.
          */
-        CC_PORT;
+        CC_PORT,
+        /** Takes one annunciator panel link off a control module or an ACK / RESET button: the panel block is {@code device}. No port is involved. */
+        REMOVE_PANEL;
 
         public static BindKind byId(int id) {
             BindKind[] all = values();
@@ -145,6 +147,9 @@ public final class WiringOps {
         PanelComponent component = owner.component(request.id());
         if (component == null || component.type() == null) {
             return Result.NO_SUCH_COMPONENT;
+        }
+        if (kind == BindKind.REMOVE_PANEL) {
+            return AlarmLinkOps.unlink(level, owner, component, request.device()) == AlarmLinkOps.Result.OK ? Result.OK : Result.LINK_CHANGED;
         }
         int ports = request.output() ? component.outputCount() : component.inputCount();
         if (request.port() < 0 || request.port() >= ports) {
@@ -558,6 +563,11 @@ public final class WiringOps {
      * linker's device is bindable) or the reason it is not.
      */
     public static boolean openScreen(ServerPlayer player, BlockPos ownerPos, int id) {
+        if (AlarmLinkOps.selectedPanel(player) != null) {
+            // An annunciator panel is selected, not a machine: this click links a control module or an ACK / RESET button to it.
+            AlarmLinkOps.link(player, ownerPos, id);
+            return false;
+        }
         PanelPayloads.LinkerScreen screen = screenFor(player, ownerPos, id);
         if (screen == null) {
             net.minecraft.network.chat.Component why = PanelMessages.whyNotAllowed(player, ownerPos, false);
