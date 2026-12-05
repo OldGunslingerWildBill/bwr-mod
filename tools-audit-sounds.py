@@ -50,6 +50,8 @@ SYNTHESISED = {
     "contactor_click": (("contactor_click",), 0.4, 0.5, 14_000, 4_600),
     # The control switch detent: a recording (Marsh, from OpenLWR, used with the author's permission; SOUND-CREDITS.md), cut by the same script.
     "control_switch_detent": (("control_switch_detent",), 0.15, 0.25, 10_000, 4_600),
+    # The handle returning to the middle: the second event of the same recording, cut by the same script.
+    "control_switch_return": (("control_switch_return",), 0.12, 0.2, 10_000, 4_600),
     "breaker_close": (("breaker_close",), 0.55, 0.65, 16_000, 4_600),
     "breaker_trip": (("breaker_trip",), 0.65, 0.75, 18_000, 4_600),
 }

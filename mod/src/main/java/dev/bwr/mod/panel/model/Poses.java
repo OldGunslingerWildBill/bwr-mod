@@ -13,7 +13,7 @@ public final class Poses {
     private Poses() {
     }
 
-    /** Control switch handle swing between CLOSE, NORMAL and OPEN. */
+    /** Control switch handle swing between the left (off), NORMAL and right (on) positions. */
     public static final float CONTROL_SWITCH_STEP_DEG = 45.0f;
     /** Selector detent spacing (the SB series indexes in 45 degree steps). */
     public static final float DETENT_STEP_DEG = 45.0f;
@@ -25,12 +25,14 @@ public final class Poses {
     public static final float KNOB_SWEEP_DEG = 270.0f;
 
     /**
-     * Control switch handle angle for the mod's position -1 (CLOSE), 0 (NORMAL) or +1 (OPEN, the breaker's TRIP);
-     * other values clamp. The modelled pistol grip hangs straight down at NORMAL; CLOSE turns it 45 degrees
-     * clockwise and TRIP 45 degrees counter-clockwise, hence the minus sign.
+     * Control switch handle angle for the mod's position -1 (left, the off action: STOP, TRIP, close a valve),
+     * 0 (NORMAL) or +1 (right, the on action: START, close a breaker, open a valve); other values clamp. The
+     * modelled pistol grip hangs straight down at NORMAL and its top is the pointer: +1 turns it 45 degrees
+     * clockwise, so the top points at the right legend (and the grip swings to the lower left); -1 turns it 45
+     * degrees counter-clockwise, to the left legend. US plant practice: turn right to start, left to stop.
      */
     public static float controlSwitchAngle(int position) {
-        return -Math.max(-1, Math.min(1, position)) * CONTROL_SWITCH_STEP_DEG;
+        return Math.max(-1, Math.min(1, position)) * CONTROL_SWITCH_STEP_DEG;
     }
 
     /**

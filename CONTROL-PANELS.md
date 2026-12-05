@@ -313,8 +313,8 @@ the **Pointer** (black, red). New components start as `ge` when the model ships 
 from before this feature load as `classic`. If a model file is missing the component simply draws `classic`.
 Cap, lens and knob colours still work: a colour you set recolours the model, and the default colour leaves the
 model's own. The control switch's target flag shows the plant state when its lamp inputs are wired, otherwise
-the last operation. The switch's "Target red after" setting picks which operation leaves it red: CLOSE
-(default, as on a General Power breaker control switch) or OPEN (valves and pumps). The big breaker-control switches read best at their larger 12x16 size.
+the last operation: red after the turn to the right (the on action), green after the turn to the left. The colours
+are not a setting: red always means on (running, valve open, breaker closed) and green off. The big breaker-control switches read best at their larger 12x16 size.
 
 ### The linker
 
@@ -1018,7 +1018,9 @@ wiring, which is identical for every type.
 3. **Power display** (7-segment). Same device, signal `aprm_percent`. With no signal (reactor not formed,
    chunk unloaded) a display shows dashes.
 4. **MSIV control switch with lamps.** Sneak-right-click the MSIV with the linker.
-   * Control switch (CLOSE / NORMAL / OPEN, spring return): right-click it, an *output* port, mode *Plant*,
+   * Control switch (CLOSE on the left / NORMAL / OPEN on the right, spring return; every control switch turns
+     right for the on action, START, OPEN a valve or CLOSE a breaker, and left for STOP, TRIP or CLOSE a valve;
+     the *Right (on) legend* and *Left (off) legend* fields name the two sides): right-click it, an *output* port, mode *Plant*,
      command `open` (Open / close), **twice**, both *momentary*: output `open` with value 1, and output
      `close` with value 0 (the screen suggests exactly this). The device treats 0.5 and above as open.
      Turning the switch to OPEN sends 1 once; the spring return to NORMAL sends nothing, so the valve stays
@@ -1028,9 +1030,9 @@ wiring, which is identical for every type.
    * Open-position display (7-segment, format `{0:3.0f}`): input *value*, mode *Plant*, signal `position`,
      **Scale 100** (press *Fraction to %*). It reads `100` with the valve fully open, `0` closed, and the
      travel in between.
-   * Red lamp (open): input *state*, mode *Plant*, signal `position`. It lights for any non-zero position, so
+   * Red lamp (open; red is always the on lamp: running, open, breaker closed): input *state*, mode *Plant*, signal `position`. It lights for any non-zero position, so
      it glows while the valve is open or opening.
-   * Green lamp (closed): input *state*, mode *Plant*, signal `position` on a second lamp plus a nameplate
+   * Green lamp (closed; green is always the off lamp): input *state*, mode *Plant*, signal `position` on a second lamp plus a nameplate
      `CLOSED`; or, to show the demand rather than the valve, mode *Component* reading the switch's output.
    * Label the lamps with nameplates: colour is never the only cue.
 5. **High-pressure annunciator** (annunciator window). The window has one input, port *Input*: mode *Plant*, signal

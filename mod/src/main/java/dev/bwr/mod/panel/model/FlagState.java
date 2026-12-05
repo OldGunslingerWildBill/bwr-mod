@@ -1,11 +1,12 @@
 package dev.bwr.mod.panel.model;
 
 /**
- * What a control switch's target flag shows. The two lamp inputs say what the plant is really doing and win when
- * exactly one of them is lit (red = open / running, green = closed / stopped, the US convention); with neither
- * (or both) lit the flag shows the last operation. Which operation leaves it red is a per-switch setting: CLOSE
- * (the default, as on a GE breaker control switch: GE SB-1 data sheet) or OPEN (valves and pumps). A switch nobody
- * has operated shows a neutral dark flag.
+ * What a control switch's target flag shows. Red always means on (running, valve open, breaker closed) and green
+ * off, on every switch: the colours are not a setting. The two lamp inputs say what the plant is really doing and
+ * win when exactly one of them is lit; with neither (or both) lit the flag shows the last operation: red after the
+ * turn to the right (+1, the on action), green after the turn to the left (-1), as on a GE breaker control switch,
+ * whose handle turns right to close the breaker (GE SB-1 data sheet). A switch nobody has operated shows a neutral
+ * dark flag.
  */
 public final class FlagState {
     private FlagState() {
@@ -18,22 +19,15 @@ public final class FlagState {
     /**
      * @param redLit        the red lamp input is active
      * @param greenLit      the green lamp input is active
-     * @param lastOperated  -1 CLOSE, 0 never operated, +1 OPEN
-     * @param redAfterClose true: CLOSE leaves the flag red and OPEN green; false: the reverse
+     * @param lastOperated  -1 the left, off turn (CLOSE), 0 never operated, +1 the right, on turn (OPEN)
      */
-    public static int colour(boolean redLit, boolean greenLit, int lastOperated, boolean redAfterClose) {
+    public static int colour(boolean redLit, boolean greenLit, int lastOperated) {
         if (redLit != greenLit) {
             return redLit ? RED : GREEN;
         }
         if (lastOperated == 0) {
             return NEUTRAL;
         }
-        boolean closed = lastOperated < 0;
-        return closed == redAfterClose ? RED : GREEN;
-    }
-
-    /** The default setting: red after CLOSE. */
-    public static int colour(boolean redLit, boolean greenLit, int lastOperated) {
-        return colour(redLit, greenLit, lastOperated, true);
+        return lastOperated > 0 ? RED : GREEN;
     }
 }

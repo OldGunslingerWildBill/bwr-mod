@@ -24,8 +24,9 @@ import java.util.Locale;
  * <ul>
  *   <li>{@code caption}: the component's label; {@code legend} too on a pushbutton or light, whose plate has
  *       nothing else.</li>
- *   <li>Control switch: {@code right} the CLOSE caption (the grip turns clockwise to CLOSE), {@code left} the
- *       OPEN caption (TRIP on a breaker), {@code center}/{@code normal} the NORMAL caption.</li>
+ *   <li>Control switch: {@code right} the legend of the right, on position ({@code OpenText}; the grip's pointer turns
+ *       clockwise to it), {@code left} the legend of the left, off position ({@code CloseText}),
+ *       {@code center}/{@code normal} the NORMAL caption.</li>
  *   <li>Setpoint knob: {@code min}, {@code mid} and {@code max} are 0, 50 and 100 (percent).</li>
  *   <li>Rotary selector: {@code pos1}..{@code pos8} the position names (only as many as it has positions).</li>
  *   <li>Key switch: OFF and ON at the two anchors its style table row names ({@code PanelStyles.KeyPose}).</li>
@@ -376,10 +377,10 @@ public final class Legends {
             return component.label();
         }
         if (component.data() instanceof ControlSwitchData data) {
-            // The grip turns clockwise to CLOSE, so CLOSE is the legend on the right and TRIP (OPEN) on the left.
+            // Right is the on position (+1, the grip's pointer turns clockwise to it), left the off position (-1).
             return switch (lower) {
-                case "left" -> data.openText;
-                case "right" -> data.closeText;
+                case "left" -> data.closeText;
+                case "right" -> data.openText;
                 case "center", "normal" -> data.normalText;
                 default -> null;
             };

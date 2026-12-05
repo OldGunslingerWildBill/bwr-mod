@@ -177,9 +177,10 @@ an empty hole. New components start as `ge` when the default `ge` model of their
 
 **Poses** (`Poses`, `Detents`). Angles are clockwise as the operator sees the face, applied as an ordinary
 rotation about the part's pivot and axis (axis `[0,0,1]`) in the y-down frame.
-* Control switch: the grip is modelled hanging straight down at NORMAL; the handle turns `-45 x position`
-  (CLOSE, position -1, is +45 clockwise; TRIP, the mod's OPEN, +1, is -45). The `right` label carries the CLOSE
-  caption and `left` the OPEN one.
+* Control switch: the grip is modelled hanging straight down at NORMAL and its top is the pointer; the handle
+  turns `+45 x position`. Position +1 (the right, on position: START, OPEN a valve, CLOSE a breaker; the
+  `OpenText` legend and the `open` output) is +45 clockwise, so the top points at the `right` label, which carries
+  that legend. Position -1 (the left, off position: `CloseText`, the `close` output) is -45 and `left` carries its legend.
 * Rotary selector: the pointer is modelled at 12 o'clock; position k (from 0) points at the label `pos(k+1)`
   (its bearing from the pivot), so GE (pos1 at 9 o'clock) and Westinghouse (pos1 at 7:30, pos4 at 12) both work.
   Without a pos label for every position it falls back to 45 degree steps about the modelled pose.
@@ -195,8 +196,8 @@ palette colour while it is still the default; authored per-face shading is kept.
 variant's colour only when its dedicated model is missing. Lamp lenses are full-bright when lit (pushbutton:
 held, key switch: on, lamp: input, control switch: either lamp input) and dimmed to 22 percent when not. The
 target flag shows red when only the red lamp input is lit, green when only the green one is, else the last
-operation, else neutral dark. Which operation leaves it red is the switch's "Target red after" setting:
-CLOSE (default, as on a GE breaker control switch) or OPEN (valves and pumps, red = open / running).
+operation (red after the turn to the right, position +1, the on action; green after the turn to the left), else
+neutral dark. The colours are not a setting: red is always on (running, open, breaker closed) and green off.
 Glass is drawn last and translucent.
 
 **Legends.** Models mark where; the game supplies the words: `caption` the component label (`legend` too on a

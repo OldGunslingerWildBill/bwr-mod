@@ -15,8 +15,13 @@ import java.util.List;
  * "close", each 1 only while the handle is in that position, which map onto
  * boolean commands without any logic.
  *
+ * <p>US plant practice: the turn to the right (+1, "open") is the on action
+ * (start, open a valve, close a breaker) and the turn to the left (-1,
+ * "close") the off action; red is the on lamp, green the off lamp. Every
+ * drawing of the switch follows it ({@link ControlSwitchData}).
+ *
  * <p>Operation: holding the use key on the left third of the switch holds it
- * at CLOSE, the right third at OPEN; letting go springs it back to NORMAL
+ * at CLOSE (left), the right third at OPEN (right); letting go springs it back to NORMAL
  * (the vanilla fallback holds for {@value #PULSE_TICKS} ticks). Scrolling
  * turns the handle one position. With the spring off the handle stays where it
  * was put, including across a restart.
@@ -34,8 +39,7 @@ public final class ControlSwitchType extends PanelInputType {
             ConfigField.text("NormalText", "component.bwr.field.normal_text", ControlSwitchData.MAX_TEXT),
             ConfigField.text("OpenText", "component.bwr.field.open_text", ControlSwitchData.MAX_TEXT),
             ConfigField.text("RedText", "component.bwr.field.red_text", ControlSwitchData.MAX_TEXT),
-            ConfigField.text("GreenText", "component.bwr.field.green_text", ControlSwitchData.MAX_TEXT),
-            ConfigField.choice("FlagRed", "component.bwr.field.flag_red", ControlSwitchData.FLAG_MODES)));
+            ConfigField.text("GreenText", "component.bwr.field.green_text", ControlSwitchData.MAX_TEXT)));
     private static final List<PortSpec> INPUTS = List.of(PortSpec.of("red"), PortSpec.of("green"));
     private static final List<PortSpec> OUTPUTS = List.of(PortSpec.of("position"), PortSpec.of("open"), PortSpec.of("close"));
 
@@ -154,7 +158,12 @@ public final class ControlSwitchType extends PanelInputType {
         int before = data.position;
         data.position = position;
         if (position != before) {
-            dev.bwr.mod.alarm.AlarmSounds.switchDetent(context.level(), context.owner().getBlockPos()); // the handle steps into its detent
+            if (position == ControlSwitchData.NORMAL) {
+                // back to the middle: the spring return, or a turn back by hand
+                dev.bwr.mod.alarm.AlarmSounds.switchReturn(context.level(), context.owner().getBlockPos());
+            } else {
+                dev.bwr.mod.alarm.AlarmSounds.switchDetent(context.level(), context.owner().getBlockPos()); // the handle steps into its detent
+            }
         }
         if (!data.spring) {
             markSaved(context);

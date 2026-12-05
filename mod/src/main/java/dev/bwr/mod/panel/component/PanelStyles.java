@@ -110,9 +110,10 @@ public final class PanelStyles {
      *
      * <p>Conventions the models follow (see the model READMEs) and the game relies on:
      * <ul>
-     *   <li>Control switch: the grip hangs straight down at NORMAL; CLOSE turns it 45 degrees clockwise and
-     *       TRIP (the mod's OPEN) 45 degrees counter-clockwise, so the handle angle is -45 x position. The
-     *       legends are the model's {@code right} anchor for CLOSE and {@code left} for TRIP.</li>
+     *   <li>Control switch: the grip hangs straight down at NORMAL and its top is the pointer; the right, on
+     *       position (+1: START, OPEN a valve, a breaker's CLOSE) turns it 45 degrees clockwise and the left, off
+     *       position (-1) 45 degrees counter-clockwise, so the handle angle is +45 x position. The legends are the
+     *       model's {@code right} anchor for the on position ({@code OpenText}) and {@code left} for the off one.</li>
      *   <li>Rotary selector: the pointer is modelled at 12 o'clock; position k (from 0) sits at the label
      *       {@code pos(k+1)}, and the handle turns to that label's bearing from the shaft (GE: pos1 at 9 o'clock;
      *       Westinghouse: pos1 at 7:30, pos4 at 12).</li>

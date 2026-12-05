@@ -92,7 +92,7 @@ id 386171), used under the [Pixabay Content License](https://pixabay.com/service
 attribution required; it may not be sold or redistributed on its own as a sound file. It is not covered by this repository's `LICENSE`.
 Cut, faded and encoded by `tools-make-alarm-sounds.py`; see SOUND-CREDITS.md.
 
-The control switch sound (`control_switch_detent.ogg`, same folder; source conversion `art/sounds/control_switch_detent_source.wav`) is by
+The control switch sounds (`control_switch_detent.ogg` and `control_switch_return.ogg`, same folder, the two events of one recording; source conversion `art/sounds/control_switch_detent_source.wav`) are by
 Marsh, the switch sound from OpenLWR, used with the author's permission (given to the project owner on 2026-12-05). It is not covered by
 this repository's `LICENSE`. Cut, faded and encoded by `tools-make-alarm-sounds.py`; see SOUND-CREDITS.md.
 

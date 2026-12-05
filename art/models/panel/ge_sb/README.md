@@ -62,7 +62,7 @@ coordinates, turns the handle **clockwise as the operator sees it**. Label
 
 | Model | Rest (as exported) | Positions (exported-frame angle) |
 | --- | --- | --- |
-| target_pistol | NORMAL: grip straight down | CLOSE **+45** (clockwise: the grip swings to the lower left and its top points at the CLOSE legend). TRIP **-45** (the grip swings to the lower right). With the mod's ControlSwitchData `position` (-1 CLOSE, 0 NORMAL, +1 OPEN), angle = -45 x position. |
+| target_pistol | NORMAL: grip straight down | CLOSE **+45** (clockwise: the grip swings to the lower left and its top points at the CLOSE legend). TRIP **-45** (the grip swings to the lower right). The mod's ControlSwitchData `position` +1 is the right, on position (the breaker's CLOSE; its legend is the `OpenText` field) and -1 the left, off position (TRIP; `CloseText`), so angle = +45 x position. |
 | standard_* | pointer at 12 o'clock (GE position 3) | GE position k (1 = 9 o'clock, numbered clockwise in 45 deg steps, as on GE's escutcheons) is at **(k - 3) x 45**. Detents are every 45 deg. Every one of the 8 positions fits the footprint. A suggested layout for N positions, centred on 12 o'clock: 2 -> pos3, pos4; 3 -> pos2..pos4; 4 -> pos2..pos5; 5 -> pos1..pos5; 6 -> pos1..pos6. |
 | keyed | OFF: pointer at 12 o'clock | ON **+45** (1:30), as on GE's KEYED escutcheon (OFF at 12, ON at 1:30). The key is shown inserted; it is not modelled as removable. |
 

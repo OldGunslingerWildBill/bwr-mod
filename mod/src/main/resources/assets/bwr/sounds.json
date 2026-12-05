@@ -31,6 +31,10 @@
     "subtitle": "subtitle.bwr.control_switch_detent",
     "sounds": [{"name": "bwr:control_switch_detent", "stream": false}]
   },
+  "control_switch_return": {
+    "subtitle": "subtitle.bwr.control_switch_return",
+    "sounds": [{"name": "bwr:control_switch_return", "stream": false}]
+  },
   "breaker_close": {
     "subtitle": "subtitle.bwr.breaker_close",
     "sounds": [{"name": "bwr:breaker_close", "stream": false}]

@@ -863,7 +863,7 @@ final class PanelSwitchInputCheck {
         require(Float.isNaN(drawn) || drawn == 0.0f, rig.name() + " " + seq.name() + ": the output is at NORMAL but the handle is drawn at "
                 + drawn + " degrees; " + describe(mc, rig));
         if (cache.usesBaked()) {
-            int wantedFlag = FlagState.colour(LampData.active(component.input(0)), LampData.active(component.input(1)), expected, true);
+            int wantedFlag = FlagState.colour(LampData.active(component.input(0)), LampData.active(component.input(1)), expected);
             require(cache.drawnFlagRgb() == wantedFlag, rig.name() + " " + seq.name() + ": the target flag is drawn "
                     + Integer.toHexString(cache.drawnFlagRgb()) + " but should show " + Integer.toHexString(wantedFlag)
                     + " (last operation " + expected + ")");

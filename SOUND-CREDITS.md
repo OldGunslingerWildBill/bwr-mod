@@ -63,9 +63,14 @@ that file contains the recording too.
 **`control_switch_detent.ogg` (alpha.66) is a recording, not synthesised.** Switch sound by Marsh, from OpenLWR, used with the author's permission. Marsh made it as the switch
 sound of OpenLWR and gave the project owner permission to use the original sound on 2026-12-05 (the message is kept with the project's
 references). It is **not** under the repository's `LICENSE` or OpenLWR's AGPL distribution of it: it is used by the author's own permission.
-`art/sounds/control_switch_detent_source.wav` is its 48 kHz mono conversion (the clip holds two turns); `tools-make-alarm-sounds.py` cuts the
-first turn (0.20 s), fades 3 ms in and out, normalises the peak to 0.80 and encodes it like the others. It plays when a control switch
-is turned into a position. Every statement below that the alarm sounds hold no recording excepts these three files.
+`art/sounds/control_switch_detent_source.wav` is its 48 kHz mono conversion (the clip holds two events: the handle turned into its
+position, then the handle returning to the middle); `tools-make-alarm-sounds.py` cuts the first (0.20 s), fades 3 ms in and out,
+normalises the peak to 0.80 and encodes it like the others. It plays when a control switch is turned into its left or right position.
+
+**`control_switch_return.ogg` (alpha.66) is the same recording's second event**: Switch sound by Marsh, from OpenLWR, used with the
+author's permission, on the same terms. The script cuts it from 6 ms before the second event starts (0.15 s), with the same fades and
+peak. It plays when a control switch handle goes back to the middle. Every statement below that the alarm sounds hold no recording
+excepts these four files.
 
 **`annunciator_horn.ogg` is synthesised from code by the project, to the project owner's design.** The owner
 (OldGunslingerWildBill, the mod's author) made a horn in Audacity; it set the pitch (574 to 773 Hz), the timing (a 0.60 s rise, a cycle
@@ -96,6 +101,7 @@ events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.jso
 | `bwr:panel_button_click` | `panel_button_click.ogg` (recording: Dragon Studio, Pixabay id 386171, Pixabay Content License; alpha.66) | `subtitle.bwr.panel_button_click` |
 | `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |
 | `bwr:control_switch_detent` | `control_switch_detent.ogg` (recording: Marsh, from OpenLWR, used with the author's permission; alpha.66) | `subtitle.bwr.control_switch_detent` |
+| `bwr:control_switch_return` | `control_switch_return.ogg` (recording: Marsh, from OpenLWR, used with the author's permission; alpha.66) | `subtitle.bwr.control_switch_return` |
 | `bwr:breaker_close` | `breaker_close.ogg` (synthesised, alpha.64) | `subtitle.bwr.breaker_close` |
 | `bwr:breaker_trip` | `breaker_trip.ogg` (synthesised, alpha.64) | `subtitle.bwr.breaker_trip` |
 | `bwr:pump_motor` | `pump_motor.ogg` | `subtitle.bwr.pump_motor` |

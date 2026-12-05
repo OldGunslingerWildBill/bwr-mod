@@ -1,0 +1,335 @@
+package dev.bwr.mod.devtest;
+
+import dev.bwr.mod.alarm.AlarmSounds;
+import dev.bwr.mod.panel.PanelOps;
+import dev.bwr.mod.panel.client.ControlSwitchModel;
+import dev.bwr.mod.panel.client.QuadSink;
+import dev.bwr.mod.panel.component.ComponentTypes;
+import dev.bwr.mod.panel.component.ControlSwitchData;
+import dev.bwr.mod.panel.component.Footprint;
+import dev.bwr.mod.panel.component.OperateAction;
+import dev.bwr.mod.panel.component.PanelComponent;
+import dev.bwr.mod.panel.component.PanelStyles;
+import dev.bwr.mod.panel.model.BakedPanelModel;
+import dev.bwr.mod.panel.model.FlagState;
+import dev.bwr.mod.panel.model.Legends;
+import dev.bwr.mod.panel.model.PartDraw;
+import dev.bwr.mod.panel.model.Placement;
+import dev.bwr.mod.panel.model.Poses;
+import dev.bwr.mod.registry.BwrSounds;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The owner's rule for every control switch (2026-12-05), US plant practice: turning the handle RIGHT is the on action
+ * (start a pump, open a valve, close a breaker) and turning it LEFT the off action; red means on and green off, and the
+ * colours are not a setting. In the mod that is position +1 = right = on ({@code OpenText}, the "open" output) and
+ * position -1 = left = off ({@code CloseText}, the "close" output). These tests hold every drawing of the switch to it:
+ * the shipped models of every style, the classic look, the legends, the handle's pointer, the lamps and the target flag;
+ * and they hold what a position sends to what it has always sent.
+ */
+@GameTestHolder("bwr")
+@PrefixGameTestTemplate(false)
+public final class SwitchDirectionTests {
+    private SwitchDirectionTests() {
+    }
+
+    private static final int ORIGIN_X = 335_000;
+    private static final int ORIGIN_Z = 96_900;
+
+    /** Records the corners and colour of every quad. */
+    private static final class Recorder implements QuadSink {
+        final List<float[]> quads = new ArrayList<>();
+        final List<Integer> colours = new ArrayList<>();
+
+        @Override
+        public void quad(float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2,
+                         float x3, float y3, float z3, int rgb, int normal, boolean emissive) {
+            quads.add(new float[] {x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3});
+            colours.add(rgb);
+        }
+
+        @Override
+        public void quad(float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2,
+                         float x3, float y3, float z3, int rgb, float nx, float ny, float nz, boolean emissive) {
+            quad(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, rgb, QuadSink.NORMAL_FACE, emissive);
+        }
+
+        @Override
+        public void glassQuad(float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2,
+                              float x3, float y3, float z3, int rgb, int alpha, float nx, float ny, float nz) {
+        }
+
+        /** The direction (dx, dy) from (px, py) to the mean of the corners in the outer tenth of the reach: the far end of a handle. */
+        float[] farEnd(float px, float py) {
+            double best = 0;
+            for (float[] q : quads) {
+                for (int i = 0; i < 12; i += 3) {
+                    best = Math.max(best, Math.hypot(q[i] - px, q[i + 1] - py));
+                }
+            }
+            double sx = 0;
+            double sy = 0;
+            for (float[] q : quads) {
+                for (int i = 0; i < 12; i += 3) {
+                    if (Math.hypot(q[i] - px, q[i + 1] - py) >= 0.9 * best) {
+                        sx += q[i] - px;
+                        sy += q[i + 1] - py;
+                    }
+                }
+            }
+            return new float[] {(float) sx, (float) sy};
+        }
+
+        /** Mean x of the corners of the quads of colour {@code rgb}; NaN when there are none. */
+        float meanX(int rgb) {
+            double sum = 0;
+            int n = 0;
+            for (int q = 0; q < quads.size(); q++) {
+                if (colours.get(q) == rgb) {
+                    for (int i = 0; i < 12; i += 3) {
+                        sum += quads.get(q)[i];
+                        n++;
+                    }
+                }
+            }
+            return n == 0 ? Float.NaN : (float) (sum / n);
+        }
+    }
+
+    private static PanelComponent pumpSwitch(Footprint size) {
+        PanelComponent component = new PanelComponent(1, ComponentTypes.CONTROL_SWITCH, 0, 0, size, "RECIRC A");
+        ControlSwitchData data = (ControlSwitchData) component.data();
+        data.closeText = "STOP";
+        data.normalText = "AUTO";
+        data.openText = "START";
+        return component;
+    }
+
+    private static Legends.Item find(List<Legends.Item> items, String text) {
+        for (Legends.Item item : items) {
+            if (item.text().equals(text)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /** Bearing in degrees, clockwise from straight up the face, of the direction (dx, dy) in the y-down frame. */
+    private static double bearing(double dx, double dy) {
+        return Math.toDegrees(Math.atan2(dx, -dy));
+    }
+
+    private static List<PanelStyles.Entry> switchRows() {
+        List<PanelStyles.Entry> rows = new ArrayList<>();
+        for (PanelStyles.Entry entry : PanelStyles.TABLE) {
+            if (entry.type().equals(ControlSwitchData.TYPE)) {
+                rows.add(entry);
+            }
+        }
+        return rows;
+    }
+
+    @GameTest(template = "empty")
+    public static void theOnLegendIsOnTheRightAndTheOffLegendOnTheLeftInEveryStyle(GameTestHelper helper) {
+        List<PanelStyles.Entry> rows = switchRows();
+        helper.assertTrue(rows.size() >= 3, "the GE pistol and both Westinghouse pistols are in the style table: " + rows.size());
+        for (PanelStyles.Entry row : rows) {
+            String id = row.models().get(0);
+            BakedPanelModel model = HardwareStage.shipped(id);
+            BakedPanelModel.Part handle = model.part("handle");
+            helper.assertTrue(handle != null && handle.hasPivot, id + " has a turning handle");
+            for (Footprint size : ComponentTypes.CONTROL_SWITCH.footprints()) {
+                Placement place = Placement.fit(model, size.w(), size.h());
+                float px = place.x(handle.pivotX);
+                float py = place.y(handle.pivotY);
+                String where = id + " at " + size.w() + "x" + size.h();
+                // The owner's pump switch: STOP / AUTO / START.
+                List<Legends.Item> items = Legends.items(model, place, ControlSwitchData.TYPE, pumpSwitch(size));
+                Legends.Item start = find(items, "START");
+                Legends.Item stop = find(items, "STOP");
+                helper.assertTrue(start != null && stop != null, where + " draws both legends: " + items);
+                helper.assertTrue(start.x() > px && stop.x() < px, where + ": START (the on legend, OpenText) is right of the shaft and STOP left of it");
+                helper.assertTrue(start.y() < py && stop.y() < py, where + ": both legends are above the shaft, where the grip's top points");
+                // A new switch: the valve set, OPEN on the right and CLOSE on the left.
+                PanelComponent fresh = new PanelComponent(2, ComponentTypes.CONTROL_SWITCH, 0, 0, size, "MO-1");
+                List<Legends.Item> defaults = Legends.items(model, place, ControlSwitchData.TYPE, fresh);
+                helper.assertTrue(find(defaults, "OPEN") != null && find(defaults, "CLOSE") != null
+                        && find(defaults, "OPEN").x() > px && find(defaults, "CLOSE").x() < px, where + ": a new switch reads CLOSE left, OPEN right");
+            }
+        }
+        // The model-independent rule the drawing code uses.
+        PanelComponent sw = pumpSwitch(Footprint.of(8, 12));
+        helper.assertTrue("START".equals(Legends.text(ControlSwitchData.TYPE, "right", sw)) && "STOP".equals(Legends.text(ControlSwitchData.TYPE, "left", sw))
+                && "AUTO".equals(Legends.text(ControlSwitchData.TYPE, "center", sw)), "right = OpenText, left = CloseText, centre = NormalText");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theGripsPointerPointsAtTheLegendOfThePositionInEveryStyle(GameTestHelper helper) {
+        helper.assertTrue(Poses.controlSwitchAngle(ControlSwitchData.OPEN) > 0 && Poses.controlSwitchAngle(ControlSwitchData.CLOSE) < 0
+                && Poses.controlSwitchAngle(ControlSwitchData.NORMAL) == 0, "the right (on) position is a clockwise turn, the left a counter-clockwise one");
+        for (PanelStyles.Entry row : switchRows()) {
+            String id = row.models().get(0);
+            BakedPanelModel model = HardwareStage.shipped(id);
+            BakedPanelModel.Part handle = model.part("handle");
+            Placement place = Placement.fit(model, 8, 12);
+            float px = place.x(handle.pivotX);
+            float py = place.y(handle.pivotY);
+            List<Legends.Item> items = Legends.items(model, place, ControlSwitchData.TYPE, pumpSwitch(Footprint.of(8, 12)));
+            for (int position = -1; position <= 1; position++) {
+                Recorder drawn = new Recorder();
+                PartDraw.emit(drawn, handle, place, Poses.controlSwitchAngle(position), 0, -1, 1.0f, false, new float[PartDraw.SCRATCH]);
+                // The long end of a pistol grip is the grip itself, the tail; its other end, the top, is the pointer.
+                float[] tail = drawn.farEnd(px, py);
+                double pointer = bearing(-tail[0], -tail[1]);
+                String where = id + " at position " + position;
+                helper.assertTrue(Math.abs(pointer - 45.0 * position) < 1.0, where + ": the pointer bears " + pointer + " degrees, wanted " + 45.0 * position);
+                if (position == 0) {
+                    helper.assertTrue(tail[1] > 0 && Math.abs(tail[0]) < 0.05 * tail[1], where + ": the grip hangs straight down at the middle position");
+                    continue;
+                }
+                Legends.Item current = find(items, position > 0 ? "START" : "STOP");
+                Legends.Item other = find(items, position > 0 ? "STOP" : "START");
+                double toCurrent = bearing(current.x() - px, current.y() - py);
+                double toOther = bearing(other.x() - px, other.y() - py);
+                helper.assertTrue(Math.signum(toCurrent) == position && Math.abs(pointer - toCurrent) < Math.abs(pointer - toOther),
+                        where + ": the pointer (" + pointer + ") is turned to its own legend (" + toCurrent + "), away from the other (" + toOther + ")");
+                helper.assertTrue(Math.signum(tail[0]) == -position, where + ": the grip's tail swings to the other side");
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void redIsTheOnLampAndGreenTheOffLampOnTheClassicSwitch(GameTestHelper helper) {
+        var inputs = ComponentTypes.CONTROL_SWITCH.inputPorts(new ControlSwitchData());
+        var outputs = ComponentTypes.CONTROL_SWITCH.outputPorts(new ControlSwitchData());
+        helper.assertTrue(inputs.size() == 2 && inputs.get(0).key().equals("red") && inputs.get(1).key().equals("green"),
+                "the lamp inputs are red then green, and nothing else");
+        helper.assertTrue(outputs.size() == 3 && outputs.get(0).key().equals("position") && outputs.get(1).key().equals("open")
+                && outputs.get(2).key().equals("close"), "the outputs are position, open, close");
+        helper.assertTrue(ComponentTypes.CONTROL_SWITCH.configSchema().stream().noneMatch(field -> {
+            String key = field.key().toLowerCase(java.util.Locale.ROOT);
+            return key.contains("flag") || key.contains("colour") || key.contains("color") || key.contains("swap");
+        }), "no setting changes or swaps the red and green of a control switch");
+        ControlSwitchData fresh = new ControlSwitchData();
+        helper.assertTrue(fresh.redText.equals("OPEN") && fresh.greenText.equals("CLOSED") && fresh.openText.equals("OPEN")
+                && fresh.closeText.equals("CLOSE"), "a new switch is a valve switch: red OPEN, green CLOSED, right OPEN, left CLOSE");
+
+        // The classic drawing: the green (off) lamp over the left, off side and the red (on) lamp over the right, on side.
+        for (Footprint size : ComponentTypes.CONTROL_SWITCH.footprints()) {
+            PanelComponent component = new PanelComponent(1, ComponentTypes.CONTROL_SWITCH, 0, 0, size, "CS-1");
+            Recorder body = new Recorder();
+            new ControlSwitchModel().buildStatic(body, component);
+            float red = body.meanX(QuadSink.shade(FlagState.RED, 0.22f));
+            float green = body.meanX(QuadSink.shade(FlagState.GREEN, 0.22f));
+            helper.assertTrue(red > component.w() / 2.0f && green < component.w() / 2.0f,
+                    size.w() + "x" + size.h() + ": red lamp at " + red + " (right half), green lamp at " + green + " (left half)");
+        }
+        // Its handle is a bar from the shaft: at +1 it points up and to the right, at -1 up and to the left.
+        helper.assertTrue(Math.sin(Math.toRadians(Poses.controlSwitchAngle(1))) > 0.5 && Math.sin(Math.toRadians(Poses.controlSwitchAngle(-1))) < -0.5,
+                "the classic handle turns right for +1 and left for -1");
+        // The target flag of the baked styles: red after the right (on) turn, green after the left, and a lit lamp input wins.
+        helper.assertTrue(FlagState.colour(false, false, ControlSwitchData.OPEN) == FlagState.RED
+                && FlagState.colour(false, false, ControlSwitchData.CLOSE) == FlagState.GREEN
+                && FlagState.colour(true, false, ControlSwitchData.CLOSE) == FlagState.RED
+                && FlagState.colour(false, true, ControlSwitchData.OPEN) == FlagState.GREEN, "red is on, green is off");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theRightSideIsTheOnActionAndAnOldSavedSwitchSendsWhatItAlwaysSent(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X, ORIGIN_Z, "switch-direction", s -> {
+            PanelComponent sw = s.place(ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12));
+            ControlSwitchData data = (ControlSwitchData) sw.data();
+            // A click on the right third is +1 and on the left third -1, as it has always been.
+            helper.assertTrue(sw.type().clickValue(sw, sw.w() * 0.85, sw.h() * 0.5) == 1.0 && sw.type().clickValue(sw, sw.w() * 0.15, sw.h() * 0.5) == -1.0
+                    && sw.type().clickValue(sw, sw.w() * 0.5, sw.h() * 0.5) == 0.0, "right third +1, left third -1, the middle 0");
+            helper.assertTrue(PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, 1.0, 0), "PRESS right refused");
+            helper.assertTrue(sw.output(0) == 1.0 && sw.output(1) == 1.0 && sw.output(2) == 0.0 && data.lastOperated == 1,
+                    "the right position raises the open output (the on command)");
+            helper.assertTrue(FlagState.colour(false, false, data.lastOperated) == FlagState.RED, "and leaves the target red");
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
+            helper.assertTrue(PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, -1.0, 0), "PRESS left refused");
+            helper.assertTrue(sw.output(0) == -1.0 && sw.output(1) == 0.0 && sw.output(2) == 1.0 && data.lastOperated == -1,
+                    "the left position raises the close output (the off command)");
+            helper.assertTrue(FlagState.colour(false, false, data.lastOperated) == FlagState.GREEN, "and leaves the target green");
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
+
+            // A switch saved before the rule: the same keys, a held position and the retired flag setting. It loads as it was
+            // saved and sends what it sent; only where it is drawn changed.
+            CompoundTag old = new CompoundTag();
+            old.putBoolean("Spring", false);
+            old.putString("CloseText", "STOP");
+            old.putString("NormalText", "AUTO");
+            old.putString("OpenText", "START");
+            old.putString("RedText", "RUNNING");
+            old.putString("GreenText", "STOPPED");
+            old.putInt("Position", 1);
+            old.putInt("LastOperated", 1);
+            old.putString("FlagRed", "close");
+            ControlSwitchData loaded = new ControlSwitchData();
+            loaded.load(old);
+            helper.assertTrue(!loaded.spring && loaded.position == 1 && loaded.lastOperated == 1 && loaded.closeText.equals("STOP")
+                    && loaded.openText.equals("START") && loaded.redText.equals("RUNNING") && loaded.greenText.equals("STOPPED"),
+                    "an old save keeps its position, latch and texts: " + loaded.toTag());
+            PanelComponent held = new PanelComponent(7, ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12), "P-1");
+            held.data().load(old);
+            held.type().onLoaded(held);
+            helper.assertTrue(held.output(0) == 1.0 && held.output(1) == 1.0 && held.output(2) == 0.0,
+                    "a switch saved at +1 (START) still holds the open output after loading");
+            helper.assertTrue(FlagState.colour(false, false, loaded.lastOperated) == FlagState.RED, "and its target is red, whatever FlagRed it had saved");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aTurnIntoAPositionPlaysTheTurnSoundAndTheWayBackTheReturnSound(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X, ORIGIN_Z + 64, "switch-sounds", s -> {
+            PanelComponent sw = s.place(ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12));
+            ControlSwitchData data = (ControlSwitchData) sw.data();
+            SoundEvent turn = BwrSounds.CONTROL_SWITCH_DETENT.get();
+            SoundEvent back = BwrSounds.CONTROL_SWITCH_RETURN.get();
+            List<SoundEvent> heard = new ArrayList<>();
+            AlarmSounds.setObserver((sound, pos) -> {
+                if (pos.equals(s.origin)) {
+                    heard.add(sound);
+                }
+            });
+            try {
+                // Spring return: the turn, then the handle springing back.
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, 1.0, 0);
+                helper.assertTrue(heard.equals(List.of(turn)), "turned to the right: the turn sound, once: " + heard);
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, 1.0, 0);
+                helper.assertTrue(heard.equals(List.of(turn)), "a repeat of the same hold is silent: " + heard);
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
+                helper.assertTrue(heard.equals(List.of(turn, back)), "let go: the return sound: " + heard);
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
+                helper.assertTrue(heard.size() == 2, "a release at the middle is silent: " + heard);
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, -1.0, 0);
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
+                helper.assertTrue(heard.equals(List.of(turn, back, turn, back)), "the left turn and its return sound the same: " + heard);
+
+                // No spring: the handle is turned back by hand, and from one side straight to the other.
+                heard.clear();
+                data.spring = false;
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.TURN, 1.0, 0);
+                helper.assertTrue(sw.output(0) == 1.0 && heard.equals(List.of(turn)), "turned by hand to the right: " + heard);
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.TURN, -1.0, 0);
+                helper.assertTrue(sw.output(0) == 0.0 && heard.equals(List.of(turn, back)), "turned back to the middle by hand: the return sound: " + heard);
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.SET, -1.0, 0);
+                PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.SET, 1.0, 0);
+                helper.assertTrue(sw.output(0) == 1.0 && heard.equals(List.of(turn, back, turn, turn)), "left, then straight across to the right: two turn sounds: " + heard);
+            } finally {
+                AlarmSounds.setObserver(null);
+            }
+        });
+    }
+}
