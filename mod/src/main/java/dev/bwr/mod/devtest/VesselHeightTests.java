@@ -346,4 +346,50 @@ public final class VesselHeightTests {
                 "each shutdown range pegs at its own top");
         h.succeed();
     }
+
+    /** The flange the physics holds, the lip the water is drawn to and the head under the shutdown range agree on every build. */
+    @GameTest(template = "empty", templateNamespace = "bwrheight", timeoutTicks = 100)
+    public static void theFlangeTheDrawnLipAndTheHeadAgreeOnEveryBuild(GameTestHelper h) {
+        for (int w = 7; w <= 23; w += 2) {
+            for (int height : new int[] {10, 16, 19, 27, 40, 57, 131}) {
+                var e = new dev.bwr.mod.reactor.VesselAppearance.Envelope(net.minecraft.core.BlockPos.ZERO,
+                        new net.minecraft.core.BlockPos(w - 1, height - 1, w - 1), java.util.List.of());
+                double flange = dev.bwr.mod.reactor.VesselShutdownRange.flangeLevelIn(w, w, height);
+                double headTop = dev.bwr.mod.reactor.VesselShutdownRange.headTopLevelIn(w, w, height);
+                double rangeTop = dev.bwr.mod.reactor.VesselShutdownRange.topIn(w, w, height);
+                String at = " " + w + "x" + height;
+                h.assertTrue(Math.abs(flange - dev.bwr.core.thermal.PressureVessel.COLUMBIA_FLANGE_LEVEL_IN) < 1.0e-9, "the flange is the real +225 in" + at + ": " + flange);
+                h.assertTrue(Math.abs(dev.bwr.mod.reactor.VesselWaterGeometry.height(e, flange) - dev.bwr.mod.reactor.VesselWaterGeometry.rim(e)) < 1.0e-9, "the flange level is drawn at the lip" + at);
+                h.assertTrue(Math.abs(dev.bwr.mod.reactor.VesselWaterGeometry.levelAtHeight(e, dev.bwr.mod.reactor.VesselWaterGeometry.rim(e)) - flange) < 1.0e-6, "and the lip reads back as the flange" + at);
+                h.assertTrue(headTop > flange && headTop <= rangeTop, "the shutdown range reaches the top of the head" + at + ": head " + headTop + ", range " + rangeTop);
+            }
+        }
+        h.succeed();
+    }
+
+    /** A vessel with the head on floods up past the flange to the top of the head and the shutdown range follows it; narrow and wide peg. */
+    @GameTest(template = "empty", templateNamespace = "bwrheight", timeoutTicks = 100)
+    public static void aClosedVesselFloodsToTheHeadAndTheRangesReadAsTheyShould(GameTestHelper h) {
+        for (int height : new int[] {19, 27, 38, 57}) {
+            var v = new dev.bwr.core.thermal.PressureVessel(new dev.bwr.core.CoreConfig());
+            v.initialiseCold();
+            v.setClosureTop(dev.bwr.mod.reactor.VesselShutdownRange.flangeLevelIn(17, 17, height),
+                    dev.bwr.mod.reactor.VesselShutdownRange.headTopLevelIn(17, 17, height));
+            v.setShutdownRangeTopIn(dev.bwr.mod.reactor.VesselShutdownRange.topIn(17, 17, height));
+            double top = v.getHeadTopLevelIn();
+            for (double level : new double[] {30, 100, 224, 226, (225 + top) / 2, top - 1}) {
+                v.setCollapsedLevelIn(level);
+                h.assertTrue(Math.abs(v.getShutdownRangeLevelIn() - level) < 1.0e-5, "the shutdown range follows " + level + " on a " + height + " high vessel: " + v.getShutdownRangeLevelIn());
+            }
+            v.setCollapsedLevelIn(top + 50);
+            h.assertTrue(Math.abs(v.getCollapsedLevelIn() - top) < 1.0e-6 && v.getShutdownRangeLevelIn() <= v.getShutdownRangeTopIn(), "full at the top of the head " + height);
+        }
+        var hot = new dev.bwr.core.thermal.PressureVessel(new dev.bwr.core.CoreConfig());
+        hot.initialiseToNormalLevel();
+        hot.setClosureTop(225.0);
+        hot.setCollapsedLevelIn(300.0);
+        h.assertTrue(Math.abs(hot.getIndicatedLevelIn() - 60.0) < 1.0e-6 && hot.getIndicatedLevelIn(dev.bwr.core.thermal.PressureVessel.UPSET_RANGE) == 180.0,
+                "narrow and wide peg at +60, upset at +180");
+        h.succeed();
+    }
 }

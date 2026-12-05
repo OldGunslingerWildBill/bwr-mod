@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: the real flange and flood-up to the head
+
+- **The vessel's flange is now at its real height, +225 in on Columbia's proportions** (it was +60 in, the top of the narrow range). The number comes from the drawn vessel: the profile's flange face mapped back to inches, so the physics, the drawn water and the cavity seal's lip agree exactly on every build, and the water is drawn true to the drawn vessel's scale all the way up to the lip (it used to be stretched from +30 in).
+- **Flood-up with the head on:** the vessel holds water from +60 up through the separator and dryer region, past the flange and into the head (a dome of the real 251 in inside diameter, then the 2 in vent line) up to the top tap of the shutdown range. The shutdown range follows the whole way (0 to +400 in on Columbia). The narrow and wide ranges peg at +60 and the upset range at +180. Past the top of the head the level stays there and the water is still counted. The steam volume is the calibrated pressure constant and does not shrink with the water, so it stays positive and the pressure model is unchanged.
+- **Head off:** the flange is the lip and the annulus and the well start at the real flange. The shutdown range has **no reading** with the head off (its upper tap is on the head; the FSAR names no other level instrument for that state): the `level_shutdown` signal is absent and `getShutdownRangeLevel()` returns nil. Back with the head on, it reads again.
+- The shutdown range's top is never under +250 in (the shortest builds read to +250, not +200), so it always reaches the head. Taller vessels are unchanged (the head is Columbia's height, the range reads further).
+- Normal operation is unchanged. A bare `PressureVessel` (unit tests) keeps its flange at +60 in; the plant gives the vessel the build's real flange on every validation.
+- Old saves load: the water is kept in kilograms and nothing is made or lost. Water that stood in the old +60 well now stands in the vessel body below the real flange (or higher in the well if there was a lot of it), and nothing spills. No new saved data.
+- Tests: `PressureVesselClosureTopTest` (12), `theFlangeTheDrawnLipAndTheHeadAgreeOnEveryBuild`, `aClosedVesselFloodsToTheHeadAndTheRangesReadAsTheyShould`, `theShutdownRangeHasNoSignalWithTheHeadOff`. One existing assertion changed with the owner's approval: VesselInternalsTests "+60 in reaches the lip" is now "the flange level reaches the lip". Tests that set the level to the flange now ask the vessel for its flange.
+
 ## Unreleased: TEST flashes every connected board, with a test tone
 
 - **Holding TEST on an annunciator control module now flashes every annunciator window on every connected board**, whatever its group number (it used to light the windows of the module's own group steady). All windows flash together, twice a second, over the same connected panel blocks that ACK and RESET reach; a board that does not touch is not tested. When TEST is let go each window shows what it showed before.
