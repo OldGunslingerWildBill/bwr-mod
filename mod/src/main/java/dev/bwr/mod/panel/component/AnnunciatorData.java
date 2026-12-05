@@ -12,7 +12,7 @@ import java.util.List;
  *
  * <p>Two shapes share this class. An <em>old window</em> (type {@code bwr:annunciator}, still loaded and working but no longer
  * made) is one window: the fields of this object are its settings and its input is port 0. A <em>tile box</em> (type
- * {@code bwr:annunciator_grid}) is {@code cols x rows} tiles, one per grid cell, each a full window with its own input port
+ * {@code bwr:annunciator_box}) is {@code cols x rows} tiles, one per grid cell, each a full window with its own input port
  * (tile {@code row * cols + col}). Tile 0 is this object itself; the others are plain objects held in {@link #more}, so
  * everything written for one window (the fields, {@link #logic}, the edges) is a tile's too. A tile box saves only the tiles
  * that differ from a blank one.

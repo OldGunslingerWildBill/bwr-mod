@@ -422,7 +422,7 @@ public final class BindModel {
         if (isRelay()) {
             return; // a trip channel can be anything: the player picks
         }
-        boolean annunciator = type.equals("annunciator") || type.equals("annunciator_grid");
+        boolean annunciator = type.equals("annunciator") || type.equals("annunciator_box");
         boolean wantsBoolean = type.equals("lamp") || annunciator;
         int boolQuantity = dev.bwr.mod.signal.Quantity.BOOLEAN.ordinal();
         Entry best = null;

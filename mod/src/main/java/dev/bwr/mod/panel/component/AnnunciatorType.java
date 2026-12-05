@@ -46,9 +46,9 @@ public final class AnnunciatorType extends ComponentType {
     private static final List<PortSpec> INPUTS = List.of(PortSpec.of("input"));
     private final boolean grid;
 
-    /** The old single window ({@code bwr:annunciator}) or, with {@code grid}, the tile box ({@code bwr:annunciator_grid}). */
+    /** The old single window ({@code bwr:annunciator}) or, with {@code grid}, the tile box ({@code bwr:annunciator_box}). */
     AnnunciatorType(boolean grid) {
-        super(BwrMod.id(grid ? "annunciator_grid" : "annunciator"));
+        super(BwrMod.id(grid ? "annunciator_box" : "annunciator"));
         this.grid = grid;
     }
 

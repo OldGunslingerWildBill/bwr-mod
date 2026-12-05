@@ -70,7 +70,7 @@ Indicators and annunciators:
 | Type | Footprint | Behavior |
 | --- | --- | --- |
 | Lamp | 4×4 or 6×6 | On/off/flash, color |
-| Annunciator window | 12×8 (16×12) | Engraved text; ISA-18.1 sequence R (ring-back): alarm → fast flash and the horn; acknowledge → steady; condition clears → ring-back (slow flash, a soft bell struck every 0.75 s and ringing on in between); acknowledge → off; the condition returning while in ring-back is a new alarm. Group-level ACK/RESET via a pushbutton bound to the group's `ack` |
+| Annunciator box (alpha.66; the single window is retired, old ones still work) | 16×12 (12×8, 8×8, 8×6, 6×4, 4×6, 3×6): one tile per cell, so 6×4 is 24 tiles and 16×12 is 192, each a window of its own with its own input; the rules below are per tile | Engraved text; ISA-18.1 sequence R (ring-back): alarm → fast flash and the horn; acknowledge → steady; condition clears → ring-back (slow flash, a soft bell struck every 0.75 s and ringing on in between); acknowledge → off; the condition returning while in ring-back is a new alarm. Group-level ACK/RESET via a pushbutton bound to the group's `ack` |
 | Bar graph | 3×N or N×3 (N 12 to 32; one segment per 2 cells) | Segmented level with warn/alarm bands |
 
 Gauges:

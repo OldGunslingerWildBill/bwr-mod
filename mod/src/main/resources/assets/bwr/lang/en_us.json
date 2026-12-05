@@ -258,7 +258,7 @@
   "item.bwr.thumbwheel": "Thumbwheel",
   "item.bwr.annunciator": "Annunciator Window (old)",
   "item.bwr.annunciator_box": "Annunciator Box",
-  "component.bwr.annunciator_grid": "Annunciator Box",
+  "component.bwr.annunciator_box": "Annunciator Box",
   "component.bwr.port.tile": "Tile row %s, column %s",
   "item.bwr.bar_graph": "Bar Graph",
   "component.bwr.pushbutton": "Pushbutton",
