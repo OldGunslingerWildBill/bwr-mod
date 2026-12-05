@@ -73,9 +73,9 @@
     {
       "title": "The binding screen",
       "text": [
-        "With a machine selected, right-click a panel part. The binding screen opens. Nothing binds until you press Apply; a Connected message in the chat confirms it, and the screen stays open on the same part so you can wire its next port.",
+        "With a machine selected, right-click a panel part. The binding screen opens. Nothing binds until you press Apply. A Connected line confirms it and the screen stays open on the same part, for the next port. Done closes it.",
         "",
-        "The first button cycles the part's ports: inputs read a value, outputs send commands. The second button cycles the source: Plant (the selected machine), Component (another part on the same joined board), Redstone or CC. Type in the Filter box to find a signal; the list shows live values. Apply adds a command (up to 8 per output); Remove and Clear take them away."
+        "The first button cycles the part's ports: inputs read a value, outputs send commands. The second cycles the source: Plant (the selected machine), Component (another part on the same joined board), Redstone, CC or CC network. Type in the Filter box to find a signal; the list shows live values. Apply adds a command; Remove drops one connection, Clear drops them all."
       ],
       "icons": [
         "bwr:networking_wrench",

@@ -47,6 +47,10 @@ when nothing is there or the chunk is not loaded. It never loads a chunk and nev
   | TEXT | the TEXT kind |
   | DOSE_RATE | mSv/h, uSv/h, Sv/h (appended after TEXT: no earlier quantity's number moved) |
   | VIBRATION | mm/s (appended after DOSE_RATE: shaft vibration velocity) |
+  | MASS | kg, g (a running total or a mass of water in a pipe; what a tank holds is LEVEL) |
+  | FREQUENCY | Hz |
+  | ACTIVITY | Bq, Bq/kg, Bq/s |
+  | VOLUME | L |
 
 * Units fixed to say what the key says: `generated_fe_tick`, `delivered_fe_tick` and `buffer_delta_fe_tick` are per-tick
   rates and now read `FE/t` (they said `FE`).
@@ -55,10 +59,11 @@ This file is generated from the adapter sources in `dev.bwr.mod.signal.adapters`
 signal is added. Coverage: reactor controller, MSIV, SRV, turbine valves, motor-operated water valve, lube oil valve, turbine steam outlet, RPV steam
 outlet, feedwater pump, recirculation pump, ECCS pumps, suppression pool, RHR heat exchanger, condenser,
 condensate tank, cooling, power module, feedwater heaters and moisture separator reheater (below), RWCU stainless steel nanofilter (below), new fuel elevator (below), containment controller, penetrations, vault door, airlock, and
-containment atmosphere equipment, the ADS controller (its three switch inputs, below), and, added in the linking fix round, the SJAE,
-the CAR pump, the holdup bed, the fission gas station, the dry cask, the RWCU pump and both RWCU heat exchangers, and the recombiner
-(each mirrors its CC reads and commands; per-machine tables to follow once the adapters are merged), with the spent fuel pool, SLC tank
-and water discharge and cavity ports. Other passive hardware has CC peripherals but is not in coverage.
+containment atmosphere equipment, the ADS controller (its three switch inputs, below), the steam jet air ejector, the condenser air removal pump,
+the off-gas holdup bed, the fission gas station, the dry cask, the spent fuel pool, the SLC tank, the water discharge, the cavity drain and fill
+ports, the hydrogen recombiner, and the RWCU pump and both RWCU heat exchangers (each mirrors the readings and orders of its CC peripheral).
+Other passive hardware has CC peripherals but is not in coverage. The Grid Tie and FE meter signals have plain-language labels now (for
+example "Grid frequency" and "Generator (shaft) frequency"); their keys are unchanged.
 
 ## Reactor controller
 
@@ -643,6 +648,11 @@ Block entity `CoolingBlockEntity`; CC peripheral `bwr_ plus the design id`.
 
 Block entity `PowerModuleBlockEntity`; CC peripheral `bwr_hp_turbine / bwr_lp_turbine / bwr_generator`.
 
+The signal layer lists a different set for each kind. A **generator** lists everything below except the turbine-only rows (`rotor_temp`,
+`rotor_bow`, `wrecked`, `wreck`); a **turbine** (HP or LP) lists no winding, gear, grid or delivered-power signals and no `turning_gear`
+order (`delivered_*`, `generated_*`, `buffer_delta_fe_tick`, `sample_ticks`, `window_ready_*`, `counter_saturated`, `on_line`,
+`external_load_mw`, `electric_mw`, `turning_gear*`, `winding_*`, `stator_flow`, `h2_*`, `coolant_temp`). The CC peripheral still has them all.
+
 | Signal key | Label | Unit | Range | Kind |
 | --- | --- | --- | --- | --- |
 | `running` | Running |  | 0 to 1 | BOOLEAN |
@@ -934,7 +944,7 @@ Moisture separator reheater:
 ## RWCU stainless steel nanofilter
 
 Block entity `RwcuDeminBlockEntity` (block id `rwcu_filter_demineralizer`); CC peripheral `bwr_rwcu_filter_demineralizer`. Read only: the
-pump starts the water and a player changes the element ([RWCU.md](RWCU.md)). Flow and temperature read 0 when no water is moving.
+pump (its own section, below) starts the water and a player changes the element ([RWCU.md](RWCU.md)). Flow and temperature read 0 when no water is moving.
 
 | Signal key | CC status key | Unit | Range | Kind |
 | --- | --- | --- | --- | --- |
@@ -1017,8 +1027,12 @@ Block entity `ContainmentControllerBlockEntity`; CC peripheral `bwr_containment`
 | `wetwell_pressure` | Wetwell pressure | psig | -5 to 150 | NUMBER |
 | `pressure_nodes` | Pressure nodes | nodes | 0 to 2 | NUMBER |
 | `spray_flow` | Containment spray | kg/s | 0 to 2500 | NUMBER |
+| `drywell_spray_flow` | Drywell spray flow | kg/s | 0 to 2500 | NUMBER |
+| `wetwell_spray_flow` | Wetwell spray flow | kg/s | 0 to 2500 | NUMBER |
+| `spray_mode` | Sprays in use | | | TEXT: `off`, `drywell`, `wetwell` or `both` |
 
-Drywell and wetwell pressures are separate. Downcomers carry drywell steam
+`spray_flow` is the total; `drywell_spray_flow` and `wetwell_spray_flow` split it by header, and `spray_mode` says which sprays are
+in use (the controller screen shows the same as one "Sprays: drywell / wetwell" line). Drywell and wetwell pressures are separate. Downcomers carry drywell steam
 through the suppression pool and noncondensables into wetwell airspace; passive
 vacuum breakers carry gas back when wetwell pressure exceeds drywell pressure.
 
@@ -1092,19 +1106,302 @@ Block entity `ContainmentAirlockBlockEntity`; CC peripheral `bwr_containment_air
 
 ## Containment vent and nitrogen equipment
 
-Block entity `ContainmentEquipmentBlockEntity`; CC peripheral `bwr_containment_vent / bwr_containment_nitrogen`.
+Block entity `ContainmentEquipmentBlockEntity`; CC peripheral `bwr_containment_vent / bwr_containment_nitrogen`. The two share a block entity but
+not a meaning, so each lists its own signals: the vent lists no nitrogen and its switch opens and closes it; the nitrogen supply lists its
+canister and gas and its switch starts and stops it. Same orders as the computer face.
+
+**Vent valve**
 
 | Signal key | Label | Unit | Range | Kind |
 | --- | --- | --- | --- | --- |
-| `demand` | Demanded active |  | 0 to 1 | BOOLEAN |
+| `demand` | Demanded open |  | 0 to 1 | BOOLEAN |
+| `supplied` | Powered |  | 0 to 1 | BOOLEAN |
+| `energy_fe` | Stored energy | FE | 0 to 20000 | NUMBER |
+
+| Command key | Label | Kind | Range |
+| --- | --- | --- | --- |
+| `active` | Open / close | BOOLEAN | 0 to 1 |
+
+**Nitrogen supply**
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `demand` | Demanded on |  | 0 to 1 | BOOLEAN |
 | `supplied` | Powered and supplied |  | 0 to 1 | BOOLEAN |
-| `energy_fe` | Stored energy | FE | 0 to 1e6 | NUMBER |
-| `nitrogen_ticks` | Nitrogen supply | ticks | 0 to 1e6 | NUMBER |
+| `energy_fe` | Stored energy | FE | 0 to 20000 | NUMBER |
+| `nitrogen_ticks` | Nitrogen left in the canister (20 ticks = 1 second) | ticks | 0 to 72000 | NUMBER |
+| `nitrogen_canister` | Nitrogen left in the canister | % | 0 to 100 | NUMBER |
+| `nitrogen_gas_mb` | Nitrogen gas | mB | 0 to capacity | NUMBER |
 
 | Command key | Label | Kind | Range |
 | --- | --- | --- | --- |
 | `active` | Start / stop | BOOLEAN | 0 to 1 |
 
+## Steam jet air ejector (SJAE)
+
+Block entity `SjaeBlockEntity`. Air flows are in g/s, as on the machine's own screen. Read only: it has no order of its own.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `connected` | Connected to a condenser |  | 0 to 1 | BOOLEAN |
+| `motive_pressure` | Motive steam pressure | psig | 0 to 1200 | NUMBER |
+| `motive_flow` | Motive steam flow | kg/s | 0 to 0.5 | NUMBER |
+| `ejected_air` | Air removed from the condenser | g/s | 0 to 50 | NUMBER |
+| `to_off_gas` | Discharging to the off-gas system |  | 0 to 1 | BOOLEAN |
+| `vented_bq` | Released to the atmosphere (running total) | Bq | 0 to 1e15 | NUMBER |
+
+No commands (read only).
+
+## Condenser air removal pump (CAR)
+
+Block entity `CarPumpBlockEntity`. The `run` order is the player's own switch, as on the computer face.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `running` | Switched on |  | 0 to 1 | BOOLEAN |
+| `connected` | Connected to a condenser |  | 0 to 1 | BOOLEAN |
+| `speed` | Pump speed | fraction | 0 to 1 | NUMBER |
+| `pulled_air` | Air removed from the condenser | g/s | 0 to 500 | NUMBER |
+| `to_off_gas` | Discharging to the off-gas system |  | 0 to 1 | BOOLEAN |
+| `energy_fe` | Stored energy | FE | 0 to its capacity | NUMBER |
+| `vented_bq` | Released to the atmosphere (running total) | Bq | 0 to 1e15 | NUMBER |
+
+| Command key | Label | Kind | Range |
+| --- | --- | --- | --- |
+| `run` | Start / stop | BOOLEAN | 0 to 1 |
+
+## Off-gas holdup bed and recombiner switch
+
+Block entity `OffGasBlockEntity`. The recombiner switch is the same order as the computer face.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `inlet_rate` | Activity arriving | Bq/s | 0 to 1e+12 | NUMBER |
+| `held` | Activity held in the bed | Bq | 0 to 1e15 | NUMBER |
+| `stack_rate` | Release up the stack | Bq/s | 0 to 1e+12 | NUMBER |
+| `stack_total` | Released up the stack (running total) | Bq | 0 to 1e15 | NUMBER |
+| `recombiner` | Recombiner switched on |  | 0 to 1 | BOOLEAN |
+| `hydrogen` | Hydrogen held | kg | 0 to its capacity | NUMBER |
+| `oxygen` | Oxygen held | kg | 0 to its capacity | NUMBER |
+| `krypton` | Krypton held | mB | 0 to its capacity | NUMBER |
+| `xenon` | Xenon held | mB | 0 to its capacity | NUMBER |
+
+| Command key | Label | Kind | Range |
+| --- | --- | --- | --- |
+| `recombiner` | Recombiner on / off | BOOLEAN | 0 to 1 |
+
+## Fission gas station
+
+Block entity `FissionGasStationBlockEntity`. Read only.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `bundle_present` | Fuel assembly in the station |  | 0 to 1 | BOOLEAN |
+| `working` | Drawing gas |  | 0 to 1 | BOOLEAN |
+| `progress` | Progress on this assembly | fraction | 0 to 1 | NUMBER |
+| `energy_fe` | Stored energy | FE | 0 to its capacity | NUMBER |
+| `krypton` | Krypton held | mB | 0 to its capacity | NUMBER |
+| `xenon` | Xenon held | mB | 0 to its capacity | NUMBER |
+
+No commands (read only).
+
+## Dry cask
+
+Block entity `CaskBlockEntity`; any block of the cask resolves to its controller. `seconds_to_limit` reads -1 when the cladding never reaches its limit at the present heat and cooling. `sealed` is the screen's seal button.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `sealed` | Canister sealed |  | 0 to 1 | BOOLEAN |
+| `in_water` | Standing in the pool |  | 0 to 1 | BOOLEAN |
+| `assemblies` | Fuel assemblies loaded | assemblies | 0 to 68 | NUMBER |
+| `heat` | Decay heat | kW | 0 to 100 | NUMBER |
+| `cladding_temperature` | Hottest fuel cladding | degC | 0 to 500 | NUMBER |
+| `cladding_limit` | Cladding temperature limit | degC | 0 to 500 | NUMBER |
+| `shell_temperature` | Canister shell | degC | 0 to 400 | NUMBER |
+| `surface_temperature` | Outer surface | degC | 0 to 400 | NUMBER |
+| `air_in_temperature` | Cooling air in | degC | 0 to 100 | NUMBER |
+| `air_out_temperature` | Cooling air out | degC | 0 to 300 | NUMBER |
+| `air_flow` | Cooling air flow | kg/s | 0 to 10 | NUMBER |
+| `inlets_open` | Air inlets open (of 4) | vents | 0 to 4 | NUMBER |
+| `outlets_open` | Air outlets open (of 4) | vents | 0 to 4 | NUMBER |
+| `water_over_fuel` | Water over the fuel | m | 0 to 10 | NUMBER |
+| `seconds_to_limit` | Seconds until the cladding limit (-1 = never) | s | -1 to 1e+07 | NUMBER |
+
+| Command key | Label | Kind | Range |
+| --- | --- | --- | --- |
+| `sealed` | Seal / unseal the canister (as the screen's button) | BOOLEAN | 0 to 1 |
+
+## Spent fuel pool
+
+Block entity `SpentFuelPoolBlockEntity`. A time of -1 means it never happens at the present heat and cooling.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `formed` | Pool formed |  | 0 to 1 | BOOLEAN |
+| `level` | Pool level | fraction | 0 to 1 | NUMBER |
+| `level_m` | Water depth | m | 0 to 30 | NUMBER |
+| `temperature` | Pool temperature | degC | 0 to 150 | NUMBER |
+| `water_above_fuel` | Water above the fuel | m | -10 to 30 | NUMBER |
+| `assemblies` | Fuel assemblies stored | assemblies | 0 to 8192 | NUMBER |
+| `decay_heat` | Decay heat | kW | 0 to 50000 | NUMBER |
+| `cooling_power` | Cooling | kW | 0 to 50000 | NUMBER |
+| `evaporation` | Evaporation | kg/s | 0 to 50 | NUMBER |
+| `boil_off` | Boil off | kg/s | 0 to 100 | NUMBER |
+| `seconds_to_boil` | Seconds until boiling (-1 = never) | s | -1 to 1e+07 | NUMBER |
+| `seconds_to_uncover` | Seconds until the fuel is uncovered (-1 = never) | s | -1 to 1e+07 | NUMBER |
+| `boiling` | Boiling |  | 0 to 1 | BOOLEAN |
+| `fuel_uncovered` | Fuel uncovered |  | 0 to 1 | BOOLEAN |
+| `cooling_switched_on` | Cooling pump switched on |  | 0 to 1 | BOOLEAN |
+| `cooling_running` | Cooling pump running |  | 0 to 1 | BOOLEAN |
+| `damaged_assemblies` | Damaged assemblies | assemblies | 0 to 8192 | NUMBER |
+| `burning_assemblies` | Burning assemblies | assemblies | 0 to 8192 | NUMBER |
+
+| Command key | Label | Kind | Range |
+| --- | --- | --- | --- |
+| `cooling` | Cooling pump on / off | BOOLEAN | 0 to 1 |
+
+## SLC boron solution tank
+
+Block entity `SlcTankBlockEntity`. Read only.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `ready` | Tank complete |  | 0 to 1 | BOOLEAN |
+| `solution_kg` | Solution held | kg | 0 to its capacity | NUMBER |
+| `level` | Tank level | fraction | 0 to 1 | NUMBER |
+| `borate` | Borate in the solution | kg | 0 to its capacity | NUMBER |
+| `boron` | Boron concentration | ppm | 0 to 25000 | NUMBER |
+| `temperature` | Solution temperature | degC | 0 to 100 | NUMBER |
+
+No commands (read only).
+
+## Water discharge (outlet chute)
+
+Block entity `WaterDischargeBlockEntity`.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `enabled` | Open |  | 0 to 1 | BOOLEAN |
+| `mouth_clear` | Facing open water |  | 0 to 1 | BOOLEAN |
+| `flow` | Discharge flow | kg/s | 0 to its rating | NUMBER |
+| `temperature` | Discharge temperature | degC | 0 to 200 | NUMBER |
+| `discharged` | Water discharged (running total) | kg | 0 to 1e+09 | NUMBER |
+| `heat_discharged` | Heat discharged (running total) | MJ | 0 to 1e+09 | NUMBER |
+
+| Command key | Label | Kind | Range |
+| --- | --- | --- | --- |
+| `enabled` | Open / close | BOOLEAN | 0 to 1 |
+
+## Cavity drain port
+
+Block entity `CavityDrainPortBlockEntity`. Read only.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `draining` | Draining the well |  | 0 to 1 | BOOLEAN |
+| `state` | What the port is doing |  |  | TEXT |
+| `flow` | Drain flow | kg/s | 0 to 5000 | NUMBER |
+| `depth` | Water over the port | m | 0 to 30 | NUMBER |
+| `head` | Head to the tank | m | -50 to 50 | NUMBER |
+| `valve_opening` | Line valve opening | fraction open | 0 to 1 | NUMBER |
+| `valves` | Valves on the line | valves | 0 to 16 | NUMBER |
+| `drained` | Water drained (running total) | kg | 0 to 1e+09 | NUMBER |
+
+No commands (read only).
+
+## Cavity fill port
+
+Block entity `CavityFillPortBlockEntity`. Read only.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `filling` | Filling the well |  | 0 to 1 | BOOLEAN |
+| `state` | What the port is doing |  |  | TEXT |
+| `flow` | Fill flow | kg/s | 0 to 5000 | NUMBER |
+| `head` | Head from the tank | m | -50 to 50 | NUMBER |
+| `valve_opening` | Line valve opening | fraction open | 0 to 1 | NUMBER |
+| `valves` | Valves on the line | valves | 0 to 16 | NUMBER |
+| `filled` | Water supplied (running total) | kg | 0 to 1e+09 | NUMBER |
+
+No commands (read only).
+
+## Hydrogen recombiner
+
+Block entity `HydrogenRecombinerBlockEntity`. Read only; it works by itself once the room hydrogen reaches its start level.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `working` | Working |  | 0 to 1 | BOOLEAN |
+| `in_formed_room` | In a formed containment room |  | 0 to 1 | BOOLEAN |
+| `chimney_clear` | Chimney clear above |  | 0 to 1 | BOOLEAN |
+| `start_hydrogen` | Starts at room hydrogen of | % | 0 to 100 | NUMBER |
+| `recombiners_in_room` | Recombiners working in the room | recombiners | 0 to 64 | NUMBER |
+| `room_removal` | Hydrogen removed by the room's recombiners | kg/h | 0 to 1000 | NUMBER |
+| `drywell_hydrogen` | Drywell hydrogen | % | 0 to 100 | NUMBER |
+| `drywell_oxygen` | Drywell oxygen | % | 0 to 100 | NUMBER |
+
+No commands (read only).
+
+## RWCU pump
+
+Block entity `RwcuPumpBlockEntity`; any cell of the pump resolves to its controller. An order from a panel takes the pump from redstone (it becomes panel controlled, saved with the pump), exactly as a program's order does for the computer.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `running` | Switched on |  | 0 to 1 | BOOLEAN |
+| `circuit_complete` | Loop complete |  | 0 to 1 | BOOLEAN |
+| `status` | Status |  |  | TEXT |
+| `speed` | Actual speed | fraction | 0 to 1 | NUMBER |
+| `speed_demand` | Speed demand | fraction | 0 to 1 | NUMBER |
+| `flow` | Loop flow | kg/s | 0 to 100 | NUMBER |
+| `filter_flow` | Flow through the nanofilter | kg/s | 0 to 100 | NUMBER |
+| `blowdown_flow` | Blowdown flow | kg/s | 0 to 100 | NUMBER |
+| `filter_temperature` | Water temperature at the nanofilter | degC | 0 to 350 | NUMBER |
+| `return_temperature` | Return water temperature | degC | 0 to 350 | NUMBER |
+| `vessel_heat_loss` | Heat taken from the vessel | MW | 0 to 20 | NUMBER |
+| `cooler_duty` | Heat removed by the cooler | MW | 0 to 8 | NUMBER |
+| `regen_duty` | Heat recovered by the regenerative exchanger | MW | 0 to 20 | NUMBER |
+| `filter_pressure_drop` | Pressure drop across the nanofilter | psi | 0 to 100 | NUMBER |
+| `energy_fe` | Stored energy | FE | 0 to its capacity | NUMBER |
+| `draw_fe_per_tick` | Electrical draw | FE/t | 0 to its rating | NUMBER |
+| `taken_from_redstone` | Controlled from a panel or computer (redstone ignored) |  | 0 to 1 | BOOLEAN |
+
+| Command key | Label | Kind | Range |
+| --- | --- | --- | --- |
+| `run` | Start / stop | BOOLEAN | 0 to 1 |
+| `speed` | Speed demand (0 to 1) | NUMBER | 0 to 1 |
+
+## RWCU regenerative heat exchanger
+
+Block entity `RwcuRegenBlockEntity`. It holds no water; these are what the pump reports through it. Read only.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `active` | Recovering heat |  | 0 to 1 | BOOLEAN |
+| `hot_in` | Reactor water in (hot side) | degC | 0 to 350 | NUMBER |
+| `hot_out` | Reactor water out (onward) | degC | 0 to 350 | NUMBER |
+| `cold_in` | Cleaned water in (from the nanofilter) | degC | 0 to 350 | NUMBER |
+| `return_temperature` | Water back to feedwater | degC | 0 to 350 | NUMBER |
+| `duty` | Heat recovered | MW | 0 to 20 | NUMBER |
+
+No commands (read only).
+
+## RWCU cooling water heat exchanger
+
+Block entity `RwcuCoolerBlockEntity`. Read only.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `active` | Cooling the process water |  | 0 to 1 | BOOLEAN |
+| `no_cooling_water` | No cooling water |  | 0 to 1 | BOOLEAN |
+| `duty` | Heat removed | MW | 0 to its rating | NUMBER |
+| `cold_water` | Cooling water held | kg | 0 to its capacity | NUMBER |
+| `hot_water` | Heated water waiting | kg | 0 to its capacity | NUMBER |
+| `cooling_in` | Cooling water in | degC | 0 to 100 | NUMBER |
+| `cooling_out` | Cooling water out | degC | 0 to 100 | NUMBER |
+| `cooling_flow` | Cooling water flow | kg/s | 0 to 100 | NUMBER |
+
+No commands (read only).
 
 ### Startup detector locations
 

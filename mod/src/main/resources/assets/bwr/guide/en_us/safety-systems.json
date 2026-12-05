@@ -39,9 +39,9 @@
     {
       "title": "Wiring a relay",
       "text": [
-        "Select a machine and right-click the relay. Pick a Trip channel as the port, a signal, then Apply. The relay has its own settings screen: set Channels in use (N) to the number of channels you wired. Channels above N are ignored, so a new relay with N = 1 only listens to channel 1.",
+        "Select a machine and right-click the relay with the Networking Wrench. Pick a Trip channel, a signal, then Apply. The Panel Wrench opens the relay's own settings: Channels in use, Trips when, After a trip, Reset input, Bypass input, On trip. Wiring a channel above Channels in use raises it; the screen warns if one is ignored.",
         "",
-        "To read another relay, put both on one joined board, choose the Component source on the trip channel and pick that relay's state. To send a command, choose the relay's State output and the machine's command. Read the chosen line before Apply: state follows the relay, and a command is sent once on a trip."
+        "To read another relay, put both on one joined board and use the Component source on the trip channel. To send a command, pick the relay's State output and the machine's command. Read the chosen line before Apply: it is sent once, on a trip."
       ],
       "icons": [
         "bwr:interlock_relay",
@@ -51,9 +51,9 @@
     {
       "title": "A trip system from relays",
       "text": [
-        "Scram A and B are plant commands too. Put one relay per sensor on a joined board (pressure above, power above, level below). Then a trip relay with Channels in use = the number of sensors, K = 1, each trip channel wired in Component mode to a sensor relay's state, set to true. Wire its state to the reactor's scram channel A command, momentary value 1. Do the same for B.",
+        "Scram A and B are plant commands too. Put one relay per sensor on a joined board (pressure above, power above, level below). Then a trip relay with Channels in use = the number of sensors and Trips when \"any one\", each trip channel set to On (1) and read from a sensor relay's state in Component mode. Wire its State output to the reactor's scram channel A command, Send once, on trip. Do the same for B.",
         "",
-        "Each channel alone is a half scram; both scram the reactor. For \"turbine overspeed closes the MSIVs\", one relay on the shaft speed drives the MSIV open command, momentary 0."
+        "Each channel alone is a half scram; both scram the reactor. For \"turbine overspeed closes the MSIVs\", one relay on the shaft speed sends the MSIV open command with value 0, once, on trip."
       ],
       "icons": [
         "bwr:interlock_relay",
@@ -137,7 +137,7 @@
       "text": [
         "Containment is a solid-walled room around the reactor and the suppression pool. A Containment Controller inside it surveys the volume and leaks and rates the weakest wall column. Build floor, walls and roof from full solid blocks; more layers of strong material raise the rating. A pipe or vanilla door leaks.",
         "",
-        "Where a line crosses the wall use a containment steam or water penetration (it fails closed without power), and power and data penetrations for cables. Keep the wall's chunks loaded. The controller shows a Sprays: drywell / wetwell line; the spray flows can be wired to a panel."
+        "Where a line crosses the wall use a containment steam or water penetration (it fails closed without power), and power and data penetrations for cables. Keep the wall's chunks loaded. The controller reports the drywell and wetwell spray flows and which sprays are in use."
       ],
       "icons": [
         "bwr:containment_controller",
