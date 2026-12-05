@@ -175,8 +175,16 @@ public final class AnnunciatorGroups {
         int n = 0;
         for (PanelBlockEntity be : blocks) {
             for (PanelComponent component : be.owned()) {
-                if (component.type() instanceof AnnunciatorType) {
-                    n++;
+                if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData data) {
+                    if (!data.isGrid()) {
+                        n++;
+                    } else {
+                        for (int i = 0; i < data.tileCount(); i++) {
+                            if (!data.tile(i).blank() || component.source(i) != InputSources.NONE) {
+                                n++; // a tile that is set up (text or a signal)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -213,9 +221,12 @@ public final class AnnunciatorGroups {
     private static boolean anyWindow(ServerLevel level, BlockPos anchor, AnnunciatorLogic.State wanted) {
         for (PanelBlockEntity be : linkedSet(level, anchor)) {
             for (PanelComponent component : be.owned()) {
-                if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData data
-                        && data.logic.state() == wanted) {
-                    return true;
+                if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData data) {
+                    for (int i = 0; i < data.tileCount(); i++) {
+                        if (data.tile(i).logic.state() == wanted) {
+                            return true;
+                        }
+                    }
                 }
             }
         }
@@ -340,11 +351,20 @@ public final class AnnunciatorGroups {
                         && recorder.acknowledgeAll() > 0) {
                     changed++; // the recorder's own patch carries the change; no full resend
                 }
-                if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData data
-                        && data.group == number && (acknowledge ? data.logic.acknowledge() : data.logic.reset(Double.isNaN(component.input(0))))) {
-                    component.touch();
-                    changed++;
-                    any = true;
+                if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData root) {
+                    boolean touchedHere = false;
+                    for (int i = 0; i < root.tileCount(); i++) {
+                        AnnunciatorData data = root.tile(i);
+                        if (data.group == number && (acknowledge ? data.logic.acknowledge() : data.logic.reset(Double.isNaN(component.input(i))))) {
+                            changed++;
+                            touchedHere = true;
+                        }
+                    }
+                    if (touchedHere) {
+                        root.latchedChanged(); // the block is saved
+                        component.touch();
+                        any = true;
+                    }
                 }
             }
             if (any) {

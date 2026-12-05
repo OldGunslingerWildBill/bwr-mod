@@ -113,13 +113,26 @@ public final class ConfigModel {
     public final List<FieldRow> fields = new ArrayList<>();
     public final List<InputRow> inputs = new ArrayList<>();
 
+    /** The tile of an annunciator box this edits, or -1 for the whole component. */
+    public final int tile;
+
     public ConfigModel(PanelComponent component) {
+        this(component, -1);
+    }
+
+    /**
+     * Edits one tile of an annunciator box ({@code tile} 0 or more): its settings are those of an old window, sent with the tile's
+     * number so the server changes that tile alone. An old window is its own tile 0 and edits the usual way.
+     */
+    public ConfigModel(PanelComponent component, int tile) {
+        this.tile = tile;
         this.type = component.type();
         this.component = component;
         this.label = component.label();
         this.caption = component.caption();
         this.lineLinked = dev.bwr.mod.panel.networking.NetworkingOps.firstLineLink(component) != null;
-        CompoundTag data = component.data().toTag();
+        CompoundTag data = tile >= 0 && component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData ann
+                ? ann.tileTag(tile) : component.data().toTag();
         dev.bwr.mod.signal.Quantity bound = dev.bwr.mod.signal.Quantity.byId(component.boundQuantity(0));
         boolean power = component.data().powerState() != null
                 && (bound == dev.bwr.mod.signal.Quantity.POWER || bound == dev.bwr.mod.signal.Quantity.ENERGY);
@@ -132,7 +145,7 @@ public final class ConfigModel {
         }
         this.fitApplicable = power || ranged && wiredToMachine;
         boolean ambiguous = power && bound == dev.bwr.mod.signal.Quantity.POWER && component.boundUnit(0).equals("FE");
-        for (ConfigField field : type.configSchema()) {
+        for (ConfigField field : tile >= 0 ? dev.bwr.mod.panel.component.AnnunciatorType.tileSchema() : type.configSchema()) {
             if (field.key().equals(dev.bwr.mod.panel.component.PowerUnitsState.UNITS_KEY)) {
                 if (!power) {
                     continue; // the setting shows only when a power or energy signal is wired
@@ -148,7 +161,7 @@ public final class ConfigModel {
             }
             fields.add(new FieldRow(field, text));
         }
-        List<PortSpec> ports = type.inputPorts(component.data());
+        List<PortSpec> ports = tile >= 0 ? List.of() : type.inputPorts(component.data());
         for (int i = 0; i < ports.size(); i++) {
             CompoundTag source = InputSources.save(component.source(i));
             String kind = source.getString("Kind");
@@ -269,8 +282,12 @@ public final class ConfigModel {
     /** The edit compound for the configure packet. Only call when {@link #valid()}. */
     public CompoundTag toEdit() {
         CompoundTag edit = new CompoundTag();
-        edit.putString("Label", label.strip());
-        edit.putString("Caption", caption.strip());
+        if (tile < 0) {
+            edit.putString("Label", label.strip());
+            edit.putString("Caption", caption.strip());
+        } else {
+            edit.putInt("Tile", tile);
+        }
         CompoundTag config = new CompoundTag();
         for (FieldRow row : fields) {
             Object value = row.parsed();
@@ -282,6 +299,9 @@ public final class ConfigModel {
             }
         }
         edit.put("Config", config);
+        if (tile >= 0) {
+            return edit;
+        }
         if (fitRange) {
             edit.putBoolean("FitRange", true);
         }

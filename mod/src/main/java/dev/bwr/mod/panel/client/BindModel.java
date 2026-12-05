@@ -42,7 +42,7 @@ public final class BindModel {
     public record PortChoice(boolean output, int index, PortSpec spec) {
         public Component text() {
             return Component.translatable(output ? "screen.bwr.panel_bind.outputs" : "screen.bwr.panel_bind.inputs")
-                    .append(": ").append(Component.translatable(spec.labelKey()));
+                    .append(": ").append(spec.label());
         }
     }
 
@@ -152,6 +152,7 @@ public final class BindModel {
     public void choose(PortChoice choice) {
         this.port = choice;
         this.selected = null;
+        loadAnnunciator(); // an annunciator box: the alarm row is that of the tile the port belongs to
         resetMomentary();
         List<Mode> modes = modes();
         if (mode == null || !modes.contains(mode)) {
@@ -421,7 +422,7 @@ public final class BindModel {
         if (isRelay()) {
             return; // a trip channel can be anything: the player picks
         }
-        boolean annunciator = type.equals("annunciator");
+        boolean annunciator = type.equals("annunciator") || type.equals("annunciator_grid");
         boolean wantsBoolean = type.equals("lamp") || annunciator;
         int boolQuantity = dev.bwr.mod.signal.Quantity.BOOLEAN.ordinal();
         Entry best = null;
@@ -558,8 +559,8 @@ public final class BindModel {
         if (!port.output()) {
             text.append('#').append(component.boundUnit(port.index()));
         }
-        if (component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData data) {
-            text.append('#').append(data.condition).append(data.setpoint);
+        if (annunciatorTile() != null) {
+            text.append('#').append(annunciatorTile().condition).append(annunciatorTile().setpoint);
         }
         return text.toString();
     }
@@ -720,8 +721,20 @@ public final class BindModel {
         return isAnnunciator() && port != null && !port.output();
     }
 
+    /** The window the port stands for: the tile of an annunciator box that the input port belongs to, or the old window itself. */
+    private dev.bwr.mod.panel.component.AnnunciatorData annunciatorTile() {
+        if (!(component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData data)) {
+            return null;
+        }
+        if (data.isGrid() && port != null && !port.output()) {
+            return data.tile(port.index());
+        }
+        return data;
+    }
+
     private void loadAnnunciator() {
-        if (component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData data) {
+        dev.bwr.mod.panel.component.AnnunciatorData data = annunciatorTile();
+        if (data != null) {
             conditionWas = conditionText = data.condition;
             setpointWas = setpointText = trimPlain(data.setpoint);
         }
@@ -762,6 +775,9 @@ public final class BindModel {
         config.putString("Condition", conditionText);
         config.putDouble("Setpoint", setpoint());
         net.minecraft.nbt.CompoundTag edit = new net.minecraft.nbt.CompoundTag();
+        if (component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData data && data.isGrid() && port != null) {
+            edit.putInt("Tile", port.index());
+        }
         edit.put("Config", config);
         conditionWas = conditionText;
         setpointWas = setpointText.strip();

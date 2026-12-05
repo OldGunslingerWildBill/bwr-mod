@@ -3,7 +3,7 @@ package dev.bwr.mod.panel.client;
 import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelGeometry;
 import dev.bwr.mod.panel.PanelGroup;
-import dev.bwr.mod.panel.component.ComponentTypes;
+import dev.bwr.mod.panel.component.AnnunciatorType;
 import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.model.AnnunciatorBox;
 import net.minecraft.core.BlockPos;
@@ -54,7 +54,7 @@ public final class AnnunciatorBoxes {
         boolean any = false;
         List<PanelComponent> own = be.owned();
         for (int i = 0; i < own.size(); i++) {
-            if (own.get(i).type() == ComponentTypes.ANNUNCIATOR) {
+            if (own.get(i).type() instanceof AnnunciatorType) {
                 any = true;
                 break;
             }
@@ -83,7 +83,7 @@ public final class AnnunciatorBoxes {
             List<PanelComponent> components = block.owned();
             for (int i = 0; i < components.size(); i++) {
                 PanelComponent c = components.get(i);
-                if (c.type() == ComponentTypes.ANNUNCIATOR) {
+                if (c.type() instanceof AnnunciatorType) {
                     windows++;
                     signature = mix(signature, System.identityHashCode(c));
                     signature = mix(signature, ((long) group.columnOf(pos) << 48) ^ ((long) group.rowOf(pos) << 40)
@@ -115,7 +115,7 @@ public final class AnnunciatorBoxes {
                 continue;
             }
             for (PanelComponent c : block.owned()) {
-                if (c.type() == ComponentTypes.ANNUNCIATOR) {
+                if (c.type() instanceof AnnunciatorType type && !type.isGrid()) {
                     found.add(c);
                     rects.add(new AnnunciatorBox.Rect(group.columnOf(pos) * PanelGeometry.GRID + c.x(),
                             group.rowOf(pos) * PanelGeometry.GRID + c.y(), c.w(), c.h()));
@@ -127,6 +127,18 @@ public final class AnnunciatorBoxes {
             RenderCache cache = RenderCache.of(found.get(i));
             cache.boxEdges = edges[i];
             cache.boxState = state;
+        }
+        // A tile box is one box of its own: it takes no frame from neighbours but still reads the lamp test of its group.
+        for (BlockPos pos : group.members()) {
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof PanelBlockEntity block) {
+                for (PanelComponent c : block.owned()) {
+                    if (c.type() instanceof AnnunciatorType type && type.isGrid()) {
+                        RenderCache cache = RenderCache.of(c);
+                        cache.boxEdges = 0;
+                        cache.boxState = state;
+                    }
+                }
+            }
         }
     }
 

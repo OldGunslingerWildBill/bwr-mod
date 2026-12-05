@@ -46,6 +46,9 @@ public final class EditorScreen extends Screen {
     private Marker camera;
     private EditorView.Window selected;
     private EditorView.Window hovered;
+    /** The tile of the selected and the hovered window (0 for an old window, which is one tile). */
+    private int selectedTile;
+    private int hoveredTile;
     private ConfigModel config;
     private int tab;
     private int colW;
@@ -93,6 +96,19 @@ public final class EditorScreen extends Screen {
         return hovered;
     }
 
+    /** The number of the selected tile ({@code row * cols + col}); 0 for an old window. */
+    public int selectedTile() {
+        return selectedTile;
+    }
+
+    public int hoveredTile() {
+        return hoveredTile;
+    }
+
+    private boolean tiled(EditorView.Window window) {
+        return window != null && window.component().data() instanceof dev.bwr.mod.panel.component.AnnunciatorData d && d.isGrid();
+    }
+
     public int tab() {
         return tab;
     }
@@ -109,19 +125,34 @@ public final class EditorScreen extends Screen {
 
     // ---- selection and widgets
 
-    /** Selects a window (null for none), applying unsent edits to the one left. */
+    /** Selects a window (an old window, or tile 0 of a box; null for none), applying unsent edits to the one left. */
     public void select(EditorView.Window window) {
+        select(window, 0);
+    }
+
+    /** Selects a tile of a window, applying unsent edits to the tile left. */
+    public void select(EditorView.Window window, int tile) {
         if (dirty) {
             applyNow();
         }
         selected = window;
-        config = window == null ? null : new ConfigModel(window.component());
+        selectedTile = window == null ? 0 : tile;
+        config = window == null ? null : new ConfigModel(window.component(), tiled(window) ? tile : -1);
         scroll = 0;
         status = "";
-        // A window with no signal yet goes straight to the list of signals, when there are machines to pick from.
-        tab = window != null && window.component().source(0) instanceof dev.bwr.mod.panel.wiring.PlantSource == false
+        // A tile with no signal yet goes straight to the list of signals, when there are machines to pick from.
+        tab = window != null && window.component().source(selectedTile) instanceof dev.bwr.mod.panel.wiring.PlantSource == false
                 && !listed.isEmpty() ? 1 : 0;
         rebuildWidgets();
+    }
+
+    /** Selects the tile of a pick (null for none). */
+    public void select(EditorView.Pick pick) {
+        if (pick == null) {
+            select(null, 0);
+        } else {
+            select(pick.window(), pick.tile());
+        }
     }
 
     /** For the client checks: the cursor stands at this point of the screen (GUI pixels) until the real mouse is used. */
@@ -162,7 +193,7 @@ public final class EditorScreen extends Screen {
             return;
         }
         if (config == null || config.fields.isEmpty() && selected != null) {
-            config = new ConfigModel(selected.component());
+            config = new ConfigModel(selected.component(), tiled(selected) ? selectedTile : -1);
         }
         addRenderableWidget(Button.builder(BwrText.tr("screen.bwr.editor.tab_settings", "Settings"), b -> showTab(0))
                 .bounds(x, 26, w / 2 - 1, 16).build()).active = tab != 0;
@@ -228,6 +259,19 @@ public final class EditorScreen extends Screen {
         }
     }
 
+    /**
+     * The name of a number field in the settings column: the short editor wording where the full one (the pushbutton's
+     * "Annunciator group", "Alarm deadband") does not fit the 72 pixels beside the box.
+     */
+    private static Component fieldLabel(ConfigField field) {
+        return switch (field.key()) {
+            case "AnnGroup" -> BwrText.tr("screen.bwr.editor.field.group", "Group");
+            case "Deadband" -> BwrText.tr("screen.bwr.editor.field.deadband", "Deadband");
+            case "Setpoint" -> BwrText.tr("screen.bwr.editor.field.setpoint", "Setpoint");
+            default -> Component.translatable(field.labelKey());
+        };
+    }
+
     private ConfigModel.FieldRow field(String key) {
         for (ConfigModel.FieldRow row : config.fields) {
             if (row.field.key().equals(key)) {
@@ -263,7 +307,7 @@ public final class EditorScreen extends Screen {
     /** Picks {@code key} of {@code machine} as the input of the selected window: the same bind the binding screen sends. */
     public void pick(BlockPos machine, String key) {
         if (selected != null) {
-            PacketDistributor.sendToServer(EditorModel.bind(selected.ownerPos(), selected.id(), machine, key));
+            PacketDistributor.sendToServer(EditorModel.bind(selected.ownerPos(), selected.id(), selectedTile, machine, key));
         }
     }
 
@@ -329,16 +373,18 @@ public final class EditorScreen extends Screen {
         if (view == null || !ready()) {
             return;
         }
-        hovered = mouseX > colW ? view.pick(mouseX, mouseY) : null;
-        if (hovered != null && (selected == null || hovered.component() != selected.component())) {
-            double[] r = view.rect(hovered, 0.6);
+        EditorView.Pick under = mouseX > colW ? view.pickTile(mouseX, mouseY) : null;
+        hovered = under == null ? null : under.window();
+        hoveredTile = under == null ? 0 : under.tile();
+        if (hovered != null && (selected == null || hovered.component() != selected.component() || hoveredTile != selectedTile)) {
+            double[] r = view.tileRect(hovered, hoveredTile, 0.6);
             if (r != null) {
                 g.fill((int) r[0], (int) r[1], (int) r[2], (int) r[3], 0x22FFFFFF);
                 outline(g, r, 1, 0xFFFFFFFF);
             }
         }
         if (selected != null) {
-            double[] r = view.rect(selected, 0.6);
+            double[] r = view.tileRect(selected, selectedTile, 0.6);
             if (r != null) {
                 g.fill((int) r[0], (int) r[1], (int) r[2], (int) r[3], 0x30FFFFFF);
                 outline(g, r, 2, 0xFFFFFFFF);
@@ -357,15 +403,20 @@ public final class EditorScreen extends Screen {
         int w = colW - 12;
         if (selected == null) {
             g.drawString(font, title, x, 8, 0xFFFFFF);
-            int windows = view == null ? 0 : view.windows.size();
+            int tiles = 0;
+            if (view != null) {
+                for (EditorView.Window window : view.windows) {
+                    tiles += window.tiles();
+                }
+            }
             g.drawWordWrap(font, BwrText.tr("screen.bwr.editor.hint",
-                    "Point at a window and click it to edit it. %s windows, %s machines listed. Esc closes this view.", windows, listed.size()),
+                    "Point at a tile and click it to edit it. %s tiles, %s machines listed. Esc closes this view.", tiles, listed.size()),
                     x, 26, w, 0xC0C0C0);
             return;
         }
         PanelComponent part = selected.component();
-        g.drawString(font, Component.literal(part.label()).withStyle(net.minecraft.ChatFormatting.BOLD), x, 8, 0xFFFFFF);
-        String unit = part.boundUnit(0);
+        g.drawString(font, font.substrByWidth(tileTitle(part), w).getString(), x, 8, 0xFFFFFF);
+        String unit = part.boundUnit(selectedTile);
         g.drawString(font, font.substrByWidth(bindingText(part), w).getString(), x, 17, 0x9FE0FF);
         if (tab == 0) {
             renderSettings(g, x, w, unit);
@@ -377,8 +428,17 @@ public final class EditorScreen extends Screen {
         }
     }
 
+    private Component tileTitle(PanelComponent part) {
+        if (!tiled(selected)) {
+            return Component.literal(part.label()).withStyle(net.minecraft.ChatFormatting.BOLD);
+        }
+        int cols = ((dev.bwr.mod.panel.component.AnnunciatorData) part.data()).cols();
+        return BwrText.tr("screen.bwr.editor.tile", "Tile row %s, column %s", selectedTile / cols + 1, selectedTile % cols + 1)
+                .copy().withStyle(net.minecraft.ChatFormatting.BOLD);
+    }
+
     private net.minecraft.network.chat.FormattedText bindingText(PanelComponent part) {
-        var source = part.source(0);
+        var source = part.source(selectedTile);
         if (source instanceof PlantSource) {
             return BindModel.describeSource(source);
         }
@@ -402,7 +462,7 @@ public final class EditorScreen extends Screen {
                     g.fill(sx, y + 2, sx + 11, y + 13, 0xFF000000 | SWATCHES[i]);
                 }
             } else if (field.kind() != ConfigField.Kind.TEXT) {
-                g.drawString(font, font.substrByWidth(Component.translatable(field.labelKey()), 72).getString(), x, y + 4, 0xD0D0D0);
+                g.drawString(font, font.substrByWidth(fieldLabel(field), 72).getString(), x, y + 4, 0xD0D0D0);
                 if ((key.equals("Setpoint") || key.equals("Deadband")) && !unit.isEmpty()) {
                     g.drawString(font, unit, x + w - 32, y + 4, 0x9FE0FF);
                 }
@@ -422,7 +482,7 @@ public final class EditorScreen extends Screen {
         int visible = (listBottom - listTop) / ROW;
         scroll = Math.max(0, Math.min(scroll, Math.max(0, rows.size() - visible)));
         g.enableScissor(x, listTop, x + w, listBottom);
-        var wired = selected.component().source(0) instanceof PlantSource p ? p : null;
+        var wired = selected.component().source(selectedTile) instanceof PlantSource p ? p : null;
         for (int i = 0; i < visible && scroll + i < rows.size(); i++) {
             EditorModel.Row row = rows.get(scroll + i);
             int y = listTop + i * ROW;
@@ -475,7 +535,7 @@ public final class EditorScreen extends Screen {
             return true;
         }
         if (button == 0 && view != null && ready()) {
-            select(view.pick(mouseX, mouseY));
+            select(view.pickTile(mouseX, mouseY));
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
