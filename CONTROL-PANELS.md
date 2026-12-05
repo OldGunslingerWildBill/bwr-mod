@@ -1278,7 +1278,7 @@ that is bypassed *and* already tripped says TRIPPED (a trip that is in stays unt
 | --- | --- |
 | Inputs | `trip1` to `trip4` (the channels), `reset`, `bypass`. Each is any input source: a plant signal (with the usual scale and offset), another component's output in the same group (a key switch for the bypass, a pushbutton for the reset, **another relay's state**), redstone, CC, a constant |
 | Outputs | `state` (1 while tripped), `tripped1` to `tripped4` (1 while that channel is in the trip, the first-out lamps; they stay until reset) |
-| Config | Legend; **Channels in use (N)** 1 to 4; **Trip when K channels agree** 1 to 4 (never more than N); **Auto reset** (off); for each channel: lamp name (6 characters), comparison (above, below, true, false), setpoint, reset deadband, delay in seconds |
+| Config | Legend; **Channels in use** (N) 1 to 4; **Trips when** (K, how many channels agree) 1 to 4 (never more than N); **After a trip** (**Stays tripped until RESET**, or resets itself when clear); the **Reset input**, **Bypass input** and **On trip** lines; for each channel: lamp name (6 characters), comparison (above, below, true, false), setpoint, reset deadband, delay in seconds |
 
 * **Channels.** Channel *n* is a comparison of its input with its setpoint: **above** (input > setpoint), **below**
   (input < setpoint), **true** (the input is 0.5 or above) or **false** (below 0.5). Above clears only once the input is below

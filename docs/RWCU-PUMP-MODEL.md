@@ -41,8 +41,10 @@ yellow guard, skid steel, dark drain deck.
   outline shows the space, red means something is in the way).
 * **Flanges** sit on real nozzles, centred on the block faces the mod's High-Pressure Water Pipes use: the suction on the back face of the last
   block at the shaft height, the discharge on the front face of the first block of the upper row, one block higher. A pipe connects to them like to any machine.
-* FE (any face of any block), redstone (any block of the pump; the panel or a computer taking the control overrides it), the screen (right-click any block),
-  the computer peripheral and the signal layer all reach the controller from any block. Break one block and the whole pump comes down, one item drops.
+* FE (any face of any block), redstone (any block of the pump), the screen (right-click any block), the computer peripheral and the signal layer
+  (a control panel) all reach the controller from any cell of the pump. An order from a panel or from a computer takes the pump from redstone: a
+  panel's start, stop or speed order marks the pump panel controlled (saved with it) and redstone is ignored from then on, as a program's order
+  does for the computer. The pump's `taken_from_redstone` signal reads 1 while either has the control. Break one block and the whole pump comes down, one item drops.
 * Collision is per block (the machinery's own boxes, not a full cube).
 * **Old pumps**: a pump placed before this change loads as the compact one-block pump (`formed=false`), unchanged: same model, same flanges on its back and
   front faces, same behaviour and saves. Right-click it with the pump item and it rebuilds at full size in place (the item is not used up) when the 2 x 5 x 2
