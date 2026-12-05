@@ -37,8 +37,16 @@ public final class LinkText {
     private LinkText() {
     }
 
+    /** The level this client shows, or null when there is none (also where no game client runs, as in the server tests). */
     private static Level level() {
-        return Minecraft.getInstance().level;
+        return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? ClientWorld.level() : null;
+    }
+
+    /** Kept apart so the client-only game class loads only on a client. */
+    private static final class ClientWorld {
+        static Level level() {
+            return Minecraft.getInstance().level;
+        }
     }
 
     /** The signal provider of the machine at {@code pos} as this client sees it, or null. */
