@@ -68,10 +68,10 @@ CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.22, 0.05
 #: CLEAR_ATTACK_S: the strike, a raised cosine. The owner found the first continuous bell (5 ms attack, partials 1, 0.35, 0.12, peak 0.16,
 #: a ding every 0.72 s) too aggressive and too fast (2026-12-05): same pitch and partial ratios, but a gentler strike (18 ms), less of the
 #: two upper partials (the hard metallic part of the onset), a lower peak, and a ding every 0.9 s again.
-#: Then (same day) the owner asked for the bell at the alarm horn's pace: a ding every 0.64 s, the horn's cycle; the ring is scaled with
-#: the period (2.4 s x 0.64 / 0.9) so the fall between dings stays 22.5 dB, and the file is two dings, 1.28 s.
-CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 2.4 * 0.64 / 0.9, 0.5, 0.018, 1.28, 0.13
-CLEAR_PERIOD_S = 0.64
+#: Then (same day) the owner tried the alarm horn's pace (0.64 s) and settled on a ding every 0.75 s; the ring is scaled with the period
+#: (2.4 s x 0.75 / 0.9 = 2.0 s) so the fall between dings stays 22.5 dB, and the file is two dings, 1.5 s.
+CLEAR_RING_S, CLEAR_DECAY_SLOPE, CLEAR_ATTACK_S, CLEAR_LENGTH_S, CLEAR_PEAK = 2.4 * 0.75 / 0.9, 0.5, 0.018, 1.5, 0.13
+CLEAR_PERIOD_S = 0.75
 #: The panel pushbutton click: a recording (Pixabay, "button-press-3" by Dragon Studio, id 386171, Pixabay Content License; see
 #: SOUND-CREDITS.md), converted to 48 kHz mono in art/sounds/panel_button_click_source.wav. The cut starts BUTTON_PRE_S before the first
 #: sample over BUTTON_ONSET of the peak and is BUTTON_LENGTH_S long (the press and the release), with BUTTON_FADE_S fades at both ends.
