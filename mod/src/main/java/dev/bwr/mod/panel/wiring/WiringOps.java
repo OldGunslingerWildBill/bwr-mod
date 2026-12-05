@@ -120,7 +120,7 @@ public final class WiringOps {
         }
         ItemStack linker = LinkTools.held(player);
         BlockPos ownerPos = request.pos();
-        if (linker.isEmpty() && kind == BindKind.PLANT && !request.output()) {
+        if (linker.isEmpty() && kind == BindKind.PLANT && !request.output() && PanelEditorOps.sessionCovers(player, ownerPos, request.id())) {
             // The annunciator editor can be open with the Panel Wrench: it binds a machine from the panel's list, which needs no selected machine.
             linker = PanelOps.heldWrench(player);
         }

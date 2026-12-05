@@ -86,14 +86,14 @@ public final class PanelEditorTests {
         NetStage.run(helper, 501, s -> {
             s.wall(1, 1);
             PanelBlockEntity block = s.be(s.at(0, 0));
-            PanelComponent w = window(s, block, 0, 0);
-            PanelComponent gauge = s.gauge(block.getBlockPos(), 10, 8);
+            PanelComponent w = s.place(block.getBlockPos(), 13, 0, ComponentTypes.ANNUNCIATOR, Footprint.of(3, 6));
+            PanelComponent gauge = s.gauge(block.getBlockPos(), 0, 0);
             s.msiv(s.devices);
             s.then(1, () -> {
                 s.standAtPanels();
                 var windowClaim = block.claimAt(w.x() + 1, w.y() + 1);
                 var gaugeClaim = block.claimAt(gauge.x() + 1, gauge.y() + 1);
-                var bare = block.claimAt(15, 0);
+                var bare = block.claimAt(15, 15);
                 s.check(windowClaim != null && gaugeClaim != null && bare == null, "the cells are where the parts are");
                 s.wrench(null);
                 s.check(PanelEditorOps.gesture(s.level, s.player, block, windowClaim) == PanelEditorOps.Gesture.OPEN, "Networking Wrench, nothing selected: a window opens the editor");
@@ -199,8 +199,8 @@ public final class PanelEditorTests {
         NetStage.run(helper, 504, s -> {
             s.wall(1, 1);
             PanelBlockEntity block = s.be(s.at(0, 0));
-            PanelComponent w = window(s, block, 0, 0);
-            PanelComponent gauge = s.gauge(block.getBlockPos(), 10, 8);
+            PanelComponent w = s.place(block.getBlockPos(), 13, 0, ComponentTypes.ANNUNCIATOR, Footprint.of(3, 6));
+            PanelComponent gauge = s.gauge(block.getBlockPos(), 0, 0);
             BlockPos a = s.devices;
             s.msiv(a);
             BlockPos far = s.origin.offset(-(PanelConfig.linkRange() + 20), -8, 0);
