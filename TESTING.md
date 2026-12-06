@@ -224,6 +224,23 @@ repository permissions; it does not publish a mod release.
 The workflow becomes active when its commit reaches GitHub. A locally validated
 workflow is not evidence that a hosted GitHub run has completed.
 
+## Quick runs (`gates\quick.ps1`): one class, a few classes, one namespace, one check
+
+For development, run only the piece you touched. `gates\quick.ps1` runs the filtered GameTests (only `:mod:runTurbineGameTest`, no `:mod:build`, none of the gate variants) and then the given client checks, through `run-mc.ps1` (so it takes a Minecraft slot), and prints PASS or FAIL per part. Its logs and `summary-quick.txt` go to `-OutDir` (default `gate-results-quick` beside the worktrees).
+
+```
+gates\quick.ps1 -Dir <worktree> -Tests FeedwaterHeatingTests                       # one test class (any namespace)
+gates\quick.ps1 -Dir <worktree> -Tests FeedwaterHeatingTests,SwitchDirectionTests  # a few classes
+gates\quick.ps1 -Dir <worktree> -Tests heaterDrainsCascade                         # one test method, or a prefix of a name
+gates\quick.ps1 -Dir <worktree> -Checks condenser                                  # one client check (ids as gatesun-check.ps1)
+gates\quick.ps1 -Dir <worktree> -Tests FeedwaterHeatingTests -Checks rtg,hall       # both: GameTests first, then the checks
+```
+
+- `-Tests` becomes `-PbwrGameTests=<list>`: each entry is a test class simple name, a test method name, or a prefix of either (case ignored; `Class.method` also works). Only matching `@GameTest` functions are registered as required, in whatever namespace they live (`dev.bwr.mod.devtest.GameTestFilter`). The game logs `BWR GAMETEST FILTER ...: selected N of M tests` and one `selected <test>` line per test; if N is 0 the run stops with exit code 3, so a typo cannot pass.
+- One whole namespace: `gradlew :mod:runTurbineGameTest -PbwrGameTestNamespaces=bwrfwheat` (through `run-mc.ps1`, as ever; see the comments in `mod/build.gradle`). `-PbwrGameTestNamespaces` and `-PbwrGameTests` can be combined; both must match.
+- One client check: `gatesun-check.ps1 -Dir <worktree> -Ids rtg`, or `quick.ps1 -Checks rtg`.
+- `quick.ps1` does not replace the gates: they still run the full suite and every variant (no CC, no Mekanism, CEE, save and boot checks).
+
 ## Release gates (four lanes, parallel)
 
 The scripts live next to `run-mc.ps1`, in `C:\Users\14238\Downloads\bwr-mod-handoff\gates\`. What they run is what the gates

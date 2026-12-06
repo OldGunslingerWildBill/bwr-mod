@@ -333,4 +333,40 @@ public final class HeaterDrainCascadeTest {
         balances(p, COND, RATED, partial, "two heaters");
         Check.exactly(1, p.heaters().get(1).drainToStage(), "the upper of two drains to the lower");
     }
+
+    /**
+     * A steam valve in a cascade line (a66) passes its opening of the drain and the rest goes straight to the condenser, with its heat.
+     * Here the valve is in HP heater 2's line to LP heater 3: closed, half open and open. Nothing vanishes at any opening, and the heaters
+     * below HP 2 get only the part that passes, so what the valve holds back is steam they must draw from the turbine instead.
+     */
+    public static void test09_aValveInTheLineThrottlesTheCascadeAndTheRestGoesToTheCondenser() {
+        var t = msr(1300.0, true);
+        double previousExtraction = -1.0;
+        for (double opening : new double[]{1.0, 0.5, 0.0}) {
+            Spec[] slots = full();
+            slots[4] = slots[4].withExternalDrain(t.reheatSteamKg(), t.drainEnthalpy());
+            slots[3] = slots[3].withCascadeFraction(opening);
+            Result r = FeedwaterHeaterString.solve(COND, RATED, 1.0, slots);
+            String what = "HP 2 valve " + opening;
+            balances(r, COND, RATED, slots, what);
+            var hp2 = r.heaters().stream().filter(x -> x.stage() == 3).findFirst().orElseThrow();
+            var lp3 = r.heaters().stream().filter(x -> x.stage() == 2).findFirst().orElseThrow();
+            Check.relative(hp2.drainOutKgPerS() * opening, lp3.drainInKgPerS(), 1e-9, what + ": LP 3 receives the opening's share of HP 2's drain");
+            Check.isTrue(r.extractionKgPerS() > previousExtraction - 1e-9, what + ": less heat down the cascade means no less extraction steam");
+            previousExtraction = r.extractionKgPerS();
+            // The held-back share is in the condenser flow: with the valve shut the condenser gets HP 2's whole drain at HP 2's enthalpy, and the rest of the string's.
+            double heldKg = hp2.drainOutKgPerS() * (1.0 - opening);
+            Check.isTrue(r.condenserDrainKgPerS() >= heldKg - 1e-9, what + ": the held-back drain is in the condenser flow");
+        }
+        Spec[] none = full();
+        none[3] = none[3].withCascadeFraction(1.0);
+        Spec[] plain = full();
+        Check.exactly(FeedwaterHeaterString.solve(COND, RATED, 1.0, plain).extractionKgPerS(), FeedwaterHeaterString.solve(COND, RATED, 1.0, none).extractionKgPerS(),
+                "a fully open line is no change");
+        Spec[] junk = full();
+        junk[3] = junk[3].withCascadeFraction(Double.NaN);
+        Check.exactly(0.0, FeedwaterHeaterString.solve(COND, RATED, 1.0, junk).heaters().stream().filter(x -> x.stage() == 2).findFirst().orElseThrow().drainInKgPerS(),
+                "a fraction that is not a number passes nothing (and loses nothing: the balance still holds)");
+        balances(FeedwaterHeaterString.solve(COND, RATED, 1.0, junk), COND, RATED, junk, "NaN opening");
+    }
 }

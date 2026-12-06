@@ -33,6 +33,8 @@ public final class HeatingPeripherals {
             m.put("drainFromMsrKgPerS", be.outsideDrainKgPerS()); m.put("drainTemperatureC", be.drainOutC()); m.put("drainEnthalpyKJPerKg", be.drainOutKJPerKg());
             m.put("drainTo", be.drainStatus().getString());
             m.put("lostDrainKg", be.lostDrainKg());
+            m.put("valveOpening", be.valveOpening()); m.put("valvePassedKgPerS", be.passedKgPerS());
+            m.put("valveBypassKgPerS", be.bypassKgPerS()); m.put("valveBypassLostKg", be.bypassLostKg());
             m.put("problem", be.problem());
             return m;
         }
@@ -61,6 +63,8 @@ public final class HeatingPeripherals {
             var drains = be.drainStatus();
             m.put("drainTo", drains == null ? "" : drains.getString());
             m.put("lostDrainKg", be.lostDrainKg());
+            m.put("valveOpening", be.valveOpening()); m.put("valvePassedKgPerS", be.passedKgPerS());
+            m.put("valveBypassKgPerS", be.bypassKgPerS()); m.put("valveBypassLostKg", be.bypassLostKg());
             return m;
         }
         @LuaFunction(mainThread = true) public boolean isInService() { return be.inService(); }

@@ -96,7 +96,7 @@ public final class ReactorEccsBus {
 
     /** What one feedwater heater says about itself: where it stands in the string, whether it is in service and how much of its steam it is getting. */
     public record HeaterReport(FeedwaterHeaterString.Kind kind, int rank, boolean inService, double steamSupply, double load, boolean drainsToCondenser,
-                               BlockPos drainTarget, double outsideDrainKgPerS, double outsideDrainKJPerKg) {}
+                               BlockPos drainTarget, double outsideDrainKgPerS, double outsideDrainKJPerKg, double cascadeFraction) {}
 
     private final Map<BlockPos, Contribution> contributions = new HashMap<>();
     // Remember ownership until its final zero has reached the core. Otherwise
@@ -220,10 +220,21 @@ public final class ReactorEccsBus {
     public void reportHeater(BlockPos machine, long gameTime, FeedwaterHeaterString.Kind kind, int rank, boolean inService,
                              double steamSupply, double load, boolean drainsToCondenser,
                              BlockPos drainTarget, double outsideDrainKgPerS, double outsideDrainKJPerKg) {
+        reportHeater(machine, gameTime, kind, rank, inService, steamSupply, load, drainsToCondenser, drainTarget, outsideDrainKgPerS, outsideDrainKJPerKg, 1.0);
+    }
+
+    /**
+     * As above, with the share of this heater's drain that passes on down the cascade ({@code cascadeFraction}, 0..1: a steam valve in its
+     * DRAIN_OUT line holds the rest back, and that goes straight to the condenser).
+     */
+    public void reportHeater(BlockPos machine, long gameTime, FeedwaterHeaterString.Kind kind, int rank, boolean inService,
+                             double steamSupply, double load, boolean drainsToCondenser,
+                             BlockPos drainTarget, double outsideDrainKgPerS, double outsideDrainKJPerKg, double cascadeFraction) {
         Contribution c = contributions.computeIfAbsent(machine.immutable(), p -> new Contribution());
         c.tick = gameTime;
         c.heater = new HeaterReport(kind, rank, inService, finite(steamSupply), finite(load), drainsToCondenser,
-                drainTarget == null ? null : drainTarget.immutable(), finite(outsideDrainKgPerS), finite(outsideDrainKJPerKg));
+                drainTarget == null ? null : drainTarget.immutable(), finite(outsideDrainKgPerS), finite(outsideDrainKJPerKg),
+                Double.isFinite(cascadeFraction) ? Math.max(0.0, Math.min(1.0, cascadeFraction)) : 1.0);
     }
 
     /** Forget a machine entirely — it was broken, or it is going away. */
@@ -364,7 +375,7 @@ public final class ReactorEccsBus {
                 int slot = FeedwaterHeaterString.slotOf(r.kind(), i, list.size());
                 if (slot < 0) continue;
                 slots[slot] = new FeedwaterHeaterString.Spec(r.kind(), r.inService(), r.steamSupply(), r.drainsToCondenser(),
-                        FeedwaterHeaterString.DRAIN_BY_ORDER, r.outsideDrainKgPerS(), r.outsideDrainKJPerKg());
+                        FeedwaterHeaterString.DRAIN_BY_ORDER, r.outsideDrainKgPerS(), r.outsideDrainKJPerKg(), r.cascadeFraction());
                 at[slot] = list.get(i).getKey();
                 pipedTo[slot] = r.drainTarget();
             }

@@ -58,6 +58,19 @@
       ]
     },
     {
+      "title": "A steam valve in the cascade",
+      "text": [
+        "Put a Turbine Steam Control Valve in any steam line of the cascade and you can throttle it. The line passes the valve's opening of what it carries: closed, nothing; half open, half. What the valve holds back is not lost: it goes straight to the condenser the cascade ends at, with its heat.",
+        "",
+        "The heaters below the valve then get less heat from above and draw more steam from the turbine. Nothing moves the valve for you: you, redstone, a panel switch or a computer do. The readout shows the opening, the flow passed and the flow sent to the condenser."
+      ],
+      "icons": [
+        "bwr:turbine_control_valve",
+        "bwr:pressurised_tube",
+        "bwr:hp_feedwater_heater"
+      ]
+    },
+    {
       "title": "What it costs the turbine",
       "text": [
         "The steam a heater takes does not make power. A full string takes about a third of the steam flow from the cold reheat line and costs the generator roughly a fifth of its output at the same reactor power. That is real: it is what pays for 215 C feedwater.",
