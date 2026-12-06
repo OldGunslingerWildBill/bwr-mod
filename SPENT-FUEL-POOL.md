@@ -248,6 +248,8 @@ that decays with the mod's contamination half-life (`contaminationHalfLifeSecond
 effects as the reactor's contamination (`ReactorSevereAccidentEffects.dose`, scaled by `contaminationDoseMultiplier`). It is saved
 only when non-zero. It is a simple tie-in, not a source term.
 
+An assembly that burst or burned in its rack comes out of the pool (bridge, hopper or by hand) marked **leaking**, so it is not sound fuel again; its burn damage is otherwise not kept on the item.
+
 ## Reprocessing gate
 
 The reprocessing plant **will not start on an assembly whose decay heat is above `reprocessingMaxDecayHeatKw`** (server config

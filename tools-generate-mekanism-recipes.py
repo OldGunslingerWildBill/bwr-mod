@@ -708,18 +708,20 @@ def main(argv):
             stale = os.path.join(RECIPES, n + "_mekanism.json")
             if os.path.exists(stale):
                 problems.append(f"{n}: blocked but {n}_mekanism.json exists")
-    if check and os.path.exists(DESK_DOC):
+    if check and not problems and os.path.exists(DESK_DOC):
         with open(DESK_DOC, encoding="utf-8", newline="") as f:
             doc = f.read()
         if DESK_BEGIN not in doc or DESK_END not in doc:
             problems.append("FABRICATION-DESK.md has no desk table markers")
         elif doc[doc.index(DESK_BEGIN) + len(DESK_BEGIN):doc.index(DESK_END)].strip("\n") != desk_table().strip("\n"):
             problems.append("stale: the cost table in FABRICATION-DESK.md (run python tools-generate-mekanism-recipes.py --desk-table)")
-    with open(TEST, encoding="utf-8", newline="") as f:
-        java = f.read()
-    start = java.index(BEGIN)
-    stop = java.index(END) + len(END) + 1
-    writes[TEST] = java[:start] + java_block() + java[stop:]
+    if not problems:
+        # with a problem nothing is written (the generated test list would be built from a broken classification)
+        with open(TEST, encoding="utf-8", newline="") as f:
+            java = f.read()
+        start = java.index(BEGIN)
+        stop = java.index(END) + len(END) + 1
+        writes[TEST] = java[:start] + java_block() + java[stop:]
     for path, data in writes.items():
         have = open(path, encoding="utf-8", newline="").read() if os.path.exists(path) else None
         if have != data:

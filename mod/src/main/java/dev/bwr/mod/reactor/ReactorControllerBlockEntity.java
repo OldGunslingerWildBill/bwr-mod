@@ -1789,6 +1789,9 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         return (clientInternalsOut & VesselInternal.SEPARATOR.bit()) == 0;
     }
 
+    /** Discharge stamps of the assemblies that went into the core already stamped (lattice position -> stamp, burnup at loading). */
+    private final java.util.Map<Integer, double[]> loadedStamps = new java.util.HashMap<>();
+
     /**
      * Take the bundle out of a lattice position and hand it back as an item
      * carrying its exposure. Empty stack if the position was empty.
@@ -1810,7 +1813,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         dev.bwr.mod.fuel.FuelAssemblies.store(stack, assembly);
         // The decay heat clock of the spent fuel pool and the reprocessing plant starts here, in game time, so it
         // keeps running while the bundle is an item.
-        if (level != null) dev.bwr.mod.fuel.SpentFuelHeat.stamp(stack, level.getGameTime());
+        // A bundle that was loaded already stamped and has not burned any further since is not a fresh discharge: it keeps its old clock.
+        double[] earlier = loadedStamps.remove(latticePosition);
+        if (earlier != null && assembly.burnupMwdPerTonne() == earlier[1]) dev.bwr.mod.fuel.SpentFuelHeat.stamp(stack, (long) earlier[0]);
+        else if (level != null) dev.bwr.mod.fuel.SpentFuelHeat.stamp(stack, level.getGameTime());
         dev.bwr.mod.advancement.PlantMilestones.fuelUnloaded(this, latticePosition);
         setChanged();
         return stack;
@@ -1833,7 +1839,11 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (stack.is(dev.bwr.mod.registry.BwrItems.SPECIALTY_ROD.get()))
             core.getCoreLoading().loadInsert(latticePosition, dev.bwr.mod.fuel.SpecialtyRodItem.data(stack).toCore());
         else {
-            core.getCoreLoading().load(latticePosition, dev.bwr.mod.fuel.FuelAssemblies.load(stack));
+            var loaded = dev.bwr.mod.fuel.FuelAssemblies.load(stack);
+            core.getCoreLoading().load(latticePosition, loaded);
+            long stamp = dev.bwr.mod.fuel.SpentFuelHeat.dischargeTime(stack);
+            if (stamp >= 0L) loadedStamps.put(latticePosition, new double[] {stamp, loaded.burnupMwdPerTonne()});
+            else loadedStamps.remove(latticePosition);
             dev.bwr.mod.advancement.PlantMilestones.fuelLoaded(this, latticePosition);
         }
         setChanged();
@@ -1844,6 +1854,9 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     public void swapAssemblies(int a, int b) {
         if (core != null) {
             core.getCoreLoading().swap(a, b);
+            double[] sa = loadedStamps.remove(a), sb = loadedStamps.remove(b);
+            if (sa != null) loadedStamps.put(b, sa);
+            if (sb != null) loadedStamps.put(a, sb);
             setChanged();
         }
     }
@@ -2077,6 +2090,17 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (!loadedStamps.isEmpty()) {
+            var list = new net.minecraft.nbt.ListTag();
+            loadedStamps.forEach((pos, v) -> {
+                var t = new CompoundTag();
+                t.putInt("P", pos);
+                t.putLong("S", (long) v[0]);
+                t.putDouble("B", v[1]);
+                list.add(t);
+            });
+            tag.put("LoadedStamps", list);
+        }
         boundaryEffects.write(tag);
         if (core != null) severeEffects.latchRuined(core);
         severeEffects.write(tag);
@@ -2180,6 +2204,9 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        loadedStamps.clear();
+        for (var raw : tag.getList("LoadedStamps", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            loadedStamps.put(((CompoundTag) raw).getInt("P"), new double[] {((CompoundTag) raw).getLong("S"), ((CompoundTag) raw).getDouble("B")});
         boundaryEffects.read(tag);
         severeEffects.read(tag);
         vesselState = VesselState.byName(tag.getString("VesselState"));
