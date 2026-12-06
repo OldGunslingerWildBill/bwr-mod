@@ -109,6 +109,7 @@ public final class PanelClientInput {
             }
             Footprint footprint = ComponentItem.footprint(stack);
             if (footprint != null) {
+                footprint = ((ComponentItem) stack.getItem()).type().cells(footprint);
                 var placement = PanelGroup.checkPlacement(minecraft.level, target.block.getBlockPos(),
                         target.cell[0], target.cell[1], footprint, ((ComponentItem) stack.getItem()).type().maxSpanBlocks());
                 if (placement.ok()) {
@@ -244,7 +245,7 @@ public final class PanelClientInput {
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         if (held.getItem() instanceof ComponentItem item && item.type() != null) {
-            Footprint footprint = ComponentItem.footprint(held);
+            Footprint footprint = item.type().cells(ComponentItem.footprint(held)); // the cells the ghost covers
             BlockPos pos = target.block.getBlockPos();
             int variant = ComponentItem.variant(held, item.type());
             long tick = minecraft.level.getGameTime();

@@ -117,8 +117,9 @@ public final class PanelComponent {
         this.unknownTag = null;
         this.x = x;
         this.y = y;
-        this.w = footprint.w();
-        this.h = footprint.h();
+        Footprint cells = type.cells(footprint);
+        this.w = cells.w();
+        this.h = cells.h();
         this.label = label;
         syncPorts();
     }

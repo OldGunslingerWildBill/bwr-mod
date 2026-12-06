@@ -123,7 +123,7 @@ public final class PanelOps {
         }
         ComponentType type = item.type();
         Footprint footprint = ComponentItem.footprint(stack);
-        PanelGroup.Placement placement = PanelGroup.checkPlacement(level, anchor, cx, cy, footprint, type.maxSpanBlocks());
+        PanelGroup.Placement placement = PanelGroup.checkPlacement(level, anchor, cx, cy, type.cells(footprint), type.maxSpanBlocks());
         if (!placement.ok()) {
             return placement.result();
         }
@@ -147,7 +147,7 @@ public final class PanelOps {
      */
     public static PanelComponent placeDirect(ServerLevel level, BlockPos anchor, int cx, int cy, ComponentType type,
                                              Footprint footprint) {
-        PanelGroup.Placement placement = PanelGroup.checkPlacement(level, anchor, cx, cy, footprint, type.maxSpanBlocks());
+        PanelGroup.Placement placement = PanelGroup.checkPlacement(level, anchor, cx, cy, type.cells(footprint), type.maxSpanBlocks());
         return placement.ok() ? commit(level, anchor, cx, cy, type, footprint, placement) : null;
     }
 
@@ -171,7 +171,7 @@ public final class PanelOps {
      */
     public static PanelComponent placeDirectQuiet(ServerLevel level, BlockPos anchor, int cx, int cy, ComponentType type,
                                                   Footprint footprint, String label) {
-        PanelGroup.Placement placement = PanelGroup.checkPlacement(level, anchor, cx, cy, footprint, type.maxSpanBlocks());
+        PanelGroup.Placement placement = PanelGroup.checkPlacement(level, anchor, cx, cy, type.cells(footprint), type.maxSpanBlocks());
         if (!placement.ok()) {
             return null;
         }
@@ -183,7 +183,7 @@ public final class PanelOps {
     /** Why {@link #placeDirectQuiet} would refuse the same placement, or OK. */
     public static PanelGroup.Result checkDirect(ServerLevel level, BlockPos anchor, int cx, int cy, ComponentType type,
                                                 Footprint footprint) {
-        return PanelGroup.checkPlacement(level, anchor, cx, cy, footprint, type.maxSpanBlocks()).result();
+        return PanelGroup.checkPlacement(level, anchor, cx, cy, type.cells(footprint), type.maxSpanBlocks()).result();
     }
 
     // ---- remove

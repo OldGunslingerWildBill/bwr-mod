@@ -183,6 +183,24 @@ public abstract class ComponentType {
         return null;
     }
 
+    /**
+     * The cells of the mounting grid a part of size {@code size} (one of {@link #footprints()}) covers. For nearly every type
+     * the size is the cells; an annunciator box's size counts its tiles, and a tile is more than one cell.
+     */
+    public Footprint cells(Footprint size) {
+        return size;
+    }
+
+    /** Whether a size of this type counts tiles and not cells ({@link #cells} then says how many cells that is): the texts that name a size say so. */
+    public boolean sizedInTiles() {
+        return false;
+    }
+
+    /** The size (as in {@link #footprints()}) a placed part has: the inverse of {@link #cells}. */
+    public Footprint sizeOf(PanelComponent component) {
+        return new Footprint(component.w(), component.h());
+    }
+
     /** A fresh {@link ComponentData} holding the defaults. */
     public abstract ComponentData createData();
 

@@ -3,8 +3,10 @@ package dev.bwr.mod.panel.client;
 import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelEditorOps;
 import dev.bwr.mod.panel.PanelGeometry;
+import dev.bwr.mod.panel.component.AnnunciatorData;
 import dev.bwr.mod.panel.component.AnnunciatorType;
 import dev.bwr.mod.panel.component.PanelComponent;
+import dev.bwr.mod.panel.model.AnnunciatorBox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -20,6 +22,9 @@ import java.util.List;
  * <p>The camera looks straight at the face along its normal, so a window is a plain rectangle on the screen. A screen point is
  * turned into a ray from the camera through that point and cut with the face grid of each window's block
  * ({@link PanelGeometry#rayToCell}, 16 cells to a block face), so picking works for every window size and for a window that spans blocks.
+ * The camera is close and its view is in perspective, so anything that stands off the face is seen further from the middle of the screen
+ * than the face under it: the tiles of a box are therefore outlined and picked on their own raised faces ({@link AnnunciatorBox#tileRect}),
+ * the same rectangles the box model draws.
  * Everything is worked out from the camera's own yaw and pitch, the same ones the game renders with, so what is outlined is what is drawn.
  */
 public final class EditorView {
@@ -32,15 +37,26 @@ public final class EditorView {
 
     /** One annunciator window of the board: its block, the part and the block's face frame. */
     public record Window(PanelBlockEntity owner, PanelComponent component, PanelGeometry.Frame frame) {
+        /**
+         * The part as its block holds it now. Every full state from the server replaces the block's part objects, so the one this window
+         * was made with goes stale (its text, its wiring) the moment an edit comes back: the part is looked up by its id each time, and
+         * the old object is the answer only while the part is gone.
+         */
+        @Override
+        public PanelComponent component() {
+            PanelComponent live = owner.component(component.id());
+            return live != null ? live : component;
+        }
+
         public BlockPos ownerPos() {
             return owner.getBlockPos();
         }
 
         public int id() {
-            return component.id();
+            return component.id(); // the id never changes: no lookup
         }
 
-        /** How many tiles the part has: one for an old window, one per cell of a box. */
+        /** How many tiles the part has: one for an old window, columns times rows for a box. */
         public int tiles() {
             return component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData d ? d.tileCount() : 1;
         }
@@ -175,8 +191,10 @@ public final class EditorView {
     }
 
     /**
-     * The tile under the screen point, or null. The ray is cut with the face grid of each window's block, which gives the cell it lands in;
-     * the tile of a box is the cell of its grid, and an old window is one tile that covers its whole footprint.
+     * The tile under the screen point, or null. An old window is one tile that covers its whole footprint: the ray is cut with the face grid of
+     * its block. The tiles of a box stand off the face, and the camera is close, so the ray is cut with the plane of the tile faces
+     * ({@link AnnunciatorBox#TILE_Z} above the face) and the tile is the one whose share of the box holds that point
+     * ({@link AnnunciatorBox#tileAt}): the tile picked is the tile drawn there.
      */
     public Pick pickTile(double mouseX, double mouseY) {
         Vec3 dir = ray(mouseX, mouseY);
@@ -185,26 +203,29 @@ public final class EditorView {
         double bestDistance = Double.MAX_VALUE;
         for (Window window : windows) {
             BlockPos at = window.ownerPos();
-            if (!PanelGeometry.rayToCell(window.frame(), at.getX(), at.getY(), at.getZ(), camera.x, camera.y, camera.z,
-                    dir.x, dir.y, dir.z, cell)) {
+            PanelGeometry.Frame frame = window.frame();
+            PanelComponent part = window.component();
+            AnnunciatorData box = box(part);
+            double lift = box == null ? 0.0 : AnnunciatorBox.TILE_Z / PanelGeometry.GRID;
+            if (!PanelGeometry.rayToCell(frame, at.getX() + frame.nx * lift, at.getY() + frame.ny * lift, at.getZ() + frame.nz * lift,
+                    camera.x, camera.y, camera.z, dir.x, dir.y, dir.z, cell)) {
                 continue;
             }
-            PanelComponent part = window.component();
             if (cell[0] >= part.x() && cell[0] < part.x() + part.w() && cell[1] >= part.y() && cell[1] < part.y() + part.h()) {
                 double d = distanceTo(window, cell[0], cell[1]);
                 if (d < bestDistance) {
                     bestDistance = d;
-                    int tile = 0;
-                    if (part.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData ann && ann.isGrid()) {
-                        int col = Math.min(ann.cols() - 1, (int) Math.floor(cell[0] - part.x()));
-                        int row = Math.min(ann.rows() - 1, (int) Math.floor(cell[1] - part.y()));
-                        tile = row * ann.cols() + col;
-                    }
-                    best = new Pick(window, tile);
+                    best = new Pick(window, box == null ? 0
+                            : AnnunciatorBox.tileAt(cell[0] - part.x(), cell[1] - part.y(), box.cols(), box.rows(), part.w(), part.h()));
                 }
             }
         }
         return best;
+    }
+
+    /** The part's data when it is a tile box, else null. */
+    private static AnnunciatorData box(PanelComponent part) {
+        return part.data() instanceof AnnunciatorData ann && ann.isGrid() ? ann : null;
     }
 
     private double distanceTo(Window window, double cu, double cv) {
@@ -224,15 +245,24 @@ public final class EditorView {
         return new double[] {width / 2.0 + rel.dot(right) / z * scale, height / 2.0 - rel.dot(up) / z * scale};
     }
 
-    /** The screen rectangle of one tile of a window ({@link #rect} for an old window, whose one tile is the whole part). */
+    /**
+     * The screen rectangle of one tile of a window. For a box it is the tile's own face as the box model draws it
+     * ({@link AnnunciatorBox#tileRect}, at {@link AnnunciatorBox#TILE_Z}), lifted {@code lift} sixteenths of a block off that face, so with no
+     * lift it lies exactly on the tile. An old window's one tile is the whole part ({@link #rect}).
+     */
     public double[] tileRect(Window window, int tile, double lift) {
         PanelComponent part = window.component();
-        if (!(part.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData ann) || !ann.isGrid()) {
+        AnnunciatorData box = box(part);
+        if (box == null) {
             return rect(window, lift);
         }
-        int col = tile % ann.cols();
-        int row = tile / ann.cols();
-        return rectOf(window, part.x() + col, part.y() + row, 1, 1, lift);
+        float[] r = AnnunciatorBox.tileRect(tile % box.cols(), tile / box.cols(), box.cols(), box.rows(), part.w(), part.h());
+        return rectOf(window, part.x() + r[0], part.y() + r[1], r[2] - r[0], r[3] - r[1], AnnunciatorBox.TILE_Z + lift);
+    }
+
+    /** How far off its surface the outline of a window's tile is drawn: on the very face of a box's tile, a little off an old window's footprint. */
+    public double outlineLift(Window window) {
+        return box(window.component()) == null ? 0.6 : 0.0;
     }
 
     /** The screen rectangle {@code {left, top, right, bottom}} of a window, lifted {@code lift} sixteenths of a block off the face; null if it is off screen. */
@@ -241,7 +271,8 @@ public final class EditorView {
         return rectOf(window, part.x(), part.y(), part.w(), part.h(), lift);
     }
 
-    private double[] rectOf(Window window, int x, int y, int w, int h, double lift) {
+    /** The screen bounds of a rectangle of cells of the window's block, {@code lift} sixteenths of a block above the face. */
+    private double[] rectOf(Window window, double x, double y, double w, double h, double lift) {
         BlockPos at = window.ownerPos();
         PanelGeometry.Frame frame = window.frame();
         double left = Double.MAX_VALUE, top = Double.MAX_VALUE, right = -Double.MAX_VALUE, bottom = -Double.MAX_VALUE;

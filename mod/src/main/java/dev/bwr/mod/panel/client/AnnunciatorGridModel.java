@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.function.ToIntFunction;
 
 /**
- * The annunciator box: a black frame holding a grid of small window tiles, one tile per grid cell, like the reference box
- * (ANN PANEL P800-C5). Every tile is a window of its own: dark and blank until it is set up, then a backlit tile in its colour
+ * The annunciator box: a black frame holding a grid of window tiles, each wider than it is tall (3 x 2 cells), like the
+ * reference boxes (ANN PANEL P800-C5, P603-A7). Every tile is a window of its own: dark and blank until it is set up, then a backlit tile in its colour
  * with up to four engraved lines.
  *
  * <p>Cost: the frame and the resting bodies of all the tiles are one static mesh (drawn from the block's vertex buffer); a frame
@@ -30,16 +30,12 @@ final class AnnunciatorGridModel implements ComponentModel {
     private static final float FLAG_Z = AnnunciatorBox.FLAG_Z;
     private static final float TEXT_Z = AnnunciatorBox.TEXT_Z;
     private static final float LIP_Z = AnnunciatorBox.LIP_Z;
-    /** Half the dark gap between two tiles, and the frame round the outside, in cells (one tile is 1 cell). */
-    static final float HALF_GAP = 0.05f;
-    static final float FRAME = 0.16f;
     /** A blank tile at rest: a dark window. */
     static final int BLANK_BODY = 0x33352F;
 
-    /** The rectangle of the tile at {@code col, row} of a box {@code cols x rows}, {x0, y0, x1, y1}, in cells. */
-    static float[] tileRect(int col, int row, int cols, int rows) {
-        return new float[] {col + (col == 0 ? FRAME : HALF_GAP), row + (row == 0 ? FRAME : HALF_GAP),
-                col + 1 - (col == cols - 1 ? FRAME : HALF_GAP), row + 1 - (row == rows - 1 ? FRAME : HALF_GAP)};
+    /** The face of the tile at {@code col, row}, {x0, y0, x1, y1}, in cells of the box: {@link AnnunciatorBox#tileRect}, which the editor uses too. */
+    static float[] tileRect(PanelComponent component, AnnunciatorData data, int col, int row) {
+        return AnnunciatorBox.tileRect(col, row, data.cols(), data.rows(), component.w(), component.h());
     }
 
     @Override
@@ -58,7 +54,7 @@ final class AnnunciatorGridModel implements ComponentModel {
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
                 AnnunciatorData tile = data.tile(col, row);
-                float[] r = tileRect(col, row, cols, rows);
+                float[] r = tileRect(component, data, col, row);
                 int body = tile.blank() && component.source(row * cols + col) == dev.bwr.mod.panel.component.InputSources.NONE
                         ? BLANK_BODY : AnnunciatorLayout.offBody(tile.color);
                 sink.box(r[0], r[1], r[2] - r[0], r[3] - r[1], BASE_Z, TILE_Z, body, false);
@@ -91,6 +87,11 @@ final class AnnunciatorGridModel implements ComponentModel {
         int cols = data.cols();
         int rows = data.rows();
         int count = data.tileCount();
+        float unit = AnnunciatorBox.tileUnit(component.w(), component.h(), cols, rows);
+        float gap = AnnunciatorBox.tileGap(unit);
+        float frame = AnnunciatorBox.tileFrame(unit);
+        float px = AnnunciatorBox.tilePitch(component.w(), cols, frame, gap);
+        float py = AnnunciatorBox.tilePitch(component.h(), rows, frame, gap);
         for (int i = 0; i < count; i++) {
             AnnunciatorData tile = data.tile(i);
             AnnunciatorLogic.Display display = tile.logic.display();
@@ -100,17 +101,16 @@ final class AnnunciatorGridModel implements ComponentModel {
             if (!lit && !flag) {
                 continue;
             }
-            int col = i % cols;
-            int row = i / cols;
-            float x0 = col + (col == 0 ? FRAME : HALF_GAP);
-            float y0 = row + (row == 0 ? FRAME : HALF_GAP);
-            float x1 = col + 1 - (col == cols - 1 ? FRAME : HALF_GAP);
-            float y1 = row + 1 - (row == rows - 1 ? FRAME : HALF_GAP);
+            // AnnunciatorBox.tileRect, written out so that a frame allocates nothing
+            float x0 = frame + (i % cols) * px;
+            float y0 = frame + (i / cols) * py;
+            float x1 = x0 + px - gap;
+            float y1 = y0 + py - gap;
             if (lit) {
                 context.box(x0, y0, x1 - x0, y1 - y0, TILE_Z, LIT_Z, tile.color, true);
             }
             if (flag) {
-                context.box(x1 - 0.32f, y0 + 0.04f, 0.26f, 0.14f, TILE_Z, FLAG_Z, ModelDraw.NO_SIGNAL, false);
+                context.box(x1 - 0.32f * unit, y0 + 0.04f * unit, 0.26f * unit, 0.14f * unit, TILE_Z, FLAG_Z, ModelDraw.NO_SIGNAL, false);
             }
         }
     }
@@ -137,7 +137,7 @@ final class AnnunciatorGridModel implements ComponentModel {
                 continue;
             }
             String[] lines = tile.legend();
-            AnnunciatorLayout.Fit fit = fit(cols, rows, i % cols, i / cols, lines, context.rowAspect(), context.font()::width);
+            AnnunciatorLayout.Fit fit = fit(component, data, i % cols, i / cols, lines, context.rowAspect(), context.font()::width);
             int ink = AnnunciatorLayout.ink(tile.color, true);
             for (int line = 0; line < fit.lines(); line++) {
                 context.text(lines[line], fit.x()[line], fit.y()[line], fit.scale(), TEXT_Z, ink, false);
@@ -155,7 +155,7 @@ final class AnnunciatorGridModel implements ComponentModel {
                 continue;
             }
             String[] lines = tile.legend();
-            AnnunciatorLayout.Fit fit = fit(data.cols(), data.rows(), i % data.cols(), i / data.cols(), lines, rowAspect, GaugeScale::textPixels);
+            AnnunciatorLayout.Fit fit = fit(component, data, i % data.cols(), i / data.cols(), lines, rowAspect, GaugeScale::textPixels);
             float cap = Legends.CAP_PIXELS * fit.scale();
             float half = Legends.CAP_PIXELS / 2.0f * fit.scale() * rowAspect;
             for (int line = 0; line < fit.lines(); line++) {
@@ -166,21 +166,21 @@ final class AnnunciatorGridModel implements ComponentModel {
         return items;
     }
 
-    /** The legend of one tile placed in its cell of the box (component cells). */
-    static AnnunciatorLayout.Fit fit(int cols, int rows, int col, int row, String[] lines, float rowAspect, ToIntFunction<String> widths) {
+    /** The legend of one tile placed on its face in the box (component cells): up to four lines, fitted to the tile's own width and height. */
+    static AnnunciatorLayout.Fit fit(PanelComponent component, AnnunciatorData data, int col, int row, String[] lines, float rowAspect,
+                                     ToIntFunction<String> widths) {
         int[] pixels = new int[lines.length];
         for (int i = 0; i < lines.length; i++) {
             pixels[i] = widths.applyAsInt(lines[i]);
         }
-        float[] r = tileRect(col, row, cols, rows);
-        // the tile is the unit cell; the insets say how far its lit face is from its cell edge
-        float[] insets = {r[0] - col, r[1] - row, col + 1 - r[2], row + 1 - r[3]};
-        AnnunciatorLayout.Fit local = AnnunciatorLayout.fit(1.0f, 1.0f, insets, pixels, rowAspect);
+        // the tile's face is the window: the legend is fitted to its own width and height
+        float[] r = tileRect(component, data, col, row);
+        AnnunciatorLayout.Fit local = AnnunciatorLayout.fit(r[2] - r[0], r[3] - r[1], new float[4], pixels, rowAspect);
         float[] x = new float[local.lines()];
         float[] y = new float[local.lines()];
         for (int i = 0; i < x.length; i++) {
-            x[i] = local.x()[i] + col;
-            y[i] = local.y()[i] + row;
+            x[i] = local.x()[i] + r[0];
+            y[i] = local.y()[i] + r[1];
         }
         return new AnnunciatorLayout.Fit(local.scale(), local.lines(), x, y, local.lineHeight());
     }

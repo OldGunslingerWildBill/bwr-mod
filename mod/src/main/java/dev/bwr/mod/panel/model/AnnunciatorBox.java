@@ -29,6 +29,62 @@ public final class AnnunciatorBox {
     /** The most the legend may stand above the lit face, in 1/16 block (before the elevation factor). */
     public static final float TEXT_EPSILON = 0.06f;
 
+    // ---- the tile box (bwr:annunciator_box): one geometry for the mesh, the lit faces, the engraving, the editor's outline and its picking
+
+    /** Cells one tile of a new box takes: 3 across and 2 down, so a tile is 1.5 times as wide as it is tall, like the real windows. */
+    public static final int TILE_CELLS_W = 3;
+    public static final int TILE_CELLS_H = 2;
+
+    /** The shorter side of one tile's share of a box {@code w x h} cells holding {@code cols x rows} tiles: what the frame and the gap scale with. */
+    public static float tileUnit(float w, float h, int cols, int rows) {
+        return Math.min(w / cols, h / rows);
+    }
+
+    /** The dark gap between two tiles of a box, in cells. */
+    public static float tileGap(float unit) {
+        return 0.05f + 0.05f * unit;
+    }
+
+    /** The black frame between the outer tiles and the edge of the box, in cells. */
+    public static float tileFrame(float unit) {
+        return 0.12f * unit;
+    }
+
+    /** From one tile's left edge to the next one's (or top to top): the box less its frame, shared evenly, so every tile is the same size. */
+    public static float tilePitch(float cells, int tiles, float frame, float gap) {
+        return (cells - 2.0f * frame + gap) / tiles;
+    }
+
+    /**
+     * The face of the tile at {@code col, row} of a box that is {@code w x h} cells and holds {@code cols x rows} tiles:
+     * {@code {x0, y0, x1, y1}} in cells from the box's top-left corner. The face stands {@link #TILE_Z} above the panel
+     * ({@link #LIT_Z} when lit). Every tile of a box is the same size: the frame runs round the outside and a gap lies
+     * between neighbours. A box saved before tiles were 3 x 2 cells has one cell per tile and is divided the same way.
+     */
+    public static float[] tileRect(int col, int row, int cols, int rows, float w, float h) {
+        float unit = tileUnit(w, h, cols, rows);
+        float gap = tileGap(unit);
+        float frame = tileFrame(unit);
+        float px = tilePitch(w, cols, frame, gap);
+        float py = tilePitch(h, rows, frame, gap);
+        float x0 = frame + col * px;
+        float y0 = frame + row * py;
+        return new float[] {x0, y0, x0 + px - gap, y0 + py - gap};
+    }
+
+    /**
+     * The tile under the point {@code x, y} (cells from the box's corner): {@code row * cols + col}. A point on a gap goes to the nearer
+     * of the two tiles beside it, one on the frame to the tile at that edge.
+     */
+    public static int tileAt(double x, double y, int cols, int rows, float w, float h) {
+        float unit = tileUnit(w, h, cols, rows);
+        float gap = tileGap(unit);
+        float frame = tileFrame(unit);
+        int col = (int) Math.floor((x - frame + gap / 2.0f) / tilePitch(w, cols, frame, gap));
+        int row = (int) Math.floor((y - frame + gap / 2.0f) / tilePitch(h, rows, frame, gap));
+        return Math.max(0, Math.min(rows - 1, row)) * cols + Math.max(0, Math.min(cols - 1, col));
+    }
+
     /** Joined sides, bits 0..3 of an edge word. */
     public static final int LEFT = 1;
     public static final int TOP = 2;
