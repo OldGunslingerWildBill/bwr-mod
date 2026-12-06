@@ -377,6 +377,25 @@ Block entity `MotorOperatedWaterValveBlockEntity`; CC peripheral `bwr_motor_oper
 
 The reactor's `getCavity()` (CC) now also lists the cavity drain ports; see [REFUELLING-BRIDGE.md](REFUELLING-BRIDGE.md#draining-the-well-the-cavity-drain-port). The ports have no signals of their own.
 
+## Redstone Converter
+
+Block entity `RedstoneConverterBlockEntity`; CC peripheral `bwr_redstone_converter` (all six sides). A small adaptor placed against a vanilla (or other mod's) block: while ON it gives the block it faces redstone strength 15, otherwise nothing. It has no ticker and decides nothing; only a linked switch or button, a wired signal or a program turns it on or off. It gives nothing to a `bwr` block it faces and no strong power to a block that touches one; weak power through dust or a repeater is the player's wiring, like a lever's.
+
+| Signal key | Label | Unit | Range | Kind |
+| --- | --- | --- | --- | --- |
+| `on` | On (redstone out) |  | 0 to 1 | BOOLEAN |
+| `off` | Off |  | 0 to 1 | BOOLEAN |
+
+| Command key | Label | Kind | Range |
+| --- | --- | --- | --- |
+| `turn_on` | Turn on | PULSE | 0 to 1 |
+| `turn_off` | Turn off | PULSE | 0 to 1 |
+| `toggle` | Switch on / off each press | PULSE | 0 to 1 |
+| `follow` | Follow a switch (on while it is on) | BOOLEAN | 0 to 1 (0.5 or more is on) |
+
+Right-clicking a switch or button with the converter selected in the Networking Wrench links it (control switch: right turn = `turn_on`, left turn = `turn_off`; pushbutton: on, off or toggle by role; toggle, key and push-turn switch: `follow`, and the converter takes the switch's present position at once). A lamp or any other part opens its normal binding screen, so `on` and `off` can be wired to lamps and relays by hand.
+CC: `isOn()`, `setOn(bool)`, `toggle()`.
+
 ## Lube oil valve
 
 Block entity `LubeOilValveBlockEntity`; CC peripheral `bwr_lube_oil_valve` (all six sides). A quarter-turn ball valve with a limit switch box on

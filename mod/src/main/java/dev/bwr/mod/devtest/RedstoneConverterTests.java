@@ -572,4 +572,51 @@ public final class RedstoneConverterTests {
             check(helper, byHand.source(0) instanceof PlantSource, "unlinking leaves the hand-made wire");
         });
     }
+
+    @GameTest(template = "empty")
+    public static void breakingAPoweredConverterLetsGoOfWhatTheBlockItFacedPowered(GameTestHelper helper) {
+        Stage.run(helper, 15, s -> {
+            BlockPos at = s.origin.offset(-4, 0, 4);
+            var converter = s.converter(at, Direction.EAST);
+            s.level.setBlock(at.east(), Blocks.STONE.defaultBlockState(), 3);
+            BlockPos lamp = at.east(2);
+            s.level.setBlock(lamp, Blocks.REDSTONE_LAMP.defaultBlockState(), 3);
+            converter.setOn(true);
+            s.then(6, () -> {
+                check(helper, s.level.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "the lamp beyond the stone is lit by strong power");
+                s.level.removeBlock(at, false);
+            });
+            s.then(8, () -> check(helper, !s.level.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "breaking the converter lets the lamp go out"));
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void theConverterIsNotAFullOpaqueCubeAndAStaleCallCannotPutItBack(GameTestHelper helper) {
+        Stage.run(helper, 16, s -> {
+            BlockPos at = s.origin.offset(-4, 0, 4);
+            var converter = s.converter(at, Direction.EAST);
+            var state = s.level.getBlockState(at);
+            var bounds = state.getShape(s.level, at).bounds();
+            check(helper, bounds.maxX - bounds.minX < 1.0 && bounds.minX > 0.5 && bounds.maxX == 1.0 && bounds.maxY < 1.0 && bounds.minY > 0.0,
+                    "the shape is the small box against the faced (east) block: " + bounds);
+            check(helper, !state.canOcclude() && !state.isRedstoneConductor(s.level, at) && !state.isSuffocating(s.level, at),
+                    "not an occluding, conducting or suffocating cube");
+            s.level.removeBlock(at, false);
+            converter.setOn(true); // a queued program call arriving after the block was broken
+            check(helper, s.level.getBlockState(at).isAir(), "setOn on a removed converter does not place the block again");
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void linkingASwitchThatIsAlreadyOnSwitchesTheConverterOn(GameTestHelper helper) {
+        Stage.run(helper, 17, s -> {
+            s.wall(1);
+            PanelComponent toggle = s.part(0, ComponentTypes.TOGGLE_SWITCH);
+            BlockPos at = s.origin.offset(-2, 0, 5);
+            var converter = s.converter(at, Direction.EAST);
+            s.operate(0, toggle, OperateAction.SET, 1.0);
+            check(helper, !converter.isOn(), "the switch is on and the converter is not linked yet");
+            check(helper, s.link(0, toggle, at) == ConverterLinkOps.Result.OK && converter.isOn(), "linked: the converter takes the switch's position at once");
+        });
+    }
 }

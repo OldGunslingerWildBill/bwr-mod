@@ -381,7 +381,7 @@ public final class Legends {
             return switch (lower) {
                 case "left" -> data.closeText;
                 case "right" -> data.openText;
-                case "center", "normal" -> data.normalText;
+                case "center", "normal", "top" -> data.normalText; // "top": the Westinghouse W-2 legend at 12 o'clock, the middle position
                 default -> null;
             };
         }

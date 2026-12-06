@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: panel, annunciator and converter fixes (a66 hunt)
+
+- **Annunciator, manual reset:** a Reset = Manual tile that was acknowledged after its condition cleared now stays steady until RESET. It used to fall back to slow flash and the ring-back bell as soon as any other tile of the box changed (every tile was re-judged for every input).
+- **Annunciator box, cost:** only the tile whose input changed is judged; the horn and bell edges of a whole sample are acted on once per block instead of walking the connected board for every tile; a re-bind or edit of one tile only reads that tile quietly, so another tile's real alarm in that moment still sounds; a silenced bell no longer restarts when another tile of the box goes back into alarm.
+- **Alarm horn and bell:** they no longer end when the board block that keyed them is broken (they follow the board), and SILENCE stops the horn and bell of every key of the connected set.
+- **CC:** `setTileText` is coalesced to one resend per tick like the other drawing calls. The editor shows the unit beside Setpoint and Deadband.
+- **Redstone Converter:** it is no longer a full opaque cube (small outline, no x-ray holes, not a redstone conductor, no suffocation); breaking a powered converter lets go of what the block it faced was powering; a stale call from a program can no longer put the block back after it was broken; linking a toggle, key or push-turn switch makes the converter take the switch's present position at once; with a converter selected, right-clicking a lamp, relay or any other non-switch part opens its binding screen so `on` and `off` can be wired by hand. The converter's power rules are unchanged (a converter, dust and plant blocks is allowed, like a lever).
+- **Control switch:** the middle legend (NORMAL) is now drawn on the General Power and Westinghouse escutcheons, between the left and right legends.
+- **Panel unload:** a panel that unloads while a control with a redstone output is held no longer sends neighbour updates (it used to read and re-load chunks from inside the chunk unload).
+- **Checks:** the panel client check no longer prints PASS when a switch input sequence failed, or when its stage filter matched nothing; the save check has a short "removed on purpose" list (owner-approved, only `FlagRed`); new tests for the above and a CC test of the box calls.
+- **Docs:** the changelog type id (`bwr:annunciator_box`), the box in CONTROL-PANELS.md, a converter section in SIGNALS.md, the control switch legend sentence in PANEL-MODELS-SPEC.md, the recipe tool and desk docs name `annunciator_box`.
+
 ## Unreleased: control switches turn right for on, red is on
 
 - **Every control switch now follows US plant practice** (the owner's rule, 2026-12-05): turning the handle to the **right** is the on action (START a pump, OPEN a valve, CLOSE a breaker) and turning it to the **left** the off action (STOP, TRIP, CLOSE a valve). **Red means on and green means off**, always.

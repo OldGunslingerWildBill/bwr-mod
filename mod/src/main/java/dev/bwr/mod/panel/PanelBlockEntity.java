@@ -894,7 +894,10 @@ public final class PanelBlockEntity extends BlockEntity {
         }
         int before = redstoneOut;
         redstoneOut = computeRedstone();
-        if (before >= 0 && before != redstoneOut && getBlockState().getBlock() instanceof PanelBlock block) {
+        if (before >= 0 && before != redstoneOut && !goingAway && getBlockState().getBlock() instanceof PanelBlock block
+                && dev.bwr.mod.world.LoadedWorld.available(level, worldPosition.relative(facing().getOpposite()))) {
+            // Never while this panel is being removed or unloaded, and never into a chunk that is not there: a neighbour update reads
+            // the block behind and its neighbours, and a read of an unloaded chunk loads it again from inside the chunk unload.
             PanelBlock.notifyBack(level, worldPosition, block, facing());
         }
     }
@@ -1202,6 +1205,7 @@ public final class PanelBlockEntity extends BlockEntity {
      * still held, the way the timer would have, and the release reaches the plant. Server only; never loads a chunk.
      */
     private void releaseHeldControls() {
+        goingAway = true; // the releases below must not send neighbour updates (see updateRedstoneOutput)
         if (!(level instanceof ServerLevel) || owned.isEmpty()) {
             return;
         }
@@ -1209,6 +1213,9 @@ public final class PanelBlockEntity extends BlockEntity {
             releaseHeld(component);
         }
     }
+
+    /** Not saved: set when this block entity is being removed or its chunk unloaded; it sends no neighbour updates from then on. */
+    private boolean goingAway;
 
     /**
      * Lets go of one component if it is a held control with a non-zero output: cancels its fail-safe timer and sends it

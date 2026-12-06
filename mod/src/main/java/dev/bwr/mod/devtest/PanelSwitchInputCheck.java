@@ -714,6 +714,11 @@ final class PanelSwitchInputCheck {
     /** -Dbwr.switchInputSurvey=true (Gradle -PbwrSwitchInputSurvey): a failing sequence is logged and the run goes on (for the before/after table). */
     private static final boolean SURVEY = Boolean.getBoolean("bwr.switchInputSurvey");
     private static int failures;
+
+    /** How many switch input sequences have failed so far (all stages); the panel check may not report PASS while this is above 0. */
+    static int failures() {
+        return failures;
+    }
     private static int recoverTicks;
 
     /** One tick of a stage (client thread). Returns true once every sequence on every switch of the stage has passed. */
