@@ -23,10 +23,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 @EventBusSubscriber(modid=BwrMod.MOD_ID,value=Dist.CLIENT)
 public final class CondenserClientCheck {
     private static final BlockPos ROOT=new BlockPos(144,210,144);
-    private static final String[] NAMES={"lp-condenser-front","lp-condenser-rear","lp-condenser-night","condenser-front-seam","condenser-rear-seam","condenser-panel","snap-green","snap-red","snap-placed","round-makeup-ports","adjacent-lp-condensers"};
+    private static final String[] NAMES={"lp-condenser-front","lp-condenser-rear","lp-condenser-night","condenser-front-seam","condenser-rear-seam","condenser-panel","snap-green","snap-red","snap-placed","round-makeup-ports","adjacent-lp-condensers","drain-inlet"};
     private static final double[][] CAMERAS={{157,219,128,37,13},{131,219,160,-139,13},
         {157,219,128,37,13},{148,213,134,22,7},{141,213,155,-160,7},{144,213,138,0,0},
-        {149.2,213,139.8,45,-20},{149.2,213,139.8,45,-20},{157,219,128,37,13},{144.5,212,138,0,3},{150,220,127,22,25}};
+        {149.2,213,139.8,45,-20},{149.2,213,139.8,45,-20},{157,219,128,37,13},{144.5,212,138,0,3},{150,220,127,22,25},{150.5,213.2,151.5,135,14}};
+    /** Plain shell cells the drain inlet picture lays pipes against: two on the south side, one on the east end (the condenser faces east). */
+    private static final BlockPos DRAIN_SIDE=new BlockPos(144,212,146),DRAIN_SIDE_2=new BlockPos(142,213,146),DRAIN_END=new BlockPos(148,213,146);
     private static boolean started,requested,clicked;private static int age,joined,stage,shown;
     @SubscribeEvent public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event){
         if(!Boolean.getBoolean("bwr.condenserPanelCheck"))return;
@@ -83,6 +85,23 @@ public final class CondenserClientCheck {
                     if(!((CondenserBlockEntity)l.getBlockEntity(other)).ready())throw new AssertionError("Adjacent condenser incomplete");
                     for(int dx:new int[]{-7,7})for(var p:BlockPos.betweenClosed(ROOT.offset(dx,0,-12),ROOT.offset(dx,5,5)))l.setBlock(p,Blocks.SMOOTH_STONE.defaultBlockState(),3);
                 }
+                if(selected==11){
+                    // Heater cascade inlets: steam lines ended on plain shell cells on the south side and on the east end. Each face
+                    // becomes an inlet, the line joins it, and the nozzle is drawn where it meets the shell.
+                    for(int dx:new int[]{-7,7})for(var p:BlockPos.betweenClosed(ROOT.offset(dx,0,-12),ROOT.offset(dx,5,5)))l.setBlock(p,Blocks.AIR.defaultBlockState(),3);
+                    var pipe=BwrBlocks.PRESSURISED_TUBE.get();
+                    BlockPos[][] runs={
+                        {DRAIN_SIDE.south(),DRAIN_SIDE.south(2),DRAIN_SIDE.south(3),DRAIN_SIDE.south(3).below(),DRAIN_SIDE.south(3).below(2)},
+                        {DRAIN_SIDE_2.south(),DRAIN_SIDE_2.south(2),DRAIN_SIDE_2.south(2).above(),DRAIN_SIDE_2.south(2).above(2)},
+                        {DRAIN_END.east(),DRAIN_END.east(2),DRAIN_END.east(3)}};
+                    for(var run:runs)for(var p:run)l.setBlock(p,pipe.stateWithConnections(l,p),3);
+                    for(var run:runs)for(var p:run)l.setBlock(p,pipe.stateWithConnections(l,p),3);
+                    if(!CondenserBlock.drainInlet(l.getBlockState(DRAIN_SIDE),Direction.SOUTH)||!CondenserBlock.drainInlet(l.getBlockState(DRAIN_SIDE_2),Direction.SOUTH)
+                            ||!CondenserBlock.drainInlet(l.getBlockState(DRAIN_END),Direction.EAST))throw new AssertionError("A steam line ended on the shell did not make a cascade inlet");
+                    if(!l.getBlockState(DRAIN_SIDE.south()).getValue(net.minecraft.world.level.block.PipeBlock.NORTH)||!l.getBlockState(DRAIN_END.east()).getValue(net.minecraft.world.level.block.PipeBlock.WEST))
+                        throw new AssertionError("The steam line did not join the shell");
+                    if(((CondenserBlockEntity)l.getBlockEntity(ROOT)).drainInletCount()!=3||!((CondenserBlockEntity)l.getBlockEntity(ROOT)).ready())throw new AssertionError("Condenser drain inlet count or structure wrong");
+                }
                 var camera=CAMERAS[selected];player.connection.teleport(camera[0],camera[1],camera[2],(float)camera[3],(float)camera[4]);
                 if(selected==5)dev.bwr.mod.gui.CondenserMenu.open(player,ROOT,ROOT);
             });
@@ -110,11 +129,21 @@ public final class CondenserClientCheck {
             var target=CondenserPlacement.attachment(mc.level,hit);
             if(target==null||!target.root().equals(ROOT)||CondenserBlock.canPlaceAt(mc.level,mc.player,ROOT,Direction.EAST)!=(stage==6))throw new AssertionError("Incorrect snap preview target/validity");
         }
+        if(stage==11){
+            // The client has the inlets and their measured necks: a nozzle is drawn on each of the three faces.
+            for(var at:new BlockPos[]{DRAIN_SIDE,DRAIN_SIDE_2,DRAIN_END}){
+                var face=at.equals(DRAIN_END)?Direction.EAST:Direction.SOUTH;
+                if(!CondenserBlock.drainInlet(mc.level.getBlockState(at),face)||!(mc.level.getBlockEntity(at) instanceof CondenserBlockEntity part))throw new AssertionError("Client has no drain inlet at "+at);
+                float depth=part.drainNozzleDepth[face.ordinal()];
+                if(Float.isNaN(depth)||depth<0||depth>1.5f)throw new AssertionError("Drain nozzle at "+at+" was not drawn (neck "+depth+")");
+                LogUtils.getLogger().info("CONDENSER CLIENT CHECK: drain nozzle at {} face {} neck {} blocks",at,face,depth);
+            }
+        }
         try{
             var dir=mc.gameDirectory.toPath().resolve("condenser-check");java.nio.file.Files.createDirectories(dir);
             CheckShots.save(mc,dir.resolve(NAMES[stage]+".png"));
         }catch(java.io.IOException e){throw new IllegalStateException(e);}
         LogUtils.getLogger().info("CONDENSER CLIENT CHECK: captured {}",NAMES[stage]);requested=false;
-        if(++stage==NAMES.length){LogUtils.getLogger().info("CONDENSER CLIENT CHECK PASS: LP fit, eight pipe ports, shell seams, panel, green/red previews and unsneaked underside placement");mc.stop();}
+        if(++stage==NAMES.length){LogUtils.getLogger().info("CONDENSER CLIENT CHECK PASS: LP fit, eight pipe ports, shell seams, panel, green/red previews, unsneaked underside placement and three heater drain inlet nozzles");mc.stop();}
     }
 }

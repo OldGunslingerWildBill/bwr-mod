@@ -73,8 +73,8 @@ Controller cell `(1, 0, 4)` (the front pier). 116 cells.
 | `FEEDWATER_IN` | (0, 2, 1) | west | water | tube side in (channel, 2.5 m up) |
 | `FEEDWATER_OUT` | (2, 2, 1) | east | water | tube side out (channel, 2.5 m up) |
 | `EXTRACTION_STEAM_IN` | (1, 3, 5) | up | steam | shell side: turbine extraction steam, lagged nozzle on top |
-| `DRAIN_OUT` | (0, 0, 3) | west | water | condensed drains leaving the drain cooler, brought down to floor level |
-| `DRAIN_IN` | (2, 2, 8) | east | water | cascaded drains from the next higher heater (optional to use) |
+| `DRAIN_OUT` | (0, 0, 3) | west | steam | condensed drains leaving the drain cooler, brought down to floor level (cascade: steam line since a66, was water) |
+| `DRAIN_IN` | (2, 2, 8) | east | steam | cascaded drains from the next higher heater (optional to use) (cascade: steam line since a66, was water) |
 
 Two heaters set side by side with one block between them line `FEEDWATER_OUT` up with the next one's `FEEDWATER_IN`.
 
@@ -90,8 +90,8 @@ green) so the two tell apart at a distance. Controller cell `(1, 0, 4)`. 107 cel
 | `FEEDWATER_IN` | (0, 2, 1) | west | water | tube side in |
 | `FEEDWATER_OUT` | (2, 2, 1) | east | water | tube side out |
 | `EXTRACTION_STEAM_IN` | (1, 3, 3) | up | steam | shell side: HP extraction steam (desuperheating zone, near the channel) |
-| `DRAIN_OUT` | (0, 0, 3) | west | water | drains out |
-| `DRAIN_IN` | (2, 2, 7) | east | water | cascaded drains in (optional) |
+| `DRAIN_OUT` | (0, 0, 3) | west | steam | drains out (cascade: steam line since a66, was water) |
+| `DRAIN_IN` | (2, 2, 7) | east | steam | cascaded drains in (optional) (cascade: steam line since a66, was water) |
 
 ### `bwr:moisture_separator_reheater`: 5 x 20 x 6
 
@@ -113,8 +113,8 @@ jackets, a local instrument rack with impulse lines by the front pier, a blank d
 | `HOT_REHEAT_OUT_2` | (2, 5, 14) | up | steam | the second outlet (same node; use either or both) |
 | `HEATING_STEAM_1_IN` | (2, 2, 0) | north | steam | first-stage reheater bundle: HP extraction steam |
 | `HEATING_STEAM_2_IN` | (2, 4, 0) | north | steam | second-stage reheater bundle: main steam |
-| `SEPARATOR_DRAIN_OUT` | (4, 0, 12) | east | water | separated moisture, from the separator drain tank |
-| `REHEATER_DRAIN_OUT` | (4, 0, 2) | east | water | condensed heating steam, from the reheater drain tank |
+| `SEPARATOR_DRAIN_OUT` | (4, 0, 12) | east | steam | separator outlet to the heater cascade (steam line since a66, was water) |
+| `REHEATER_DRAIN_OUT` | (4, 0, 2) | east | steam | reheater outlet to the heater cascade (steam line since a66, was water) |
 
 A one-stage reheater in the physics can use `HEATING_STEAM_2_IN` alone and leave the other flange unused.
 

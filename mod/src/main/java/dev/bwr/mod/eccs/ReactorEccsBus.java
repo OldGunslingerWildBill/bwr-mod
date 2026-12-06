@@ -95,7 +95,8 @@ public final class ReactorEccsBus {
     }
 
     /** What one feedwater heater says about itself: where it stands in the string, whether it is in service and how much of its steam it is getting. */
-    public record HeaterReport(FeedwaterHeaterString.Kind kind, int rank, boolean inService, double steamSupply, double load, boolean drainsToCondenser) {}
+    public record HeaterReport(FeedwaterHeaterString.Kind kind, int rank, boolean inService, double steamSupply, double load, boolean drainsToCondenser,
+                               BlockPos drainTarget, double outsideDrainKgPerS, double outsideDrainKJPerKg) {}
 
     private final Map<BlockPos, Contribution> contributions = new HashMap<>();
     // Remember ownership until its final zero has reached the core. Otherwise
@@ -206,9 +207,23 @@ public final class ReactorEccsBus {
      */
     public void reportHeater(BlockPos machine, long gameTime, FeedwaterHeaterString.Kind kind, int rank, boolean inService,
                              double steamSupply, double load, boolean drainsToCondenser) {
+        reportHeater(machine, gameTime, kind, rank, inService, steamSupply, load, drainsToCondenser, null, 0.0, 0.0);
+    }
+
+    /**
+     * As above, with the heater's drain piping.
+     *
+     * @param drainTarget         the heater whose DRAIN_IN this heater's DRAIN_OUT is piped to, or null: not piped to a heater
+     * @param outsideDrainKgPerS  drain water this heater is receiving from outside the string (the MSR's separator drain and reheater outlet), kg/s
+     * @param outsideDrainKJPerKg its enthalpy, kJ/kg
+     */
+    public void reportHeater(BlockPos machine, long gameTime, FeedwaterHeaterString.Kind kind, int rank, boolean inService,
+                             double steamSupply, double load, boolean drainsToCondenser,
+                             BlockPos drainTarget, double outsideDrainKgPerS, double outsideDrainKJPerKg) {
         Contribution c = contributions.computeIfAbsent(machine.immutable(), p -> new Contribution());
         c.tick = gameTime;
-        c.heater = new HeaterReport(kind, rank, inService, finite(steamSupply), finite(load), drainsToCondenser);
+        c.heater = new HeaterReport(kind, rank, inService, finite(steamSupply), finite(load), drainsToCondenser,
+                drainTarget == null ? null : drainTarget.immutable(), finite(outsideDrainKgPerS), finite(outsideDrainKJPerKg));
     }
 
     /** Forget a machine entirely — it was broken, or it is going away. */
@@ -340,6 +355,7 @@ public final class ReactorEccsBus {
         hp.sort(coldFirst);
         FeedwaterHeaterString.Spec[] slots = new FeedwaterHeaterString.Spec[FeedwaterHeaterString.STAGES];
         BlockPos[] at = new BlockPos[FeedwaterHeaterString.STAGES];
+        BlockPos[] pipedTo = new BlockPos[FeedwaterHeaterString.STAGES];
         double load = 0.0;
         for (List<Map.Entry<BlockPos, HeaterReport>> list : List.of(lp, hp)) {
             for (int i = 0; i < list.size(); i++) {
@@ -347,22 +363,31 @@ public final class ReactorEccsBus {
                 load = Math.max(load, r.load());
                 int slot = FeedwaterHeaterString.slotOf(r.kind(), i, list.size());
                 if (slot < 0) continue;
-                slots[slot] = new FeedwaterHeaterString.Spec(r.kind(), r.inService(), r.steamSupply(), r.drainsToCondenser());
+                slots[slot] = new FeedwaterHeaterString.Spec(r.kind(), r.inService(), r.steamSupply(), r.drainsToCondenser(),
+                        FeedwaterHeaterString.DRAIN_BY_ORDER, r.outsideDrainKgPerS(), r.outsideDrainKJPerKg());
                 at[slot] = list.get(i).getKey();
+                pipedTo[slot] = r.drainTarget();
+            }
+        }
+        // A DRAIN_OUT piped to another heater of this string: the string is told the stage (it takes only a lower one).
+        for (int stage = 0; stage < slots.length; stage++) {
+            if (slots[stage] == null || pipedTo[stage] == null) continue;
+            for (int target = 0; target < slots.length; target++) {
+                if (slots[target] != null && pipedTo[stage].equals(at[target])) slots[stage] = slots[stage].withDrainTo(target);
             }
         }
         FeedwaterHeaterString.Result result = FeedwaterHeaterString.solve(condensateC, flowKgPerS, load, slots);
         Map<BlockPos, FeedwaterHeaterString.Heater> results = new HashMap<>();
         Map<BlockPos, BlockPos> lower = new HashMap<>();
-        BlockPos below = null;
         for (int stage = 0; stage < slots.length; stage++) {
             if (slots[stage] == null) continue;
             for (FeedwaterHeaterString.Heater h : result.heaters()) {
                 if (h.stage() == stage) results.put(at[stage], h);
             }
-            // The cascade skips a heater that is out of service; the drain goes to the next in-service one below.
-            if (below != null) lower.put(at[stage], below);
-            if (slots[stage].inService()) below = at[stage];
+            // Where the string sends this heater's drain: the lower heater it is piped to, else the next lower one in service (the
+            // cascade skips a heater that is out of service unless the drain is piped into it, and that one passes it on).
+            int to = FeedwaterHeaterString.drainDestination(slots, stage);
+            if (to >= 0) lower.put(at[stage], at[to]);
         }
         heaterResults = results;
         lowerHeaters = lower;

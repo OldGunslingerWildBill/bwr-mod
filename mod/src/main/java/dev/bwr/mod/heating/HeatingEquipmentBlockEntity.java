@@ -14,16 +14,22 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The controller block entity of a feedwater heater or the moisture separator reheater: the service switch (written to the save only
- * when the machine is out of service, so an old or default save carries nothing new), the drain return to a condenser's make-up
- * flange, and the shared readout helpers. Nothing here decides anything for the plant: the machine is in service because the player
+ * when the machine is out of service, so an old or default save carries nothing new), the cascade line (steam line to the next
+ * heater's DRAIN_IN, or to a cascade inlet on a condenser's shell), and the shared readout helpers. The cascade is followed as mass
+ * and enthalpy only. Nothing here decides anything for the plant: the machine is in service because the player
  * left it so, and runs on the water, steam and drains the player piped to it.
  */
 public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
     protected boolean inService = true;
     /** Condensed steam and separated water waiting to leave through the drain flange this tick, kg; water that had nowhere to go, kg. */
     protected double drainHoldKg, lostKg;
-    protected BlockPos condenserPos;
+    /** Heat content of {@link #drainHoldKg}, kJ: the water carries its heat to wherever it goes. */
+    protected double drainHoldKJ;
+    /** Where the drain flange is piped to, by the last survey. */
+    protected HeatingPlumbing.DrainRoute drainRoute = HeatingPlumbing.DrainRoute.UNPIPED;
     protected long surveyAt = Long.MIN_VALUE;
+    /** Water of unknown history (an older save, steam condensed in a machine that is not working) is taken to be this warm, degC. */
+    protected static final double DEFAULT_DRAIN_C = 40.0;
 
     protected HeatingEquipmentBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
 
@@ -36,8 +42,13 @@ public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
         if (level != null && !level.isClientSide()) level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 3);
     }
 
-    public final boolean drainConnected() { return condenserPos != null; }
+    /** The drain flange is piped to something that takes the water: a heater's DRAIN_IN or a condenser. */
+    public final boolean drainConnected() { return drainConnectedAny(); }
+    protected boolean drainConnectedAny() { return drainRoute.heater() || drainRoute.condenser(); }
+    public final HeatingPlumbing.DrainRoute drainRoute() { return drainRoute; }
     public final double lostDrainKg() { return lostKg; }
+    /** A second readout line: the drains, in and out, how hot, and where they go. */
+    public abstract Component drainStatus();
 
     public abstract Component status();
     public abstract void serverTick(Level level, BlockPos pos, BlockState state);
@@ -46,27 +57,47 @@ public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
 
     protected final HeatingEquipmentBlock machine() { return (HeatingEquipmentBlock) getBlockState().getBlock(); }
 
-    /** Which condenser a drain flange of this machine reaches: the first of {@code roles} whose run ends at a condenser make-up flange. */
-    protected final void surveyDrain(Level l, BlockPos root, BlockState rs, String... roles) {
-        condenserPos = null;
-        for (String role : roles) {
-            var drain = machine().spot(root, rs, role);
-            if (drain == null) continue;
-            var c = HeatingPlumbing.condenser(l, HeatingPlumbing.ends(l, drain.pos(), drain.face(), false, root));
-            if (c != null) { condenserPos = c.getBlockPos(); return; }
-        }
+    /** Where the drain flange {@code role} of this machine is piped to. */
+    protected final HeatingPlumbing.DrainRoute surveyDrain(Level l, BlockPos root, BlockState rs, String role) {
+        var drain = machine().spot(root, rs, role);
+        return drain == null ? HeatingPlumbing.DrainRoute.UNPIPED : HeatingPlumbing.drainRoute(l, drain.pos(), drain.face(), root);
     }
 
-    /** Return {@code kg} of drain water at {@code tempC} to the condenser hotwell through the make-up flange; what does not arrive is lost. */
-    protected final double returnToCondenser(Level l, double kg, double tempC) {
-        if (!(kg > 0)) return 0;
-        double taken = 0;
-        if (condenserPos != null && LoadedWorld.blockEntity(l, condenserPos) instanceof CondenserBlockEntity c && c.ready()) {
-            taken = c.plant().fillMakeup(kg, Saturation.subcooledLiquidEnthalpyKJPerKg(tempC), false);
-            c.setChanged();
+    /**
+     * Send {@code kg} of drain water holding {@code kJ} of heat down {@code route}: into the heater it is piped to, or into the hotwell of
+     * the condenser (the heater drain inlet and the make-up flange both end there), with the heat it has. Returns what was taken; the
+     * caller counts the rest as lost.
+     */
+    protected final double deliver(Level l, HeatingPlumbing.DrainRoute route, double kg, double kJ) {
+        if (!(kg > 0) || route.target() == null) return 0;
+        if (route.heater()) {
+            if (LoadedWorld.blockEntity(l, route.target()) instanceof FeedwaterHeaterBlockEntity next && next != this) { next.acceptDrain(kg, kJ, this); return kg; }
+            return 0;
         }
-        lostKg += kg - taken;
-        return taken;
+        if (route.condenser() && LoadedWorld.blockEntity(l, route.target()) instanceof CondenserBlockEntity c && c.ready()) {
+            double taken = c.plant().fillMakeup(kg, kJ / kg, false);
+            c.noteHeaterDrain(taken, kJ / kg);
+            c.setChanged();
+            return taken;
+        }
+        return 0;
+    }
+
+    /** The name a string stage goes by in the plant: HP heater 1 is the hottest, LP heater 1 the coldest. */
+    public static String stageName(int stage) {
+        return stage >= dev.bwr.core.feedwater.FeedwaterHeaterString.LP_STAGES
+                ? "HP heater " + (dev.bwr.core.feedwater.FeedwaterHeaterString.STAGES - stage) : "LP heater " + (stage + 1);
+    }
+
+    /** Where a drain that follows {@code route} ends, for a readout. */
+    protected final Component destination(Level l, HeatingPlumbing.DrainRoute route) {
+        return switch (route.kind()) {
+            case HEATER -> l != null && LoadedWorld.blockEntity(l, route.target()) instanceof FeedwaterHeaterBlockEntity h ? h.nameForDrain() : Component.translatable("status.bwr.heating.drain.to.heater");
+            case CONDENSER_INLET -> Component.translatable("status.bwr.heating.drain.to.condenser_inlet");
+            case CONDENSER_MAKEUP -> Component.translatable("status.bwr.heating.drain.to.condenser_makeup");
+            case SHUT -> Component.translatable("status.bwr.heating.drain.to.shut");
+            default -> Component.translatable("status.bwr.heating.drain.to.lost");
+        };
     }
 
     protected static String f(double v, int digits) { return String.format(java.util.Locale.ROOT, "%." + digits + "f", v); }
@@ -75,7 +106,7 @@ public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
         super.saveAdditional(t, r);
         if (!inService) t.putBoolean("OutOfService", true);
         // Absent (and so 0) in every older save.
-        if (drainHoldKg > 0) t.putDouble("DrainHoldKg", drainHoldKg);
+        if (drainHoldKg > 0) { t.putDouble("DrainHoldKg", drainHoldKg); t.putDouble("DrainHoldKJ", drainHoldKJ); }
         if (lostKg > 0) t.putDouble("LostDrainKg", lostKg);
     }
 
@@ -83,6 +114,8 @@ public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
         super.loadAdditional(t, r);
         inService = !t.getBoolean("OutOfService");
         drainHoldKg = t.contains("DrainHoldKg") ? Math.max(0.0, t.getDouble("DrainHoldKg")) : 0.0;
+        // A save from before the heat was kept with the water: taken at the default temperature.
+        drainHoldKJ = t.contains("DrainHoldKJ") ? Math.max(0.0, t.getDouble("DrainHoldKJ")) : drainHoldKg * Saturation.subcooledLiquidEnthalpyKJPerKg(DEFAULT_DRAIN_C);
         lostKg = t.contains("LostDrainKg") ? Math.max(0.0, t.getDouble("LostDrainKg")) : 0.0;
     }
 }

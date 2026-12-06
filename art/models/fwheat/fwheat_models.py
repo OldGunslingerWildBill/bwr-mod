@@ -107,14 +107,14 @@ def heater(hp):
     zd = 3.5
     pipe([(cx, cy - rs + .04, zd), (cx, .5, zd), (.12, .5, zd)], .2, 'steel', bend=.34, n=18)
     cyl((cx, cy - rs - .04, zd), (cx, cy - rs + .02, zd), .29, 'cladding_band', n=18)
-    water_port('DRAIN_OUT', (0, 0, 3), 'west', (0, .5, zd))
+    steam_port('DRAIN_OUT', (0, 0, 3), 'west', (0, .5, zd))
     col((cx - .22, .28, zd - .22), (cx + .22, cy - rs + .1, zd + .22))
     col((0, .2, zd - .32), (cx + .22, .82, zd + .32))
     # ---------------- cascaded drain inlet from the next higher heater: east side, with a flash chamber pad
     zi = 7.5 if hp else 8.5
     nozzle((cx + rs - .04, cy, zi), (1, 0, 0), 3 - (cx + rs - .04) - .11, .235, mat='steel', pad=False)
     cyl((cx + rs - .02, cy, zi), (cx + rs + .03, cy, zi), .33, 'cladding_band', n=18)
-    water_port('DRAIN_IN', (2, 2, int(zi)), 'east', (3, cy, zi))
+    steam_port('DRAIN_IN', (2, 2, int(zi)), 'east', (3, cy, zi))
     col((cx + .5, cy - .33, zi - .33), (3, cy + .33, zi + .33))
     # ---------------- relief valve(s) on the shell top
     for zr in ((6.2, 6.75) if hp else (7.2,)):
@@ -253,7 +253,7 @@ def msr():
     col((3.2, 1.2, .9), (4.2, 1.9, 2.5))
     level_column((tx + .4, ty + .2, 2.9), (tx + .4, ty - .2, 2.9), .2, (1, 0, 0))
     pipe([(tx, ty - .38, 2.5), (tx, .5, 2.5), (4.88, .5, 2.5)], .2, 'steel', bend=.3, n=16)
-    water_port('REHEATER_DRAIN_OUT', (4, 0, 2), 'east', (5.0, .5, 2.5))
+    steam_port('REHEATER_DRAIN_OUT', (4, 0, 2), 'east', (5.0, .5, 2.5))
     col((tx - .2, .28, 2.18), (5.0, .82, 2.82))
     # ---------------- cold reheat (cross-under) inlets: bottom of the shell, elbows out to the west at floor level
     for zz in (5.5, 14.5):
@@ -294,7 +294,7 @@ def msr():
     level_column((sx + .45, sy + .25, 13.2), (sx + .45, sy - .22, 13.2), .2, (1, 0, 0))
     transmitter((sx + .3, sy + .34, 11.6), (0, 1, 0), up=(0, 0, 1))
     pipe([(sx, sy - .3, 12.5), (sx, .5, 12.5), (4.88, .5, 12.5)], .2, 'steel', bend=.22, n=16)
-    water_port('SEPARATOR_DRAIN_OUT', (4, 0, 12), 'east', (5.0, .5, 12.5))
+    steam_port('SEPARATOR_DRAIN_OUT', (4, 0, 12), 'east', (5.0, .5, 12.5))
     col((sx - .2, .28, 12.18), (5.0, .82, 12.82))
     # ---------------- supports: three concrete piers with steel saddles (the middle one fixed)
     for i, zz in enumerate((4.0, 10.0, 16.0)):

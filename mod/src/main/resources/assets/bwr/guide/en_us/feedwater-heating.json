@@ -33,7 +33,7 @@
     {
       "title": "Piping a heater",
       "text": [
-        "Feedwater goes in at one end flange and out at the other: a heater is a machine in the water line, between the condensate tank or pump and the reactor. Pipe the steam flange on top to the turbine's cold reheat line (the steam line from the HP exhaust). The drain flange low on the side goes to a condenser's make-up flange, or to the next heater down.",
+        "Feedwater goes in at one end flange and out at the other: a heater is a machine in the water line, between the condensate tank or pump and the reactor. Pipe the steam flange on top to the turbine's cold reheat line (the steam line from the HP exhaust). The two cascade flanges are on the next page.",
         "",
         "Right-click for the readout."
       ],
@@ -41,6 +41,20 @@
         "bwr:lp_feedwater_heater",
         "bwr:high_pressure_water_pipe",
         "bwr:pressurised_tube"
+      ]
+    },
+    {
+      "title": "The heater cascade",
+      "text": [
+        "The MSR does not drain to the condenser, and neither do the hot heaters. Run steam line from the MSR's two outlets to the drain in of HP heater 1 (the hottest), from its drain out to HP heater 2, then LP heater 3, 2 and 1, each drain out to the next drain in. No tanks: machine to machine.",
+        "",
+        "From LP heater 1, the coldest, end the steam line on any face of the condenser shell. It joins there with a nozzle. Each heater takes heat from what comes in and passes the mass on with less energy, so it draws less extraction steam: about a tenth less for the whole string. Right-click a heater: the second line shows the cascade in and out and where it goes."
+      ],
+      "icons": [
+        "bwr:moisture_separator_reheater",
+        "bwr:hp_feedwater_heater",
+        "bwr:pressurised_tube",
+        "bwr:arabelle_condenser"
       ]
     },
     {
@@ -93,7 +107,7 @@
     {
       "title": "Piping the MSR",
       "text": [
-        "Steam from the HP exhaust goes in at the first steam flange and leaves at the second for the LP inlet; or tee the machine onto the line by either. The heating steam flange takes live steam (a line to a vessel steam nozzle) or the header's extraction steam. Its drain flange goes to a condenser make-up flange.",
+        "Steam from the HP exhaust goes in at the first steam flange and leaves at the second for the LP inlet; or tee the machine onto the line by either. The heating steam flange takes live steam (a line to a vessel steam nozzle) or the header's extraction steam. Its two low outlets, separator and reheater, go by steam line to the drain in of HP heater 1: they start the cascade.",
         "",
         "Right-click for quality in and out, reheat steam and water removed. Sneak-click to take it in or out of service."
       ],
@@ -107,7 +121,7 @@
       "text": [
         "Each machine has a ComputerCraft peripheral (bwr_lp_feedwater_heater, bwr_hp_feedwater_heater, bwr_moisture_separator_reheater): getStatus() and setInService(). The same values are panel signals, with the in_service command (SIGNALS.md).",
         "",
-        "Pipes join only the modelled flanges: water pipe on the feedwater and drain flanges, steam tube on the steam ones."
+        "Pipes join only the modelled flanges: water pipe on the feedwater flanges, steam line on the steam and cascade ones."
       ],
       "icons": [
         "bwr:lp_feedwater_heater",

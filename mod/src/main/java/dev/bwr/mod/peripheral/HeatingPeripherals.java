@@ -27,6 +27,12 @@ public final class HeatingPeripherals {
             m.put("extractionSteamKgPerS", be.extractionKgPerS()); m.put("steamSupply", be.steamSupply()); m.put("drainKgPerS", be.drainKgPerS());
             m.put("waterPiped", be.feedwaterConnected()); m.put("steamPiped", be.steamConnected());
             m.put("drainPiped", be.drainConnected());
+            m.put("stage", be.stage() < 0 ? "" : dev.bwr.mod.heating.HeatingEquipmentBlockEntity.stageName(be.stage()));
+            m.put("drainInKgPerS", be.drainInKgPerS()); m.put("drainInTemperatureC", be.drainInC());
+            m.put("drainInEnthalpyKJPerKg", be.drainInKJPerKg());
+            m.put("drainFromMsrKgPerS", be.outsideDrainKgPerS()); m.put("drainTemperatureC", be.drainOutC()); m.put("drainEnthalpyKJPerKg", be.drainOutKJPerKg());
+            m.put("drainTo", be.drainStatus().getString());
+            m.put("lostDrainKg", be.lostDrainKg());
             m.put("problem", be.problem());
             return m;
         }
@@ -48,6 +54,13 @@ public final class HeatingPeripherals {
             m.put("heatingSteamKgPerS", be.reheatSteamKgPerS()); m.put("waterRemovedKgPerS", be.separatedKgPerS()); m.put("reheatMW", be.reheatMW());
             m.put("heatingSteamPiped", be.heatingSteamConnected()); m.put("liveSteam", be.liveHeatingSteam());
             m.put("drainPiped", be.drainConnected());
+            m.put("separatorOutletKgPerS", be.separatorDrainKgPerS()); m.put("separatorOutletEnthalpyKJPerKg", be.separatorKJPerKg());
+            m.put("reheaterOutletKgPerS", be.reheaterOutletKgPerS()); m.put("reheaterOutletPressurePsia", be.reheaterOutletPsia());
+            m.put("reheaterOutletEnthalpyKJPerKg", be.reheaterOutletKJPerKg());
+            m.put("reheaterOutletPiped", be.reheaterOutletConnected());
+            var drains = be.drainStatus();
+            m.put("drainTo", drains == null ? "" : drains.getString());
+            m.put("lostDrainKg", be.lostDrainKg());
             return m;
         }
         @LuaFunction(mainThread = true) public boolean isInService() { return be.inService(); }

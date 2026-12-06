@@ -948,7 +948,10 @@ Feedwater heater (LP or HP):
 | `shell_level` | `level` | fraction | 0 to 1 | NUMBER, 0.5 is the normal band, 1 a drain with nowhere to go |
 | `extraction_flow` | `extractionSteamKgPerS` | kg/s | 0 to 300 | NUMBER, steam drawn from the turbine |
 | `steam_supply` | `steamSupply` | fraction | 0 to 1 | NUMBER, share of the steam it asked for that it got |
-| `drain_flow` | `drainKgPerS` | kg/s | 0 to 600 | NUMBER |
+| `drain_flow` | `drainKgPerS` | kg/s | 0 to 1000 | NUMBER, cascade out: what came in plus the heater's own extraction steam |
+| `drain_enthalpy`, `drain_temperature` | `drainEnthalpyKJPerKg`, `drainTemperatureC` | kJ/kg, degC | 0 to 1500, 0 to 300 | NUMBER, energy of the cascade leaving |
+| `drain_in_flow`, `drain_in_enthalpy` | `drainInKgPerS`, `drainInEnthalpyKJPerKg` | kg/s, kJ/kg | 0 to 1000, 0 to 1500 | NUMBER, cascade coming in (heater above and MSR) |
+| | `drainFromMsrKgPerS`, `drainInTemperatureC`, `stage`, `drainTo`, `lostDrainKg` | | | CC only: the part from the MSR, the stage name ("HP heater 1" is the hottest), the readout line, mass that had nowhere to go |
 | `in_service` | `inService` | | | BOOLEAN; command `in_service` (TOGGLE), CC `setInService(on)` |
 | `water_piped`, `steam_piped`, `drain_piped` | `waterPiped`, `steamPiped`, `drainPiped` | | | BOOLEAN, which flanges reach something useful |
 
@@ -962,7 +965,9 @@ Moisture separator reheater:
 | `separated_flow` | `waterRemovedKgPerS` | kg/s | 0 to 400 | NUMBER |
 | `reheat_power` | `reheatMW` | MW | 0 to 500 | NUMBER |
 | `in_service` | `inService` | | | BOOLEAN; command `in_service` (TOGGLE), CC `setInService(on)` |
-| `heating_steam_piped`, `live_steam`, `drain_piped` | `heatingSteamPiped`, `liveSteam`, `drainPiped` | | | BOOLEAN |
+| `separator_outlet_enthalpy` | `separatorOutletEnthalpyKJPerKg` (flow: `separatorOutletKgPerS`, same as `waterRemovedKgPerS`) | kJ/kg | 0 to 1500 | NUMBER |
+| `reheater_outlet_flow`, `reheater_outlet_pressure`, `reheater_outlet_enthalpy` | `reheaterOutletKgPerS`, `reheaterOutletPressurePsia`, `reheaterOutletEnthalpyKJPerKg` | kg/s, psia, kJ/kg | 0 to 200, 0 to 1500, 0 to 1500 | NUMBER, the heating steam after the reheater |
+| `heating_steam_piped`, `live_steam`, `drain_piped` | `heatingSteamPiped`, `liveSteam`, `drainPiped` | | | BOOLEAN; `drain_piped`: an outlet reaches a heater or a condenser. CC also `reheaterOutletPiped`, `drainTo`, `lostDrainKg` |
 
 ## RWCU stainless steel nanofilter
 
