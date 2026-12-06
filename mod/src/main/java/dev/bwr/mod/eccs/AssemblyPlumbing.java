@@ -100,11 +100,11 @@ public final class AssemblyPlumbing {
                 continue;
             }
             if(s.getBlock() instanceof ProcessAssembly assembly) {
-                if(assembly.portAt(s,node.face())!=role||(s.getBlock() instanceof dev.bwr.mod.flow.JetPumpBlock)!=jet)valid=false;
+                if(assembly.portAt(s,node.face())!=role&&!(role.isSteamInlet()&&assembly.portAt(s,node.face())!=null&&assembly.portAt(s,node.face()).isSteamInlet())||(s.getBlock() instanceof dev.bwr.mod.flow.JetPumpBlock)!=jet)valid=false;
                 continue;
             }
             boolean accepted=switch(role) {
-                case STEAM_INLET -> s.is(BwrBlocks.RPV_STEAM_OUTLET.get());
+                case STEAM_INLET, STEAM_INLET_LP -> s.is(BwrBlocks.RPV_STEAM_OUTLET.get());
                 case STEAM_EXHAUST -> dev.bwr.mod.steam.SteamLineNetwork.isQuencher(s)||s.is(BwrBlocks.TURBINE_STEAM_OUTLET.get());
                 case WATER_SUCTION -> jet?s.is(BwrBlocks.RECIRCULATION_PUMP.get()):s.is(BwrBlocks.CONDENSATE_STORAGE_TANK.get())||s.is(BwrBlocks.SUPPRESSION_POOL_CONTROLLER.get())||s.is(BwrBlocks.SUPPRESSION_POOL_SUCTION.get())
                         || s.getBlock() instanceof dev.bwr.mod.reactor.RecirculationPortBlock port && port.isOutlet();
@@ -113,7 +113,7 @@ public final class AssemblyPlumbing {
             };
             if(accepted){ends.add(next);opening=Math.max(opening,route.opening());}
             else if(s.is(BwrBlocks.RECIRCULATION_PUMP.get())||isWaterEndpoint(s)||s.is(BwrBlocks.RPV_STEAM_OUTLET.get())||dev.bwr.mod.steam.SteamLineNetwork.isQuencher(s)
-                    ||(s.getBlock() instanceof dev.bwr.mod.steam.SafetyReliefValveBlock)||(s.is(BwrBlocks.TURBINE_STEAM_OUTLET.get())&&role!=AssemblyPort.STEAM_INLET))valid=false;
+                    ||(s.getBlock() instanceof dev.bwr.mod.steam.SafetyReliefValveBlock)||(s.is(BwrBlocks.TURBINE_STEAM_OUTLET.get())&&!role.isSteamInlet()))valid=false;
         }
         return new Line(List.copyOf(ends),graph.cells(),valid,opening);
     }

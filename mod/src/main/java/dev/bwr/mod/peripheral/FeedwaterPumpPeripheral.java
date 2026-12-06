@@ -299,6 +299,41 @@ public class FeedwaterPumpPeripheral implements IPeripheral {
         m.put("computerControlled", be.isComputerControlled());
         m.put("attached", be.isAttached());
         m.put("turbineDriven", be.design().drive() == PumpDesign.Drive.STEAM_TURBINE);
+        if (be.design().drive() == PumpDesign.Drive.STEAM_TURBINE) {
+            // Lube oil, bearings and steam admission (TURBINE-DRIVEN-PUMPS.md); the oil readings only while the oil is piped.
+            m.put("oilPiped", be.isOilPiped());
+            m.put("oilPump", be.oilPumpWord());
+            if (be.isOilPiped()) {
+                m.put("oilPressurePsig", be.getOilPressurePsig());
+                m.put("oilFilm", be.getOilFilm());
+                m.put("oilTempC", be.getOilTemperatureC());
+                m.put("bearingTempC", be.getBearingTemperatureC());
+                m.put("auxOilPumpRunning", be.isAuxOilPumpRunning());
+                m.put("shaftOilPumpRunning", be.isShaftOilPumpRunning());
+                m.put("oilSupplyPiped", be.isOilSupplyPiped());
+                m.put("oilDrainPiped", be.isOilDrainPiped());
+                m.put("oilReturnFiltered", be.isOilReturnFiltered());
+                m.put("oilPressureAlarm", be.oilPressureAlarm());
+                m.put("bearingAlarm", be.bearingAlarm());
+            }
+            m.put("bearingDamage", be.getBearingDamage());
+            m.put("bearingSeized", be.isSeized());
+            m.put("lpSteam", be.getLpSteamKgPerS());
+            m.put("hpSteam", be.getHpSteamKgPerS());
+            m.put("lpSteamPiped", be.isLpSteamPiped());
+            m.put("hpSteamPiped", be.isHpSteamPiped());
+            if (!Double.isNaN(be.getLpSteamPsia())) m.put("lpSteamPsia", be.getLpSteamPsia());
+            m.put("exhaustToCascade", be.isExhaustToCascade());
+            if (be.isExhaustToCascade()) {
+                m.put("exhaustTempC", FeedwaterPumpBlockEntity.exhaustTemperatureC());
+                m.put("exhaustKJPerKg", be.getExhaustEnthalpyKJPerKg());
+                m.put("exhaustNotTaken", be.isExhaustRejected());
+                m.put("exhaustBlocked", be.isExhaustBlocked());
+                m.put("exhaustToHeater", be.getExhaustToHeaterKgPerS());
+                m.put("exhaustToCondenser", be.getExhaustToCondenserKgPerS());
+                if (!Double.isNaN(be.getExhaustHeaterShellC())) m.put("exhaustHeaterShellC", be.getExhaustHeaterShellC());
+            }
+        }
         return m;
     }
 }

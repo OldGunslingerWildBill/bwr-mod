@@ -135,6 +135,15 @@ public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
     /** The condenser this machine's own cascade line ends at, or null. */
     protected CondenserBlockEntity cascadeCondenser(Level l, int depth) { return condenserOf(l, drainRoute, depth); }
 
+    /**
+     * The condenser at the end of this machine's cascade line, for a stream piped to this machine that it does not take (a feed pump
+     * turbine's exhaust that is too cool for the shell, TURBINE-DRIVEN-PUMPS.md): it goes on to the condenser so that no mass is lost.
+     */
+    public final CondenserBlockEntity cascadeEnd(Level l) { return cascadeCondenser(l, 0); }
+
+    /** Puts {@code kg} holding {@code kJ} into a condenser's hotwell, as a cascade line that ends on its shell does. Returns what was taken. */
+    public static double sendToCondenser(CondenserBlockEntity c, double kg, double kJ) { return kg > 0 && c != null && c.ready() ? intoCondenser(c, kg, kJ) : 0; }
+
     /** The name a string stage goes by in the plant: HP heater 1 is the hottest, LP heater 1 the coldest. */
     public static String stageName(int stage) {
         return stage >= dev.bwr.core.feedwater.FeedwaterHeaterString.LP_STAGES

@@ -739,7 +739,7 @@ public class EccsPumpBlockEntity extends BlockEntity {
     private int assemblyConnections;
     /** Last simulation sample; opening a panel never traverses the pipe graph. */
     public boolean assemblyPortReady(AssemblyPort port) {
-        int bit=switch(port) {case STEAM_INLET->1;case STEAM_EXHAUST->2;case WATER_SUCTION->4;case WATER_DISCHARGE->8;};
+        int bit=switch(port) {case STEAM_INLET->1;case STEAM_EXHAUST->2;case WATER_SUCTION->4;case WATER_DISCHARGE->8;case STEAM_INLET_LP->0;};
         return (assemblyConnections&bit)!=0;
     }
 

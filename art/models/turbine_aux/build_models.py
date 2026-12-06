@@ -554,12 +554,73 @@ export_scene(scene, 'lube_oil_conditioner.json', {'size': [1, 1, 1], 'controller
 scene = new_scene('BWR | lube oil conditioner lamp on')
 lens_disc(scene, 'lamp lens (lit)', (LAMP_X, LAMP_Y, .586), (LAMP_X, LAMP_Y, .580), .056, LENSON)
 export_scene(scene, 'lube_oil_conditioner_lamp_on.json', {'size': [1, 1, 1], 'controller': [0, 0, 0], 'ports': []})
+# ---- feed pump turbine auxiliary oil pump (TURBINE-DRIVEN-PUMPS.md): a motor-driven screw pump on a baseplate. Oil comes in on the back
+# (+Z) from a Main Oil Tank's suction outlet and leaves on the front (-Z) to the turbine's oil supply connection: a flange the size of the
+# Lube Oil Pipe's machine flange on each of those two faces at the pipe centre (0.5, 0.5), as on the Oil Filter Housing. The motor lies
+# across the skid (along X) and drives the pump through a guarded coupling; FE goes in on any other face.
+scene = new_scene('BWR | rft aux oil pump')
+box(scene, 'baseplate', (.06, 0, .10), (.94, .05, .90), GREY)
+box(scene, 'baseplate drip rim', (.04, .05, .08), (.96, .07, .92), GREY)
+box(scene, 'baseplate deck', (.07, .05, .11), (.93, .075, .89), BODY)
+for x in (.10, .90):
+    for z in (.14, .86):
+        bolt(scene, 'anchor bolt', (x, .075, z), (x, .10, z), .018)
+# the pump: a horizontal screw pump casing across the flow, on a pedestal
+box(scene, 'pump pedestal', (.26, .075, .40), (.50, .34, .60), GREY)
+cyl(scene, 'pump casing', (.22, .5, .5), (.52, .5, .5), .165, BODY)
+sleeve(scene, 'pump end cover', (.19, .5, .5), (.22, .5, .5), .175, 0, STEEL)
+sleeve(scene, 'pump drive end flange', (.52, .5, .5), (.545, .5, .5), .175, .05, STEEL)
+for i in range(8):
+    a = i * math.tau / 8
+    bolt(scene, 'end cover bolt', (.175, .5 + .14 * math.cos(a), .5 + .14 * math.sin(a)), (.22, .5 + .14 * math.cos(a), .5 + .14 * math.sin(a)), .014)
+for x in (.29, .37, .45):
+    sleeve(scene, 'pump casing rib', (x, .5, .5), (x + .02, .5, .5), .175, .16, STEEL)
+# suction from the back flange, discharge to the front flange
+cyl(scene, 'suction nozzle', (.37, .5, .66), (.37, .5, .80), .075, BODY)
+cyl(scene, 'suction elbow', (.37, .5, .80), (.5, .5, .80), .075, BODY)
+cyl(scene, 'suction pipe', (.5, .5, .76), (.5, .5, .985), .075, BODY)
+cyl(scene, 'discharge nozzle', (.37, .5, .34), (.37, .5, .20), .075, BODY)
+cyl(scene, 'discharge elbow', (.37, .5, .20), (.5, .5, .20), .075, BODY)
+cyl(scene, 'discharge pipe', (.5, .5, .24), (.5, .5, .015), .075, BODY)
+housing_flange(scene, 'suction', 1.0, 1)
+housing_flange(scene, 'discharge', 0.0, -1)
+# relief valve from the discharge back to the suction, and a discharge pressure gauge
+cyl(scene, 'relief valve riser', (.37, .58, .24), (.37, .78, .24), .022, STEEL)
+cyl(scene, 'relief valve body', (.37, .78, .20), (.37, .78, .30), .04, RED)
+cyl(scene, 'relief return line', (.37, .78, .30), (.37, .78, .74), .018, BROWN)
+cyl(scene, 'relief return drop', (.37, .78, .74), (.37, .58, .74), .018, BROWN)
+cyl(scene, 'gauge stem', (.5, .575, .12), (.5, .66, .12), .012, STEEL)
+cyl(scene, 'pressure gauge', (.5, .70, .135), (.5, .70, .105), .05, STEEL)
+lens_disc(scene, 'gauge dial', (.5, .70, .105), (.5, .70, .099), .042, PALE)
+# coupling and its guard, then the motor
+cyl(scene, 'pump shaft', (.545, .5, .5), (.66, .5, .5), .028, STEEL)
+sleeve(scene, 'coupling guard', (.555, .5, .5), (.65, .5, .5), .085, .07, YELLOW)
+box(scene, 'coupling guard foot', (.57, .075, .44), (.635, .43, .56), YELLOW)
+cyl(scene, 'motor drive end bell', (.66, .5, .5), (.69, .5, .5), .115, BLUE)
+cyl(scene, 'motor frame', (.69, .5, .5), (.86, .5, .5), .13, BLUE)
+for x in (.705, .735, .765, .795, .825):
+    sleeve(scene, 'motor cooling fin', (x, .5, .5), (x + .014, .5, .5), .142, .12, BLUE)
+cyl(scene, 'motor fan cowl', (.86, .5, .5), (.925, .5, .5), .12, STEEL)
+sleeve(scene, 'fan cowl grille', (.921, .5, .5), (.929, .5, .5), .10, .03, DARK)
+box(scene, 'motor foot', (.69, .345, .38), (.86, .375, .62), GREY)
+box(scene, 'motor stand', (.69, .075, .40), (.86, .345, .43), GREY)
+box(scene, 'motor stand', (.69, .075, .57), (.86, .345, .60), GREY)
+box(scene, 'motor terminal box', (.72, .62, .43), (.83, .71, .57), STEEL)
+cyl(scene, 'conduit gland', (.775, .71, .5), (.775, .75, .5), .022, DARK)
+# local start/stop station on a post
+box(scene, 'control station post', (.14, .075, .76), (.17, .52, .79), GREY)
+box(scene, 'control station', (.10, .52, .74), (.21, .68, .81), GREY)
+cyl(scene, 'start button', (.155, .635, .74), (.155, .635, .728), .018, material('start button green', (.05, .45, .12)))
+cyl(scene, 'stop button', (.155, .565, .74), (.155, .565, .728), .018, RED)
+export_scene(scene, 'rft_aux_oil_pump.json', {'size': [1, 1, 1], 'controller': [0, 0, 0], 'ports': []})
+
 
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'turbine_aux.blend'))
 print('Saved the editable Blender scenes and exported their meshes.')
 
 
 # ---- headless preview renders (one per block, one combined), written after the .blend is saved ----
+
 def preview(scene_list, filename, offsets, size=(1280, 720), eye=(1.6, -2.1, 1.5), focus=None, zoom=None):
     pv = bpy.data.scenes.new('Preview | ' + filename)
     for sc, off in zip(scene_list, offsets):
@@ -616,7 +677,8 @@ def named(label):
 if '--no-preview' not in __import__('sys').argv:
     # Blender coordinates: game x -> X, game z -> -Y, so "south" game offsets use xyz(). The camera looks from the front (north, -Z game = +Y blender).
     for name, scene_name in (('main_oil_tank', 'main oil tank'), ('generator_cooling_skid', 'generator cooling skid'), ('shaft_oil_pump', 'shaft oil pump'),
-                             ('oil_filter_housing', 'oil filter housing a_closed'), ('lube_oil_conditioner', 'lube oil conditioner')):
+                             ('oil_filter_housing', 'oil filter housing a_closed'), ('lube_oil_conditioner', 'lube oil conditioner'),
+                             ('rft_aux_oil_pump', 'rft aux oil pump')):
         preview([named(scene_name)], name + '.png', [(0, 0, 0)], eye=(-1.5, 2.2, 1.4))
         preview([named(scene_name)], name + '_back.png', [(0, 0, 0)], eye=(1.6, -2.2, 1.4))
     pair = [named('lube oil conditioner'), named('lube oil conditioner lamp on')]

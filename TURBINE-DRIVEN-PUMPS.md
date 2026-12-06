@@ -6,7 +6,7 @@ The three steam-turbine-driven pumps have new exterior models:
 - `bwr:rcic_twl`: the RCIC Terry turbine and pump skid.
 - `bwr:hpci_turbine`: the HPCI Terry turbine and pump skid.
 
-Only the appearance changed. Each machine keeps all of these:
+Only the appearance changed in that remodel. Since a66 the feed pump turbine also has a lube oil supply from the main turbine's oil system, a second steam inlet for low-pressure steam and a choice of exhaust: see [Feed pump turbine: lube oil, steam sources and exhaust](#feed-pump-turbine-lube-oil-steam-sources-and-exhaust) below. Each machine keeps all of these:
 
 - the same block ID and footprint;
 - the same controller cell;
@@ -35,6 +35,8 @@ The skid is a fabricated baseplate with a drip rim and anchor bolts. On it, from
 - **Steam admission.** All of it sits above the casing. Steam comes down from the existing inlet flange through an insulated elbow with jacket bands. It then passes the main stop valve, which has a horizontal hydraulic actuator, a spring can, a limit-switch box and oil tubing. Next comes the control-valve steam chest, with steam leads down into the casing. The control valves use a bar lift: posts, a crossbar and valve stems, worked by a hydraulic servomotor with its lever.
 - **Lube oil console (south side).** It has a reservoir, two motor-driven oil pumps, a duplex filter with a transfer handle, an oil cooler on saddles and a gauge. An oil supply header runs along the north side, with risers to all four bearings.
 - **Local gauge board (north side).** It has three gauges with impulse tubing.
+- **Low-pressure steam inlet (north side, a66).** A second admission flange at shaft height, beside the gauge board, with its own LP stop valve (actuator standing on it) and a lead into the casing's low-pressure stages. It is on the north side and not beside the main inlet on top because steam lines in neighbouring cells join.
+- **Oil connections (south side, a66).** Two Lube Oil Pipe flanges on the console, the size of the pipe's own machine flange (as on the Oil Filter Housing): **supply in**, cobalt blue band, on the reservoir (cell 4,0,2 south) and **drain out**, brown band, past the oil cooler (cell 6,0,2 south). They are two cells apart because Lube Oil Pipes in neighbouring cells join.
 
 ### RCIC Terry skid (5 x 4 x 5)
 
@@ -87,7 +89,7 @@ Columbia Generating Station (BWR/5) is the reference plant. It has RCIC and a mo
 
 | Model | Source triangles, old | Source triangles, new | Cells |
 | --- | ---: | ---: | ---: |
-| Feed pump turbine | 8,580 | 16,342 | 81 |
+| Feed pump turbine | 8,580 | 16,342 (19,094 with the a66 flanges) | 81 |
 | RCIC skid | 19,832 | 22,148 | 100 |
 | HPCI skid | 22,480 | 24,932 | 175 |
 
@@ -98,6 +100,49 @@ Baked quads reported by the client model check, across all four rotations includ
 - HPCI: 141,240 to 143,352.
 
 These machines are ordinary chunk-baked block models. The machine mesh cache in [MACHINE-RENDERING.md](MACHINE-RENDERING.md) does not hold them. They cost chunk-mesh vertices only when a chunk section rebuilds. Hidden stud ends and the seated ends of fasteners are not modelled. Segment counts were reduced until the RCIC and HPCI skids were within about 10 % of the old models.
+
+## Feed pump turbine: lube oil, steam sources and exhaust
+
+House rule, as everywhere: **nothing acts on its own.** No pump starts or stops itself, no steam source changes over, nothing trips. Every reading below is a fact for your screen, panel or program. The laws are `dev.bwr.core.feedwater.RftLube` and `RftSteam` (core test `RftLubeTest`); the machine is `FeedwaterPumpBlockEntity`. All numbers are game calibration.
+
+### Lube oil from the main turbine oil system
+
+```
+ MAIN OIL TANK --suction outlet (below)--> [ FEED PUMP TURBINE AUXILIARY OIL PUMP ] --> supply (blue) --> RFT bearings
+       ^                                     AC, 15 kW, you switch it                                        |
+       |                                                                                                     v
+   return inlet <-- OIL FILTER HOUSING(S) <-- main turbine return line <----------------------------- drain (brown)
+```
+
+- **The new block: Feed Pump Turbine Auxiliary Oil Pump** (`rft_aux_oil_pump`). One block, a motor-driven screw pump on a baseplate. **Suction on its back** from a Main Oil Tank's **suction outlet** (the tank's bottom face, the same outlet the shaft-driven main oil pump and the conditioner use); **discharge on its front** to the turbine's supply connection. FE on any other face, **15 kW (1,119 FE/t)** while it runs. It is switched on and off by its screen (right-click), **redstone** (power starts it, losing the power stops it, only a change is a command), a **panel** (signal and command `on`) or **CC** (`bwr_rft_aux_oil_pump`: `start()`, `stop()`, `setRunning(bool)`, `getStatus()`). It has no ticker: the turbine it feeds steps it, once a tick however many turbines it feeds, so a pump with no turbine on its discharge draws nothing. Recipe: 4 iron, a copper ingot, 2 Lube Oil Pipes, a piston, redstone; **with Mekanism** steel, bronze and a basic circuit (MEKANISM-RECIPES.md).
+- **Flows.** The auxiliary pump delivers **100 %** of the flow the bearings need at rated speed (it carries a start alone, and could carry the turbine at speed). The turbine's **own shaft-driven oil pump** delivers `(speed / 90 %)^2`, at most 100 %: nothing at standstill, 11 % at 30 % speed, all of it from 90 % speed. It draws **through the same supply line** (through the idle auxiliary pump's casing), so it needs the line open and oil in the tank, not a running pump. The bearings need `0.4 + 0.6 x speed`; the film is delivered over needed (0 to 1), the header pressure 25 psig at exactly the rated flow, capped at 30 psig (both pumps).
+- **The changeover is yours.** The shaft pump alone gives a full film from **86 % speed** up. Start the auxiliary pump before you roll the turbine; once it is up to speed, stop the auxiliary pump and the shaft pump carries the bearings: 15 kW saved. Nothing stops or starts the auxiliary pump for you: slow the turbine below about 86 % with it off and the film thins (0.90 at 80 % speed, 0.58 at 60 %, 0.19 at 30 %).
+- **The return.** Oil comes back through the drain connection, which must lead (through open valves) to the **return inlet of a tank the oil came from**. Pipe it into the main turbine's return line **upstream of the filter housings**, and it is filtered with the rest and goes back to the tank (`oilReturnFiltered` says whether a housing is in the way home, in the run or bolted on the tank). Oil with no way back is no oil.
+- **Bearings.** The main turbine's laws on the feed pump turbine's speed (`RftLube` calls `TurbineAux`): bearing metal relaxes toward the oil temperature plus 28 K at rated speed (tau 90 s); a missing film multiplies the rise by up to 61. **No oil at rated speed: 115 C in about 7 s from a warm bearing, then damage, 1.2 % a second per 60 K over 115 C; about a minute to 100 %**, where the journals have wiped and **the shaft seizes** (no steam is admitted until the bearings are renewed: use a **Turbine Rebuild Kit** on the stopped turbine). The oil is at the tank's temperature (the console's own cooler takes the bearing heat, about 1 % of the main train's, and none is put into the tank); the turbine's circulation adds no oil loss of its own (the tank's loss law is the main train's).
+- **Wail and smoke.** Over 115 C a dry bearing wails while the shaft turns and smokes from the turbine, by the main turbine's laws and sound (`TurbineSounds.bearing`, `BearingSmoke.puff`; TURBINE-MAINTENANCE.md, *A running hall*). Effects only. There is no oil fire on the feed pump turbine.
+- **Readings.** The pump control screen has a *Lube oil* row (pressure and which pump: auxiliary, shaft, both, NO PUMP, or *own console*) and a *Bearings* row (temperature, damage, SEIZED). Right-click readout, signals and CC: SIGNALS.md, *Feedwater pump*. Alarms (readings only): oil pressure under 15 psig while turning, bearing over 100 C.
+
+**Old builds and saves (how the old behaviour is kept).** A turbine with **no Lube Oil Pipe on either oil connection** runs on "its own built-in console", exactly as before: no oil model, no bearing temperature, no damage, and its save gains no key. The oil system governs a turbine from the moment a Lube Oil Pipe (or valve or housing) stands against its supply or drain connection, and for as long as one does: the choice is the pipework at the two flanges, so a shut valve or a cut line further along **starves** a piped turbine and never puts it back on its console. The older 7 x 3 x 3 footprint (saves from before the remodel) and compact machines have no oil connections and no second steam inlet and stay on their console. New keys, each written only when not its default: `BearingC` (only while piped and not 25 C), `BearingDamage` (above 0), `LpSteamKg` and `ExhaustHoldKg`/`ExhaustHoldKJ` (above 0) on the turbine; `RftOn` and `Powered` on the auxiliary pump. No key was renamed.
+
+### Steam sources: dual admission
+
+A real reactor feed pump turbine has two steam chests. **Low-pressure steam from the hot reheat line** (the crossover between the HP and LP turbines, downstream of the moisture separator reheaters: about 145 psia and 205 C at power) is the normal supply at power, because it has already done its work in the HP turbine. **High-pressure main steam** is the start-up and low-load supply: hot reheat pressure follows turbine load and is nothing before the main turbine is loaded.
+
+- **Main steam inlet (top, as always).** A steam line to a vessel steam nozzle, or teed onto the main steam header that leads to one. Unchanged: a turbine with only this inlet piped runs exactly as it did (same numbers, same code path).
+- **Low-pressure inlet (north side, new).** **Tee a steam line off the hot reheat line, anywhere between the MSR outlet and the LP turbine inlets, and run it to this inlet.** (The rule the code applies: the branch's line reaches the HP turbine's exhaust flange, through a moisture separator reheater or, in a plant with none, directly: a tee on the crossover.) The turbine draws from that header and **the LP turbines get what is left**: mass is conserved and the main train's LP work drops by what the feed pump turbine takes. The line's conditions are the MSR outlet's: **about 145 psia and 205 C at rated load, the pressure lower in proportion to turbine load** (the HP exhaust pressure times the HP turbine's steam flow over the rated flow, as the heaters' shell pressures go). In a world (GameTest, 85 % load, pump on recirculation): 5.4 kg/s at 123 psia, the LP turbines' steam down 5.2 kg/s (the rest is reheat steam the MSR no longer draws), the train 1,347.4 to 1,344.3 MW. Either inlet takes whatever its line supplies (main steam piped to the second inlet works too), but keep the two networks apart: a steam line that joins the main steam header to the crossover upsets the other machines on both.
+- **Low-pressure steam first.** With both piped the turbine takes what the low-pressure line gives and makes up the rest from main steam. A kilogram of steam is worth the work it does expanding to the exhaust: 858 kJ/kg at 1,015 psia, 417 kJ/kg at 145 psia (worth 0.49), so the turbine needs **about twice the mass on reheat steam**: the main steam chest passes 24 kg/s, the low-pressure chest 50 kg/s. At low turbine load the reheat steam is worth little (0.26 at 40 psia) and main steam carries the turbine: that is the real start-up sequence, and here it follows from the pressures, not from a rule.
+- **Valves are yours.** A steam valve in either line limits or shuts that supply. Nothing opens one or changes over.
+- **Where the low-pressure steam comes from (mass).** The turbine keeps a standing request on the HP turbine's exhaust, as a feedwater heater does (`requestExtraction`, a tap at the HP exhaust), and holds what arrives in its LP chest (at most 0.15 s of full flow, saved as `LpSteamKg`). Steam it takes never reaches the LP turbine, so the main generator loses that steam's LP work; the reheat steam the MSR would have used on it is not drawn, and its 25 K of superheat is not counted in the feed pump turbine's work or exhaust (the turbine law works on pressure). A stopped turbine asks for none.
+- **Readings.** `lp_steam`, `hp_steam`, `lp_steam_pressure` (signals), `lpSteam`, `hpSteam`, `lpSteamPsia`, `lpSteamPiped`, `hpSteamPiped` (CC), a *Steam* row on the screen when a low-pressure line is piped.
+
+### Exhaust
+
+- **To the condenser, as before**: the exhaust flange piped to the turbine exhaust receiver it has always used. Unchanged.
+- **Or into the feedwater heater cascade**: the exhaust flange piped (steam line) to a heater's `DRAIN_IN`, or straight onto a condenser's shell (a cascade inlet). Mass and enthalpy only, like the rest of the cascade. **A heater takes the exhaust only while it is hotter than the saturation temperature of the heater's shell**: the exhaust is 99 C (saturated at the 14.7 psia exhaust pressure), so at rated load that is LP heater 1 (69 C); LP heater 2 (109 C) and above do not. Not taken, it is flagged on the readout (`NOT TAKEN by ...`, `exhaust_not_taken`) and goes on to the condenser that heater's cascade ends at; if there is none it waits in the line (5 kg at most, saved) and the turbine is held back (`exhaust_blocked`). **No mass is lost.** FEEDWATER-HEATING.md, *The heater cascade*, has the numbers.
+
+### Tests
+
+Core `RftLubeTest` (4): the auxiliary pump carries a start and the shaft pump takes over near speed; no oil heats and damages the bearings and oil does not; dual admission takes low-pressure steam first; the exhaust keeps the energy the shaft did not take. GameTests `RftOilTests` (7, namespace `bwroil`): the oil connections and the second steam inlet are where the model has them and nothing else joins them; a turbine with no oil pipe runs on its own console and saves nothing new; the auxiliary pump carries a start, both pumps deliver at speed, the player's changeover, nothing restarts the pump on a slow-down; lost oil (a shut valve, a cut drain, an empty tank) wipes the bearings and the shaft seizes, saves and renewal; the pump by switch, redstone and signals, and the return through a filter housing; low-pressure steam from the HP exhaust drives the turbine and is accounted for (and `FeedwaterHeatingTests.aFeedPumpTurbineOnATeeFromTheMsrOutletRunsOnReheatSteamAndTheLpTurbinesGetWhatIsLeft`, namespace `bwrfwheat`, on the real turbine hall with an MSR: the turbine runs on the tee alone, the LP turbines' steam drops by what it takes, the train's work drops, a shut valve in the branch gives it back); the exhaust goes into a heater only when it is hotter than the shell, otherwise on to the condenser or held, with no mass lost. The turbine pump shots (`-PbwrTurbinePumpShots`) pipe both steam inlets and the oil loop and fail if a pipe does not join its flange or the oil network does not read the loop; the tenth picture is `rfpt-oil-piping`.
 
 ## Rebuilding
 
@@ -111,7 +156,7 @@ python tools-export-modern.py --check
 python tools-export-terry.py --check
 ```
 
-`build_models.py` checks the ports, footprint and controller cell against the shipped `data/bwr/pump_models/*.json` before it writes anything. It also refuses any geometry outside the footprint. It writes these files:
+`build_models.py` checks the ports, footprint and controller cell against the shipped `data/bwr/pump_models/*.json` before it writes anything (to add or move a process port, change the shipped manifest's `game_ports` first). The feed pump turbine's oil connections are `TFP_OIL_PORTS` there and `oil_ports` in its manifest. It also refuses any geometry outside the footprint. It writes these files:
 
 - `art/models/modern/turbine_feed_pump.json`;
 - `art/models/terry/{rcic_twl,hpci_turbine}.json`;
@@ -131,7 +176,7 @@ In-game pictures with all four ports piped:
 C:\Users\14238\Downloads\bwr-mod-handoff\run-mc.ps1 -Dir <worktree> -Log <log> -GradleArgs ':mod:runTurbineModelCheck','-PbwrTurbinePumpShots=<label>','--offline','--console=plain'
 ```
 
-This saves nine pictures to `mod/run/turbineModelCheck/turbine-pump-shots/<label>/`, three angles for each machine. The check fails if the first pipe on any port does not join its flange.
+This saves ten pictures to `mod/run/turbineModelCheck/turbine-pump-shots/<label>/`: three angles for each machine and the feed pump turbine's oil piping (`rfpt-oil-piping`). The check fails if the first pipe on any port does not join its flange.
 
 ## REFERENCES
 

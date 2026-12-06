@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 /** A turbine auxiliary skid: the Main Oil Tank (kind 0), the Shaft-Driven Main Oil Pump (1) or the Generator Cooling Skid (2). */
 public class TurbineAuxScreen extends BwrScreen<TurbineAuxMenu> {
-    private BwrButton acPump, dcPump, statorPumps, conditioner;
+    private BwrButton acPump, dcPump, statorPumps, conditioner, rftPump;
 
     public TurbineAuxScreen(TurbineAuxMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 400, 150);
@@ -23,6 +23,7 @@ public class TurbineAuxScreen extends BwrScreen<TurbineAuxMenu> {
     private boolean shaftPump() { return menu.kind == 1; }
     private boolean cooling() { return menu.kind == 2; }
     private boolean conditionerKind() { return menu.kind == 4; }
+    private boolean rftPumpKind() { return menu.kind == 5; }
 
     private static String pump(boolean running, boolean on, double fe) {
         return (running ? "running" : on ? "no power" : "off") + ", " + big(fe) + " FE";
@@ -30,7 +31,7 @@ public class TurbineAuxScreen extends BwrScreen<TurbineAuxMenu> {
 
     /** The word of the chip on the title rail. */
     private String attachedWord() {
-        return menu.attached ? (conditionerKind() ? "On a tank" : "Attached") : "Not attached";
+        return menu.attached ? (conditionerKind() || rftPumpKind() ? "On a tank" : "Attached") : "Not attached";
     }
 
     @Override
@@ -76,6 +77,15 @@ public class TurbineAuxScreen extends BwrScreen<TurbineAuxMenu> {
                 Layout.row("Oil in the tank", () -> grouped(menu.oilFraction * TurbineAux.OIL_TANK_L, 0) + " L"),
                 Layout.controls(BwrStyle.SP1).add(conditioner, 1),
                 Layout.note("Oil in on the back flange from the tank's suction outlet, cleaned oil out on the front flange to the tank's fill connection; or bolted straight on the tank.")).showIf(this::conditionerKind);
+        if (rftPump == null) rftPump = BwrButton.secondary("Oil pump", "Start or stop the feed pump turbine's AC auxiliary oil pump. It draws FE on any face but its two oil flanges. It carries the bearings through a start; stop it once the turbine's own shaft-driven pump has taken over (about 86 % speed and up). Nothing starts or stops it for you.",
+                b -> menu.sendCommand(TurbineAuxMenu.CMD_CONDITIONER, menu.condOn ? 0 : 1)).lamp(() -> menu.condOn ? Status.NORMAL : Status.OFF);
+        var rft = Layout.card("Feed pump turbine auxiliary oil pump",
+                Layout.row("State", () -> menu.condRun ? "running" : menu.condOn ? (menu.acFe < dev.bwr.mod.power.TurbineAuxBlockEntity.RFT_PUMP_FE_PER_TICK ? "no power" : "no oil at the suction, or no turbine on its discharge") : "stopped")
+                        .status(() -> menu.condOn && !menu.condRun ? Status.CAUTION : Status.NONE),
+                Layout.row("Power", () -> big(menu.acFe) + " FE")
+                        .tip("It draws " + (int) dev.bwr.core.feedwater.RftLube.AUX_PUMP_W / 1000 + " kW (FE on any face but the two oil flanges) while it runs."),
+                Layout.controls(BwrStyle.SP1).add(rftPump, 1),
+                Layout.note("Oil in on the back flange from a Main Oil Tank's suction outlet, out on the front flange to the feed pump turbine's oil supply connection (blue). The turbine's drain (brown) goes to the main turbine's return line, upstream of the filters.")).showIf(this::rftPumpKind);
         var gen = Layout.card("Generator cooling",
                 Layout.row("Winding temperature", () -> num(menu.windingC, 1), "\u00B0C"),
                 Layout.meter("Winding against its 130 C limit", () -> menu.windingC / TurbineAux.WINDING_LIMIT_C,
@@ -94,9 +104,9 @@ public class TurbineAuxScreen extends BwrScreen<TurbineAuxMenu> {
                 Layout.row("Warm side", () -> grouped(menu.hotKg, 0) + " kg, " + num(menu.hotC, 1) + " \u00B0C"),
                 Layout.controls(BwrStyle.SP1).add(acPump, 1).add(dcPump, 1).showIf(this::tank),
                 Layout.controls(BwrStyle.SP1).add(statorPumps, 1).showIf(this::cooling),
-                Layout.note("Cold water in on the left flange, warm out on the right, seen from the front.")).showIf(() -> !shaftPump() && !conditionerKind());
+                Layout.note("Cold water in on the left flange, warm out on the right, seen from the front.")).showIf(() -> !shaftPump() && !conditionerKind() && !rftPumpKind());
         return Layout.column(BwrStyle.SP2,
-                Layout.split(BwrStyle.SP2).add(oil, 3).add(gen, 3).add(shaftCard, 3).add(cond, 3).add(right, 2).stackBelow(360),
+                Layout.split(BwrStyle.SP2).add(oil, 3).add(gen, 3).add(shaftCard, 3).add(cond, 3).add(rft, 3).add(right, 2).stackBelow(360),
                 // the status line, unless it only repeats the chip on the title rail
                 Layout.note(() -> menu.status).body().showIf(() -> !menu.status.equalsIgnoreCase(attachedWord())));
     }
@@ -110,6 +120,7 @@ public class TurbineAuxScreen extends BwrScreen<TurbineAuxMenu> {
     protected void containerTick() {
         super.containerTick();
         if (acPump == null) return;
+        if (rftPump != null) rftPump.active = menu.present;
         acPump.active = dcPump.active = statorPumps.active = conditioner.active = menu.present;
     }
 }

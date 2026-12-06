@@ -46,9 +46,12 @@ public class PumpAssemblyBlock extends BaseEntityBlock implements SteamLinePort,
     private final Kind kind;
     private final Layout model;
     public record Port(AssemblyPort role, BlockPos cell, Direction face) {}
+    /** A Lube Oil Pipe connection of a layout (the feed pump turbine's console): the cell's offset from the controller and the face, for a north-facing machine. */
+    public record OilPort(dev.bwr.mod.piping.OilLineNetwork.Role role, BlockPos cell, Direction face) {}
     protected static final class Layout {
         final int width,height,depth,controller;
         final List<Port> ports = new ArrayList<>();
+        final List<OilPort> oilPorts = new ArrayList<>();
         final VoxelShape[][] shapes = new VoxelShape[4][256];
         Layout(String id) {
             for(var row:shapes) Arrays.fill(row,Shapes.empty());
@@ -61,6 +64,12 @@ public class PumpAssemblyBlock extends BaseEntityBlock implements SteamLinePort,
                 for(var e:json.getAsJsonArray("game_ports")) {
                     var p=e.getAsJsonObject(); var a=p.getAsJsonArray("cell");
                     ports.add(new Port(AssemblyPort.valueOf(p.get("role").getAsString()),
+                            new BlockPos(a.get(0).getAsInt(),a.get(1).getAsInt(),a.get(2).getAsInt()).subtract(grid(controller)),
+                            Direction.byName(p.get("face").getAsString())));
+                }
+                if(json.has("oil_ports")) for(var e:json.getAsJsonArray("oil_ports")) {
+                    var p=e.getAsJsonObject(); var a=p.getAsJsonArray("cell");
+                    oilPorts.add(new OilPort(dev.bwr.mod.piping.OilLineNetwork.Role.valueOf(p.get("role").getAsString()),
                             new BlockPos(a.get(0).getAsInt(),a.get(1).getAsInt(),a.get(2).getAsInt()).subtract(grid(controller)),
                             Direction.byName(p.get("face").getAsString())));
                 }
@@ -126,6 +135,28 @@ public class PumpAssemblyBlock extends BaseEntityBlock implements SteamLinePort,
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) { b.add(FACING,CELL,ASSEMBLED); }
     @Override public BlockPos origin(BlockPos pos,BlockState s) { return isFull(s) ? pos.subtract(TurbineAssemblyBlock.turn(cellOffset(s,s.getValue(CELL)),s.getValue(FACING))) : pos; }
     @Override public boolean hasPort(AssemblyPort role) { return model.ports.stream().anyMatch(p -> p.role()==role); }
+    /** Whether the layout this state is built to has the port (the current model may have one an older footprint lacks). */
+    public boolean hasPort(BlockState s,AssemblyPort role) { return isFull(s) && layout(s).ports.stream().anyMatch(p -> p.role()==role); }
+    /** The Lube Oil Pipe connections of this state's layout: none on every machine but the current feed pump turbine. */
+    public List<OilPort> oilPorts(BlockState s) { return isFull(s) ? layout(s).oilPorts : List.of(); }
+    /** The role of the Lube Oil Pipe connection on {@code face} of this cell, or null. */
+    public dev.bwr.mod.piping.OilLineNetwork.Role oilPortAt(BlockState s,Direction face) {
+        if(!isFull(s)) return null;
+        var ports=layout(s).oilPorts;
+        if(ports.isEmpty()) return null;
+        BlockPos cell=cellOffset(s,s.getValue(CELL));
+        for(var p:ports) if(p.cell().equals(cell) && TurbineAssemblyBlock.turn(p.face(),s.getValue(FACING))==face) return p.role();
+        return null;
+    }
+    /** The cell (world position) and face of this machine's oil connection of {@code role}, or null. */
+    public BlockPos oilPortPosition(BlockPos root,BlockState s,dev.bwr.mod.piping.OilLineNetwork.Role role) {
+        for(var p:oilPorts(s)) if(p.role()==role) return root.offset(TurbineAssemblyBlock.turn(p.cell(),s.getValue(FACING)));
+        return null;
+    }
+    public Direction oilPortFace(BlockState s,dev.bwr.mod.piping.OilLineNetwork.Role role) {
+        for(var p:oilPorts(s)) if(p.role()==role) return TurbineAssemblyBlock.turn(p.face(),s.getValue(FACING));
+        return null;
+    }
     @Override public BlockPos portPosition(BlockPos root,BlockState s,AssemblyPort role) {
         return root.offset(TurbineAssemblyBlock.turn(layout(s).ports.stream().filter(p -> p.role()==role).findFirst().orElseThrow().cell(),s.getValue(FACING)));
     }
@@ -299,6 +330,20 @@ public class PumpAssemblyBlock extends BaseEntityBlock implements SteamLinePort,
         else if (kind != Kind.JET && player instanceof ServerPlayer sp)
             dev.bwr.mod.gui.PumpControlMenu.open(sp, origin(pos,s), pos);
         return InteractionResult.CONSUME;
+    }
+    /** A Turbine Rebuild Kit on a stopped feed pump turbine renews its bearings (TURBINE-DRIVEN-PUMPS.md, Lube oil). */
+    @Override protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack,BlockState s,Level level,BlockPos pos,Player player,net.minecraft.world.InteractionHand hand,BlockHitResult hit) {
+        if(kind!=Kind.TURBINE_FEED || !stack.is(dev.bwr.mod.registry.BwrItems.TURBINE_REBUILD_KIT.get())) return super.useItemOn(stack,s,level,pos,player,hand,hit);
+        if(level.isClientSide()) return net.minecraft.world.ItemInteractionResult.SUCCESS;
+        if(!(controller(level,pos,s) instanceof FeedwaterPumpBlockEntity p)) return net.minecraft.world.ItemInteractionResult.FAIL;
+        if(p.pump().getSpeedFraction()>0.01) player.displayClientMessage(dev.bwr.mod.text.BwrText.tr("status.bwr.rft.rebuild_running","Stop the feed pump turbine before its bearings are renewed."),true);
+        else if(!p.renewBearings()) player.displayClientMessage(dev.bwr.mod.text.BwrText.tr("status.bwr.rft.rebuild_not_needed","The feed pump turbine's bearings are not damaged."),true);
+        else {
+            if(!player.getAbilities().instabuild) stack.shrink(1);
+            level.playSound(null,pos,net.minecraft.sounds.SoundEvents.ANVIL_USE,net.minecraft.sounds.SoundSource.BLOCKS,.8F,1F);
+            player.displayClientMessage(dev.bwr.mod.text.BwrText.tr("status.bwr.rft.rebuilt","New bearings fitted."),true);
+        }
+        return net.minecraft.world.ItemInteractionResult.CONSUME;
     }
     @Override protected BlockState rotate(BlockState s,Rotation r) { return s.setValue(FACING,r.rotate(s.getValue(FACING))); }
     @Override protected VoxelShape getShape(BlockState s,BlockGetter level,BlockPos pos,CollisionContext c) {

@@ -122,6 +122,19 @@ public final class TurbineSounds {
     }
 
     /**
+     * The same wail and smoke for a bearing that is not a turbine section's (the feed pump turbine, TURBINE-DRIVEN-PUMPS.md): once a second,
+     * the scream while its shaft turns ({@code rpm}: its speed as the main shaft's) and the smoke at {@code at}, sent from the server (a
+     * machine with no client ticker). Effects only.
+     */
+    public static void bearing(ServerLevel level, Vec3 at, double bearingC, double damage, double rpm, long now) {
+        int smoke = smokeLevel(bearingDistress(bearingC, damage));
+        if (smoke > 0 && now % 4 == 0) BearingSmoke.puff(level, at, smoke, 4);
+        if (now % 20 != 0) return;
+        double intensity = wailIntensity(bearingC, damage, rpm);
+        if (intensity > 0) play(level, at, BwrSounds.TURBINE_BEARING_WAIL.get(), wailVolume(intensity), wailPitch(intensity));
+    }
+
+    /**
      * The roar's strength, 0 to 1, for a section passing this fraction of its full-load steam flow at this speed: nothing on a shaft that
      * does not turn, {@link #ROAR_IDLE_SHARE} of the whole for a set turning at rated speed with no steam (windage and the machine itself,
      * as the square of the speed), the rest in proportion to the steam.

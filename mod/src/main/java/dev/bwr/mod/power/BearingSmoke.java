@@ -49,6 +49,19 @@ final class BearingSmoke {
         }
     }
 
+    /** The same smoke sent from the server for {@code ticks} ticks' worth at one point (a machine with no client ticker of its own). */
+    static void puff(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 at, int smoke, int ticks) {
+        RandomSource r = level.random;
+        send(level, r, ParticleTypes.SMOKE, wisps(smoke) * ticks, at, 0.35, 0.04);
+        send(level, r, ParticleTypes.LARGE_SMOKE, thick(smoke) * ticks, at, 0.45, 0.03);
+        send(level, r, ParticleTypes.CAMPFIRE_COSY_SMOKE, plume(smoke) * ticks, at.add(0, 0.2, 0), 0.3, 0.04);
+    }
+
+    private static void send(net.minecraft.server.level.ServerLevel level, RandomSource r, ParticleOptions particle, double rate, net.minecraft.world.phys.Vec3 at, double spread, double speed) {
+        int count = (int) rate + (r.nextDouble() < rate - (int) rate ? 1 : 0);
+        if (count > 0) level.sendParticles(particle, at.x, at.y, at.z, count, spread, 0.1, spread, speed);
+    }
+
     /** {@code rate} particles a tick on average: the whole part, and one more with the chance of the rest. */
     private static void emit(Level level, RandomSource r, ParticleOptions particle, double rate, double x, double y, double z, double spread, double rise, double riseSpread) {
         int count = (int) rate + (r.nextDouble() < rate - (int) rate ? 1 : 0);

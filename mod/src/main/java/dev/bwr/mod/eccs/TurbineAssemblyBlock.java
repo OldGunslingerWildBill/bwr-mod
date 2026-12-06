@@ -113,12 +113,13 @@ public final class TurbineAssemblyBlock extends EccsPumpBlock implements SteamLi
             case WATER_DISCHARGE -> hpci ? Direction.EAST : Direction.UP;
             case WATER_SUCTION -> Direction.EAST;
             case STEAM_EXHAUST -> hpci ? Direction.WEST : Direction.SOUTH;
+            case STEAM_INLET_LP -> throw new IllegalArgumentException("No " + port + " on this exterior");
         };
         return turn(d, state.getValue(FACING));
     }
     public AssemblyPort portAt(BlockState state, Direction face) {
         BlockPos local = turn(cellOffset(state,state.getValue(CELL)),state.getValue(FACING));
-        for (var port : AssemblyPort.values()) if (portPosition(BlockPos.ZERO,state,port).equals(local) && portFace(state,port)==face) return port;
+        for (var port : AssemblyPort.values()) if (hasPort(port) && portPosition(BlockPos.ZERO,state,port).equals(local) && portFace(state,port)==face) return port;
         return null;
     }
     @Override public boolean acceptsSteamLineOn(BlockState state, Direction face) { var port = portAt(state, face); return port != null && port.isSteam(); }

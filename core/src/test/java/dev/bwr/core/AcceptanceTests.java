@@ -164,6 +164,7 @@ public final class AcceptanceTests {
             FeedwaterPumpTest.class,
             FeedwaterHeaterStringTest.class,
             HeaterDrainCascadeTest.class,
+            dev.bwr.core.feedwater.RftLubeTest.class,
             dev.bwr.core.eccs.PipedTurbineTest.class,
             dev.bwr.core.radiation.DoseModelTest.class,
             dev.bwr.core.radiation.ShieldingTest.class,

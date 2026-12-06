@@ -419,6 +419,7 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> OIL_FILTER_HOUSING = ITEMS.registerSimpleBlockItem(BwrBlocks.OIL_FILTER_HOUSING);
     public static final DeferredItem<BlockItem> LUBE_OIL_PIPE = ITEMS.registerSimpleBlockItem(BwrBlocks.LUBE_OIL_PIPE);
     public static final DeferredItem<BlockItem> LUBE_OIL_CONDITIONER = ITEMS.registerSimpleBlockItem(BwrBlocks.LUBE_OIL_CONDITIONER);
+    public static final DeferredItem<BlockItem> RFT_AUX_OIL_PUMP = ITEMS.registerSimpleBlockItem(BwrBlocks.RFT_AUX_OIL_PUMP);
     public static final DeferredItem<BlockItem> FISSION_GAS_STATION = ITEMS.register("fission_gas_station", () -> new dev.bwr.mod.offgas.BigMachineItem(BwrBlocks.FISSION_GAS_STATION.get(), new Item.Properties()));
     public static final DeferredItem<dev.bwr.mod.recovery.PlenumValveKitItem> PLENUM_VALVE_KIT = ITEMS.register("plenum_valve_kit",
             () -> new dev.bwr.mod.recovery.PlenumValveKitItem(new Item.Properties().stacksTo(16)));
@@ -738,6 +739,7 @@ public final class BwrItems {
                         output.accept(GENERATOR_COOLING_SKID.get());
                         output.accept(OIL_FILTER_HOUSING.get());
                         output.accept(LUBE_OIL_CONDITIONER.get());
+                        output.accept(RFT_AUX_OIL_PUMP.get());
                         output.accept(LUBE_OIL_VALVE.get());
                         output.accept(TURBINE_OIL_DRUM.get());
                         output.accept(TURBINE_OIL_CAN.get());

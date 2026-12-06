@@ -48,7 +48,9 @@ import java.util.List;
  * pump's coupling is on its back.
  */
 public class TurbineAuxBlock extends BaseEntityBlock {
-    public enum Kind { LUBE_OIL, SHAFT_PUMP, GEN_COOLING, OIL_FILTER, CONDITIONER }
+    public enum Kind { LUBE_OIL, SHAFT_PUMP, GEN_COOLING, OIL_FILTER, CONDITIONER,
+        /** The feed pump turbine's AC auxiliary oil pump (TURBINE-DRIVEN-PUMPS.md): oil from a Main Oil Tank's suction outlet on its back, to the turbine's oil supply connection on its front. */
+        RFT_OIL_PUMP }
 
     public static final MapCodec<TurbineAuxBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(), Codec.STRING.fieldOf("kind").forGetter(b -> b.kind.name()))
@@ -127,6 +129,8 @@ public class TurbineAuxBlock extends BaseEntityBlock {
                     : face == Direction.UP ? dev.bwr.mod.piping.OilLineNetwork.Role.PUMP_DISCHARGE : null;
             case CONDITIONER -> face == conditionerInFace(s) ? dev.bwr.mod.piping.OilLineNetwork.Role.COND_INLET
                     : face == conditionerOutFace(s) ? dev.bwr.mod.piping.OilLineNetwork.Role.COND_OUTLET : null;
+            case RFT_OIL_PUMP -> face == s.getValue(FACING).getOpposite() ? dev.bwr.mod.piping.OilLineNetwork.Role.RFT_PUMP_SUCTION
+                    : face == s.getValue(FACING) ? dev.bwr.mod.piping.OilLineNetwork.Role.RFT_PUMP_DISCHARGE : null;
             default -> null;
         };
     }
@@ -140,7 +144,7 @@ public class TurbineAuxBlock extends BaseEntityBlock {
     /** The AC bus (tank pump, stator pumps): every face but the top and the two flanges. */
     public boolean acFace(BlockState s, Direction side) {
         // The conditioner's motors take FE on every face but its two oil flanges (the back and the front).
-        if (kind == Kind.CONDITIONER) return side != null && side != s.getValue(FACING) && side != s.getValue(FACING).getOpposite();
+        if (kind == Kind.CONDITIONER || kind == Kind.RFT_OIL_PUMP) return side != null && side != s.getValue(FACING) && side != s.getValue(FACING).getOpposite();
         return (kind == Kind.LUBE_OIL || kind == Kind.GEN_COOLING) && side != null && side != Direction.UP && side != coldInFace(s) && side != hotOutFace(s);
     }
 
@@ -204,7 +208,7 @@ public class TurbineAuxBlock extends BaseEntityBlock {
     /** Attaches the skid at {@code pos} to the module it stands against, if it is not attached already. */
     public static void attach(Level level, BlockPos pos) {
         if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)) return;
-        if (be.kind() == Kind.OIL_FILTER || be.kind() == Kind.CONDITIONER) return; // a housing or a conditioner belongs to a tank, not to the train
+        if (be.kind() == Kind.OIL_FILTER || be.kind() == Kind.CONDITIONER || be.kind() == Kind.RFT_OIL_PUMP) return; // a housing or a conditioner belongs to a tank, not to the train
         if (be.module() != null) return;
         var m = find(level, pos, be.kind());
         if (m != null) { m.attachAux(pos); be.setHost(m.getBlockPos()); }
@@ -223,6 +227,8 @@ public class TurbineAuxBlock extends BaseEntityBlock {
         dev.bwr.mod.piping.OilLineNetwork.changed(level, pos);
         if (kind == Kind.OIL_FILTER && !level.isClientSide() && !old.is(this) && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
             be.transferRedstone(level.getBestNeighborSignal(pos) > 0);
+        if (kind == Kind.RFT_OIL_PUMP && !level.isClientSide() && !old.is(this) && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
+            be.rftPumpRedstone(level.hasNeighborSignal(pos));
     }
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
@@ -242,6 +248,9 @@ public class TurbineAuxBlock extends BaseEntityBlock {
         // The housing's transfer valve by redstone: power selects side B, losing it side A; only a change of the power is a command.
         if (kind == Kind.OIL_FILTER && !level.isClientSide() && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
             be.transferRedstone(level.getBestNeighborSignal(pos) > 0);
+        // The auxiliary oil pump by redstone: power starts it, losing the power stops it; only a change of the power is a command.
+        if (kind == Kind.RFT_OIL_PUMP && !level.isClientSide() && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
+            be.rftPumpRedstone(level.hasNeighborSignal(pos));
     }
 
     // ---- use
@@ -307,6 +316,10 @@ public class TurbineAuxBlock extends BaseEntityBlock {
                 lines.add(BwrText.tr("tooltip.bwr.oil_filter_housing.1", "Bolts on a Main Oil Tank. A duplex full-flow lube oil filter: sides A and B, one Oil Filter Cartridge each, a transfer valve (an A/B switch on its screen)."));
                 lines.add(BwrText.tr("tooltip.bwr.oil_filter_housing.2", "A clean cartridge makes the tank's oil last ten times as long. With the slot empty, or the cartridge full, the oil goes round it."));
                 lines.add(BwrText.tr("tooltip.bwr.oil_filter_housing.3", "Or in-line in a Lube Oil Pipe run on a tank's discharge: inlet on its back, outlet on its front. The transfer valve is the A/B switch on its screen: the other side can be changed while the plant runs."));
+            }
+            case RFT_OIL_PUMP -> {
+                lines.add(BwrText.tr("tooltip.bwr.rft_aux_oil_pump.1", "The feed pump turbine's AC auxiliary oil pump. Lube Oil Pipe: suction on its back from a Main Oil Tank's suction outlet, discharge on its front to the turbine's oil supply connection (blue)."));
+                lines.add(BwrText.tr("tooltip.bwr.rft_aux_oil_pump.2", "Runs on FE (any face but its two flanges) when you start it: screen, redstone, panel or computer. Stop it once the turbine's own shaft-driven pump carries the bearings."));
             }
             case SHAFT_PUMP -> {
                 lines.add(BwrText.tr("tooltip.bwr.shaft_oil_pump", "Bolts on the free shaft end of the generator, coupling toward it. Pumps oil in proportion to shaft speed."));

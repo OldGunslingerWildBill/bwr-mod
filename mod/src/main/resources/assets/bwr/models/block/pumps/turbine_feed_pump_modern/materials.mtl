@@ -89,3 +89,11 @@ map_Kd minecraft:block/white_concrete
 newmtl mat_22
 Kd 0.7200000033238447 0.5399999961355948 0.1599999991998655
 map_Kd minecraft:block/white_concrete
+
+newmtl mat_23
+Kd 0.0 0.2779999955160768 0.6709999904285099
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_24
+Kd 0.43499999767906394 0.2900000038414875 0.18000000230218868
+map_Kd minecraft:block/white_concrete
