@@ -2419,5 +2419,9 @@
   "screen.bwr.networking.panels": "On annunciator panels (%s)",
   "screen.bwr.networking.panel_at": "Annunciator panel at %s %s %s",
   "tooltip.bwr.networking_wrench.editor": "Right-click an annunciator panel to zoom in and edit its windows. With a machine selected it adds the machine to the panel's list instead.",
-  "tooltip.bwr.panel_wrench.editor": "Right-click an annunciator panel to zoom in and edit its windows."
+  "tooltip.bwr.panel_wrench.editor": "Right-click an annunciator panel to zoom in and edit its windows.",
+  "status.bwr.power_module.gear_rpm": "The turning gear cannot be engaged above %s rpm.",
+  "status.bwr.power_module.gear_generator_only": "Only the generator has a turning gear.",
+  "status.bwr.rwcu_demin.element_new": "The nanofilter element is still new.",
+  "status.bwr.rwcu_demin.element_replaced": "Nanofilter element replaced."
 }

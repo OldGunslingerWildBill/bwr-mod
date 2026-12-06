@@ -70,6 +70,11 @@ public final class ContainmentPenetrationBlockEntity extends BlockEntity {
     public void recordFe(int amount) { powerBudgetUsed += Math.max(0, amount); }
 
     private void advance() {
+        advance(true);
+    }
+
+    /** {@code notify} false while saving: the values being written are the advanced ones, and setChanged() there would make the chunk dirty again at once. */
+    private void advance(boolean notify) {
         if (level == null || level.isClientSide()
                 || !((ContainmentPenetrationBlock)getBlockState().getBlock()).hasValve()) return;
         long now = level.getGameTime();
@@ -89,7 +94,7 @@ public final class ContainmentPenetrationBlockEntity extends BlockEntity {
             position = Math.clamp(position + (powered ? STROKE_PER_TICK : -STROKE_PER_TICK), 0.0, 1.0);
         }
         if (elapsed > steps) position = 0.0;
-        if (energyFe != beforeEnergy || position != beforePosition) setChanged();
+        if (notify && (energyFe != beforeEnergy || position != beforePosition)) setChanged();
     }
 
     public List<String> statusLines() {
@@ -114,7 +119,7 @@ public final class ContainmentPenetrationBlockEntity extends BlockEntity {
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        advance();
+        advance(false);
         tag.putInt("EnergyFe", energyFe);
         tag.putDouble("Position", position);
         tag.putBoolean("DemandOpen", demandOpen);

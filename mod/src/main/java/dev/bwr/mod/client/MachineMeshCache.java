@@ -28,7 +28,9 @@ public final class MachineMeshCache {
     // One reactor with the largest (21 x 21) core is about 90 MB of meshes in the four entries it draws every frame. With a smaller
     // budget trim() evicts one of them each frame and the core is uploaded again every frame; the budget must hold the largest reactor.
     private static final long MAX_BYTES=256L*1024*1024;
-    private static final int MAX_ENTRIES=128;
+    // With a shader pack the light and overlay are part of the key (one mesh per geometry, light and overlay), so a hall of machines in mixed
+    // light wants many entries; a cap of 128 made trim() evict and re-upload meshes every frame. The byte budget is the real bound.
+    private static final int MAX_ENTRIES=1024;
     private static final LinkedHashMap<Object,Mesh> MESHES=new LinkedHashMap<>(16,.75f,true);
     private static ShaderInstance shader;
     private static long bytes,uploads,draws;

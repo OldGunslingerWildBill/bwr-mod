@@ -146,8 +146,8 @@
         "A working first room, in order. Select the Reactor Controller once; it stays selected.",
         "",
         "1. Dial Gauge: wire Average power range (%).",
+        "2. Bar Gauge: wire the reactor water level and pick a Preset for the range (below).",
         "3. Pushbutton: wire the reactor's Scram command, set a red cap, and put a SCRAM nameplate beside it.",
-        "3. Pushbutton: wire Scram, set a red cap, and put a SCRAM nameplate beside it.",
         "",
         "Level: a Bar Gauge's Preset fills in Shutdown range (0 to 400 in, more on a taller vessel; for refuelling), Upset (0 to 180) or Fuel zone (-310 to -110).",
         "",
@@ -155,6 +155,7 @@
       ],
       "icons": [
         "bwr:dial_gauge",
+        "bwr:bar_gauge",
         "bwr:pushbutton",
         "bwr:nameplate",
         "bwr:reactor_controller"

@@ -86,7 +86,7 @@ public class CaskMenu extends BwrMenu {
         buf.writeVarInt(s.outletsOpen());
         buf.writeDouble(s.waterCoverM());
         buf.writeDouble(s.secondsToLimit());
-        buf.writeUtf(lastMessage, 256);
+        buf.writeUtf(dev.bwr.mod.text.BwrText.cut(lastMessage, 256), 256);
     }
 
     @Override

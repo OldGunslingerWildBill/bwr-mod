@@ -113,7 +113,7 @@ public class SpentFuelPoolMenu extends BwrMenu {
         }
         buf.writeBoolean(be.isFormed());
         if (!be.isFormed()) {
-            buf.writeUtf(be.problem() == null ? "" : BwrText.english(be.problem()), 256);
+            buf.writeUtf(BwrText.cut(be.problem() == null ? "" : BwrText.english(be.problem()), 256), 256);
             return;
         }
         var v = be.summary();

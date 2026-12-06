@@ -83,7 +83,7 @@ public class StudTensionerMenu extends BwrMenu {
         buf.writeDouble(be.studProgress());
         buf.writeVarInt(be.energyFe());
         buf.writeVarInt(StudTensionerBlockEntity.FE_CAPACITY);
-        buf.writeUtf(be.message() == null ? "" : BwrText.english(be.message()), 300);
+        buf.writeUtf(BwrText.cut(be.message() == null ? "" : BwrText.english(be.message()), 300), 300);
         boolean loosen = be.mode() != StudTensionerBlockEntity.Mode.TIGHTEN;
         int left = be.mode() == StudTensionerBlockEntity.Mode.IDLE ? 0 : loosen ? total - off : off;
         buf.writeVarInt(CraneMotion.passTicks(left, loosen) / 20);

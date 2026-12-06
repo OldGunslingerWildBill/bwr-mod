@@ -154,6 +154,11 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
     // ---- the stroke
 
     private void advance() {
+        advance(true);
+    }
+
+    /** {@code notify} false while saving: the values being written are the advanced ones, and setChanged() there would make the chunk dirty again at once. */
+    private void advance(boolean notify) {
         if (level == null || level.isClientSide()) return;
         long now = level.getGameTime();
         if (observedTick < 0 || now < observedTick) { observedTick = now; return; }
@@ -166,7 +171,7 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
         for (long i = 0; i < steps; i++) {
             if (!step()) break;
         }
-        if (energyFe != beforeEnergy || position != beforePosition) setChanged();
+        if (notify && (energyFe != beforeEnergy || position != beforePosition)) setChanged();
     }
 
     /** One tick of the motor and the spring. False when nothing more can change. */
@@ -259,7 +264,7 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        advance();
+        advance(false);
         if (energyFe != 0) tag.putInt("EnergyFe", energyFe);
         if (target != 0.0) tag.putDouble("Target", target);
         if (position != 0.0) tag.putDouble("Position", position);
