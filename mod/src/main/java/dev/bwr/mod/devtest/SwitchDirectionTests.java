@@ -354,4 +354,65 @@ public final class SwitchDirectionTests {
             }
         });
     }
+
+    /** The corners of the quads of colour {@code rgb}: {minX, minY, maxX, maxY}, or null when there are none. */
+    private static float[] bounds(Recorder recorder, int rgb) {
+        float[] b = null;
+        for (int q = 0; q < recorder.quads.size(); q++) {
+            if (recorder.colours.get(q) != rgb) {
+                continue;
+            }
+            float[] c = recorder.quads.get(q);
+            for (int i = 0; i < 12; i += 3) {
+                if (b == null) {
+                    b = new float[] {c[i], c[i + 1], c[i], c[i + 1]};
+                }
+                b[0] = Math.min(b[0], c[i]);
+                b[1] = Math.min(b[1], c[i + 1]);
+                b[2] = Math.max(b[2], c[i]);
+                b[3] = Math.max(b[3], c[i + 1]);
+            }
+        }
+        return b;
+    }
+
+    /**
+     * The owner's rule for the lamps of the switch itself (2026-12-06): the red lamp's lens is engraved CLOSE and the green one's OPEN, in
+     * white, uppercase, fixed (no setting can change it), and the engraving is fitted inside its own lens at every size of the switch.
+     */
+    @GameTest(template = "empty")
+    public static void theRedLampLensReadsCloseAndTheGreenOneOpenInWhiteInsideTheLensAtEverySize(GameTestHelper helper) {
+        helper.assertTrue(ControlSwitchModel.RED_LENS_TEXT.equals("CLOSE") && ControlSwitchModel.GREEN_LENS_TEXT.equals("OPEN"),
+                "red reads CLOSE and green OPEN: " + ControlSwitchModel.RED_LENS_TEXT + " / " + ControlSwitchModel.GREEN_LENS_TEXT);
+        helper.assertTrue(ControlSwitchModel.RED_LENS_TEXT.equals(ControlSwitchModel.RED_LENS_TEXT.toUpperCase(java.util.Locale.ROOT))
+                && ControlSwitchModel.GREEN_LENS_TEXT.equals(ControlSwitchModel.GREEN_LENS_TEXT.toUpperCase(java.util.Locale.ROOT)), "uppercase");
+        helper.assertTrue(ControlSwitchModel.LENS_INK == 0xFFFFFF, "white: " + Integer.toHexString(ControlSwitchModel.LENS_INK));
+        helper.assertTrue(ComponentTypes.CONTROL_SWITCH.configSchema().stream().noneMatch(field -> {
+            String key = field.key().toLowerCase(java.util.Locale.ROOT);
+            return key.contains("lens") || key.contains("engrav");
+        }), "no setting changes the lens engraving");
+        for (Footprint size : ComponentTypes.CONTROL_SWITCH.footprints()) {
+            PanelComponent component = new PanelComponent(1, ComponentTypes.CONTROL_SWITCH, 0, 0, size, "CS-1");
+            Recorder body = new Recorder();
+            new ControlSwitchModel().buildStatic(body, component);
+            float[] red = bounds(body, QuadSink.shade(FlagState.RED, 0.22f));
+            float[] green = bounds(body, QuadSink.shade(FlagState.GREEN, 0.22f));
+            helper.assertTrue(red != null && green != null, size.w() + "x" + size.h() + ": both lenses are drawn");
+            float lamp = red[2] - red[0];
+            float[][] lenses = {red, green};
+            float[] centres = {component.w() * ControlSwitchModel.RED_X, component.w() * ControlSwitchModel.GREEN_X};
+            for (int i = 0; i < 2; i++) {
+                float[] lens = lenses[i];
+                float[] box = ControlSwitchModel.lensTextBox(centres[i], lens[1], lamp);
+                float eps = 1.0e-4f;
+                helper.assertTrue(box[0] >= lens[0] - eps && box[1] >= lens[1] - eps && box[0] + box[2] <= lens[2] + eps
+                                && box[1] + box[3] <= lens[3] + eps,
+                        size.w() + "x" + size.h() + ": the " + (i == 0 ? "red" : "green") + " lens's engraving is inside its lens");
+                helper.assertTrue(Math.abs(box[0] + box[2] / 2 - (lens[0] + lens[2]) / 2) < 1.0e-3f
+                                && box[2] >= 0.6f * lamp && box[3] >= 0.6f * lamp,
+                        size.w() + "x" + size.h() + ": centred on the lens and using most of it: " + box[2] + " of " + lamp);
+            }
+        }
+        helper.succeed();
+    }
 }
