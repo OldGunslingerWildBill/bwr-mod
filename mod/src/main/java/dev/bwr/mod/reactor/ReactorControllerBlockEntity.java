@@ -168,6 +168,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     private CavitySeal.Survey cavitySurvey;
     /** Liquid inventory saved with water over the flange, applied once the well is surveyed so the level reads as it was. */
     private double pendingWellMassKg = -1;
+    /** Whether the water over the flange stood in the closed head (true) or in the well (false) when saved; null: not saved (an older save). */
+    private Boolean pendingWaterInHead;
     /** The inventory scale that mass was taken at; a save with no key predates the vessel's height setting its inventory: 1. */
     private double pendingWellScale = 1.0;
     private VesselAppearance.Envelope clientVesselEnvelope;
@@ -792,6 +794,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
                 pendingRestore = core.toState();
                 pendingWellMassKg = core.getPressureVessel().getWellWaterM3() > 0 ? core.getPressureVessel().getLiquidMassKg() : -1;
                 pendingWellScale = core.getPressureVessel().getInventoryScale();
+                pendingWaterInHead = core.getPressureVessel().getWellWaterM3() > 0 ? core.getPressureVessel().isWaterInHead() : null;
                 pendingRatedCoreFlowKgPerS = core.getVoidModel().getRatedCoreFlowKgPerS();
                 pendingFuelRestore = writeCoreFuel();
                 pendingBoundaryRestore = BoundaryDamageNbt.write(core.getBoundaryStress());
@@ -1062,7 +1065,9 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             pendingWellMassKg = -1;
             pendingWellScale = 1.0;
             syncHeadToVessel();
-            vessel.adoptHeadMapping();
+            // The mapping the water was read through when saved: a head seated over a flooded well keeps the well's, one flooded with the head on keeps the dome's.
+            if (pendingWaterInHead != null) vessel.adoptHeadMapping(pendingWaterInHead); else vessel.adoptHeadMapping();
+            pendingWaterInHead = null;
         }
     }
 
@@ -1442,10 +1447,6 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (next.canHoldPressure()) {
             Component why = headSeatRefusal();
             if (why != null) return why;
-            if (vesselState == VesselState.REFUELING) {
-                why = floodedWellRefusal();
-                if (why != null) return why;
-            }
         }
         if (next == VesselState.REFUELING && core != null) {
             double psig = core.getPressurePsig();
@@ -1462,19 +1463,6 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         syncHeadToVessel();
         setChanged();
         syncToClients();
-        return null;
-    }
-
-    /**
-     * Water over the flange with the head off stands in the well; a head cannot be lowered onto it (as in a real plant, the water is
-     * taken down below the flange first). Null when there is none, or when it is in the closed head itself.
-     */
-    private Component floodedWellRefusal() {
-        if (core == null) return null;
-        var vessel = core.getPressureVessel();
-        if (vessel.getWellWaterM3() > 1.0e-6 && !vessel.isWaterInHead())
-            return BwrText.tr("status.bwr.reactor_controller.head_flooded_well",
-                    "The head cannot go on over water above the flange: drain the well down to the flange first.");
         return null;
     }
 
@@ -1553,7 +1541,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             return BwrText.tr("status.bwr.reactor_controller.studs_set_head", "the head is off: set it back on the flange with the crane before the studs can be tensioned");
         if (studsOff() <= 0)
             return BwrText.tr("status.bwr.reactor_controller.studs_all_on", "all %s studs are already at load", studTotal());
-        return floodedWellRefusal();
+        return null;
     }
 
     /** The tensioner has backed one more stud off or brought one more to load: {@code count} studs are now off. */
@@ -1589,8 +1577,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (!isFormed()) return BwrText.tr("status.bwr.reactor_controller.internals_not_formed", "the reactor is not formed");
         if (vesselState != VesselState.REFUELING)
             return BwrText.tr("status.bwr.reactor_controller.head_already_on", "the head is already on the vessel");
-        Component why = headSeatRefusal();
-        return why != null ? why : floodedWellRefusal();
+        return headSeatRefusal();
     }
 
     /** The crane has taken the head off the flange: the vessel is open, and the head is on the hook of the crane at {@code at}. */
@@ -2138,8 +2125,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             // Absent (and so default) while the vessel holds nothing above its flange, as in every older save.
             if (pendingWellMassKg > 0) {
                 tag.putDouble("WellInventoryKg", pendingWellMassKg);
+                if (pendingWaterInHead != null) tag.putBoolean("WaterInHead", pendingWaterInHead);
                 if (pendingWellScale != 1.0) tag.putDouble("WellInventoryScale", pendingWellScale);
             } else if (core.getPressureVessel().getWellWaterM3() > 0) {
+                tag.putBoolean("WaterInHead", core.getPressureVessel().isWaterInHead());
                 tag.putDouble("WellInventoryKg", core.getPressureVessel().getLiquidMassKg());
                 if (core.getPressureVessel().getInventoryScale() != 1.0) tag.putDouble("WellInventoryScale", core.getPressureVessel().getInventoryScale());
             }
@@ -2162,6 +2151,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             if (pendingRestore != null) {
                 tag.put("Core", ReactorStateNbt.write(pendingRestore));
                 if (pendingWellMassKg > 0) {
+                    if (pendingWaterInHead != null) tag.putBoolean("WaterInHead", pendingWaterInHead);
                     tag.putDouble("WellInventoryKg", pendingWellMassKg);
                     if (pendingWellScale != 1.0) tag.putDouble("WellInventoryScale", pendingWellScale);
                 }
@@ -2255,6 +2245,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
                 : null;
         pendingRodDemand = tag.contains("RodDemand") ? tag.getIntArray("RodDemand") : null;
         pendingWellMassKg = tag.contains("WellInventoryKg") ? tag.getDouble("WellInventoryKg") : -1;
+        pendingWaterInHead = tag.contains("WaterInHead") ? tag.getBoolean("WaterInHead") : null;
         double savedWellScale = tag.contains("WellInventoryScale") ? tag.getDouble("WellInventoryScale") : 1.0;
         pendingWellScale = Double.isFinite(savedWellScale) && savedWellScale > 0.0 ? savedWellScale : 1.0;
         pendingSelectedRod = Math.max(0, tag.getInt("SelectedRod"));

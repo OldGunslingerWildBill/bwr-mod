@@ -264,4 +264,22 @@ public final class PressureVesselClosureTopTest {
         loaded.adoptHeadMapping();
         Check.absolute(level, loaded.getCollapsedLevelIn(), TOL, "a reload with the head on reads the same");
     }
+
+    public static void test15_aHeadSeatedOverAFloodedWellKeepsReadingTheWellAfterAReload() {
+        PressureVessel v = cold();
+        v.setWell(well());
+        v.setWellSpilling(true); // head off
+        v.setCollapsedLevelIn(225.0);
+        v.restoreLiquidMassKg(v.getLiquidMassKg() + 12.0 * v.getLiquidMassKg() / v.volumeAtFlangeM3());
+        double level = v.getCollapsedLevelIn();
+        double mass = v.getLiquidMassKg();
+        v.setWellSpilling(false); // the head goes on over the water
+        Check.isTrue(!v.isWaterInHead(), "the water stays where it is: in the well");
+        Check.absolute(level, v.getCollapsedLevelIn(), TOL, "and reads the same");
+        PressureVessel loaded = cold();
+        loaded.setWell(well());
+        loaded.restoreLiquidMassKg(mass);
+        loaded.adoptHeadMapping(false);
+        Check.absolute(level, loaded.getCollapsedLevelIn(), TOL, "a reload that is told the mapping reads the same level");
+    }
 }

@@ -1095,7 +1095,6 @@
   "message.bwr.panel_bind.result.no_such_key": "The device no longer provides this signal or command",
   "message.bwr.panel_bind.result.not_in_group": "Choose a component in the same panel group",
   "message.bwr.panel_bind.result.too_many": "This output already drives 8 things. Remove one first",
-  "status.bwr.reactor_controller.head_flooded_well": "The head cannot go on over water above the flange: drain the well down to the flange first.",
   "status.bwr.reactor_controller.head_failed": "The vessel head has failed; changing the refuelling state cannot repair pressure-boundary damage.",
   "status.bwr.reactor_controller.head_can_be_removed": "the vessel head is on; the vessel is at %s psig so the head can be removed, but nobody has removed it yet",
   "status.bwr.concrete_basin.concrete_basin_shell_is_too_large": "Concrete basin shell is too large.",

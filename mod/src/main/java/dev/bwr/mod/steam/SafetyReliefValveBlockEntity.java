@@ -460,7 +460,7 @@ public class SafetyReliefValveBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        division=tag.contains("Division")?Math.clamp(tag.getInt("Division"),0,4):1;
+        division=Math.clamp(tag.getInt("Division"),0,4);
         open = tag.getBoolean("Open");
         computerControlled = tag.getBoolean("ComputerControlled");
         dischargeSubmerged = tag.getBoolean("Submerged");

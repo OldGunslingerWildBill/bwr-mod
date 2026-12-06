@@ -416,7 +416,11 @@ public final class Alpha31ContainmentTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void liftingAPlugSectionOpensContainmentAndSettingItDownReseals(GameTestHelper helper) throws Exception {
         ServerLevel level = helper.getLevel();
-        BlockPos min = new BlockPos(39000, 190, 39000);
+        // Near the build limit, like firstSurveyReportsLeakAtTheGap: a lifted plug opens the room to the sky, and the survey must reach the build
+        // limit (an escape) before it reaches a chunk that is not loaded (a stale survey that keeps the last sealed answer).
+        BlockPos min = new BlockPos(39000, 280, 39000);
+        for (int cx = (39000 - 64) >> 4; cx <= (39000 + 80) >> 4; cx++)
+            for (int cz = (39000 - 64) >> 4; cz <= (39000 + 80) >> 4; cz++) level.getChunk(cx, cz);
         int width = 11, depth = 11, height = 8;
         BlockPos lo = min.offset(-4, -4, -4), hi = min.offset(width + 3, height + 2, depth + 3);
         hollow(level, lo, hi, Blocks.STONE);
