@@ -89,13 +89,13 @@
     {
       "title": "Flood the well",
       "text": [
-        "With the head off, raise the water over the flange: your feed, condensate or RHR (LPCI) pumps, or a Cavity Fill Port. Nothing floods by itself.",
+        "With the head off, raise the water over the flange: feed, condensate or RHR (LPCI) pumps, or a Cavity Fill Port. Nothing floods alone.",
         "",
-        "The INFO tab's \"Flooding the well\" checklist marks each need PASS or FAIL and says where: the head off, the studs bare, a cavity seal (full blocks touching the vessel or one block off, all round), the well's wall closed up to the flange, water going in, and water leaving (into the drywell: no usable well; over the top: it is full).",
+        "The INFO tab's \"Flooding the well\" checklist marks each need PASS or FAIL: the head off, the studs bare, a cavity seal (full blocks touching the vessel or one block off, all round), the well's wall closed up to the flange, water going in, and water leaving (into the drywell: no well; over the top: full).",
         "",
-        "With the head off the shutdown range gauge has no upper tap and reads nothing. Watch the INFO tab checklist (it gives the level over the flange and the time to full), or a computer's levelOverFlangeM.",
+        "With the head off the shutdown range gauge reads nothing: watch the INFO checklist (level over the flange, time to full).",
         "",
-        "A Cavity Drain Port lowers it again."
+        "A Cavity Drain Port lowers it."
       ],
       "icons": [
         "bwr:reactor_vessel",

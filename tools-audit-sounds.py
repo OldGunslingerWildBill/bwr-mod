@@ -38,12 +38,13 @@ SYNTHESISED = {
     # figure is their own smallest size: a 4 kB file is a silent placeholder (3,981 bytes), a real click of a quarter second is 4.9 kB or more.
     # The horn is a seamless loop of four whole 0.64 s cycles: exactly 2.56 s (122,880 samples), nothing else loops without a click.
     "annunciator_horn": (("annunciator_horn",), 2.56, 2.56, 20_000, 8_000),
-    "alarm_acknowledge": (("alarm_acknowledge",), 0.35, 0.45, 12_000, 4_600),
+    # The Acknowledge sound is just the button click (the same samples as panel_button_click, 0.28 s; owner, 2026-12-06).
+    "alarm_acknowledge": (("alarm_acknowledge",), 0.26, 0.30, 10_000, 4_600),
     "scram_buzzer": (("scram_buzzer",), 2.9, 3.1, 40_000, 8_000),
     # The ring-back bell: a ding every 0.75 s, two dings, 1.5 s (owner, 2026-12-05).
     "alarm_clear": (("alarm_clear",), 1.46, 1.54, 24_000, 4_600),
-    # The annunciator TEST sound is the same bell (the same samples, from the same function of the generator): the same bounds.
-    "annunciator_test_tone": (("annunciator_test_tone",), 1.46, 1.54, 24_000, 4_600),
+    # The annunciator TEST sound is the alarm horn (the same samples, from the same function of the generator): the horn's length, 2.56 s.
+    "annunciator_test_tone": (("annunciator_test_tone",), 2.56, 2.56, 20_000, 8_000),
     "relay_click": (("relay_click",), 0.2, 0.3, 10_000, 4_600),
     # The annunciator buttons' click: the one recorded sound of the set (Pixabay, SOUND-CREDITS.md), cut and encoded by the same script.
     "panel_button_click": (("panel_button_click",), 0.2, 0.3, 12_000, 4_600),
@@ -287,7 +288,7 @@ def synthesised_negative_checks(definitions, language, files):
     must_fail("a silent placeholder in place of the alarm horn", name="annunciator_horn", fls=dict(files, **{"annunciator_horn.ogg": files["turbine_whine.ogg"]}))
     must_fail("a horn that is not four whole cycles long", name="annunciator_horn", fls=dict(files, **{"annunciator_horn.ogg": files["scram_buzzer.ogg"]}))
     must_fail("a silent placeholder in place of the TEST tone", name="annunciator_test_tone", fls=dict(files, **{"annunciator_test_tone.ogg": files["turbine_whine.ogg"]}))
-    must_fail("a TEST tone that is not the bell's length", name="annunciator_test_tone", fls=dict(files, **{"annunciator_test_tone.ogg": files["annunciator_horn.ogg"]}))
+    must_fail("a TEST tone that is not the horn", name="annunciator_test_tone", fls=dict(files, **{"annunciator_test_tone.ogg": files["alarm_clear.ogg"]}))
     must_fail("a silent-sized file in place of a click", name="relay_click", fls=dict(files, **{"relay_click.ogg": files["turbine_whine.ogg"]}))
     return cases
 

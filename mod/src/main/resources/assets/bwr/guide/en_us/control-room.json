@@ -117,7 +117,7 @@
       "text": [
         "An Annunciator Box is a black frame of tiles, each 3 cells wide and 2 tall (a 6x4 box has 24 on 18 x 8 cells, a 16x12 has 192). Every tile starts blank and dark and is set up on its own. A new alarm flashes its tile and sounds the horn. ACK makes it steady. When the condition clears it flashes slowly with a bell until ACK again. SILENCE mutes the horn only.",
         "",
-        "Reset Manual: the tile stays steady until RESET. A grey flag on a tile with text means no signal. Hold TEST: every tile of the connected boxes flashes, with a tone. Old single windows still work; the editor treats one as one big tile."
+        "Reset Manual: the tile stays steady until RESET. A grey flag on a tile with text means no signal. Hold TEST: every tile with text flashes, with a tone. Old single windows still work; the editor treats one as one big tile."
       ],
       "icons": [
         "bwr:annunciator_box",

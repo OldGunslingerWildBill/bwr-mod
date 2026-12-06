@@ -82,6 +82,10 @@ public final class ContainmentControllerBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state,
                                   ContainmentControllerBlockEntity controller) {
         if (!(level instanceof ServerLevel server)) return;
+        // A planned breach counts as opened once its wall cell is seen not to be a wall (the blast may drop its job, or the column be
+        // protected: the wall is then whole, and putting a relink on it is not a repair). A survey that finds the opening does as well.
+        if (controller.breachState == 1 && controller.leak != null && level.isLoaded(controller.leak)
+                && !ContainmentWall.isWall(level, controller.leak, level.getBlockState(controller.leak))) controller.breachState = 2;
         controller.sinceScan++;
         if (controller.sinceScan >= ContainmentConfig.REVALIDATE_TICKS.get()) controller.dirty = true;
         if (controller.scan == null && controller.dirty) {

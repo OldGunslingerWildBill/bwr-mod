@@ -10,8 +10,8 @@ FFmpeg), the way tools-make-turbine-sounds.py and tools-make-rumble-sounds.py do
 All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run writes byte-identical files (seeded noise, no clock, a fixed Ogg stream serial).
 
   annunciator_horn.ogg        2.56 s  the annunciator horn: a chirp rising 568 to 782 Hz every 0.64 s with soft harmonics and a horn body, four whole cycles, a seamless loop.
-  alarm_acknowledge.ogg       0.4 s  the Acknowledge pushbutton: the panel button click and a short falling blip.
-  annunciator_test_tone.ogg   1.8 s  the annunciator TEST sound: the ring-back bell itself (the same samples as alarm_clear.ogg, from the same function), looped while TEST is held.
+  alarm_acknowledge.ogg       0.28 s the Acknowledge pushbutton: just the panel button click (the same samples as panel_button_click.ogg), no blip.
+  annunciator_test_tone.ogg   2.56 s the annunciator TEST sound: the alarm horn itself (the same samples as annunciator_horn.ogg, from the same function, encoded the same way), looped while TEST is held.
   alarm_clear.ogg             1.8 s  the ring-back bell: a soft bell (1.18 kHz, inharmonic partials at 2.76x and 5.40x) struck gently every 0.9 s, the tails ringing on under the next ding and wrapped round the end of the file: a seamless loop that never falls silent.
   panel_button_click.ogg      0.28 s a panel pushbutton: the one recorded sound here (Pixabay, Dragon Studio, see SOUND-CREDITS.md), cut, faded and peak-normalised.
   scram_buzzer.ogg            3.0 s  the reactor scram alarm: twelve 4 Hz beeps of a 1.1 kHz buzzer, clearly not the horn.
@@ -61,6 +61,7 @@ HORN_DROP_DIP_DB = 4.5
 HORN_RMS, HORN_CYCLES = 0.082, 4
 #: The horn's own Vorbis bitrate and PCM width of the encoder's input (the others: BITRATE, 16 bit).
 HORN_BITRATE, HORN_PCM_BITS = 112_000, 24
+HORN_ENCODED = ("annunciator_horn", "annunciator_test_tone")  # the horn and the TEST tone (the same samples) are encoded alike
 SCRAM_F0, SCRAM_BEEP_HZ, SCRAM_DUTY, SCRAM_BEEPS = 1100.0, 4.0, 0.5, 12
 # The alarm-cleared ding (informational: quieter than the horn).
 CLEAR_F0, CLEAR_RATIOS, CLEAR_AMPS = 1180.0, (1.0, 2.76, 5.40), (1.0, 0.22, 0.05)
@@ -88,9 +89,6 @@ BUTTON_PRE_S, BUTTON_ONSET, BUTTON_LENGTH_S, BUTTON_FADE_S, BUTTON_PEAK = 0.006,
 SWITCH_SOURCE = "art/sounds/control_switch_detent_source.wav"
 SWITCH_PRE_S, SWITCH_ONSET, SWITCH_LENGTH_S, SWITCH_FADE_S, SWITCH_PEAK = 0.006, 0.05, 0.20, 0.003, 0.80
 SWITCH_RETURN_LENGTH_S = 0.15
-#: In alarm_acknowledge the blip starts this long after the start of the button click (the press itself).
-ACK_BLIP_AT_S, ACK_LENGTH_S = 0.030, 0.40
-ACK_BLIP_HZ = (720.0, 540.0)
 
 _HERE = Path(__file__).resolve().parent
 
@@ -254,8 +252,8 @@ def alarm_clear():
 
 
 def annunciator_test_tone():
-    """The annunciator TEST sound is the ring-back bell itself (owner, 2026-12-05): the same function, so the two never drift."""
-    return alarm_clear()
+    """The annunciator TEST sound is the alarm horn itself (owner, 2026-12-06): the same function, so the two never drift."""
+    return annunciator_horn()
 
 
 def cut_recording(source, pre_s, onset_fraction, length_s, fade_s, after_s=None):
@@ -293,15 +291,8 @@ def panel_button_click():
 
 
 def alarm_acknowledge():
-    """The Acknowledge pushbutton: the panel button click, and a soft falling blip that starts just after the press."""
-    out = np.zeros(int(ACK_LENGTH_S * SAMPLE_RATE))
-    place(out, 0.0, 0.9 * panel_button_click_raw())
-    t = tt(0.22)
-    f = ACK_BLIP_HZ[1] + (ACK_BLIP_HZ[0] - ACK_BLIP_HZ[1]) * np.exp(-t / 0.05)
-    blip = np.sin(2 * np.pi * np.cumsum(f) / SAMPLE_RATE) + 0.25 * np.sin(4 * np.pi * np.cumsum(f) / SAMPLE_RATE)
-    blip *= np.exp(-t / 0.07) * np.minimum(1.0, t / 0.004)
-    place(out, ACK_BLIP_AT_S, 0.55 * blip)
-    return out
+    """The Acknowledge pushbutton: just the panel button click (owner, 2026-12-06), the same samples as panel_button_click()."""
+    return panel_button_click()
 
 
 # ---------------------------------------------------------------------------------------------------- panel sounds
@@ -390,7 +381,7 @@ def sounds():
     target = reference_rms()
     horn = annunciator_horn()
     scram = match_rms(scram_buzzer(), target)
-    return [("annunciator_horn", horn), ("alarm_acknowledge", normalise_peak(alarm_acknowledge(), 0.80)), ("scram_buzzer", scram), ("alarm_clear", alarm_clear()), ("annunciator_test_tone", annunciator_test_tone()),
+    return [("annunciator_horn", horn), ("alarm_acknowledge", alarm_acknowledge()), ("scram_buzzer", scram), ("alarm_clear", alarm_clear()), ("annunciator_test_tone", annunciator_test_tone()),
             ("relay_click", relay_click()), ("panel_button_click", panel_button_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()), ("control_switch_return", control_switch_return()),
             ("breaker_close", breaker_close()), ("breaker_trip", breaker_trip())]
 
@@ -471,10 +462,10 @@ def main():
         for name, signal in sounds():
             report(name, signal)
             wav = Path(tmp) / (name + ".wav")
-            horn = name == "annunciator_horn"  # the pure looping tone: 24 bit PCM in
+            horn = name in HORN_ENCODED  # the pure looping tone: 24 bit PCM in
             write_wav(wav, signal, HORN_PCM_BITS if horn else 16)
             target = args.out / (name + ".ogg")
-            run_blender(args.blender, "--encode", wav, target, HORN_BITRATE if name == "annunciator_horn" else BITRATE)
+            run_blender(args.blender, "--encode", wav, target, HORN_BITRATE if horn else BITRATE)
             target.write_bytes(_placeholder_tools().normalise_serial(target.read_bytes(), name))  # a fixed stream serial: the same bytes every run
             print(f"{target.name}: {target.stat().st_size} bytes")
     return 0

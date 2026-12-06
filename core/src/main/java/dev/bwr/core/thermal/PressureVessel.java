@@ -373,9 +373,9 @@ public final class PressureVessel {
      * Whether the water over the flange is mapped through the head (head on) rather than through the well. Taken from the head
      * whenever the vessel holds no water over its flange, and kept while it does: closing the head over a flooded well leaves the
      * water exactly where it is, and the head's dome takes over once the water is back at the flange. Lifting the head (or backing
-     * off a stud) always drops it at once: the dome is gone and the water stands in the well. The plant refuses to seat the head over
-     * a flooded well, so a head that is on and tight never holds well-mapped water (and a reload, which takes the mapping from the
-     * head, reads the same level).
+     * off a stud) always drops it at once: the dome is gone and the water stands in the well. The plant saves which mapping the water
+     * over the flange was read through and gives it back with {@link #adoptHeadMapping(boolean)}, so a reload reads the same level
+     * whether the head was seated over a flooded well or flooded with the head on.
      */
     private boolean headMapping;
     /** Top tap of the shutdown range on the head, instrument inches: the top of the head; {@link #flangeLevelIn} + 175 on Columbia. */
@@ -1484,8 +1484,15 @@ public final class PressureVessel {
 
     /**
      * Takes the head's state now, whatever water is over the flange: used after a load, when the water is put back and the
-     * head's state is learned. The water inventory is not touched; the level it reads is.
+     * head's state is learned. The water inventory is not touched; the level it reads is. The one-argument form takes the mapping
+     * the water was read through when it was saved ({@link #isWaterInHead()}): a head seated over a flooded well keeps reading the
+     * water through the well after a reload, not through the dome.
      */
+    public void adoptHeadMapping(boolean waterInHead) {
+        headMapping = closureTop && !wellSpilling && waterInHead;
+        recomputeLevels();
+    }
+
     public void adoptHeadMapping() {
         headMapping = closureTop && !wellSpilling;
         recomputeLevels();

@@ -625,7 +625,7 @@ public class AdsControllerBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        division=tag.contains("Division")?Math.clamp(tag.getInt("Division"),0,4):1;
+        division=Math.clamp(tag.getInt("Division"),0,4);
         open = tag.getBoolean("Open");
         // Sanitised on the way in, for the reason the suppression pool's load
         // path spells out: clamping with Math.min/Math.max does not stop a
