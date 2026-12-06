@@ -48,7 +48,7 @@ public class CaskScreen extends BwrScreen<CaskMenu> {
     @Override
     protected UiElement buildUi() {
         if (seal == null) {
-            seal = BwrButton.secondary("SEAL / UNSEAL", "Seal the canister (drained, dried and welded, out of the pool) or open it again (in the pool). A sealed canister is what the crane may lift out of the pool.",
+            seal = BwrButton.secondary("SEAL / UNSEAL", "Seal the canister (drained, dried and welded, out of the water: lift the loaded cask out of the pool with the crane onto a dry pad first) or open it again (in the pool). The crane lifts a loaded cask out of the pool open or sealed, but only a sealed one goes onto a transporter.",
                     b -> menu.sendCommand(CaskMenu.CMD_SEAL));
         }
         var top = Layout.split(BwrStyle.SP1);

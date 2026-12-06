@@ -23,8 +23,9 @@ over them, so the pool wants **about 10 m of interior** (11 high outside) with t
    `queueMove` and the crane-style buttons name it by the pad's middle block and the cell). The cask must stand in the pool with 1.5 m of water over the fuel and
    its canister **open**; fuel moves rack to cask (or back) one assembly at a time under water, and nowhere else.
 3. **Seal.** On the cask's screen, SEAL / UNSEAL (or the computer's `seal()`). Sealing needs fuel in the canister and the cask **out of the water** (it is drained, dried
-   and welded dry; not modelled step by step); unsealing is done in the pool. A loaded cask that is not sealed is never lifted out of the pool.
-4. **Lift.** The crane pendant's **CASK** button (the computer's `queueCask`) takes the sealed cask from its pad to a free transporter, or from a transporter to a free pad,
+   and welded dry; not modelled step by step); unsealing is done in the pool. As in a real plant (lift, drain, dry, weld) the crane may lift a loaded cask
+   that is **not yet sealed** out of the pool onto a dry pad, and you seal it there; only a sealed (or empty) cask goes onto a transporter.
+4. **Lift.** The crane pendant's **CASK** button (the computer's `queueCask`) takes a loaded cask from its pad (open: to a dry pad to be sealed; sealed: to a free transporter), or from a transporter to a free pad,
    or sets a cask on the hook down on a pad. The hook carries 38 t + 0.3 t an assembly (the canister), under the crane's 125 t rating.
 5. **The shaft.** The crane lowers a cask onto a transporter only down an **open vertical shaft**: the transporter parked (no driver, not moving), empty and under the crane's reach, the
    cask's whole 3 x 3 m column clear of any block from the deck up to the height the hook carries it at, and the runway high enough (the cask hangs 7.8 m under the hook).

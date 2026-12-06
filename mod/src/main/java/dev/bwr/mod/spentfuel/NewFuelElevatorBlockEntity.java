@@ -976,4 +976,10 @@ public class NewFuelElevatorBlockEntity extends BlockEntity {
         scheduledTick(server);
         sync();
     }
+
+    /** An empty update tag is a real update (the machine went back to its defaults): NeoForge's own handler would skip it, so always apply it. */
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection connection, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
+        handleUpdateTag(packet.getTag(), registries);
+    }
 }

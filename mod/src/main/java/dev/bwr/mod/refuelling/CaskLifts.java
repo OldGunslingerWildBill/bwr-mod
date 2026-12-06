@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The building crane's dry storage cask lifts (CASK UP / CASK DOWN): a sealed (or empty) cask from a cask pad, or from the cask transporter, onto a
+ * The building crane's dry storage cask lifts (CASK UP / CASK DOWN): a cask from a cask pad (an open, loaded one too, so it can be sealed out of the water), or from the cask transporter, onto a
  * cask pad or onto a transporter. The cask hangs from the hook on two slings to its lifting lugs ({@link #HANG_M} under the hook), as the item
  * the crane holds (the same slot as a turbine hall load; the item carries the whole load: fuel, seal, temperatures).
  *
@@ -184,14 +184,11 @@ public final class CaskLifts {
                 return tr("no_cask_on_pad", "There is no cask on the pad at %s.", from.at().toShortString());
             }
             load = cask.payload();
-            Component why = sealedProblem(load);
-            if (why != null) {
-                return why;
-            }
+            // An open (unsealed) loaded cask may be lifted off its pad, out of the pool: it is drained, dried and welded out of the water.
             if (carryBaseY(c) < from.at().getY() + 1) {
                 return railsLow(from.at().getY() + 1);
             }
-            why = sweepProblem(level, from.at().getX() + 0.5, from.at().getZ() + 0.5, from.at().getY() + 1, carryBaseY(c) + CaskLayout.HEIGHT, from.at().above());
+            Component why = sweepProblem(level, from.at().getX() + 0.5, from.at().getZ() + 0.5, from.at().getY() + 1, carryBaseY(c) + CaskLayout.HEIGHT, from.at().above());
             if (why != null) {
                 return why;
             }
@@ -231,6 +228,10 @@ public final class CaskLifts {
                 return railsLow(to.at().getY() + 1);
             }
         } else {
+            Component open = sealedProblem(load);
+            if (open != null) {
+                return open;
+            }
             CaskTransporterEntity t = transporterAt(level, to.at());
             if (t == null) {
                 return tr("no_transporter", "There is no cask transporter at %s for the cask to go down to: park one under the shaft.", to.at().toShortString());
@@ -259,7 +260,7 @@ public final class CaskLifts {
     @Nullable
     private static Component sealedProblem(CaskPayload p) {
         if (p.count() > 0 && !p.sealed()) {
-            return tr("not_sealed", "The canister is not sealed: only a sealed (or empty) cask is lifted out of the pool. Seal it first (on the cask's screen), out of the water.");
+            return tr("not_sealed", "The canister is not sealed: only a sealed (or empty) cask goes onto a transporter. Lift it out of the pool onto a dry pad, seal it there (on the cask's screen), then lift it again.");
         }
         return null;
     }
@@ -289,7 +290,7 @@ public final class CaskLifts {
         Level level = c.getLevel();
         ItemStack load = ItemStack.EMPTY;
         if (from.kind() == Kind.CASK_PAD) {
-            if (level.getBlockEntity(from.at().above()) instanceof CaskBlockEntity cask && sealedProblem(cask.payload()) == null) {
+            if (level.getBlockEntity(from.at().above()) instanceof CaskBlockEntity cask) {
                 ItemStack item = Casks.removeWhole(level, from.at().above(), false, null);
                 load = item == null ? ItemStack.EMPTY : item;
             }

@@ -45,6 +45,7 @@ public class HicStationBlockEntity extends RadwasteBlockEntity {
         if (present) return false;
         present = true; hic = new WastePackage(); job = Job.IDLE; progressTicks = 0; status = "Container loaded";
         setChanged();
+        sync();
         return true;
     }
 
@@ -56,8 +57,13 @@ public class HicStationBlockEntity extends RadwasteBlockEntity {
         if (!hic.isEmpty()) out.set(BwrDataComponents.WASTE_LOAD.get(), WasteLoadData.of(hic));
         present = false; hic = new WastePackage(); job = Job.IDLE; progressTicks = 0; status = "No container";
         setChanged();
+        sync();
         return out;
     }
+
+    @Override protected void saveSync(CompoundTag tag) { tag.putBoolean("Present", present); }
+
+    @Override public List<ItemStack> removalDrops() { return present ? List.of(take()) : List.of(); }
 
     private ItemStack preview() {
         if (!present) return ItemStack.EMPTY;

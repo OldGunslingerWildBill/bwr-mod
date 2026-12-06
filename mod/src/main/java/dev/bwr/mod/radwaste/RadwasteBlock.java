@@ -98,6 +98,18 @@ public abstract class RadwasteBlock extends BigMachineBlock implements ProcessAs
         return port == null || !s.getValue(FORMED) ? null : layout().portFace(port, s.getValue(FACING));
     }
 
+    /** Breaking any cell drops what the machine holds as items first (the controller's own block entity is still there for its own cell). */
+    @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState replacement, boolean moving) {
+        if (!l.isClientSide() && !replacement.is(this)) {
+            BlockPos root = root(p, s);
+            BlockEntity be = root.equals(p) ? l.getBlockEntity(p) : l.isLoaded(root) ? l.getBlockEntity(root) : null;
+            if (be instanceof RadwasteBlockEntity rb) {
+                for (ItemStack drop : rb.removalDrops()) if (!drop.isEmpty()) net.minecraft.world.Containers.dropItemStack(l, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, drop);
+            }
+        }
+        super.onRemove(s, l, p, replacement, moving);
+    }
+
     @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
         if (state != old) dev.bwr.mod.piping.PipeTopology.changed(level, pos);
