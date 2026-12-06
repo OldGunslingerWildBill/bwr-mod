@@ -197,6 +197,7 @@ public final class AnnunciatorGridTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aManualResetTileStaysSteadyWhenAnotherTileChangesAndASilencedBellStaysSilent(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X + 448, ORIGIN_Z, "ag-manual", s -> {
+            wall(s);
             PanelComponent module = s.place(ComponentTypes.ANNUNCIATOR_CONTROL, 0, 14, Footprint.of(4, 2));
             PanelComponent c = box(s, 0, 0, 6, 4);
             setUp(c, 0, 0, "MANUAL", 1);
@@ -242,6 +243,7 @@ public final class AnnunciatorGridTests {
             return;
         }
         HardwareStage.run(helper, ORIGIN_X + 512, ORIGIN_Z, "ag-cc", s -> {
+            wall(s);
             PanelComponent c = box(s, 0, 0, 6, 4);
             PanelComponent old = s.place(ComponentTypes.ANNUNCIATOR, 0, 8, Footprint.of(2, 2));
             PanelCcChecks.tileCalls(helper, s.be(), c, old);
