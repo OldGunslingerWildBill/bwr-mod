@@ -59,6 +59,8 @@ public final class PlantMilestones {
         public int mask() { return 1 << ordinal(); }
     }
 
+    private static final Set<Milestone> MISSING_LOGGED = java.util.EnumSet.noneOf(Milestone.class);
+
     // Only entities already encountered through their normal lifecycle; no world scan or chunk ticket.
     private static final Set<BlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<PanelBlockEntity> RESOLVING_PANEL_GROUP = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -133,7 +135,11 @@ public final class PlantMilestones {
         for (Milestone milestone : Milestone.values()) {
             if ((pending & milestone.mask()) == 0) continue;
             var advancement = level.getServer().getAdvancements().get(BwrMod.id("milestones/" + milestone.path));
-            if (advancement == null || !advancement.value().criteria().containsKey(CRITERION)) continue;
+            if (advancement == null || !advancement.value().criteria().containsKey(CRITERION)) {
+                if (MISSING_LOGGED.add(milestone))
+                    com.mojang.logging.LogUtils.getLogger().warn("Milestone {} has no advancement definition with the '{}' criterion; it is never awarded", milestone.path, CRITERION);
+                continue;
+            }
             player.getAdvancements().award(advancement, CRITERION);
             if (player.getAdvancements().getOrStartProgress(advancement).isDone()) remaining &= ~milestone.mask();
         }

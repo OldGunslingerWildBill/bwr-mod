@@ -129,9 +129,9 @@ public final class GridTieBlockEntity extends GridDevice {
             var g=generator();if(!closed&&g!=null)phase=Synchronizer.advance(phase,g.rpm,.05);
             if(closed&&g!=null)g.markGridHeld(now,worldPosition);
         }
-        settings=settings();curvePhase=Math.floorMod(curvePhase,settings.periodTicks());
+        var effective=settings();curvePhase=Math.floorMod(curvePhase,effective.periodTicks()); // clamped at use: the saved settings keep what the player entered
         // While an add-on consumer reports its load in watts (the GridSource API) the generator is islanded: that load replaces this tie's demand.
-        var bound=generator();demand=bound!=null&&bound.islanded()?0:settings.mw(curvePhase,GridConfig.maximumMW());ledger.beginTick(now);
+        var bound=generator();demand=bound!=null&&bound.islanded()?0:effective.mw(curvePhase,GridConfig.maximumMW());ledger.beginTick(now);
         budget.beginTick(now,demand,exportEnabled());tick=now;setChanged();
     }
     public final IEnergyStorage energy=new IEnergyStorage(){

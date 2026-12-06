@@ -102,6 +102,14 @@ def main():
         models = {"bwr:" + p.relative_to(base_resources / "assets/bwr/models/item").with_suffix("").as_posix()
                   for p in (base_resources / "assets/bwr/models/item").rglob("*.json")}
         problems = validate(definitions, language, registered, models)
+        # The Java enum is the truth for which milestones are awarded: this tool's own list must be it (a milestone with no JSON is skipped silently in game).
+        enum_file = repo / "mod/src/main/java/dev/bwr/mod/advancement/PlantMilestones.java"
+        if enum_file.exists():
+            text = enum_file.read_text(encoding="utf-8-sig")
+            block = re.search(r"enum\s+Milestone\s*\{(.*?);", text, re.S)
+            in_java = set(re.findall(r'\(\s*"([a-z0-9_]+)"\s*\)', block.group(1))) if block else set()
+            if in_java != MILESTONES:
+                problems.append(f"PlantMilestones.Milestone differs from this tool's MILESTONES: java only={sorted(in_java-MILESTONES)}, tool only={sorted(MILESTONES-in_java)}")
         if args.self_test and not problems:
             mutations = [
                 ("missing definition", lambda d: d.pop("power_to_grid")),
