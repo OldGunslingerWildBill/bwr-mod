@@ -545,6 +545,76 @@ public final class FeedwaterHeatingTests {
         });
     }
 
+    /**
+     * A feed pump turbine on a branch teed off the hot reheat line (the header that runs from the MSR to the LP turbines): it runs on that
+     * steam alone, the LP turbines get what is left (their steam drops by what it takes, no more and no less), the train's work drops, and
+     * a valve shut in the branch gives the steam back (TURBINE-DRIVEN-PUMPS.md, Steam sources).
+     */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_rft", timeoutTicks = 1200)
+    public static void aFeedPumpTurbineOnATeeFromTheMsrOutletRunsOnReheatSteamAndTheLpTurbinesGetWhatIsLeft(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), false);
+            var l = plant.l;
+            plant.addMsr();
+            // The feed pump turbine south of the train; its low-pressure inlet (north side) piped up and over to a tee on the header.
+            var tfp = (dev.bwr.mod.eccs.ModernPumpAssemblyBlock) BwrBlocks.TURBINE_FEED_PUMP.get();
+            BlockPos root = new BlockPos(150, HY, HZ + 10);
+            var ts = tfp.placementState();
+            l.setBlock(root, ts, 2);
+            tfp.setPlacedBy(l, root, ts, null, new ItemStack(tfp));
+            h.assertTrue(tfp.complete(l, root, ts), "the feed pump turbine did not assemble");
+            var rft = (dev.bwr.mod.feedwater.FeedwaterPumpBlockEntity) l.getBlockEntity(root);
+            BlockPos in = tfp.portPosition(root, ts, AssemblyPort.STEAM_INLET_LP).relative(tfp.portFace(ts, AssemblyPort.STEAM_INLET_LP));
+            int over = HY + 9, hz = HZ - 6;
+            h.assertTrue(l.getBlockState(new BlockPos(in.getX(), HY + 5, hz)).is(BwrBlocks.PRESSURISED_TUBE.get()), "fixture: the header does not run under the tee");
+            plant.run(true, in, new BlockPos(in.getX(), over, in.getZ()), new BlockPos(in.getX(), over, hz), new BlockPos(in.getX(), HY + 6, hz));
+            BlockPos ex = tfp.portPosition(root, ts, AssemblyPort.STEAM_EXHAUST).relative(tfp.portFace(ts, AssemblyPort.STEAM_EXHAUST));
+            plant.run(true, ex, ex.south(2));
+            l.setBlock(ex.south(3), BwrBlocks.TURBINE_STEAM_OUTLET.get().defaultBlockState(), 3);
+            var outlet = (dev.bwr.mod.steam.TurbineSteamOutletBlockEntity) l.getBlockEntity(ex.south(3));
+            outlet.setCommandedFlowKgPerS(500);
+            rft.setComputerControlled(true);
+            // {mean steam toward the LP turbines (what they take, and the water the separator took out of it), mean RFT low-pressure steam, kg/s; train MW}
+            java.util.function.IntFunction<double[]> measure = n -> {
+                double lpSum = 0, rftSum = 0;
+                for (int i = 0; i < n; i++) {
+                    plant.tick(1);
+                    outlet.drainMilliBuckets(Long.MAX_VALUE, false);
+                    dev.bwr.mod.feedwater.FeedwaterPumpBlockEntity.serverTick(l, root, ts, rft);
+                    for (var m : plant.lps) lpSum += m.flowKgPerS;
+                    lpSum += plant.msr.separatedKgPerS();
+                    rftSum += rft.getLpSteamKgPerS();
+                }
+                return new double[] {lpSum / n, rftSum / n, plant.work()};
+            };
+            measure.apply(300);
+            double[] before = measure.apply(200);
+            h.assertTrue(rft.isLpSteamPiped() && !rft.isHpSteamPiped(), "the branch reaches the HP exhaust through the header (hot reheat line) and no main steam: " + rft.statusLines());
+            h.assertTrue(before[1] == 0 && plant.hp.extractionRequests() == 0, "a stopped feed pump turbine takes no steam and asks for none");
+            rft.setRunning(true);
+            measure.apply(400);
+            double[] with = measure.apply(200);
+            double took = with[1], drop = before[0] - with[0];
+            note("RFT on the hot reheat tee: takes %.2f kg/s at %.0f psia, speed %.0f %%; steam to the LP turbines %.2f -> %.2f kg/s (drop %.2f); train %.1f -> %.1f MW",
+                    took, rft.getLpSteamPsia(), 100 * rft.pump().getSpeedFraction(), before[0], with[0], drop, before[2], with[2]);
+            h.assertTrue(took > 0.5 && rft.getHpSteamKgPerS() == 0 && rft.pump().getSpeedFraction() > 0.3, "the turbine runs on reheat steam alone: " + took + " kg/s, speed " + rft.pump().getSpeedFraction());
+            double load = plant.hp.flowKgPerS / FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S;
+            h.assertTrue(load > 0.8 && load < 0.9 && Math.abs(rft.getLpSteamPsia() - plant.hp.outletPsia * load) < 1e-6 && rft.getLpSteamPsia() < 0.9 * plant.hp.outletPsia,
+                    "at the hot reheat line's pressure, the HP exhaust pressure in proportion to turbine load (85 % here): " + rft.getLpSteamPsia() + " of " + plant.hp.outletPsia);
+            h.assertTrue(Math.abs(drop - took) < 0.05 * took + 0.02, "the LP turbines' steam drops by what the feed pump turbine takes: " + drop + " against " + took);
+            h.assertTrue(with[2] < before[2], "and the train's work with it: " + before[2] + " -> " + with[2]);
+            // A valve in the branch is the player's: shut (a new valve is), the branch gives nothing and the LP turbines have their steam back.
+            BlockPos at = new BlockPos(in.getX(), over, hz + 4);
+            l.setBlock(at, BwrBlocks.TURBINE_CONTROL_VALVE.get().defaultBlockState().setValue(dev.bwr.mod.steam.TurbineValveBlock.FACING, Direction.NORTH), 3);
+            measure.apply(400);
+            double[] shut = measure.apply(200);
+            h.assertTrue(shut[1] == 0 && rft.isRunning(), "a shut valve in the branch: no steam, and the run command is where the player left it: " + shut[1]);
+            h.assertTrue(Math.abs(shut[0] - before[0]) < 0.02, "the LP turbines have their steam back: " + shut[0] + " against " + before[0]);
+            l.removeBlock(root, false);
+        });
+    }
+
     /** Two LP heaters: the upper one's drain cascades down to the lower one, and the lower one sends it on. */
     @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_drain", timeoutTicks = 1200)
     public static void heaterDrainsCascadeToTheNextLowerHeater(GameTestHelper h) {

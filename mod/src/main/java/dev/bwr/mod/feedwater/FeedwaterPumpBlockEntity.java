@@ -275,6 +275,13 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
             if(sink!=null) sink.connectPumpExhaust();
             long now=level.getGameTime();
             surveyAdmission(level,assembly,state,now);
+            // Where the exhaust goes: the receiver it has always had, or (TURBINE-DRIVEN-PUMPS.md, Exhaust) a line into the heater cascade or
+            // onto a condenser's shell. Through the cascade it leaves by a small hold that is emptied every tick.
+            boolean cascade=sink==null&&complete&&exhaustRoute.target()!=null&&(exhaustRoute.heater()||exhaustRoute.condenser());
+            final boolean exhaustOk=sink!=null||cascade;
+            final double exhaustOpening=sink!=null?exhaust.opening():cascade?Math.max(0,Math.min(1,exhaustRoute.opening())):0;
+            final double exhaustRoom=sink!=null?sink.pumpExhaustCapacityKgPerS(now):cascade?Math.max(0,(EXHAUST_HOLD_KG-exhaustHoldKg)/dt):0;
+            exhaustToCascade=cascade;
             stepLube(level,assembly,state,now,dt);
             boolean seized=bearingDamage>=RftLube.SEIZED;
             var lp=lpSource(level);
@@ -284,9 +291,9 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
             if(lp==null && lpNozzles.isEmpty()) {
                 // No low-pressure line: the turbine on main steam through its first inlet, exactly as it always was.
                 lpPsia=Double.NaN;
-                double available=complete && source!=null && sink!=null && pump.isRunning() && !seized
+                double available=complete && source!=null && exhaustOk && pump.isRunning() && !seized
                         ? Math.min(nozzles.stream().mapToDouble(n -> dev.bwr.mod.steam.SteamValveRouting.available(level,steamPort,n)).sum(),
-                             Math.min(design.maximumSteamKgPerS()*exhaust.opening(),sink.pumpExhaustCapacityKgPerS(level.getGameTime()))) : 0;
+                             Math.min(design.maximumSteamKgPerS()*exhaustOpening,exhaustRoom)) : 0;
                 pump.setSteamInletPressurePsig(source==null?0:source.core().getPressurePsig());
                 pump.setExhaustPressurePsig(Saturation.psigFromPsia(FeedwaterDesign.DRIVE_EXHAUST_PSIA));
                 pump.setSteamSupplyLimitKgPerS(available);
@@ -296,25 +303,28 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
                     steamDrawKgPerS+=dev.bwr.mod.steam.SteamValveRouting.claim(level,steamPort,nozzle,wanted-steamDrawKgPerS);
                 if(steamDrawKgPerS+1e-12<wanted) { pump.fromArray(before); pump.setSteamSupplyLimitKgPerS(steamDrawKgPerS); pump.step(dt); }
                 hpSteamKgPerS=steamDrawKgPerS;
+                exhaustKJPerKg=RftSteam.exhaustEnthalpyKJPerKg(0,0,hpSteamKgPerS,source==null?0:Saturation.psiaFromPsig(source.core().getPressurePsig()),FeedwaterDesign.DRIVE_EXHAUST_PSIA,design.turbineEfficiency());
             } else {
                 // Dual admission (TURBINE-DRIVEN-PUMPS.md, Steam sources): low-pressure steam first, main steam for the rest. Each line gives
                 // what its valves pass; nothing here chooses a source.
                 var lpPort=assembly.portPosition(getBlockPos(),state,AssemblyPort.STEAM_INLET_LP);
                 var hpSource=source!=null?source:AssemblyPlumbing.source(level,lpNozzles);
                 double exhaustPsia=FeedwaterDesign.DRIVE_EXHAUST_PSIA;
-                boolean go=complete && sink!=null && pump.isRunning() && !seized;
-                lpPsia=lp==null?Double.NaN:Math.max(0,lp.outletPsia);
+                boolean go=complete && exhaustOk && pump.isRunning() && !seized;
+                // The hot reheat line's pressure: the HP turbine's exhaust pressure, lower in proportion to the turbine's load (its steam flow
+                // over the rated flow), as the heaters' shell pressures are.
+                lpPsia=lp==null?Double.NaN:Math.max(0,lp.outletPsia)*Math.max(0,Math.min(1,lp.flowKgPerS/FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S));
                 double hpPsia=hpSource==null?0:Saturation.psiaFromPsig(hpSource.core().getPressurePsig());
                 double lpP=lp==null?0:lpPsia;
                 double ref=RftSteam.referencePsia(hpSource!=null,hpPsia,lpP);
                 double wl=lp==null?0:RftSteam.worth(lpP,ref,exhaustPsia), wh=hpSource==null?0:RftSteam.worth(hpPsia,ref,exhaustPsia);
-                double room=go?Math.min(RftSteam.LP_ADMISSION_MAX_KG_PER_S*exhaust.opening(),sink.pumpExhaustCapacityKgPerS(now)):0;
+                double room=go?Math.min(RftSteam.LP_ADMISSION_MAX_KG_PER_S*exhaustOpening,exhaustRoom):0;
                 double lpAvail=go&&lp!=null?Math.min(room,Math.min(lpHoldKg/dt,RftSteam.LP_ADMISSION_MAX_KG_PER_S*lpOpening)):0;
                 double hpAvail=0;
                 if(go&&hpSource!=null) {
                     for(var n:nozzles) hpAvail+=dev.bwr.mod.steam.SteamValveRouting.available(level,steamPort,n);
                     for(var n:lpNozzles) hpAvail+=dev.bwr.mod.steam.SteamValveRouting.available(level,lpPort,n);
-                    hpAvail=Math.min(hpAvail,Math.min(design.maximumSteamKgPerS()*exhaust.opening(),Math.max(0,room-lpAvail)));
+                    hpAvail=Math.min(hpAvail,Math.min(design.maximumSteamKgPerS()*exhaustOpening,Math.max(0,room-lpAvail)));
                 }
                 pump.setSteamInletPressurePsig(Saturation.psigFromPsia(ref));
                 pump.setExhaustPressurePsig(Saturation.psigFromPsia(exhaustPsia));
@@ -333,6 +343,7 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
                 lpHoldKg=Math.max(0,lpHoldKg-lpSteamKgPerS*dt);
                 hpSteamKgPerS=hpGot;
                 steamDrawKgPerS=lpSteamKgPerS+hpSteamKgPerS;
+                exhaustKJPerKg=RftSteam.exhaustEnthalpyKJPerKg(lpSteamKgPerS,lpP,hpSteamKgPerS,hpPsia,exhaustPsia,design.turbineEfficiency());
                 // Keep the LP chest topped up from the HP turbine's exhaust (the hot reheat line) while the turbine is in service; the steam
                 // never reaches the LP turbine, so it does no work there (a tap at the HP exhaust: no further adjustment).
                 if(lp!=null) {
@@ -342,6 +353,7 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
                 }
             }
             if(sink!=null) sink.receivePumpExhaustKgPerS(level.getGameTime(),steamDrawKgPerS);
+            else exhaustToCascade(level,steamDrawKgPerS*dt);
             lubeEffects(level,now);
         } else pump.step(dt);
         energy.drain(EccsPower.fePerTickFromWatts(pump.getElectricalDemandWatts()));
@@ -407,6 +419,76 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
     public String oilPumpWord() {
         if (!oilPiped) return "console";
         return auxOilPumpRunning ? (shaftOilPumpRunning ? "both" : "aux") : shaftOilPumpRunning ? "shaft" : "none";
+    }
+
+    // ---- exhaust into the feedwater heater cascade (TURBINE-DRIVEN-PUMPS.md, Exhaust; FEEDWATER-HEATING.md): mass and enthalpy only
+
+    /** The most exhaust waiting to leave by a cascade line, kg: a tenth of a second of the largest flow. Full, the turbine gets no more steam. */
+    private static final double EXHAUST_HOLD_KG = 5;
+    private dev.bwr.mod.heating.HeatingPlumbing.DrainRoute exhaustRoute = dev.bwr.mod.heating.HeatingPlumbing.DrainRoute.UNPIPED;
+    private double exhaustHoldKg, exhaustHoldKJ;
+    private volatile double exhaustKJPerKg, exhaustToHeaterKgPerS, exhaustToCondenserKgPerS, exhaustShellC = Double.NaN;
+    private volatile boolean exhaustToCascade, exhaustRejected, exhaustBlocked;
+    private volatile String exhaustHeaterName = "";
+
+    /** The exhaust's temperature: saturation at the exhaust pressure (the exhaust of a condensing turbine is wet steam), C. */
+    public static double exhaustTemperatureC() { return Saturation.temperatureCelsiusFromPsia(FeedwaterDesign.DRIVE_EXHAUST_PSIA); }
+    /** The exhaust leaves by a line into the heater cascade or onto a condenser's shell (not by the receiver it has always had). */
+    public boolean isExhaustToCascade() { return exhaustToCascade; }
+    /** The heater the exhaust line leads to did not take the exhaust last tick (its shell is hotter than the exhaust): it went on to the condenser. */
+    public boolean isExhaustRejected() { return exhaustRejected; }
+    /** The exhaust had nowhere to go last tick (a heater that does not take it and no condenser at the end of its cascade): the turbine is held back. */
+    public boolean isExhaustBlocked() { return exhaustBlocked; }
+    public double getExhaustToHeaterKgPerS() { return exhaustToHeaterKgPerS; }
+    public double getExhaustToCondenserKgPerS() { return exhaustToCondenserKgPerS; }
+    public double getExhaustEnthalpyKJPerKg() { return exhaustKJPerKg; }
+    /** Saturation temperature of the shell of the heater the exhaust line leads to, C; NaN with none. */
+    public double getExhaustHeaterShellC() { return exhaustShellC; }
+    /** Exhaust waiting in the cascade line, kg (it is never thrown away). */
+    public double getExhaustHoldKg() { return exhaustHoldKg; }
+
+    /**
+     * Send this tick's exhaust down the cascade line. A heater takes it only when the exhaust is hotter than the saturation temperature of
+     * its shell (it could not give heat to a hotter shell); otherwise the heater is passed by and the exhaust goes to the condenser its
+     * cascade ends at. A line straight onto a condenser's shell goes into the hotwell. What nothing takes stays in the line, and a full
+     * line holds the turbine back: no mass is lost.
+     */
+    private void exhaustToCascade(Level level, double kg) {
+        exhaustToHeaterKgPerS = exhaustToCondenserKgPerS = 0;
+        exhaustRejected = false;
+        exhaustShellC = Double.NaN;
+        if (kg > 0) { exhaustHoldKg += kg; exhaustHoldKJ += kg * exhaustKJPerKg; }
+        if (!exhaustToCascade) { exhaustBlocked = exhaustHoldKg > 0; return; }
+        dev.bwr.mod.condenser.CondenserBlockEntity condenser = null;
+        if (exhaustRoute.heater()) {
+            if (!(dev.bwr.mod.world.LoadedWorld.blockEntity(level, exhaustRoute.target()) instanceof dev.bwr.mod.heating.FeedwaterHeaterBlockEntity heater)) { exhaustBlocked = exhaustHoldKg > 0; return; }
+            exhaustHeaterName = heater.nameForDrain().getString();
+            double shellPsia = heater.shellPsia();
+            exhaustShellC = shellPsia > 0 ? Saturation.temperatureCelsiusFromPsia(shellPsia) : Double.NaN;
+            if (!(shellPsia > 0) || exhaustTemperatureC() > exhaustShellC) {
+                if (exhaustHoldKg > 0) {
+                    heater.acceptDrain(exhaustHoldKg, exhaustHoldKJ, null);
+                    exhaustToHeaterKgPerS = exhaustHoldKg * 20;
+                    exhaustHoldKg = exhaustHoldKJ = 0;
+                }
+                exhaustBlocked = false;
+                return;
+            }
+            exhaustRejected = true;
+            condenser = heater.cascadeEnd(level);
+        } else if (dev.bwr.mod.world.LoadedWorld.blockEntity(level, exhaustRoute.target()) instanceof dev.bwr.mod.condenser.CondenserBlockEntity c && c.ready()) {
+            condenser = c;
+        }
+        if (exhaustHoldKg > 0 && condenser != null) {
+            double taken = dev.bwr.mod.heating.HeatingEquipmentBlockEntity.sendToCondenser(condenser, exhaustHoldKg, exhaustHoldKJ);
+            if (taken > 0) {
+                exhaustHoldKJ *= Math.max(0, 1 - taken / exhaustHoldKg);
+                exhaustHoldKg = Math.max(0, exhaustHoldKg - taken);
+                if (exhaustHoldKg < 1e-9) exhaustHoldKg = exhaustHoldKJ = 0;
+                exhaustToCondenserKgPerS = taken * 20;
+            }
+        }
+        exhaustBlocked = exhaustHoldKg > EXHAUST_HOLD_KG - 1e-9;
     }
 
     /** New bearings (a Turbine Rebuild Kit on a stopped turbine). Returns whether there was anything to renew. */
@@ -526,6 +608,9 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
         lpNozzles = List.copyOf(nozzles);
         lpInletPiped = lpPiped;
         hpInletPiped = hpPiped;
+        exhaustRoute = assembly.hasPort(state, AssemblyPort.STEAM_EXHAUST)
+                ? dev.bwr.mod.heating.HeatingPlumbing.drainRoute(level, assembly.portPosition(getBlockPos(), state, AssemblyPort.STEAM_EXHAUST), assembly.portFace(state, AssemblyPort.STEAM_EXHAUST), getBlockPos())
+                : dev.bwr.mod.heating.HeatingPlumbing.DrainRoute.UNPIPED;
     }
 
     private dev.bwr.mod.power.PowerModuleBlockEntity lpSource(Level level) {
@@ -791,6 +876,11 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
         if (design.drive() == PumpDesign.Drive.STEAM_TURBINE) {
             out.add(String.format(Locale.ROOT, "Drive steam %.2f kg/s, exhausting to the condenser",
                     steamDrawKgPerS));
+            if (exhaustToCascade || exhaustHoldKg > 0) out.add(String.format(Locale.ROOT, "Exhaust %.0f C, %.0f kJ/kg: %s", exhaustTemperatureC(), exhaustKJPerKg,
+                    exhaustBlocked ? "NOWHERE TO GO (" + (exhaustRejected ? exhaustHeaterName + " is hotter and its cascade reaches no condenser" : "line not connected") + "), turbine held back"
+                    : exhaustRejected ? String.format(Locale.ROOT, "NOT TAKEN by %s (shell %.0f C): %.2f kg/s on to the condenser", exhaustHeaterName, exhaustShellC, exhaustToCondenserKgPerS)
+                    : exhaustRoute.heater() ? String.format(Locale.ROOT, "%.2f kg/s into %s", exhaustToHeaterKgPerS, exhaustHeaterName)
+                    : String.format(Locale.ROOT, "%.2f kg/s onto the condenser shell", exhaustToCondenserKgPerS)));
             if (lpInletPiped) out.add(String.format(Locale.ROOT, "Admission: low-pressure %.2f kg/s at %.0f psia, main steam %.2f kg/s%s",
                     lpSteamKgPerS, Double.isNaN(lpPsia) ? 0 : lpPsia, hpSteamKgPerS, hpInletPiped ? "" : " (no main steam line)"));
             if (oilPiped) {
@@ -848,6 +938,7 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
         if (oilPiped && Math.abs(bearingC - TurbineAux.AMBIENT_C) > 1e-9) tag.putDouble("BearingC", bearingC);
         if (bearingDamage > 0) tag.putDouble("BearingDamage", bearingDamage);
         if (lpHoldKg > 0) tag.putDouble("LpSteamKg", lpHoldKg);
+        if (exhaustHoldKg > 0) { tag.putDouble("ExhaustHoldKg", exhaustHoldKg); tag.putDouble("ExhaustHoldKJ", exhaustHoldKJ); }
         if (reactorPos != null) {
             tag.putLong("Reactor", reactorPos.asLong());
         }
@@ -881,5 +972,8 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
         double hold = tag.getDouble("LpSteamKg");
         lpHoldKg = Double.isFinite(hold) ? Math.max(0, Math.min(100, hold)) : 0;
         admissionSurveyAt = Long.MIN_VALUE;
+        double ek = tag.getDouble("ExhaustHoldKg"), ej = tag.getDouble("ExhaustHoldKJ");
+        exhaustHoldKg = Double.isFinite(ek) ? Math.max(0, Math.min(100, ek)) : 0;
+        exhaustHoldKJ = exhaustHoldKg > 0 && Double.isFinite(ej) ? Math.max(0, ej) : 0;
     }
 }

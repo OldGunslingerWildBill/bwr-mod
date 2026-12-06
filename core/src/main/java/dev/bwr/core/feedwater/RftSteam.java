@@ -51,4 +51,17 @@ public final class RftSteam {
         double hp = hpWorth > 0 ? Math.min(Math.max(0, hpKgPerS), rest / hpWorth) : 0;
         return new double[] {lp, hp};
     }
+
+    /**
+     * The enthalpy of the exhaust, kJ/kg: what each kilogram came in with (dry saturated steam at its line's pressure) less the shaft work
+     * it did ({@code efficiency} of its expansion work; the turbine's losses stay in the steam). Mass-weighted over the two lines; 0 with no flow.
+     */
+    public static double exhaustEnthalpyKJPerKg(double lpKgPerS, double lpPsia, double hpKgPerS, double hpPsia, double exhaustPsia, double efficiency) {
+        double lp = Math.max(0, lpKgPerS), hp = Math.max(0, hpKgPerS);
+        if (!(lp + hp > 0)) return 0;
+        double eta = Math.max(0, Math.min(1, efficiency));
+        double hl = lp > 0 ? dev.bwr.core.thermal.Saturation.vapourEnthalpyKJPerKg(lpPsia) - eta * SteamTurbineDrive.specificWorkKJPerKg(lpPsia, exhaustPsia) : 0;
+        double hh = hp > 0 ? dev.bwr.core.thermal.Saturation.vapourEnthalpyKJPerKg(hpPsia) - eta * SteamTurbineDrive.specificWorkKJPerKg(hpPsia, exhaustPsia) : 0;
+        return (lp * hl + hp * hh) / (lp + hp);
+    }
 }

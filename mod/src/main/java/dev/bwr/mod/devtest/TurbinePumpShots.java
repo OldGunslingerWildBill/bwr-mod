@@ -61,7 +61,9 @@ public final class TurbinePumpShots {
             return;
         }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ++joined < 40) return;
-        int machine = stage / VIEWS.length, view = stage % VIEWS.length;
+        // After the nine pictures, one more of the feed pump turbine's oil piping (TURBINE-DRIVEN-PUMPS.md, Lube oil).
+        boolean oilShot = stage == MACHINES.length * VIEWS.length;
+        int machine = oilShot ? 0 : stage / VIEWS.length, view = oilShot ? 1 : stage % VIEWS.length;
         Vec3 centre = switch (machine) {
             case 0 -> new Vec3(TFP.getX() + .5, TFP.getY() + 1.4, TFP.getZ() + .5);
             case 1 -> new Vec3(RCIC.getX() + 2.5, RCIC.getY() + 1.6, RCIC.getZ() + 2.5);
@@ -73,6 +75,7 @@ public final class TurbinePumpShots {
             case 1 -> new Vec3(.85, .5, 1.0);
             default -> new Vec3(.25, .2, -1.0);
         };
+        if (oilShot) { centre = new Vec3(TFP.getX() + .5, TFP.getY() + .9, TFP.getZ() + 5.5); dir = new Vec3(.8, .75, 1.0); span = 8.5; }
         Vec3 camera = centre.add(dir.normalize().scale(span * 1.25));
         var delta = centre.subtract(camera);
         float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
@@ -98,7 +101,8 @@ public final class TurbinePumpShots {
                     l.setBlock(TFP, ts, 3);
                     tfp.setPlacedBy(l, TFP, ts, null, new ItemStack(tfp));
                     if (!tfp.complete(l, TFP, ts)) throw new IllegalStateException("Feed pump turbine did not assemble");
-                    for (var role : AssemblyPort.values()) if (tfp.hasPort(role)) pipes(l, tfp.portPosition(TFP, ts, role), tfp.portFace(ts, role), role);
+                    for (var role : AssemblyPort.values()) if (tfp.hasPort(ts, role)) pipes(l, tfp.portPosition(TFP, ts, role), tfp.portFace(ts, role), role);
+                    oilPiping(l, tfp, ts);
                     for (var pair : new Object[][]{{BwrBlocks.RCIC_TWL.get(), RCIC}, {BwrBlocks.HPCI_TURBINE.get(), HPCI}}) {
                         var block = (TurbineAssemblyBlock) pair[0];
                         var root = (BlockPos) pair[1];
@@ -123,15 +127,52 @@ public final class TurbinePumpShots {
         if (++shown < (stage == 0 ? 200 : 110)) return;
         var dir0 = mc.gameDirectory.toPath().resolve("turbine-pump-shots").resolve(label());
         java.nio.file.Files.createDirectories(dir0);
-        var file = dir0.resolve(MACHINES[machine] + "-" + VIEWS[view] + ".png");
+        var file = dir0.resolve(oilShot ? "rfpt-oil-piping.png" : MACHINES[machine] + "-" + VIEWS[view] + ".png");
         CheckShots.save(mc, file);
         LogUtils.getLogger().info("TURBINE PUMP SHOT: {}", file.toAbsolutePath());
         requested = false;
-        if (++stage == MACHINES.length * VIEWS.length) {
-            LogUtils.getLogger().info("TURBINE PUMP SHOTS PASS: {} pictures, every port's first pipe joined to its flange", stage);
+        if (++stage == MACHINES.length * VIEWS.length + 1) {
+            LogUtils.getLogger().info("TURBINE PUMP SHOTS PASS: {} pictures, every port's first pipe joined to its flange, the feed pump turbine's oil piped to the main oil tank and back", stage);
             mc.options.hideGui = false;
             mc.stop();
         }
+    }
+
+    /**
+     * The feed pump turbine piped to the main turbine's oil system: a Main Oil Tank's suction outlet to the auxiliary oil pump, the pump to
+     * the turbine's supply connection, and the turbine's drain into the tank's return line upstream of an Oil Filter Housing. Fails if a
+     * pipe does not join its flange or the oil network does not read the loop.
+     */
+    private static void oilPiping(ServerLevel l, PumpAssemblyBlock tfp, BlockState ts) {
+        var oil = BwrBlocks.LUBE_OIL_PIPE.get();
+        java.util.function.BiConsumer<BlockPos, BlockPos> run = (a, b) -> { for (var p : BlockPos.betweenClosed(a, b)) l.setBlock(p, oil.defaultBlockState(), 3); };
+        var aux = dev.bwr.mod.power.TurbineAuxBlock.FACING;
+        l.setBlock(TFP.offset(0, 0, 4), BwrBlocks.RFT_AUX_OIL_PUMP.get().defaultBlockState().setValue(aux, Direction.NORTH), 3);
+        l.setBlock(TFP.offset(0, 1, 8), BwrBlocks.MAIN_OIL_TANK.get().defaultBlockState().setValue(aux, Direction.EAST), 3);
+        l.setBlock(TFP.offset(-2, 1, 8), BwrBlocks.OIL_FILTER_HOUSING.get().defaultBlockState().setValue(aux, Direction.EAST), 3);
+        run.accept(TFP.offset(0, 0, 2), TFP.offset(0, 0, 3));                       // pump discharge to the supply connection
+        run.accept(TFP.offset(0, 0, 5), TFP.offset(0, 0, 8));                       // tank suction outlet (below the tank) to the pump
+        l.setBlock(TFP.offset(-1, 1, 8), oil.defaultBlockState(), 3);               // tank return inlet to the housing's outlet
+        run.accept(TFP.offset(-3, 1, 8), TFP.offset(-6, 1, 8));                     // the main return line, coming from the turbine train's drains
+        run.accept(TFP.offset(2, 0, 2), TFP.offset(2, 0, 10));                      // the turbine's drain, round the south...
+        run.accept(TFP.offset(2, 0, 10), TFP.offset(-3, 0, 10));
+        run.accept(TFP.offset(-3, 0, 10), TFP.offset(-3, 0, 9));
+        l.setBlock(TFP.offset(-3, 1, 9), oil.defaultBlockState(), 3);               // ...into the return line upstream of the filter
+        for (var p : BlockPos.betweenClosed(TFP.offset(-6, 0, 2), TFP.offset(2, 1, 10)))
+            if (l.getBlockState(p).is(oil)) l.setBlock(p.immutable(), oil.stateWithConnections(l, p), 3);
+        if (l.getBlockEntity(TFP.offset(0, 1, 8)) instanceof dev.bwr.mod.power.TurbineAuxBlockEntity tank) tank.addOil(15_000);
+        for (var role : new dev.bwr.mod.piping.OilLineNetwork.Role[]{dev.bwr.mod.piping.OilLineNetwork.Role.RFT_SUPPLY, dev.bwr.mod.piping.OilLineNetwork.Role.RFT_DRAIN}) {
+            var cell = tfp.oilPortPosition(TFP, ts, role);
+            var face = tfp.oilPortFace(ts, role);
+            var first = l.getBlockState(cell.relative(face));
+            if (!first.is(oil) || !first.getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(face.getOpposite())))
+                throw new IllegalStateException("Lube Oil Pipe does not join the " + role + " connection at " + cell + " " + face + ": " + first);
+        }
+        var supply = dev.bwr.mod.piping.OilLineNetwork.survey(l, tfp.oilPortPosition(TFP, ts, dev.bwr.mod.piping.OilLineNetwork.Role.RFT_SUPPLY), tfp.oilPortFace(ts, dev.bwr.mod.piping.OilLineNetwork.Role.RFT_SUPPLY));
+        var drain = dev.bwr.mod.piping.OilLineNetwork.survey(l, tfp.oilPortPosition(TFP, ts, dev.bwr.mod.piping.OilLineNetwork.Role.RFT_DRAIN), tfp.oilPortFace(ts, dev.bwr.mod.piping.OilLineNetwork.Role.RFT_DRAIN));
+        if (!supply.reaches(dev.bwr.mod.piping.OilLineNetwork.Role.RFT_PUMP_DISCHARGE) || !drain.reaches(dev.bwr.mod.piping.OilLineNetwork.Role.TANK_RETURN, TFP.offset(0, 1, 8)) || drain.filters.isEmpty()
+                || supply.reaches(dev.bwr.mod.piping.OilLineNetwork.Role.TANK_RETURN))
+            throw new IllegalStateException("The feed pump turbine's oil loop is not what was piped: supply " + supply.live + ", drain " + drain.live + ", filters " + drain.filters);
     }
 
     /** Two pipe segments outward from a port; the first must connect back to the machine face. */

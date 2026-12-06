@@ -360,6 +360,7 @@ public final class RftOilTests {
             var outlet = (dev.bwr.mod.steam.TurbineSteamOutletBlockEntity) l.getBlockEntity(exhaust.south(3));
             outlet.setCommandedFlowKgPerS(500);
             hp.outletPsia = 145;
+                hp.flowKgPerS = dev.bwr.core.feedwater.FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S; // the main turbine at rated load
             // 7 kg of reheat steam already in the LP chest (what the HP turbine's exhaust delivers to a standing request).
             var tag = f.rft.saveWithoutMetadata(l.registryAccess());
             tag.putDouble("LpSteamKg", 7);
@@ -380,7 +381,7 @@ public final class RftOilTests {
             }
             exported += outlet.drainMilliBuckets(Long.MAX_VALUE, false);
             h.assertTrue(f.rft.isLpSteamPiped() && !f.rft.isHpSteamPiped(), "the survey finds the hot reheat line and no main steam");
-            h.assertTrue(Math.abs(f.rft.getLpSteamPsia() - 145) < 1e-9, "the line's pressure is the HP turbine's exhaust pressure");
+            h.assertTrue(Math.abs(f.rft.getLpSteamPsia() - 145) < 1e-9, "the line's pressure is the HP turbine's exhaust pressure at rated load");
             h.assertTrue(used > 0.05 && peak > 0 && f.rft.pump().getSpeedFraction() > 0.05, "the turbine runs up on low-pressure steam alone: " + used + " kg, speed " + f.rft.pump().getSpeedFraction());
             h.assertTrue(asked, "it keeps a standing request on the HP turbine's exhaust");
             double left = f.rft.saveWithoutMetadata(l.registryAccess()).getDouble("LpSteamKg");
@@ -393,6 +394,148 @@ public final class RftOilTests {
                 FeedwaterPumpBlockEntity.serverTick(l, f.root, s, f.rft);
             }
             h.assertTrue(hp.extractionRequests() == 0, "a stopped turbine asks for no steam");
+        });
+    }
+
+    /** Lays a steam line through the corners and returns nothing; the corners look at their neighbours again, as a player's pipe does. */
+    private static void steamRun(ServerLevel l, java.util.List<BlockPos> placed, BlockPos... corners) {
+        for (int i = 1; i < corners.length; i++)
+            for (var p : BlockPos.betweenClosed(corners[i - 1], corners[i])) { l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().defaultBlockState(), 3); placed.add(p.immutable()); }
+        for (var p : java.util.List.copyOf(placed)) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
+    }
+
+    private static double field(Object o, Class<?> owner, String name) throws Exception {
+        var f = owner.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.getDouble(o);
+    }
+
+    private static void setField(Object o, Class<?> owner, String name, double v) throws Exception {
+        var f = owner.getDeclaredField(name);
+        f.setAccessible(true);
+        f.setDouble(o, v);
+    }
+
+    /** Puts {@code kg} of reheat steam in the turbine's LP chest (what a standing request on the HP exhaust delivers), through its save. */
+    private static void chest(Fx f, double kg) {
+        var tag = f.rft.saveWithoutMetadata(f.l.registryAccess());
+        tag.putDouble("LpSteamKg", kg);
+        f.rft.loadWithComponents(tag, f.l.registryAccess());
+    }
+
+    /** Steps the running turbine and returns the low-pressure steam it used, kg. */
+    private static double steamTicks(Fx f, int ticks) {
+        double used = 0;
+        for (int i = 0; i < ticks; i++) {
+            ((net.minecraft.world.level.storage.ServerLevelData) f.l.getLevelData()).setGameTime(f.l.getGameTime() + 1);
+            FeedwaterPumpBlockEntity.serverTick(f.l, f.root, f.state, f.rft);
+            used += f.rft.getLpSteamKgPerS() * DT;
+        }
+        return used;
+    }
+
+    /**
+     * Part 5 (TURBINE-DRIVEN-PUMPS.md, Exhaust): the exhaust piped to a heater's cascade inlet is taken only while it is hotter than the
+     * heater's shell; a hotter shell passes it by and it goes on to the condenser the cascade ends at; with no condenser there it waits in
+     * the line and the turbine is held back. No mass is lost in any of the three.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwroil", batch = "rftoil7", timeoutTicks = 200)
+    public static void theExhaustGoesIntoAHeaterOnlyWhenItIsHotterThanTheShell(GameTestHelper h) {
+        run(h, 4280, f -> {
+            var l = f.l;
+            var b = f.block;
+            var s = f.state;
+            var placed = new java.util.ArrayList<BlockPos>();
+            BlockPos heaterRoot = f.at(-14, 0, -4);
+            dev.bwr.mod.condenser.CondenserBlockEntity condenser = null;
+            try {
+                // Low-pressure steam, as in the test above: an HP turbine whose exhaust flange the LP inlet's line reaches.
+                var hp = PowerModuleRuntimeCheck.place(l, BwrBlocks.HP_TURBINE.get(), f.at(0, 0, -12), Direction.EAST);
+                var hb = hp.block();
+                var exPort = hb.portPosition(hp.getBlockPos(), hp.getBlockState(), AssemblyPort.STEAM_EXHAUST);
+                var exFace = hb.portFace(hp.getBlockState(), AssemblyPort.STEAM_EXHAUST);
+                BlockPos a = b.portPosition(f.root, s, AssemblyPort.STEAM_INLET_LP).relative(Direction.NORTH), e = exPort.relative(exFace), e2 = exPort.relative(exFace, 3);
+                int top = f.root.getY() + 8;
+                steamRun(l, placed, e, e2, new BlockPos(e2.getX(), top, e2.getZ()), new BlockPos(a.getX(), top, e2.getZ()), new BlockPos(a.getX(), top, a.getZ()), a);
+                hp.outletPsia = 145;
+                hp.flowKgPerS = dev.bwr.core.feedwater.FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S; // the main turbine at rated load
+                // An LP feedwater heater; the turbine's exhaust piped to its cascade inlet (DRAIN_IN).
+                var heaterBlock = BwrBlocks.LP_FEEDWATER_HEATER.get();
+                var hs = heaterBlock.controllerState(Direction.NORTH);
+                l.setBlock(heaterRoot, hs, 3);
+                heaterBlock.setPlacedBy(l, heaterRoot, hs, null, new ItemStack(heaterBlock));
+                var heater = (dev.bwr.mod.heating.FeedwaterHeaterBlockEntity) l.getBlockEntity(heaterRoot);
+                var in = heaterBlock.spot(heaterRoot, l.getBlockState(heaterRoot), dev.bwr.mod.heating.HeatingEquipmentBlock.DRAIN_IN);
+                h.assertTrue(heater != null && in != null, "the heater formed");
+                BlockPos x0 = b.portPosition(f.root, s, AssemblyPort.STEAM_EXHAUST).relative(b.portFace(s, AssemblyPort.STEAM_EXHAUST)), in0 = in.pos().relative(in.face());
+                int y6 = f.root.getY() + 6;
+                steamRun(l, placed, x0, x0.south(2), new BlockPos(x0.getX(), y6, x0.getZ() + 2), new BlockPos(in0.getX(), y6, x0.getZ() + 2), new BlockPos(in0.getX(), y6, in0.getZ()), in0);
+                f.rft.setComputerControlled(true);
+                f.rft.setRunning(true);
+                Class<?> H = dev.bwr.mod.heating.HeatingEquipmentBlockEntity.class, F = dev.bwr.mod.heating.FeedwaterHeaterBlockEntity.class;
+                double exhaustC = FeedwaterPumpBlockEntity.exhaustTemperatureC();
+                h.assertTrue(exhaustC > 95 && exhaustC < 101, "the exhaust is saturated steam at the exhaust pressure: " + exhaustC);
+
+                // A: a shell that is not hotter than the exhaust (here a heater with no pressure on its shell) takes it, mass and heat.
+                chest(f, 7);
+                double usedA = steamTicks(f, 60);
+                h.assertTrue(f.rft.isExhaustToCascade() && !f.rft.isExhaustRejected() && !f.rft.isExhaustBlocked(), "the exhaust goes into the cascade: " + f.rft.statusLines());
+                h.assertTrue(usedA > 0.05, "the turbine ran: " + usedA);
+                h.assertTrue(Math.abs(field(heater, H, "drainHoldKg") - usedA) < 1e-9 && f.rft.getExhaustHoldKg() == 0, "all of it is in the heater: " + field(heater, H, "drainHoldKg") + " of " + usedA);
+                double kJ = field(heater, H, "drainHoldKJ");
+                h.assertTrue(kJ / usedA > 2300 && kJ / usedA < 2600, "with the exhaust's enthalpy (reheat steam less the shaft work): " + kJ / usedA);
+
+                // B: a shell hotter than the exhaust (LP heater 2's 20.4 psia: 109 C) does not take it. This heater's cascade reaches no
+                // condenser, so the exhaust waits in the line and the turbine is held back: nothing is thrown away.
+                setField(heater, F, "shellPsia", 20.4);
+                chest(f, 20);
+                double usedB = steamTicks(f, 400);
+                h.assertTrue(f.rft.isExhaustRejected() && f.rft.isExhaustBlocked(), "not taken, and nowhere to go: " + f.rft.statusLines());
+                h.assertTrue(f.rft.getExhaustHeaterShellC() > exhaustC, "the shell is hotter than the exhaust: " + f.rft.getExhaustHeaterShellC());
+                h.assertTrue(Math.abs(field(heater, H, "drainHoldKg") - usedA) < 1e-9, "the heater took none of it");
+                h.assertTrue(Math.abs(f.rft.getExhaustHoldKg() - usedB) < 1e-9 && usedB <= 5 + 1e-9, "it waits in the line, at most the line's 5 kg: " + usedB);
+                h.assertTrue(f.rft.getLpSteamKgPerS() == 0 && f.rft.getSteamDrawKgPerS() == 0, "and the turbine gets no more steam");
+                h.assertTrue(sig(f.rft, "exhaust_not_taken") == 1 && sig(f.rft, "exhaust_blocked") == 1, "the signals flag it");
+                var saved = f.rft.saveWithoutMetadata(l.registryAccess());
+                h.assertTrue(Math.abs(saved.getDouble("ExhaustHoldKg") - usedB) < 1e-9, "the waiting exhaust is saved");
+
+                // C: the heater's own cascade line piped to a condenser's shell. The exhaust the heater does not take goes on to that condenser.
+                condenser = PowerModuleRuntimeCheck.attachCondenser(hp);
+                var layout = condenser.layout();
+                var facing = condenser.getBlockState().getValue(dev.bwr.mod.condenser.CondenserBlock.FACING);
+                var cell = layout.cells.stream().filter(c -> c.local().equals(new BlockPos(5, 2, 8))).findFirst().orElseThrow();
+                BlockPos shell = layout.world(condenser.getBlockPos(), facing, cell), end = shell.north();
+                var out = heaterBlock.spot(heaterRoot, l.getBlockState(heaterRoot), dev.bwr.mod.heating.HeatingEquipmentBlock.DRAIN_OUT);
+                BlockPos d0 = out.pos().relative(out.face());
+                steamRun(l, placed, d0, new BlockPos(d0.getX(), end.getY(), d0.getZ()), new BlockPos(d0.getX(), end.getY(), end.getZ() - 2), new BlockPos(end.getX(), end.getY(), end.getZ() - 2), end);
+                h.assertTrue(dev.bwr.mod.condenser.CondenserBlock.drainInlet(l.getBlockState(shell), Direction.NORTH), "the heater's cascade line ends on the condenser shell");
+                // The heater looks at its pipes on its own tick (it also sends on what it holds, and with no reactor reads no shell pressure).
+                ((net.minecraft.world.level.storage.ServerLevelData) l.getLevelData()).setGameTime(l.getGameTime() + 25);
+                heater.serverTick(l, heaterRoot, l.getBlockState(heaterRoot));
+                h.assertTrue(heater.drainRoute().condenser(), "the heater's cascade leads to the condenser: " + heater.drainRoute());
+                setField(heater, F, "shellPsia", 20.4);
+                double hotwell = condenser.plant().condensate(), waiting = f.rft.getExhaustHoldKg();
+                chest(f, 20);
+                double usedC = steamTicks(f, 80);
+                h.assertTrue(f.rft.isExhaustRejected() && !f.rft.isExhaustBlocked() && f.rft.getExhaustToCondenserKgPerS() > 0 && f.rft.getExhaustToHeaterKgPerS() == 0,
+                        "not taken by the heater, sent on to the condenser: " + f.rft.statusLines());
+                h.assertTrue(usedC > 0.05 && f.rft.getExhaustHoldKg() == 0, "the turbine runs again and the line is empty: " + usedC);
+                h.assertTrue(Math.abs(condenser.plant().condensate() - hotwell - waiting - usedC) < 1e-6,
+                        "every kilogram is in the hotwell: " + (condenser.plant().condensate() - hotwell) + " of " + (waiting + usedC));
+                h.assertTrue(field(heater, H, "drainHoldKg") == 0, "and none in the heater");
+
+                // D: a cooler shell (LP heater 1's 4.4 psia: 69 C) takes it again.
+                setField(heater, F, "shellPsia", 4.4);
+                chest(f, 20);
+                double usedD = steamTicks(f, 40);
+                h.assertTrue(!f.rft.isExhaustRejected() && f.rft.getExhaustToHeaterKgPerS() > 0 && Math.abs(field(heater, H, "drainHoldKg") - usedD) < 1e-9,
+                        "a shell cooler than the exhaust takes it: " + f.rft.statusLines());
+                h.assertTrue(f.rft.getExhaustHeaterShellC() < exhaustC, "shell " + f.rft.getExhaustHeaterShellC());
+            } finally {
+                for (var p : placed) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                l.removeBlock(heaterRoot, false);
+                if (condenser != null) l.removeBlock(condenser.getBlockPos(), false);
+            }
         });
     }
 

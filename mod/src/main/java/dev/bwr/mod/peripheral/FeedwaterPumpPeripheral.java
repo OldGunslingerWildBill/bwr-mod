@@ -323,6 +323,16 @@ public class FeedwaterPumpPeripheral implements IPeripheral {
             m.put("lpSteamPiped", be.isLpSteamPiped());
             m.put("hpSteamPiped", be.isHpSteamPiped());
             if (!Double.isNaN(be.getLpSteamPsia())) m.put("lpSteamPsia", be.getLpSteamPsia());
+            m.put("exhaustToCascade", be.isExhaustToCascade());
+            if (be.isExhaustToCascade()) {
+                m.put("exhaustTempC", FeedwaterPumpBlockEntity.exhaustTemperatureC());
+                m.put("exhaustKJPerKg", be.getExhaustEnthalpyKJPerKg());
+                m.put("exhaustNotTaken", be.isExhaustRejected());
+                m.put("exhaustBlocked", be.isExhaustBlocked());
+                m.put("exhaustToHeater", be.getExhaustToHeaterKgPerS());
+                m.put("exhaustToCondenser", be.getExhaustToCondenserKgPerS());
+                if (!Double.isNaN(be.getExhaustHeaterShellC())) m.put("exhaustHeaterShellC", be.getExhaustHeaterShellC());
+            }
         }
         return m;
     }

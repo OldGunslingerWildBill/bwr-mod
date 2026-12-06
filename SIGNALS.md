@@ -513,12 +513,41 @@ Block entity `FeedwaterPumpBlockEntity`; CC peripheral `bwr_ plus the design id`
 | `computer_controlled` | Computer controlled |  | 0 to 1 | BOOLEAN |
 | `attached` | Attached |  | 0 to 1 | BOOLEAN |
 | `turbine_driven` | Turbine driven |  | 0 to 1 | BOOLEAN |
+| `oil_piped` | Lube oil piped to the main oil system (a Lube Oil Pipe on the supply or drain connection) |  | 0 to 1 | BOOLEAN |
+| `oil_pressure` | Bearing oil pressure ("no signal" while the oil is not piped: the turbine's own console is not modelled) | psig | 0 to 30 | NUMBER |
+| `oil_film` | Bearing oil film (same) | fraction | 0 to 1 | NUMBER |
+| `oil_temp` | Oil temperature (same) | degC | 0 to 150 | NUMBER |
+| `bearing_temp` | Bearing temperature (same) | degC | 0 to 600 | NUMBER |
+| `bearing_damage` | Bearing damage (1 is seized) | fraction | 0 to 1 | NUMBER |
+| `aux_oil_pump_running` | AC auxiliary oil pump delivering |  | 0 to 1 | BOOLEAN |
+| `shaft_oil_pump_running` | Shaft-driven oil pump delivering (5 % of the rated flow or more) |  | 0 to 1 | BOOLEAN |
+| `oil_return_filtered` | The oil drain returns through a filter housing |  | 0 to 1 | BOOLEAN |
+| `oil_pressure_alarm` | Bearing oil pressure under 15 psig while the shaft turns |  | 0 to 1 | BOOLEAN |
+| `bearing_alarm` | Bearing temperature over 100 C |  | 0 to 1 | BOOLEAN |
+| `bearing_seized` | Bearings wiped, shaft seized |  | 0 to 1 | BOOLEAN |
+| `lp_steam` | Low-pressure (hot reheat) admission steam | kg/s | 0 to 60 | NUMBER |
+| `hp_steam` | Main steam admission | kg/s | 0 to 30 | NUMBER |
+| `lp_steam_pressure` | Low-pressure admission line pressure ("no signal" with none piped) | psia | 0 to 200 | NUMBER |
+| `exhaust_to_cascade` | Exhaust piped into the heater cascade or onto a condenser shell |  | 0 to 1 | BOOLEAN |
+| `exhaust_not_taken` | Exhaust too cool for the heater it is piped to: sent on to the condenser |  | 0 to 1 | BOOLEAN |
+| `exhaust_blocked` | Exhaust has nowhere to go: the turbine is held back |  | 0 to 1 | BOOLEAN |
+| `exhaust_to_heater` | Exhaust into the heater cascade | kg/s | 0 to 60 | NUMBER |
+| `exhaust_to_condenser` | Exhaust sent to the condenser by the cascade line | kg/s | 0 to 60 | NUMBER |
+| `exhaust_heater_shell_temp` | Shell saturation temperature of the heater the exhaust is piped to ("no signal" with none) | degC | 0 to 300 | NUMBER |
 
 | Command key | Label | Kind | Range |
 | --- | --- | --- | --- |
 | `run` | Start / stop | BOOLEAN | 0 to 1 |
 | `speed` | Speed demand | NUMBER | 0 to 1 |
 | `flow_demand` | Flow demand | NUMBER | 0 to 1 |
+
+The oil, bearing, steam admission and exhaust readings are the turbine-driven pump's (TURBINE-DRIVEN-PUMPS.md); on a motor-driven pump they
+read 0 or "no signal". None is a command: the oil pump's switch is on the auxiliary oil pump (below, *Turbine auxiliary skids*), the steam
+and exhaust lines are worked by their valves. CC `getStatus()` carries the same as `oilPiped`, `oilPump` ("console", "none", "aux", "shaft",
+"both"), `oilPressurePsig`, `oilFilm`, `oilTempC`, `bearingTempC`, `auxOilPumpRunning`, `shaftOilPumpRunning`, `oilSupplyPiped`,
+`oilDrainPiped`, `oilReturnFiltered`, `oilPressureAlarm`, `bearingAlarm` (these only while the oil is piped), `bearingDamage`,
+`bearingSeized`, `lpSteam`, `hpSteam`, `lpSteamPiped`, `hpSteamPiped`, `lpSteamPsia`, `exhaustToCascade` and, with a cascade line,
+`exhaustTempC`, `exhaustKJPerKg`, `exhaustNotTaken`, `exhaustBlocked`, `exhaustToHeater`, `exhaustToCondenser`, `exhaustHeaterShellC`.
 
 ## Recirculation pump
 
@@ -784,7 +813,9 @@ commands `ac_pump`, `dc_pump` (BOOLEAN). Shaft-Driven Main Oil Pump: `attached`,
 `a_grade`, `b_grade` (no signal with no cartridge), `flow_capacity` (the flow the cartridge in service passes, of a train's rated flow; no signal when it does not limit),
 and the flow of the train its tank serves: `oil_flow`, `oil_flow_low_alarm`, `oil_flow_very_low_alarm`. Lube Oil Conditioner (CC `bwr_lube_oil_conditioner`):
 `attached`, `on` (switch, and a BOOLEAN command), `running`, `fe`, `degradation_factor` (1 stopped, 0.30 running). Tank: `conditioner` (one serves it),
-`conditioner_running` (no signal without one). Power modules: `oil_conditioner_running` (no signal without one). Generator
+`conditioner_running` (no signal without one). Power modules: `oil_conditioner_running` (no signal without one). Feed Pump Turbine
+Auxiliary Oil Pump (CC `bwr_rft_aux_oil_pump`: `getStatus()` with `attached`, `on`, `running`, `supplyFE`, `suction`, `dischargePiped`; `start()`, `stop()`, `setRunning(bool)`):
+`attached` (its suction is piped to a Main Oil Tank's suction outlet), `on` (switch, and a BOOLEAN command), `running` (on, fed, oil at its suction, a turbine on its discharge), `fe`, `suction` (0 to 1). Generator
 Cooling Skid: `attached`, `stator_pumps` (switch), `stator_running`, `stator_flow`, `h2_pressure` (psig), `h2_kg` (kg), `coolant_temp`,
 `winding_temp` (degC), `cooler_duty` (kW), `cold_water`, `hot_water` (kg), `supply_fe` (FE); command `stator_pumps` (BOOLEAN).
 

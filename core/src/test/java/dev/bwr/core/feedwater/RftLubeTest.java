@@ -88,4 +88,22 @@ public final class RftLubeTest {
         Check.note("specific work to the exhaust: main steam %.0f kJ/kg, reheat steam %.0f kJ/kg (worth %.3f); 10 kg/s of main steam is %.1f kg/s of reheat steam",
                 SteamTurbineDrive.specificWorkKJPerKg(hp, exhaust), SteamTurbineDrive.specificWorkKJPerKg(lp, exhaust), wl, 10 / wl);
     }
+
+    public static void test04_theExhaustKeepsTheEnergyTheShaftDidNotTake() {
+        double exhaust = FeedwaterDesign.DRIVE_EXHAUST_PSIA, eta = FeedwaterDesign.TURBINE_FEED_PUMP.turbineEfficiency();
+        double hp = RftSteam.exhaustEnthalpyKJPerKg(0, 0, 10, 1015, exhaust, eta);
+        double lp = RftSteam.exhaustEnthalpyKJPerKg(20, 145, 0, 0, exhaust, eta);
+        Check.relative(dev.bwr.core.thermal.Saturation.vapourEnthalpyKJPerKg(1015) - eta * SteamTurbineDrive.specificWorkKJPerKg(1015, exhaust), hp, 1e-12, "main steam exhaust: inlet enthalpy less the shaft work");
+        Check.inRange(2000, 2300, hp, "main steam exhaust enthalpy, kJ/kg");
+        Check.inRange(2350, 2600, lp, "reheat steam exhaust enthalpy, kJ/kg");
+        double mix = RftSteam.exhaustEnthalpyKJPerKg(20, 145, 10, 1015, exhaust, eta);
+        Check.relative((20 * lp + 10 * hp) / 30, mix, 1e-12, "two lines: the mass-weighted mean");
+        Check.exactly(0.0, RftSteam.exhaustEnthalpyKJPerKg(0, 145, 0, 1015, exhaust, eta), "no flow, no enthalpy");
+        // The energy balance of the turbine: steam in = shaft work + exhaust.
+        double in = 20 * dev.bwr.core.thermal.Saturation.vapourEnthalpyKJPerKg(145) + 10 * dev.bwr.core.thermal.Saturation.vapourEnthalpyKJPerKg(1015);
+        double work = eta * (20 * SteamTurbineDrive.specificWorkKJPerKg(145, exhaust) + 10 * SteamTurbineDrive.specificWorkKJPerKg(1015, exhaust));
+        Check.relative(in, work + 30 * mix, 1e-12, "energy in is shaft work plus exhaust");
+        Check.note("exhaust enthalpy: main steam %.0f kJ/kg, reheat steam %.0f kJ/kg; exhaust at %.1f C (saturation at %.1f psia)", hp, lp,
+                dev.bwr.core.thermal.Saturation.temperatureCelsiusFromPsia(exhaust), exhaust);
+    }
 }

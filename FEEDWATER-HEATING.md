@@ -148,6 +148,21 @@ below the valve gets no heat from above, and that drain goes to the condenser. H
 * Readouts: the second chat line adds "Steam valve in the line N % open: X kg/s passed on, Y kg/s held back and sent to the condenser" whenever a valve is not fully open or something was held back. CC `getStatus()` (heaters and MSR): `valveOpening` (1 with no valve; the MSR reports its narrower outlet line),
   `valvePassedKgPerS`, `valveBypassKgPerS`, `valveBypassLostKg`. Panel signals `valve_opening`, `valve_passed_flow`, `valve_bypass_flow` (SIGNALS.md).
 
+**A feed pump turbine's exhaust into the cascade (a66).** The exhaust flange of a Turbine-Driven Reactor Feed Pump may be piped (steam line) to a heater's `DRAIN_IN`, or straight onto a condenser's shell
+(a cascade inlet), instead of to the receiver it has always had (TURBINE-DRIVEN-PUMPS.md, *Exhaust*). It joins the cascade like the MSR's outlets: a flow in kg/s and an energy in kJ/kg, nothing else. The energy is
+what the steam came in with less the shaft work it did: about **2,170 kJ/kg** on main steam and **2,470 kJ/kg** on hot reheat steam (core `RftSteam.exhaustEnthalpyKJPerKg`). The exhaust is saturated steam at
+the turbine's exhaust pressure (14.7 psia), **99 C**, so:
+
+* **A heater takes it only while the exhaust is hotter than the saturation temperature of the heater's shell** (it cannot give heat to a hotter shell). At rated load that is **LP heater 1 only** (4.4 psia, 69 C);
+  LP heater 2 (20.4 psia, 109 C) and everything above it are hotter. Shell pressure follows turbine load, so at part load LP heater 2 takes it too (below about 72 % load), and a heater that is out of service or
+  has no stage (no shell pressure) passes it on like any other stream that reaches it.
+* **A heater that does not take it is passed by**: the exhaust goes on, with its enthalpy, to the condenser that heater's cascade ends at, and the turbine's readout says `NOT TAKEN by <heater> (shell ... C)`
+  (signal `exhaust_not_taken`). Nothing re-pipes it for you.
+* **If that heater's cascade reaches no condenser**, the exhaust waits in the line (5 kg at most) and the turbine gets no more steam until it has somewhere to go (`exhaust_blocked`). No mass is lost in any case.
+* A steam valve in the exhaust line throttles the turbine (its opening limits the steam the turbine can pass), as a valve in a turbine exhaust does; it is not the cascade's bypass valve.
+
+What it is worth: 24 kg/s of main-steam exhaust into LP heater 1 brings about 48 MW of heat to a heater whose duty at rated flow is about 300 MW, so that heater draws about 20 kg/s less extraction steam.
+
 **Readouts.** Right-click a heater or the MSR: the second line (in chat) gives the cascade in and out in kg/s and kJ/kg and where it goes. The CC `getStatus()` tables and the panel signals carry the same
 (SIGNALS.md).
 
@@ -190,5 +205,5 @@ New NBT keys only when not their default: a heater or MSR writes `OutOfService: 
 ## Tests
 
 `core`: `FeedwaterHeaterStringTest` (the string, TTD and DCA, extraction per stage, cascade, out of service, starved, load, partial strings, the work cost, the MSR and the
-loss-of-heating reactor transient); `HeaterDrainCascadeTest` (the MSR outlets, the saving at every stage, mass and energy balance for every routing, piped and skipped heaters, out of service, surplus heat, a throttled line: closed, half open, open). GameTests, namespace `bwrfwheat` (`FeedwaterHeatingTests`): no heaters changes nothing, a heater string raises feedwater temperature and
+loss-of-heating reactor transient); `HeaterDrainCascadeTest` (the MSR outlets, the saving at every stage, mass and energy balance for every routing, piped and skipped heaters, out of service, surplus heat, a throttled line: closed, half open, open). GameTests, namespace `bwrfwheat` (`FeedwaterHeatingTests`; the feed pump turbine's exhaust into the cascade is `RftOilTests.theExhaustGoesIntoAHeaterOnlyWhenItIsHotterThanTheShell`, namespace `bwroil`): no heaters changes nothing, a heater string raises feedwater temperature and
 costs the generator the extraction, a heater out of service lowers feedwater temperature and raises reactor power, the MSR improves LP output, drains cascade, save/load, and the whole cascade piped MSR to HP 1, HP 2, LP 3, LP 2, LP 1 and a cascade inlet on the condenser shell (no mass lost, less extraction), and a steam valve in the HP 2 to LP 3 line at 1, 0.5 and 0 (the split, no mass lost, more extraction below the valve).
