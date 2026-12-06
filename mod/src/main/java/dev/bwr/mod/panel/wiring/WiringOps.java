@@ -319,7 +319,8 @@ public final class WiringOps {
             }
         }
         component.setSource(request.port(), source);
-        owner.resample(component, true);
+        int boundPort = request.port();
+        owner.resample(component, true, port -> port == boundPort);
         return Result.OK;
     }
 

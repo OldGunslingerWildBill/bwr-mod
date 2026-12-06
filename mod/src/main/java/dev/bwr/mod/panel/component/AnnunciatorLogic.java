@@ -80,10 +80,12 @@ public final class AnnunciatorLogic {
     /** The condition changed (or was re-evaluated). Returns whether the state changed. */
     public boolean update(boolean now) {
         State before = state;
+        boolean wasCondition = condition;
         condition = now;
         if (now && (state == State.NORMAL || state == State.RINGBACK)) {
             state = State.ALARM; // in again, even while ringing back: a new alarm
-        } else if (!now && (state == State.ALARM || state == State.ACKED)) {
+        } else if (!now && (state == State.ALARM || state == State.ACKED) && !(state == State.ACKED && manualReset && !wasCondition)) {
+            // Only a true -> false change rings back: a manual-reset window that was acknowledged after it cleared stays steady until RESET.
             state = State.RINGBACK; // cleared, acknowledged or not: it rings back until it is acknowledged
         }
         return state != before;

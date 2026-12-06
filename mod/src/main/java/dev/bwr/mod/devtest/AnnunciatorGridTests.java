@@ -119,6 +119,7 @@ public final class AnnunciatorGridTests {
             d.tile(2, 0).resetMode = AnnunciatorData.RESET_MANUAL;
             d.tile(2, 0).logic.setManualReset(true);
             BlockPos key = AnnunciatorGroups.hornKey(s.be());
+            int hornsBefore = AlarmHorns.count(s.level);
             helper.assertTrue(!AlarmHorns.sounding(s.level, key) && !AlarmHorns.ringing(s.level, key), "quiet to start");
             // a blank tile with no signal never alarms, and a signal on one tile is that tile's alone
             s.be().setInput(c, index(c, 1, 0), 1.0);
@@ -132,6 +133,7 @@ public final class AnnunciatorGridTests {
             s.be().setInput(c, index(c, 2, 0), 1.0);
             s.be().setInput(c, index(c, 3, 2), 1.0);
             helper.assertTrue(AlarmHorns.sounding(s.level, key) && AlarmHorns.count(s.level) >= 1, "three alarms are one horn");
+            helper.assertTrue(AlarmHorns.count(s.level) == hornsBefore + 1, "three alarms add exactly one horn: " + hornsBefore + " -> " + AlarmHorns.count(s.level));
             // a signal that is below the setpoint, or one that is not there, alarms nothing
             s.be().setInput(c, index(c, 5, 3), 0.0);
             helper.assertTrue(state(c, 5, 3) == AnnunciatorLogic.State.NORMAL && data(c).tile(5, 3).blank(), "a blank tile that reads 0 stays dark");
@@ -169,6 +171,60 @@ public final class AnnunciatorGridTests {
             AnnunciatorGroups.silence(s.level, s.be());
             helper.assertTrue(!AlarmHorns.sounding(s.level, key) && d.tile(1, 0).logic.display() == AnnunciatorLogic.Display.FLASH,
                     "SILENCE mutes the horn and leaves the tile flashing");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aManualResetTileStaysSteadyWhenAnotherTileChangesAndASilencedBellStaysSilent(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X + 448, ORIGIN_Z, "ag-manual", s -> {
+            PanelComponent module = s.place(ComponentTypes.ANNUNCIATOR_CONTROL, 0, 14, Footprint.of(4, 2));
+            PanelComponent c = box(s, 0, 0, 6, 4);
+            setUp(c, 0, 0, "MANUAL", 1);
+            setUp(c, 1, 0, "OTHER", 1);
+            setUp(c, 2, 0, "THIRD", 1);
+            AnnunciatorData d = data(c);
+            d.tile(0, 0).resetMode = AnnunciatorData.RESET_MANUAL;
+            d.tile(0, 0).logic.setManualReset(true);
+            BlockPos key = AnnunciatorGroups.hornKey(s.be());
+            s.be().setInput(c, index(c, 0, 0), 1.0);
+            s.be().setInput(c, index(c, 0, 0), 0.0);
+            AnnunciatorGroups.acknowledge(s.level, s.be(), 1);
+            helper.assertTrue(d.tile(0, 0).logic.display() == AnnunciatorLogic.Display.STEADY, "the manual tile is steady after its ACK");
+            // another tile of the box changes: the manual tile must not fall back to ring-back
+            s.be().setInput(c, index(c, 1, 0), 1.0);
+            s.be().setInput(c, index(c, 1, 0), 0.5);
+            s.be().setInput(c, index(c, 1, 0), 0.0);
+            AnnunciatorGroups.acknowledge(s.level, s.be(), 1);
+            helper.assertTrue(d.tile(0, 0).logic.display() == AnnunciatorLogic.Display.STEADY, "still steady after another tile changed and was acknowledged");
+            helper.assertTrue(!AlarmHorns.ringing(s.level, key), "no bell for a manual tile that is waiting for RESET");
+            PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.RESET);
+            PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
+            helper.assertTrue(d.tile(0, 0).logic.display() == AnnunciatorLogic.Display.OFF, "RESET still clears it");
+
+            // two tiles ring back, the bell is silenced, then one of them re-alarms: the horn starts but the bell stays silent
+            s.be().setInput(c, index(c, 1, 0), 1.0);
+            s.be().setInput(c, index(c, 2, 0), 1.0);
+            s.be().setInput(c, index(c, 1, 0), 0.0);
+            s.be().setInput(c, index(c, 2, 0), 0.0);
+            helper.assertTrue(AlarmHorns.ringing(s.level, key), "two tiles ringing back: the bell rings");
+            AnnunciatorGroups.silence(s.level, s.be());
+            helper.assertTrue(!AlarmHorns.ringing(s.level, key), "SILENCE stops the bell");
+            s.be().setInput(c, index(c, 1, 0), 1.0);
+            helper.assertTrue(AlarmHorns.sounding(s.level, key), "the tile that came back is a new alarm: the horn sounds");
+            helper.assertTrue(!AlarmHorns.ringing(s.level, key), "but no tile went into ring-back, so the silenced bell stays silent");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theCcTileCallsUseOneBasedIndexesAndReportErrors(GameTestHelper helper) {
+        if (!dev.bwr.mod.BwrMod.isComputerCraftPresent()) {
+            helper.succeed();
+            return;
+        }
+        HardwareStage.run(helper, ORIGIN_X + 512, ORIGIN_Z, "ag-cc", s -> {
+            PanelComponent c = box(s, 0, 0, 6, 4);
+            PanelComponent old = s.place(ComponentTypes.ANNUNCIATOR, 0, 8, Footprint.of(2, 2));
+            PanelCcChecks.tileCalls(helper, s.be(), c, old);
         });
     }
 

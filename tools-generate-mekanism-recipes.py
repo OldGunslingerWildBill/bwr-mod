@@ -93,7 +93,7 @@ def e(name, sub=None, one=None, pattern=None, key=None, count=None):
 
 
 # --- instruments, switches, displays, recorders: steel and the circuit tiers (basic for a signal, advanced for a comparator)
-for n in ("annunciator", "bar_gauge", "bar_graph", "dial_gauge", "edgewise_gauge_horizontal", "edgewise_gauge_vertical",
+for n in ("annunciator_box", "bar_gauge", "bar_graph", "dial_gauge", "edgewise_gauge_horizontal", "edgewise_gauge_vertical",
           "led_rod_display", "strip_chart", "synchroscope", "thumbwheel", "toggle_switch", "push_turn_switch", "joystick_switch",
           "control_switch", "rotary_selector", "setpoint_knob", "rod_select_matrix", "controller_station", "relay_cabinet",
           "relay_cabinet_plain", "cobalt_sample_detector", "panel_linker"):
@@ -325,7 +325,7 @@ FAB_NAMES = (
     # Gauges and meters
     "dial_gauge", "edgewise_gauge_horizontal", "edgewise_gauge_vertical", "bar_gauge",
     # Lamps and annunciators
-    "lamp", "annunciator", "annunciator_control",
+    "lamp", "annunciator_box", "annunciator_control",
     # Displays
     "seven_segment_display", "sixteen_segment_display", "bar_graph", "wall_display", "wall_display_wide")
 FAB = {n: TABLE.pop(n) for n in FAB_NAMES}

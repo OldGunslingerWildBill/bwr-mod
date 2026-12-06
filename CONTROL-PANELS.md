@@ -112,7 +112,8 @@ use the same one.
 | Control switch | 8x12 (the default), 12x16, 6x9; retired 1x2, 2x3 |
 | Thumbwheel | 3 cells wide per digit, 6 tall: 9x6 (3 digits), 3x6 to 24x6 (1 to 8 digits); **real** 1 cell wide per digit, 2 tall: 3x2 (3 digits), 1x2 to 8x2; **default** 6x4 (3 digits, 2 wide and 4 tall each) |
 | Lamp | 4x4, 6x6, ~~1x1~~, 2x2 (kept for packed indicator strips), **new** 3x3 (**default**) |
-| Annunciator window | 12x8, 16x12 (**default** since alpha.66), ~~1x1~~, ~~2x2~~, **new** 8x6, 8x8; alpha.66 adds 6x4, 3x6, 4x6 |
+| Annunciator window (old part `annunciator`, no longer craftable) | 12x8, 16x12 (**default** since alpha.66), ~~1x1~~, ~~2x2~~, **new** 8x6, 8x8; alpha.66 adds 6x4, 3x6, 4x6 |
+| Annunciator box (`annunciator_box`, a grid of tiles, each a full window) | 16x12 (**default**), 12x8, 8x8, 8x6, 6x4, 4x6, 3x6 |
 | Annunciator control module | 24x6, ~~2x1~~, ~~4x2~~, **new** 16x4, 32x8 (**default**) |
 | Bar graph | 3x24, 3x12, 3x16, 3x32 and the same lying down (24x3 ...); one segment per 2 cells; ~~1x3~~, ~~3x1~~, ~~1x6~~, ~~6x1~~, 2x6 (**default**), **new** 6x2 |
 | Round dial | 12x12, 16x16, 20x20, 24x24, 32x32, ~~2x2~~, ~~3x3~~, 4x4 (**default**), **new** 6x6, 8x8 |
@@ -1050,7 +1051,7 @@ wiring, which is identical for every type.
    * Green lamp (closed; green is always the off lamp): input *state*, mode *Plant*, signal `position` on a second lamp plus a nameplate
      `CLOSED`; or, to show the demand rather than the valve, mode *Component* reading the switch's output.
    * Label the lamps with nameplates: colour is never the only cue.
-5. **High-pressure annunciator** (annunciator window). The window has one input, port *Input*: mode *Plant*, signal
+5. **High-pressure annunciator** (annunciator window, or one tile of an annunciator box). An old window has one input, port *Input*; a box has one port per tile, named `r<row>c<column>` from 1 ("Tile row 1, column 1"), and each tile is picked and set in the editor (or the binding screen): mode *Plant*, signal
    `pressure`. In its wrench screen set *Alarm when input is* **Above** and *Alarm setpoint* 1050 (the setpoint is in the units of
    the wired signal, here psig; the default of 0.5 suits an on/off signal only). Put an Annunciator Control Module on the same
    joined board, with the same *Annunciator group* number as the window (both default to 1), or a pushbutton whose *Button role* is
@@ -1107,6 +1108,11 @@ server thread; a bad label or argument raises an error.
 | `getInputs()` | `{label = {port = value}}` | The current **output** of every control (switches, knobs, buttons): the "inputs" a program reads |
 | `set(label, value)` | boolean | Sets the first input of a component that is wired to **CC**. Errors if that input has another source or the value is not finite |
 | `setPort(label, port, value)` | boolean | Same, for the input named `port` (keys as in `get(label).inputs`) |
+| `getTile(label, row, column)` | table | One tile of an annunciator box (row and column from 1; an old window answers as row 1, column 1): its legend lines, state, condition, setpoint, group, reset mode and input |
+| `getTileByIndex(label, index)` | table | Same, by tile index from 1 (row by row) |
+| `getTiles(label)` | `{columns, rows, tiles = {index = tile}}` | Every tile that is wired, has text or is not normal |
+| `setTile(label, row, column, value)` | boolean | Sets the CC-wired input of one tile (like `setPort`; the tile must be wired to CC) |
+| `setTileText(label, row, column, lines)` | boolean (changed) | Sets up to four legend lines of one tile (each cut to 12 characters). Sent once per tick however many tiles change |
 | `setText(label, text)` | boolean (changed) | Text of a nameplate (line 1), a text display, or the caption of a core display or rod select matrix |
 | `setTextField(label, field, text)` | boolean (changed) | One named text field: a nameplate's `line1`..`line3`, `cornerLeft`, `cornerRight`, `tag`; a core display's or matrix's `caption`. An unknown field is an error that lists the component's fields |
 | `getSize(label)` | `width, height` | Pixels (graphic display) or characters and rows (character LCD) |

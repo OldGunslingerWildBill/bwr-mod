@@ -181,7 +181,7 @@ and the Mekanism ones by that tool, and `--check` fails if this table is stale.
 
 | Part | Makes | Without Mekanism | With Mekanism |
 | --- | --- | --- | --- |
-| `annunciator` | 2 | 3 iron ingot, 5 glass pane, 1 redstone | 6 steel ingot, 5 glass pane, 1 basic circuit |
+| `annunciator_box` | 1 | 3 iron ingot, 5 glass pane, 1 redstone | 6 steel ingot, 5 glass pane, 1 basic circuit |
 | `annunciator_control` | 1 | 4 stone button, 2 iron ingot | 4 steel ingot, 4 stone button |
 | `lamp` | 2 | 1 iron ingot, 1 glass pane, 1 redstone | 2 steel nugget, 1 glass pane, 1 redstone |
 

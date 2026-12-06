@@ -95,6 +95,40 @@ final class PanelCcChecks {
         }
     }
 
+    /** The annunciator box calls of {@code bwr_panel}: 1-based row, column and index, the corners, errors, an old window as r1c1, and a coalesced text send. */
+    static void tileCalls(GameTestHelper helper, PanelBlockEntity block, PanelComponent box, PanelComponent oldWindow) {
+        try {
+            PanelPeripheral panel = new PanelPeripheral(block);
+            String label = box.label();
+            dev.bwr.mod.panel.component.AnnunciatorData data = (dev.bwr.mod.panel.component.AnnunciatorData) box.data();
+            int cols = data.cols();
+            int rows = data.rows();
+            Map<String, Object> first = panel.getTile(label, 1, 1);
+            check(helper, first.get("row").equals(1) && first.get("column").equals(1) && first.get("index").equals(1)
+                    && first.get("port").equals("r1c1"), "tile 1,1 is index 1: " + first);
+            Map<String, Object> last = panel.getTile(label, rows, cols);
+            check(helper, last.get("index").equals(rows * cols) && last.get("port").equals("r" + rows + "c" + cols), "the last corner: " + last);
+            check(helper, panel.getTileByIndex(label, rows * cols).get("column").equals(cols), "getTileByIndex of the last tile");
+            check(helper, throwsLua(lua(() -> panel.getTile(label, 0, 1))) && throwsLua(lua(() -> panel.getTile(label, 1, 0)))
+                    && throwsLua(lua(() -> panel.getTile(label, rows + 1, 1))) && throwsLua(lua(() -> panel.getTile(label, 1, cols + 1)))
+                    && throwsLua(lua(() -> panel.getTile(label, -1, 1))), "row and column out of range are errors");
+            check(helper, throwsLua(lua(() -> panel.getTileByIndex(label, 0))) && throwsLua(lua(() -> panel.getTileByIndex(label, rows * cols + 1))),
+                    "index out of range is an error");
+            box.setSource(cols, new CcSource()); // tile row 2, column 1
+            check(helper, panel.setTile(label, 2, 1, 1.0) && box.input(cols) == 1.0, "setTile on a CC-wired tile");
+            check(helper, throwsLua(lua(() -> panel.setTile(label, 1, 1, 1.0))), "a tile not wired to CC refuses setTile");
+            check(helper, throwsLua(lua(() -> panel.setTile(label, 2, 1, Double.NaN))), "a non-finite value is refused");
+            check(helper, panel.setTileText(label, 1, 2, new String[] {"HI LEVEL", "TANK 1"}) && data.tile(1).line1.equals("HI LEVEL")
+                    && data.tile(1).line2.equals("TANK 1"), "setTileText sets the lines");
+            check(helper, !panel.setTileText(label, 1, 2, new String[] {"HI LEVEL", "TANK 1"}), "the same text reports no change");
+            check(helper, ((Map<?, ?>) panel.getTiles(label).get("tiles")).containsKey(2), "getTiles lists the tile that has text");
+            check(helper, panel.getTile(oldWindow.label(), 1, 1).get("index").equals(1) && throwsLua(lua(() -> panel.getTile(oldWindow.label(), 1, 2))),
+                    "an old window answers as row 1, column 1 only");
+        } catch (LuaException e) {
+            helper.fail("unexpected LuaException: " + e.getMessage());
+        }
+    }
+
     static void run(GameTestHelper helper, ServerLevel level, PanelBlockEntity block, PanelComponent io, PanelComponent plate) {
         try {
             exercise(helper, level, block, io, plate);

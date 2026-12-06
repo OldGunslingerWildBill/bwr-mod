@@ -325,7 +325,14 @@ public final class PanelOps {
                 }
             }
         }
-        owner.resample(component, true);
+        if (component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData box && box.isGrid()) {
+            // Only the tiles this edit touched are re-read quietly; another tile's real alarm in that moment still sounds.
+            int editedTile = edit.contains("Tile", Tag.TAG_ANY_NUMERIC) ? edit.getInt("Tile") : -1;
+            boolean allPorts = edit.contains("Inputs", Tag.TAG_LIST);
+            owner.resample(component, true, port -> allPorts || port == editedTile);
+        } else {
+            owner.resample(component, true);
+        }
         component.touch();
         owner.syncFull();
         return true;

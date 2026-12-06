@@ -427,8 +427,7 @@ public final class PanelPeripheral implements IPeripheral {
         tile.line3 = next[2];
         tile.line4 = next[3];
         t.box.latchedChanged();
-        t.found.component.touch();
-        t.found.owner.syncFull();
+        t.found.owner.displayChanged(t.found.component); // coalesced to one resend per tick, like every other drawing call
         return true;
     }
 
