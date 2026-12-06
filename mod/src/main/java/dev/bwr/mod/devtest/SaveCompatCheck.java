@@ -491,6 +491,17 @@ public final class SaveCompatCheck {
         }
     }
 
+    /**
+     * Keys that were removed from the save on purpose (owner-approved, 2026-12-05). Only keys listed here, only under a panel component's
+     * Data. Nothing else may be added without the owner's say-so.
+     * <ul><li>{@code FlagRed}: the control switch's "target red after" colour setting; the red lamp is always the on lamp now.</li></ul>
+     */
+    private static final Set<String> REMOVED_ON_PURPOSE = Set.of("FlagRed");
+
+    private static boolean removedOnPurpose(String path, String key) {
+        return REMOVED_ON_PURPOSE.contains(key) && path.contains("Components[].Data.");
+    }
+
     /** Appends one line to {@code out} for every value of {@code old} that {@code now} lacks or holds differently. */
     private static void subset(String path, Tag old, Tag now, List<String> out, boolean top) {
         if (old instanceof CompoundTag oc) {
@@ -503,6 +514,7 @@ public final class SaveCompatCheck {
                 String p = path.isEmpty() ? k : path + "." + k;
                 Tag ov = oc.get(k);
                 if (!nc.contains(k)) {
+                    if (removedOnPurpose(p, k)) continue;
                     if (!emptyValue(ov)) out.add("'" + p + "' is no longer saved (was " + brief(ov) + ")");
                     continue;
                 }

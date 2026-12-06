@@ -131,7 +131,7 @@ public final class ConverterLinkOps {
         PanelComponent component = owner.component(id);
         if (component == null || component.type() == null || !isDriver(component.type())) {
             say(player, BwrText.tr("message.bwr.converter.not_a_driver",
-                    "A Redstone Converter is selected. Right-click a control switch, toggle switch, key switch, push-turn switch or pushbutton to link it"));
+                    "A Redstone Converter is selected. Right-click a control switch, toggle switch, key switch, push-turn switch or pushbutton to link it; any other part opens its binding screen"));
             return Result.NOT_A_DRIVER;
         }
         long range = PanelConfig.linkRange();
@@ -177,6 +177,11 @@ public final class ConverterLinkOps {
         }
         component.addSink(0, new PlantSink(converterPos, ConverterSignals.FOLLOW, 1.0));
         finish(level, owner, component);
+        // The message promises "on while the switch is on": the converter takes the switch's present position now, not at its next move.
+        // (Only the converter does this; a link to a plant machine never sends anything until the player operates the switch.)
+        if (level.isLoaded(converterPos) && level.getBlockEntity(converterPos) instanceof RedstoneConverterBlockEntity converter) {
+            converter.setOn(component.output(0) >= 0.5);
+        }
         say(player, type == ComponentTypes.PUSH_TURN_SWITCH
                 ? BwrText.tr("message.bwr.converter.linked_follow_arm", "%s linked: ARM switches it on, AUTO switches it off", label)
                 : BwrText.tr("message.bwr.converter.linked_follow", "%s linked: on while the switch is on, off while it is off", label));

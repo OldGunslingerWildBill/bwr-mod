@@ -160,6 +160,7 @@ public final class PanelClientCheck {
     private static BlockPos switchOwner;
     private static int switchId;
     private static int placedTypes;
+    private static boolean stagesChosen;
 
     private PanelClientCheck() {}
 
@@ -207,7 +208,18 @@ public final class PanelClientCheck {
         if (!requested) {
             // -PbwrPanelClientStages=srv,night: only the stages whose name contains one of the words (all by default).
             while (stage < NAMES.length && !chosen(NAMES[stage])) stage++;
+            if (stage < NAMES.length) stagesChosen = true;
             if (stage == NAMES.length) {
+                if (!stagesChosen) {
+                    // a stage filter that matches nothing (a typo) would otherwise pass having checked nothing
+                    LogUtils.getLogger().info("PANEL CLIENT CHECK FAIL: no stage matched the stage filter");
+                    throw new IllegalStateException("PANEL CLIENT CHECK FAIL: no stage matched the stage filter");
+                }
+                if (PanelSwitchInputCheck.failures() > 0) {
+                    // the switch input check logs its own failures and carries on; they must still stop the PASS line
+                    LogUtils.getLogger().info("PANEL CLIENT CHECK FAIL: {} switch input sequences failed (see SWITCH INPUT FAIL above)", PanelSwitchInputCheck.failures());
+                    throw new IllegalStateException("PANEL CLIENT CHECK FAIL: " + PanelSwitchInputCheck.failures() + " switch input sequences failed");
+                }
                 legendAuditVerdict();
                 leavingTheWorldReleasesThePanelState(mc);
                 LogUtils.getLogger().info("PANEL CLIENT CHECK PASS: {} component types, {} captures", placedTypes, captures);

@@ -173,6 +173,28 @@ public final class SwitchDirectionTests {
     }
 
     @GameTest(template = "empty")
+    public static void theMiddleLegendIsDrawnBetweenTheOffAndOnLegendsInEveryStyle(GameTestHelper helper) {
+        for (PanelStyles.Entry row : switchRows()) {
+            String id = row.models().get(0);
+            BakedPanelModel model = HardwareStage.shipped(id);
+            BakedPanelModel.Part handle = model.part("handle");
+            for (Footprint size : ComponentTypes.CONTROL_SWITCH.footprints()) {
+                Placement place = Placement.fit(model, size.w(), size.h());
+                float px = place.x(handle.pivotX);
+                float py = place.y(handle.pivotY);
+                String where = id + " at " + size.w() + "x" + size.h();
+                List<Legends.Item> items = Legends.items(model, place, ControlSwitchData.TYPE, pumpSwitch(size));
+                Legends.Item auto = find(items, "AUTO");
+                Legends.Item start = find(items, "START");
+                Legends.Item stop = find(items, "STOP");
+                helper.assertTrue(auto != null && start != null && stop != null, where + " draws the middle legend too: " + items);
+                helper.assertTrue(auto.x() > stop.x() && auto.x() < start.x() && auto.y() < py, where + ": AUTO is between STOP and START, above the shaft");
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void theGripsPointerPointsAtTheLegendOfThePositionInEveryStyle(GameTestHelper helper) {
         helper.assertTrue(Poses.controlSwitchAngle(ControlSwitchData.OPEN) > 0 && Poses.controlSwitchAngle(ControlSwitchData.CLOSE) < 0
                 && Poses.controlSwitchAngle(ControlSwitchData.NORMAL) == 0, "the right (on) position is a clockwise turn, the left a counter-clockwise one");

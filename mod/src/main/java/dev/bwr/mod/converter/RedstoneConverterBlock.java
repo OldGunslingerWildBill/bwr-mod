@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The Redstone Converter: a small adaptor that turns a switch or button on a panel into a redstone signal for vanilla and other
@@ -72,6 +74,32 @@ public final class RedstoneConverterBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new RedstoneConverterBlockEntity(pos, state);
+    }
+
+    /** The model's body (12 x 12 x 5 pixels) and its lamp (to 6), against the faced block; the north shape turned to each facing. */
+    private static final VoxelShape[] SHAPES = new VoxelShape[6];
+
+    static {
+        SHAPES[Direction.NORTH.ordinal()] = Block.box(2, 2, 0, 14, 14, 6);
+        SHAPES[Direction.SOUTH.ordinal()] = Block.box(2, 2, 10, 14, 14, 16);
+        SHAPES[Direction.EAST.ordinal()] = Block.box(10, 2, 2, 16, 14, 14);
+        SHAPES[Direction.WEST.ordinal()] = Block.box(0, 2, 2, 6, 14, 14);
+        SHAPES[Direction.UP.ordinal()] = Block.box(2, 10, 2, 14, 16, 14);
+        SHAPES[Direction.DOWN.ordinal()] = Block.box(2, 0, 2, 14, 6, 14);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPES[state.getValue(FACING).ordinal()];
+    }
+
+    /** Taking a powered converter away tells what touched the block it powered (it was strong power through that block). */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide() && state.getValue(POWERED)) {
+            notify(level, pos, this, state.getValue(FACING));
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

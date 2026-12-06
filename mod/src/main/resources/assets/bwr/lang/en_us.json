@@ -1187,7 +1187,7 @@
   "block.bwr.grid_tie": "Grid Tie",
   "block.bwr.fe_meter": "FE Meter",
   "block.bwr.redstone_converter": "Redstone Converter",
-  "message.bwr.converter.not_a_driver": "A Redstone Converter is selected. Right-click a control switch, toggle switch, key switch, push-turn switch or pushbutton to link it",
+  "message.bwr.converter.not_a_driver": "A Redstone Converter is selected. Right-click a control switch, toggle switch, key switch, push-turn switch or pushbutton to link it; any other part opens its binding screen",
   "message.bwr.converter.linked_switch": "%s linked: turn right to switch it on (it stays on), turn left to switch it off. Lamps wired: red is on, green is off",
   "message.bwr.converter.linked_switch_lamps": "%s linked: turn right to switch it on (it stays on), turn left to switch it off. %s of 2 lamps wired; a lamp that already had a wire was left alone",
   "message.bwr.converter.linked_button": "%s linked: a press %s. Right-click it again with the wrench to change what it does",

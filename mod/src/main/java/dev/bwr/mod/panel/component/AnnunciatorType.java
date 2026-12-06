@@ -131,6 +131,7 @@ public final class AnnunciatorType extends ComponentType {
             data.tile(i).alarmEdge = false;
             data.tile(i).ringEdge = false;
         }
+        data.edgesPending = false;
     }
 
     /**
@@ -140,43 +141,61 @@ public final class AnnunciatorType extends ComponentType {
     @Override
     public void inputsChanged(net.minecraft.server.level.ServerLevel level, dev.bwr.mod.panel.PanelBlockEntity owner, PanelComponent component, boolean quiet) {
         AnnunciatorData root = (AnnunciatorData) component.data();
+        if (!root.edgesPending) {
+            return; // nothing went into or out of alarm or ring-back since the last call
+        }
+        root.edgesPending = false;
         boolean edge = false;
         boolean ring = false;
-        boolean ringing = false;
+        boolean ringIn = false;
         for (int i = 0; i < root.tileCount(); i++) {
             AnnunciatorData data = root.tile(i);
             edge |= data.alarmEdge;
             data.alarmEdge = false;
             if (data.ringEdge) {
                 ring = true;
+                // only a tile that went INTO ring-back starts the bell; one that left it (back in alarm) must not restart a silenced bell
+                ringIn |= data.logic.state() == AnnunciatorLogic.State.RINGBACK;
                 data.ringEdge = false;
             }
-            ringing |= data.logic.state() == AnnunciatorLogic.State.RINGBACK;
         }
         if (ring && !quiet) {
-            AnnunciatorGroups.syncRingback(level, owner, ringing);
+            AnnunciatorGroups.syncRingback(level, owner, ringIn);
         }
         if (edge && !quiet) {
             AnnunciatorGroups.newAlarm(level, owner);
         }
     }
 
+    @Override
+    public void inputChanged(PanelComponent component, int index) {
+        AnnunciatorData root = (AnnunciatorData) component.data();
+        if (index >= 0 && index < root.tileCount()) {
+            evaluateTile(component, root, index); // only the tile whose input changed is judged again
+        }
+    }
+
     private static void evaluate(PanelComponent component) {
         AnnunciatorData root = (AnnunciatorData) component.data();
         for (int i = 0; i < root.tileCount(); i++) {
-            double input = component.input(i);
-            if (Double.isNaN(input)) {
-                continue; // no signal holds the state
-            }
-            AnnunciatorData data = root.tile(i);
-            AnnunciatorLogic.State before = data.logic.state();
-            if (data.logic.update(data.alarming(input))) {
-                root.latchedChanged();
-                AnnunciatorLogic.State after = data.logic.state();
-                data.alarmEdge = after == AnnunciatorLogic.State.ALARM;
-                // into ring-back (the bell starts) or out of it by the condition coming back (the bell may stop)
-                data.ringEdge = after == AnnunciatorLogic.State.RINGBACK || before == AnnunciatorLogic.State.RINGBACK;
-            }
+            evaluateTile(component, root, i);
+        }
+    }
+
+    private static void evaluateTile(PanelComponent component, AnnunciatorData root, int i) {
+        double input = component.input(i);
+        if (Double.isNaN(input)) {
+            return; // no signal holds the state
+        }
+        AnnunciatorData data = root.tile(i);
+        AnnunciatorLogic.State before = data.logic.state();
+        if (data.logic.update(data.alarming(input))) {
+            root.latchedChanged();
+            AnnunciatorLogic.State after = data.logic.state();
+            data.alarmEdge = after == AnnunciatorLogic.State.ALARM;
+            // into ring-back (the bell starts) or out of it by the condition coming back (the bell may stop)
+            data.ringEdge = after == AnnunciatorLogic.State.RINGBACK || before == AnnunciatorLogic.State.RINGBACK;
+            root.edgesPending |= data.alarmEdge || data.ringEdge;
         }
     }
 }

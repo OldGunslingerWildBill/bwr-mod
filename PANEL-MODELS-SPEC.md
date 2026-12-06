@@ -201,7 +201,7 @@ neutral dark. The colours are not a setting: red is always on (running, open, br
 Glass is drawn last and translucent.
 
 **Legends.** Models mark where; the game supplies the words: `caption` the component label (`legend` too on a
-pushbutton or lamp); control switch `right` / `left` / `center` the CLOSE / OPEN / NORMAL captions; selector
+pushbutton or lamp); control switch `right` / `left` / `center` the OPEN (on) / CLOSE (off) / NORMAL captions (`top`, the Westinghouse legend at 12 o'clock, is the NORMAL caption too); selector
 `pos1..pos8` the position names; key switch OFF and ON at the row's anchors; meters `units` and `scale0 ..
 scaleN` (one numeral per anchor from min to max; the end numerals of a strip meter are nudged half a cap height
 inward), or a single `scale` anchor, or `scale_min` / `scale_max`; knob `min` / `mid` / `max` (0, 50, 100).

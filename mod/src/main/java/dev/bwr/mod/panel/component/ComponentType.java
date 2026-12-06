@@ -287,6 +287,14 @@ public abstract class ComponentType {
     }
 
     /**
+     * Input {@code index} just changed (both sides). Defaults to {@link #valuesChanged}; a type with many independent inputs (the
+     * annunciator box) overrides it to look at that input alone.
+     */
+    public void inputChanged(PanelComponent component, int index) {
+        valuesChanged(component);
+    }
+
+    /**
      * Server only: the panel just stored a new value in an input of {@code component} (or, with {@code quiet}, re-read its
      * inputs because the world loaded, a binding or a setting changed, or a wired component came back: a
      * {@code PanelBlockEntity.resample}). Most types ignore it and react in {@link #valuesChanged}, which has no level and no

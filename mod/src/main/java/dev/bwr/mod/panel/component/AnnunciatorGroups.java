@@ -218,8 +218,31 @@ public final class AnnunciatorGroups {
         return anyWindow(level, anchor, AnnunciatorLogic.State.ALARM);
     }
 
+    /**
+     * {@link #linkedSet} of {@code anchor}, or, when the block there is no longer a panel block (the key block of a sounding horn was
+     * broken), the set of a panel block touching it, so the horn, bell and TEST tone follow the board instead of ending with that block.
+     */
+    private static List<PanelBlockEntity> setNear(Level level, BlockPos anchor) {
+        List<PanelBlockEntity> set = linkedSet(level, anchor);
+        if (!set.isEmpty()) {
+            return set;
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos next = anchor.offset(dx, dy, dz);
+                    if ((dx | dy | dz) != 0 && !level.isOutsideBuildHeight(next) && level.isLoaded(next)
+                            && level.getBlockEntity(next) instanceof PanelBlockEntity) {
+                        return linkedSet(level, next);
+                    }
+                }
+            }
+        }
+        return set;
+    }
+
     private static boolean anyWindow(ServerLevel level, BlockPos anchor, AnnunciatorLogic.State wanted) {
-        for (PanelBlockEntity be : linkedSet(level, anchor)) {
+        for (PanelBlockEntity be : setNear(level, anchor)) {
             for (PanelComponent component : be.owned()) {
                 if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData data) {
                     for (int i = 0; i < data.tileCount(); i++) {
@@ -233,8 +256,54 @@ public final class AnnunciatorGroups {
         return false;
     }
 
+    private static final class Pending {
+        final ServerLevel level;
+        boolean alarm;
+        boolean ring;
+        boolean ringingNow;
+
+        Pending(ServerLevel level) {
+            this.level = level;
+        }
+    }
+
+    /** Server thread only. While above 0 the horn and bell requests are collected in {@link #pending} and acted on once by {@link #batch}. */
+    private static int batchDepth;
+    private static final java.util.Map<PanelBlockEntity, Pending> pending = new java.util.LinkedHashMap<>();
+
+    /**
+     * Runs {@code work}; the horn and bell requests it makes ({@link #newAlarm}, {@link #syncRingback}) are collected and made once
+     * per block at the end, so a sample that changes many tiles walks the connected board once, not once per tile.
+     */
+    public static void batch(Runnable work) {
+        batchDepth++;
+        try {
+            work.run();
+        } finally {
+            batchDepth--;
+            if (batchDepth == 0 && !pending.isEmpty()) {
+                List<java.util.Map.Entry<PanelBlockEntity, Pending>> todo = new ArrayList<>(pending.entrySet());
+                pending.clear();
+                for (java.util.Map.Entry<PanelBlockEntity, Pending> e : todo) {
+                    Pending p = e.getValue();
+                    if (p.ring) {
+                        syncRingback(p.level, e.getKey(), p.ringingNow);
+                    }
+                    if (p.alarm) {
+                        newAlarm(p.level, e.getKey());
+                    }
+                }
+            }
+        }
+    }
+
     /** A window of {@code owner}'s group has just gone into alarm while the world runs: the group's horn starts (once, however many windows alarm). */
     public static void newAlarm(ServerLevel level, PanelBlockEntity owner) {
+        if (batchDepth > 0) {
+            Pending p = pending.computeIfAbsent(owner, o -> new Pending(level));
+            p.alarm = true;
+            return;
+        }
         BlockPos key = hornKey(owner);
         dev.bwr.mod.alarm.AlarmHorns.start(level, key, () -> anyAlarming(level, key));
     }
@@ -249,6 +318,12 @@ public final class AnnunciatorGroups {
      * ring-back) starts the group's bell, once however many windows ring back; otherwise the bell stops if no window is left ringing back.
      */
     public static void syncRingback(ServerLevel level, PanelBlockEntity owner, boolean ringingNow) {
+        if (batchDepth > 0) {
+            Pending p = pending.computeIfAbsent(owner, o -> new Pending(level));
+            p.ring = true;
+            p.ringingNow |= ringingNow;
+            return;
+        }
         BlockPos key = hornKey(owner);
         if (!anyAlarming(level, key)) {
             dev.bwr.mod.alarm.AlarmHorns.stop(level, key); // the window that was sounding the horn cleared: it rings back instead
@@ -285,7 +360,7 @@ public final class AnnunciatorGroups {
     public static void syncTestTone(ServerLevel level, PanelBlockEntity owner) {
         BlockPos key = hornKey(owner);
         if (testHeld(linkedSet(level, key))) {
-            dev.bwr.mod.alarm.AlarmHorns.startTestTone(level, key, () -> testHeld(linkedSet(level, key)));
+            dev.bwr.mod.alarm.AlarmHorns.startTestTone(level, key, () -> testHeld(setNear(level, key)));
         } else {
             dev.bwr.mod.alarm.AlarmHorns.stopTestTone(level, key);
         }
@@ -331,8 +406,17 @@ public final class AnnunciatorGroups {
 
     /** SILENCE: the group's horn and ring-back bell stop without acknowledging anything; the windows keep flashing and the next new alarm sounds it again. */
     public static void silence(ServerLevel level, PanelBlockEntity owner) {
-        dev.bwr.mod.alarm.AlarmHorns.stop(level, hornKey(owner));
-        dev.bwr.mod.alarm.AlarmHorns.stopRingback(level, hornKey(owner));
+        BlockPos key = hornKey(owner);
+        dev.bwr.mod.alarm.AlarmHorns.stop(level, key);
+        dev.bwr.mod.alarm.AlarmHorns.stopRingback(level, key);
+        // a horn that started under another key of the same set (a panel block was added or broken since) is silenced too
+        for (PanelBlockEntity be : linkedSet(level, owner.getBlockPos())) {
+            BlockPos other = firstOfGroup(be);
+            if (!other.equals(key)) {
+                dev.bwr.mod.alarm.AlarmHorns.stop(level, other);
+                dev.bwr.mod.alarm.AlarmHorns.stopRingback(level, other);
+            }
+        }
     }
 
     /** The windows of a connected set that a press from {@code from} reaches (at least {@code from} itself). */

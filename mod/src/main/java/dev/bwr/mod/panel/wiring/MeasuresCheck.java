@@ -59,6 +59,18 @@ public final class MeasuresCheck {
                 network.putIntArray("BoundQuantity", quantities);
                 network.put("BoundUnit", units);
             }
+        } else if (component.data() instanceof dev.bwr.mod.panel.component.AnnunciatorData) {
+            // An annunciator tile's setpoint is in the unit of its signal: the editor shows it beside Setpoint and Deadband.
+            net.minecraft.nbt.ListTag units = new net.minecraft.nbt.ListTag();
+            boolean bound = false;
+            for (int i = 0; i < found.length; i++) {
+                SignalSpec spec = WiringOps.boundSpec(server, panel, component.source(i));
+                units.add(net.minecraft.nbt.StringTag.valueOf(spec == null ? "" : spec.unit()));
+                bound |= spec != null && !spec.unit().isEmpty();
+            }
+            if (bound) {
+                network.put("BoundUnit", units);
+            }
         }
     }
 }

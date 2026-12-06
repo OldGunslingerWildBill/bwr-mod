@@ -662,7 +662,7 @@ public final class PanelBlockEntity extends BlockEntity {
             return false;
         }
         if (component.type() != null) {
-            component.type().valuesChanged(component);
+            component.type().inputChanged(component, index);
             if (component.data().consumeLatchedChange()) {
                 setChanged(); // a type latched something because of this input (an annunciator going into alarm)
             }
@@ -801,7 +801,11 @@ public final class PanelBlockEntity extends BlockEntity {
         boolean changed = delta.output() ? component.storeOutput(delta.index(), delta.value())
                 : component.storeInput(delta.index(), delta.value());
         if (changed && component.type() != null) {
-            component.type().valuesChanged(component);
+            if (delta.output()) {
+                component.type().valuesChanged(component);
+            } else {
+                component.type().inputChanged(component, delta.index());
+            }
         }
     }
 
@@ -834,6 +838,11 @@ public final class PanelBlockEntity extends BlockEntity {
         if (level == null || level.isClientSide()) {
             return;
         }
+        // The horn and bell edges of every tile that changed in this sample are acted on once at the end, not once per input.
+        dev.bwr.mod.panel.component.AnnunciatorGroups.batch(() -> sampleLiveNow(redstoneOnly));
+    }
+
+    private void sampleLiveNow(boolean redstoneOnly) {
         for (PanelComponent component : owned) {
             for (int i = 0; i < component.inputCount(); i++) {
                 InputSource source = component.source(i);
@@ -885,7 +894,10 @@ public final class PanelBlockEntity extends BlockEntity {
         }
         int before = redstoneOut;
         redstoneOut = computeRedstone();
-        if (before >= 0 && before != redstoneOut && getBlockState().getBlock() instanceof PanelBlock block) {
+        if (before >= 0 && before != redstoneOut && !goingAway && getBlockState().getBlock() instanceof PanelBlock block
+                && dev.bwr.mod.world.LoadedWorld.available(level, worldPosition.relative(facing().getOpposite()))) {
+            // Never while this panel is being removed or unloaded, and never into a chunk that is not there: a neighbour update reads
+            // the block behind and its neighbours, and a read of an unloaded chunk loads it again from inside the chunk unload.
             PanelBlock.notifyBack(level, worldPosition, block, facing());
         }
     }
@@ -896,6 +908,15 @@ public final class PanelBlockEntity extends BlockEntity {
      * not (initial load, where clients get the values in the full state).
      */
     public void resample(PanelComponent component, boolean notify) {
+        resample(component, notify, null);
+    }
+
+    /**
+     * Like {@link #resample(PanelComponent, boolean)}, but with {@code quietPorts} only the inputs it accepts are re-read "quietly"
+     * (a rebind: no horn); every other input is stored as a live change, so a real alarm on another tile of an annunciator box that
+     * happens in that moment still sounds. {@code null} means every input is quiet.
+     */
+    public void resample(PanelComponent component, boolean notify, java.util.function.IntPredicate quietPorts) {
         if (level == null || level.isClientSide()) {
             return;
         }
@@ -906,7 +927,17 @@ public final class PanelBlockEntity extends BlockEntity {
                 InputSource source = component.source(i);
                 double value = source.sample(new InputSource.SampleContext(level, this, component, i));
                 if (notify) {
-                    setInput(component, i, value);
+                    if (quietPorts != null && !quietPorts.test(i)) {
+                        int held = quiet;
+                        quiet = 0;
+                        try {
+                            setInput(component, i, value);
+                        } finally {
+                            quiet = held;
+                        }
+                    } else {
+                        setInput(component, i, value);
+                    }
                 } else {
                     component.storeInput(i, value);
                 }
@@ -1174,6 +1205,7 @@ public final class PanelBlockEntity extends BlockEntity {
      * still held, the way the timer would have, and the release reaches the plant. Server only; never loads a chunk.
      */
     private void releaseHeldControls() {
+        goingAway = true; // the releases below must not send neighbour updates (see updateRedstoneOutput)
         if (!(level instanceof ServerLevel) || owned.isEmpty()) {
             return;
         }
@@ -1181,6 +1213,9 @@ public final class PanelBlockEntity extends BlockEntity {
             releaseHeld(component);
         }
     }
+
+    /** Not saved: set when this block entity is being removed or its chunk unloaded; it sends no neighbour updates from then on. */
+    private boolean goingAway;
 
     /**
      * Lets go of one component if it is a held control with a non-zero output: cancels its fail-safe timer and sends it

@@ -45,6 +45,8 @@ public final class AnnunciatorData extends ComponentData {
     public boolean alarmEdge;
     /** Not saved: set when an input has just put this window into ring-back or taken it out of it; {@link AnnunciatorType#inputsChanged} takes it and starts or stops the group's bell. */
     public boolean ringEdge;
+    /** Not saved, kept on the root object of a box: some tile has an unconsumed {@link #alarmEdge} or {@link #ringEdge}. */
+    public boolean edgesPending;
 
     /** Not saved: whether the input was wired at the last re-read, so that unlinking it (not a machine that is merely unloaded) can be told. */
     private boolean wasLinked;

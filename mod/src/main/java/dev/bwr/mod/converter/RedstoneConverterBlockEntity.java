@@ -25,8 +25,8 @@ public final class RedstoneConverterBlockEntity extends BlockEntity {
 
     /** Latches ON or OFF and puts the redstone signal out. Server only. */
     public void setOn(boolean value) {
-        if (level == null || level.isClientSide()) {
-            return;
+        if (level == null || level.isClientSide() || isRemoved() || !(level.getBlockState(worldPosition).getBlock() instanceof RedstoneConverterBlock)) {
+            return; // a program's queued call can arrive after the converter was broken: it must not put the block back
         }
         boolean changed = on != value;
         on = value;

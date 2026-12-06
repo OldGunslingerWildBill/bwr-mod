@@ -319,7 +319,8 @@ public final class WiringOps {
             }
         }
         component.setSource(request.port(), source);
-        owner.resample(component, true);
+        int boundPort = request.port();
+        owner.resample(component, true, port -> port == boundPort);
         return Result.OK;
     }
 
@@ -594,10 +595,14 @@ public final class WiringOps {
             AlarmLinkOps.link(player, ownerPos, id);
             return false;
         }
-        if (id >= 0 && dev.bwr.mod.converter.ConverterLinkOps.link(player, ownerPos, id)
-                != dev.bwr.mod.converter.ConverterLinkOps.Result.NOT_CONVERTER) {
-            // A Redstone Converter is selected: this click links a switch or button to it (no binding screen).
-            return false;
+        if (id >= 0) {
+            dev.bwr.mod.converter.ConverterLinkOps.Result linked = dev.bwr.mod.converter.ConverterLinkOps.link(player, ownerPos, id);
+            if (linked != dev.bwr.mod.converter.ConverterLinkOps.Result.NOT_CONVERTER
+                    && linked != dev.bwr.mod.converter.ConverterLinkOps.Result.NOT_A_DRIVER) {
+                // A Redstone Converter is selected: this click links a switch or button to it (no binding screen).
+                // Any other part (a lamp, a relay, a gauge) still opens its binding screen, so the converter's on / off signals can be wired by hand.
+                return false;
+            }
         }
         PanelPayloads.LinkerScreen screen = screenFor(player, ownerPos, id);
         if (screen == null) {
