@@ -2229,7 +2229,7 @@
   "status.bwr.heating.drain.to.by_order": "%1$s (drain out not piped: it follows the string order)",
   "status.bwr.heating.drain.to.condenser_inlet": "the condenser (cascade inlet on the shell)",
   "status.bwr.heating.drain.to.condenser_makeup": "the condenser (old water pipe to a make-up flange)",
-  "status.bwr.heating.drain.to.shut": "nowhere: a valve in the line is shut, the mass is lost",
+  "status.bwr.heating.valve": " Steam valve in the line %1$s %% open: %2$s kg/s passed on, %3$s kg/s held back and sent to the condenser.",
   "status.bwr.heating.drain.to.lost": "NOT CONNECTED: run a steam line from this outlet, the mass is lost",
   "status.bwr.msr.drain": "MSR separator outlet: %1$s kg/s at %2$s kJ/kg, to %3$s. Reheater outlet: %4$s kg/s at %5$s kJ/kg (heating steam at %6$s psia), to %7$s",
   "block.bwr.radwaste_collector_tank": "Radwaste Collector Tank",

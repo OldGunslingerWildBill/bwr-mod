@@ -233,6 +233,27 @@ public final class FeedwaterHeatingTests {
             }
         }
 
+        /**
+         * A steam control valve in the cascade line from heater {@code i} down to heater {@code i - 1} (after {@link #pipeCascade}): it takes the place
+         * of the first pipe block of a straight leg, facing along the leg. New valves are closed.
+         */
+        dev.bwr.mod.steam.TurbineValveBlockEntity valveInCascadeLine(int i) {
+            var out = spot(heaters.get(i), HeatingEquipmentBlock.DRAIN_OUT);
+            var in = spot(heaters.get(i - 1), HeatingEquipmentBlock.DRAIN_IN);
+            BlockPos a = out.pos().relative(out.face()), b = in.pos().relative(in.face());
+            BlockPos[] corners = {a, new BlockPos(a.getX(), a.getY(), b.getZ()), b};
+            for (int leg = 1; leg < corners.length; leg++) {
+                BlockPos from = corners[leg - 1], to = corners[leg];
+                int len = from.distManhattan(to);
+                if (len < 2) continue;
+                Direction dir = Direction.getNearest(to.getX() - from.getX(), to.getY() - from.getY(), to.getZ() - from.getZ());
+                BlockPos at = from.relative(dir);
+                l.setBlock(at, BwrBlocks.TURBINE_CONTROL_VALVE.get().defaultBlockState().setValue(dev.bwr.mod.steam.TurbineValveBlock.FACING, dir), 3);
+                return (dev.bwr.mod.steam.TurbineValveBlockEntity) l.getBlockEntity(at);
+            }
+            throw new IllegalStateException("no straight leg for a valve in the line from " + a + " to " + b);
+        }
+
         /** The coldest heater's DRAIN_OUT piped down and across to the north side of the first condenser's shell, onto a plain shell cell: returns that cell. */
         BlockPos pipeLastDrainToCondenserShell() {
             var c = condensers.get(0);
@@ -652,6 +673,70 @@ public final class FeedwaterHeatingTests {
                 h.assertTrue(hot.drainOutKJPerKg() > cold.drainOutKJPerKg() + 80, "the cascade did not give up energy at heater " + (i - 1));
             }
             h.assertTrue(plant.heaters.get(0).drainOutC() < 50, "the drain reaching the condenser is not cold: " + plant.heaters.get(0).drainOutC());
+        });
+    }
+
+    /**
+     * A steam valve in the HP heater 2 to LP heater 3 line (a66): closed, half open, open. The line passes the valve's opening of HP 2's drain and
+     * the rest goes straight to the condenser the cascade ends at, so the heaters below get only what passes, nothing is lost (every kg the
+     * heaters condensed and the MSR sent reaches the hotwell), and the heaters below draw more extraction steam the less heat comes down to them.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_valve", timeoutTicks = 4800)
+    public static void aSteamValveInTheCascadeLineThrottlesItAndTheRestGoesToTheCondenser(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), true, "LP", "LP", "LP", "HP", "HP");
+            plant.steamPerTick = 97.0;
+            plant.addMsr(16);
+            plant.pipeCascade();
+            plant.pipeLastDrainToCondenserShell();
+            plant.pipeMsrDrainsToTopHeater();
+            var valve = plant.valveInCascadeLine(3);
+            var condenser = plant.condensers.get(0);
+            var hp2 = plant.heaters.get(3);
+            var lp3 = plant.heaters.get(2);
+            double previousExtraction = -1;
+            for (double opening : new double[]{1.0, 0.5, 0.0}) {
+                valve.setTarget(opening);
+                valve.stroke(3);
+                h.assertTrue(Math.abs(valve.position() - opening) < 1e-9, "the valve did not reach " + opening + ": " + valve.position());
+                plant.tick(300);
+                double lostBefore = plant.msr.lostDrainKg() + plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::lostDrainKg).sum();
+                double bypassLostBefore = plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::bypassLostKg).sum() + plant.msr.bypassLostKg();
+                double hotwell = condenser.plant().condensate(), fed = 0, passed = 0, held = 0;
+                int window = 200;
+                for (int i = 0; i < window; i++) {
+                    plant.tick(1);
+                    fed += (plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::extractionKgPerS).sum() + plant.msr.separatorDrainKgPerS() + plant.msr.reheaterOutletKgPerS()) / 20;
+                    passed += hp2.passedKgPerS() / 20;
+                    held += hp2.bypassKgPerS() / 20;
+                }
+                double lost = plant.msr.lostDrainKg() + plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::lostDrainKg).sum() - lostBefore;
+                double bypassLost = plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::bypassLostKg).sum() + plant.msr.bypassLostKg() - bypassLostBefore;
+                double arrived = condenser.plant().condensate() - hotwell;
+                double extraction = plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::extractionKgPerS).sum();
+                String what = "valve " + opening;
+                note("valve: %s: HP 2 drain %.1f kg/s, passed %.1f, to the condenser %.1f; LP 3 in %.1f kg/s; extraction %.1f kg/s; hotwell got %.1f kg of %.1f kg sent, lost %.3f kg",
+                        what, hp2.drainKgPerS(), hp2.passedKgPerS(), hp2.bypassKgPerS(), lp3.drainInKgPerS(), extraction, arrived, fed, lost);
+                note("valve: %s", hp2.drainStatus().getString());
+                h.assertTrue(Math.abs(hp2.valveOpening() - opening) < 1e-6, what + ": the readout says the valve is " + hp2.valveOpening());
+                h.assertTrue(hp2.drainKgPerS() > 50, what + ": HP 2 has no drain to throttle: " + hp2.drainKgPerS());
+                h.assertTrue(Math.abs(hp2.passedKgPerS() - opening * hp2.drainKgPerS()) < 0.01 * hp2.drainKgPerS() + 1e-9, what + ": passed " + hp2.passedKgPerS() + " of " + hp2.drainKgPerS());
+                h.assertTrue(Math.abs(hp2.bypassKgPerS() - (1 - opening) * hp2.drainKgPerS()) < 0.01 * hp2.drainKgPerS() + 1e-9, what + ": to the condenser " + hp2.bypassKgPerS() + " of " + hp2.drainKgPerS());
+                h.assertTrue(Math.abs(lp3.drainInKgPerS() - hp2.passedKgPerS()) < 0.03 * hp2.drainKgPerS() + 1e-9, what + ": LP 3 receives " + lp3.drainInKgPerS() + ", the valve passed " + hp2.passedKgPerS());
+                if (opening == 0.0) h.assertTrue(lp3.drainInKgPerS() < 0.5, what + ": a closed valve still lets drain through: " + lp3.drainInKgPerS());
+                // no mass lost: nothing counted lost, and everything the heaters condensed and the MSR sent reached the hotwell
+                h.assertTrue(lost == 0 && bypassLost == 0, what + ": drain water was lost: " + lost + " kg, of the valve's " + bypassLost + " kg");
+                h.assertTrue(Math.abs(arrived - fed) < 0.01 * fed, what + ": the hotwell got " + arrived + " kg of " + fed + " kg sent");
+                h.assertTrue(Math.abs(held / (passed + held) - (1 - opening)) < 0.01, what + ": the share held back was " + held / (passed + held));
+                h.assertTrue(extraction > previousExtraction - 0.5, what + ": less heat down the cascade drew less steam: " + previousExtraction + " -> " + extraction);
+                previousExtraction = extraction;
+            }
+            // Nothing is automatic: opening the valve again restores the cascade
+            valve.setTarget(1);
+            valve.stroke(3);
+            plant.tick(300);
+            h.assertTrue(Math.abs(lp3.drainInKgPerS() - hp2.drainKgPerS()) < 0.03 * hp2.drainKgPerS(), "the cascade did not come back with the valve: " + lp3.drainInKgPerS() + " vs " + hp2.drainKgPerS());
         });
     }
 

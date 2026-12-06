@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: a steam valve in the heater cascade
+
+- **A steam valve throttles a cascade line.** Put a Turbine Steam Control Valve in any steam line of the heater cascade (MSR outlet to HP 1, heater to heater, last heater to the condenser). The line passes the valve's opening (0 to 1) of what it carries. Closed: the whole cascade below the valve gets nothing from above. Half open: half.
+- **What the valve holds back is not lost.** It goes straight to the condenser as the heater's alternate path, with its enthalpy, to the condenser that line ends at (or the one the heaters below it cascade to). The heaters below count only the heat that arrives, so they draw more extraction steam. With no condenser reachable the mass is lost as before (readout NOT CONNECTED) and also counted (`valveBypassLostKg`). Before, a closed valve in a cascade line lost the mass.
+- **Nothing acts automatically.** The valve moves only when the player, redstone, a panel switch or CC moves it, as before. A new valve starts closed. Its opening is read every tick.
+- **Readouts:** the second chat line gives the valve opening, the flow passed and the flow sent to the condenser; CC `getStatus()` on heaters and the MSR: `valveOpening`, `valvePassedKgPerS`, `valveBypassKgPerS`, `valveBypassLostKg`; panel signals `valve_opening`, `valve_passed_flow`, `valve_bypass_flow` (SIGNALS.md). The old "nowhere: a valve in the line is shut" readout is gone with the loss it described.
+- **Saves:** one new optional NBT key (`BypassLostKg`, written only when above 0). Core: `FeedwaterHeaterString.Spec` gained a `cascadeFraction` (a new constructor keeps the old ones).
+- **Developer tools:** `-PbwrGameTests=<classes or methods>` runs only the GameTests whose class or method name starts with an entry (any namespace; it prints how many it selected and stops if none), and `gates\quick.ps1` runs those plus a few client checks without the rest of the gate (TESTING.md, "Quick runs").
+- Tests: no existing assertion changed. `HeaterDrainCascadeTest` test09 (the throttled line at 1, 0.5, 0 and an invalid fraction); GameTest `aSteamValveInTheCascadeLineThrottlesItAndTheRestGoesToTheCondenser` (a valve in the HP 2 to LP 3 line: the split, no mass lost, extraction rising as it closes).
+
 ## Unreleased: annunciator window modes, engraved switch lamps
 
 - **Per-window Mode: Alarm, Silent or Indicator.** Every annunciator window (each tile of an Annunciator Box, and the old single window) has a Mode, chosen in the panel editor's settings column under the condition and the reset mode (hover it for the explanation). **Alarm** is the default and what every window did before: the full ISA-18.1 sequence, fast flash and horn, steady at ACK, ring-back with the bell. **Silent** keeps the same flashing, ACK and RESET but never starts the horn or the ring-back bell: for windows that are often lit. **Indicator** is a plain ON/OFF light: steady while its condition is true, dark when false, no flashing, no horn, no bell, nothing to acknowledge; ACK, RESET and SILENCE do not touch it. TEST still lights it like every window with wording (blank tiles stay dark).

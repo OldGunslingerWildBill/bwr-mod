@@ -952,6 +952,8 @@ Feedwater heater (LP or HP):
 | `drain_enthalpy`, `drain_temperature` | `drainEnthalpyKJPerKg`, `drainTemperatureC` | kJ/kg, degC | 0 to 1500, 0 to 300 | NUMBER, energy of the cascade leaving |
 | `drain_in_flow`, `drain_in_enthalpy` | `drainInKgPerS`, `drainInEnthalpyKJPerKg` | kg/s, kJ/kg | 0 to 1000, 0 to 1500 | NUMBER, cascade coming in (heater above and MSR) |
 | | `drainFromMsrKgPerS`, `drainInTemperatureC`, `stage`, `drainTo`, `lostDrainKg` | | | CC only: the part from the MSR, the stage name ("HP heater 1" is the hottest), the readout line, mass that had nowhere to go |
+| `valve_opening` | `valveOpening` | fraction | 0 to 1 | NUMBER, the steam valve in the cascade line out (1 with none; the narrowest if several) |
+| `valve_passed_flow`, `valve_bypass_flow` | `valvePassedKgPerS`, `valveBypassKgPerS` | kg/s | 0 to 1000 | NUMBER, the cascade the valve passed on, and the part it held back and sent straight to the condenser. CC also `valveBypassLostKg` (held-back mass with no condenser to go to) |
 | `in_service` | `inService` | | | BOOLEAN; command `in_service` (TOGGLE), CC `setInService(on)` |
 | `water_piped`, `steam_piped`, `drain_piped` | `waterPiped`, `steamPiped`, `drainPiped` | | | BOOLEAN, which flanges reach something useful |
 
@@ -966,6 +968,8 @@ Moisture separator reheater:
 | `reheat_power` | `reheatMW` | MW | 0 to 500 | NUMBER |
 | `in_service` | `inService` | | | BOOLEAN; command `in_service` (TOGGLE), CC `setInService(on)` |
 | `separator_outlet_enthalpy` | `separatorOutletEnthalpyKJPerKg` (flow: `separatorOutletKgPerS`, same as `waterRemovedKgPerS`) | kJ/kg | 0 to 1500 | NUMBER |
+| `valve_opening` | `valveOpening` | fraction | 0 to 1 | NUMBER, the narrower steam valve opening in the two outlet lines (1 with none) |
+| `valve_passed_flow`, `valve_bypass_flow` | `valvePassedKgPerS`, `valveBypassKgPerS` | kg/s | 0 to 1000 | NUMBER, outlets passed on by the valves, and held back and sent to the condenser. CC also `valveBypassLostKg` |
 | `reheater_outlet_flow`, `reheater_outlet_pressure`, `reheater_outlet_enthalpy` | `reheaterOutletKgPerS`, `reheaterOutletPressurePsia`, `reheaterOutletEnthalpyKJPerKg` | kg/s, psia, kJ/kg | 0 to 200, 0 to 1500, 0 to 1500 | NUMBER, the heating steam after the reheater |
 | `heating_steam_piped`, `live_steam`, `drain_piped` | `heatingSteamPiped`, `liveSteam`, `drainPiped` | | | BOOLEAN; `drain_piped`: an outlet reaches a heater or a condenser. CC also `reheaterOutletPiped`, `drainTo`, `lostDrainKg` |
 

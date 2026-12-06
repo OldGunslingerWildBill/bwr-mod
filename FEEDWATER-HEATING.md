@@ -133,7 +133,20 @@ the train 1312 to 1335 MW, feedwater temperature unchanged, 780 kg/s into the ho
 
 **Where the piping is not the picture above**, the heat goes where the line goes: an MSR outlet piped to an LP heater helps that heater and those below it only (about the same mass of steam saved, but
 low-pressure steam, which was worth less work); a `DRAIN_OUT` piped past a heater skips it; a line to a hotter heater is no route (the string order is used); a heater that is out of service passes on
-what reaches it, unchanged; an MSR outlet that is not piped goes with the other one, and with neither piped the mass is lost and the readout says NOT CONNECTED. A closed valve in a line means the mass is lost.
+what reaches it, unchanged; an MSR outlet that is not piped goes with the other one, and with neither piped the mass is lost and the readout says NOT CONNECTED. A steam valve in a line is not a loss, it is a throttle (next section).
+
+**A steam valve in a cascade line (a66).** Put a steam valve (the Turbine Steam Control Valve, STEAM-VALVES.md) in any cascade line: MSR outlet to HP 1, a heater to the next heater, the last heater to the condenser. The line then passes
+its opening (0 to 1) of what it carries, and what the valve holds back is **not lost**: it goes straight to the condenser, as the heater's alternate path, with the enthalpy it had, to the condenser
+the cascade ends at (the one that line is piped to, or the one the heater below it cascades to, and so on down; the nearest the cascade reaches). Closed passes nothing: the whole cascade
+below the valve gets no heat from above, and that drain goes to the condenser. Half open is half and half.
+
+* The heaters below count only the heat that arrives, so they draw more extraction steam the more the valve holds back (core: `Spec.cascadeFraction`; the string's mass and energy still balance to 1e-9).
+* If no condenser can be reached the held-back mass is lost as before (readout NOT CONNECTED, `lostDrainKg`) and also counted in `valveBypassLostKg`.
+* The valve moves only when the player, redstone, a panel switch or CC moves it, the same as that valve always has. Nothing here opens or closes it for you. New valves start closed: a plant piped with a new valve in its cascade
+  sends that part straight to the condenser until the valve is opened. The opening is read every tick (a valve is not noticed late).
+* Several valves in series: the narrowest opening counts. A valve in the line to the condenser itself changes nothing (its share goes to the same condenser).
+* Readouts: the second chat line adds "Steam valve in the line N % open: X kg/s passed on, Y kg/s held back and sent to the condenser" whenever a valve is not fully open or something was held back. CC `getStatus()` (heaters and MSR): `valveOpening` (1 with no valve; the MSR reports its narrower outlet line),
+  `valvePassedKgPerS`, `valveBypassKgPerS`, `valveBypassLostKg`. Panel signals `valve_opening`, `valve_passed_flow`, `valve_bypass_flow` (SIGNALS.md).
 
 **Readouts.** Right-click a heater or the MSR: the second line (in chat) gives the cascade in and out in kg/s and kJ/kg and where it goes. The CC `getStatus()` tables and the panel signals carry the same
 (SIGNALS.md).
@@ -177,5 +190,5 @@ New NBT keys only when not their default: a heater or MSR writes `OutOfService: 
 ## Tests
 
 `core`: `FeedwaterHeaterStringTest` (the string, TTD and DCA, extraction per stage, cascade, out of service, starved, load, partial strings, the work cost, the MSR and the
-loss-of-heating reactor transient); `HeaterDrainCascadeTest` (the MSR outlets, the saving at every stage, mass and energy balance for every routing, piped and skipped heaters, out of service, surplus heat). GameTests, namespace `bwrfwheat` (`FeedwaterHeatingTests`): no heaters changes nothing, a heater string raises feedwater temperature and
-costs the generator the extraction, a heater out of service lowers feedwater temperature and raises reactor power, the MSR improves LP output, drains cascade, save/load, and the whole cascade piped MSR to HP 1, HP 2, LP 3, LP 2, LP 1 and a cascade inlet on the condenser shell (no mass lost, less extraction).
+loss-of-heating reactor transient); `HeaterDrainCascadeTest` (the MSR outlets, the saving at every stage, mass and energy balance for every routing, piped and skipped heaters, out of service, surplus heat, a throttled line: closed, half open, open). GameTests, namespace `bwrfwheat` (`FeedwaterHeatingTests`): no heaters changes nothing, a heater string raises feedwater temperature and
+costs the generator the extraction, a heater out of service lowers feedwater temperature and raises reactor power, the MSR improves LP output, drains cascade, save/load, and the whole cascade piped MSR to HP 1, HP 2, LP 3, LP 2, LP 1 and a cascade inlet on the condenser shell (no mass lost, less extraction), and a steam valve in the HP 2 to LP 3 line at 1, 0.5 and 0 (the split, no mass lost, more extraction below the valve).
