@@ -2,6 +2,8 @@
 
 ## Unreleased: the heater cascade (MSR to the HP heaters, down the string, to the condenser)
 
+- **Water beside the vessel no longer rebuilds it.** Water or lava lying in an empty corner cell of the vessel shell was counted as a connection: it drew a nozzle spool and, as it flowed, changed the vessel's drawn shape at the next five-second sweep, so its mesh was built and uploaded again while nothing moved (the building crane client check's "meshes were uploaded again while standing still"). Fluids are no longer ports.
+
 Confirmed with a plant operator: the moisture separator reheater does not drain to the condenser. Its outlets go to the high-pressure feedwater heaters, those cascade into the low-pressure heaters, and the flow reaches the condenser only after the last, coldest one.
 
 - **The cascade is steam line, every leg, machine to machine, with no tanks:** MSR separator outlet and reheater outlet to the drain in of HP heater 1 (the hottest), then HP 2, LP 3, LP 2, LP 1, each drain out to the next drain in, and from LP heater 1 to the condenser. `DRAIN_OUT`, `DRAIN_IN` and the MSR's `SEPARATOR_DRAIN_OUT` and `REHEATER_DRAIN_OUT` now take steam line (`bwr:pressurised_tube`); they took water pipe before.

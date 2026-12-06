@@ -946,7 +946,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
                 if(kind.isWater()&&s.getValue(RpvWaterInjectionPortBlock.FACING)!=VesselAppearance.outwardFace(p,min,max))
                     kind=VesselAppearance.PortKind.LEGACY;
                 if(kind!=VesselAppearance.PortKind.LEGACY)visualKinds.put(p.immutable(),kind);
-                if(!s.isAir() && !s.is(dev.bwr.mod.registry.BwrBlocks.REACTOR_VESSEL.get())
+                // Water or lava lying in an empty corner cell of the shell is not a connection: it drew a spool and, as it flowed, rebuilt the vessel's mesh at the next sweep.
+                if(!s.isAir() && !(s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) && !s.is(dev.bwr.mod.registry.BwrBlocks.REACTOR_VESSEL.get())
                         && !s.is(dev.bwr.mod.registry.BwrBlocks.RIP_PUMP.get()))visualPorts.add(p.immutable());
             }
         }
