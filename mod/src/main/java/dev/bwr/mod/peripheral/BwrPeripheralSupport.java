@@ -47,7 +47,7 @@ public final class BwrPeripheralSupport {
                 default -> new EccsPumpBlockEntity(BlockPos.ZERO,state);
             };
             else prototype=block instanceof EntityBlock entity?entity.newBlockEntity(BlockPos.ZERO,state):null;
-            if(block instanceof SuppressionPoolWallBlock||block instanceof SuppressionPoolQuencherBlock||block instanceof SuppressionPoolPortBlock||block instanceof SuppressionPoolSteamPortBlock) {
+            if(block instanceof SuppressionPoolWallBlock||block instanceof SuppressionPoolQuencherBlock) {
                 // No block entity: any block of the formed pool offers the pool's peripheral, and an unformed one offers nothing.
                 event.registerBlock(PeripheralCapability.get(),(level,pos,s,unused,side)->
                         dev.bwr.mod.signal.DeviceResolver.resolve(level,pos) instanceof SuppressionPoolBlockEntity

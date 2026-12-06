@@ -155,27 +155,10 @@ public final class CcPortNetwork implements CcPortBridge.Network {
             return false;
         }
 
-        /** The game tick of the last pass that came out incomplete (a part with no owner yet): such a pass is repeated at most once a tick. */
-        private long incompleteAt = Long.MIN_VALUE;
-        private int incompleteVersion;
-
-        private long gameTime() {
-            for (IPeripheral peripheral : remote.values()) {
-                if (peripheral instanceof LivePeripheral live && live.level() != null) {
-                    return live.level().getGameTime();
-                }
-            }
-            return Long.MIN_VALUE;
-        }
-
         private void refresh() {
             int ports = MachinePorts.generation();
             if (cachedVersion == version && cachedPorts == ports && !anyMachineRemoved()) {
                 return;
-            }
-            long now = gameTime();
-            if (cachedVersion == -1 && now != Long.MIN_VALUE && now == incompleteAt && cachedPorts == ports && version == incompleteVersion) {
-                return; // an unfinished answer was worked out this tick already
             }
             boolean complete = true;
             Map<BlockEntity, Boolean> seen = new IdentityHashMap<>();
@@ -213,9 +196,6 @@ public final class CcPortNetwork implements CcPortBridge.Network {
                 // An answer that left a machine out because it could not be reached yet is not kept: ask again next time,
                 // so the machine appears as soon as its chunk or owner does.
                 cachedVersion = -1;
-                incompleteAt = now;
-                incompleteVersion = version;
-                cachedPorts = ports;
             }
         }
     }
