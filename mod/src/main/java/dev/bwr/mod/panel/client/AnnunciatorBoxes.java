@@ -3,6 +3,8 @@ package dev.bwr.mod.panel.client;
 import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelGeometry;
 import dev.bwr.mod.panel.PanelGroup;
+import dev.bwr.mod.panel.component.AnnunciatorData;
+import dev.bwr.mod.panel.component.AnnunciatorLogic;
 import dev.bwr.mod.panel.component.AnnunciatorType;
 import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.model.AnnunciatorBox;
@@ -144,6 +146,22 @@ public final class AnnunciatorBoxes {
 
     /** The lamp test's flash: 2 Hz (lit a quarter second, dark a quarter second). */
     public static final float TEST_FLASH_HZ = 2.0f;
+
+    /**
+     * Whether a box tile is drawn lit in this frame: never when it has no wording (all four lines empty; it is just empty, in every state, even
+     * wired and alarming, or under TEST), otherwise the lamp test's flash while testing, else its own display state at the frame's flash phases.
+     */
+    public static boolean tileLit(AnnunciatorData tile, boolean testing, boolean testOn, boolean fast, boolean slow) {
+        if (tile.blank()) {
+            return false;
+        }
+        if (testing) {
+            return testOn;
+        }
+        AnnunciatorLogic.Display display = tile.logic.display();
+        return display == AnnunciatorLogic.Display.STEADY || display == AnnunciatorLogic.Display.FLASH && fast
+                || display == AnnunciatorLogic.Display.RINGBACK && slow;
+    }
 
     /** Whether a lamp test is on for the window, as of the last scan of its panel group: a TEST button is held on its connected set. */
     public static boolean testing(RenderCache cache) {

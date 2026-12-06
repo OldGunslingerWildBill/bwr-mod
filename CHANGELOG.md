@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: alarm sounds and blank annunciator tiles
+
+- **TEST tone is the alarm horn:** the annunciator TEST sound (`annunciator_test_tone`) is now the same samples as the alarm horn, encoded the same way, so it loops seamlessly. It was the ring-back bell. The event and file name are unchanged.
+- **Acknowledge sound is just the button click:** `alarm_acknowledge` is the plain panel button click; the falling blip is gone. The event name is unchanged.
+- **Blank annunciator box tiles stay dark:** a tile with no wording (all four lines empty) never lights or flashes, not on an alarm, not on ring-back and not during TEST. If such a tile is wired, the horn and ACK still work. Old single windows are unchanged. Guide and docs updated.
+- Tools: the sound audit's length windows for the two sounds follow (0.26 to 0.30 s and exactly 2.56 s); the stale bell timing in the horn instance's javadoc is fixed. New GameTest: a blank tile stays dark in alarm, ring-back and TEST.
+
 ## Unreleased: a66 fix batch (fuel cycle, CC API, power and data)
 
 - **Dry cask:** a loaded, unsealed cask may now be lifted out of the pool onto a dry pad and sealed there (lift, drain, dry, weld); unsealing still happens in the pool. A cask goes onto a transporter only when sealed. Cask screen, guide and DRY-CASK-STORAGE.md say so.
