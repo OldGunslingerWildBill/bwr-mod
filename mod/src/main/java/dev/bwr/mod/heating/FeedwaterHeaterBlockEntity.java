@@ -109,6 +109,7 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
     @Override public void serverTick(Level l, BlockPos p, BlockState s) {
         long t = l.getGameTime();
         if (dueForSurvey(t)) { survey(l, p, s); surveyAt = t; }
+        else if (drainRoute.piped()) drainRoute = surveyDrain(l, p, s, HeatingEquipmentBlock.DRAIN_OUT); // a steam valve in the line moves between surveys
         var reactor = reactorPos == null ? null : LoadedWorld.blockEntity(l, reactorPos) instanceof ReactorControllerBlockEntity r && r.isFormed() ? r : null;
         PowerModuleBlockEntity hp = hpPos == null ? null : LoadedWorld.blockEntity(l, hpPos) instanceof PowerModuleBlockEntity m ? m : null;
         // Condensed steam is kept whatever else is true of the machine.
@@ -134,10 +135,10 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
         else supply = inService ? 0 : 1;
         var bus = EccsNetwork.busFor(l, reactorPos);
         double load = hp == null ? 0 : Math.max(0, hp.flowKgPerS / FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S);
-        // A drain line that ends at a shut valve is a drain that goes nowhere: the string does not cascade it.
+        // A steam valve in the drain line passes its opening of the cascade; the string is told, so the heaters below count only the heat that arrives.
         boolean outsideWater = outsideKgAcc > 1e-9;
-        bus.reportHeater(p, t, kind(), rank, inService, supply, load, drainRoute.condenser() || drainRoute.kind() == HeatingPlumbing.DrainKind.SHUT,
-                drainRoute.heater() ? drainRoute.target() : null, outsideWater ? outsideKgAcc * 2 : 0, outsideWater ? outsideKJAcc / outsideKgAcc : 0);
+        bus.reportHeater(p, t, kind(), rank, inService, supply, load, drainRoute.condenser(),
+                drainRoute.heater() ? drainRoute.target() : null, outsideWater ? outsideKgAcc * 2 : 0, outsideWater ? outsideKJAcc / outsideKgAcc : 0, drainRoute.passFraction());
         var result = bus.heaterResult(p);
         staged = result != null;
         if (staged) stage = result.stage();
@@ -173,6 +174,7 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
     private void sendDrain(Level l, BlockPos p, BlockState s, dev.bwr.mod.eccs.ReactorEccsBus bus, FeedwaterHeaterString.Heater result) {
         double kg = drainHoldKg, kJ = drainHoldKJ;
         drainKgPerS = kg * 20;
+        resetFlowReadout();
         if (!(kg > 0)) { drainBlocked = false; return; }
         drainHoldKg = drainHoldKJ = 0;
         double h = result != null && result.inService() && result.drainC() > 0
@@ -181,17 +183,39 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
         drainOutKJPerKg = h;
         // With a stage the string decides (it knows which heaters are lower); without one the pipe does.
         BlockPos lower = result != null && bus != null ? bus.lowerHeaterOf(p) : drainRoute.heater() ? drainRoute.target() : null;
+        lowerPos = lower;
         if (lower != null && LoadedWorld.blockEntity(l, lower) instanceof FeedwaterHeaterBlockEntity next && next != this) {
-            next.acceptDrain(kg, kg * h, this);
-            drainBlocked = false;
+            // A steam valve in the DRAIN_OUT line passes its opening of the drain down to the heater below; the rest goes to the condenser.
+            double a = drainRoute.passFraction();
+            double passKg = kg * a;
+            if (passKg > 0) next.acceptDrain(passKg, passKg * h, this);
+            passedKgPerS = passKg * 20;
+            double held = kg - passKg;
+            double bypassed = 0;
+            if (held > 1e-12) {
+                bypassed = bypass(l, new HeatingPlumbing.DrainRoute(HeatingPlumbing.DrainKind.HEATER, lower), held, held * h);
+                lostKg += held - bypassed;
+            }
+            drainBlocked = held - bypassed > 1e-9;
             sentTo = lower;
             sentByOrder = !(drainRoute.heater() && lower.equals(drainRoute.target()));
             return;
         }
         sentTo = null;
         double taken = drainRoute.condenser() ? deliver(l, drainRoute, kg, kg * h) : 0;
+        passedKgPerS = taken * 20;
         lostKg += kg - taken;
         drainBlocked = taken + 1e-9 < kg;
+    }
+
+    private BlockPos lowerPos;
+
+    /** The condenser this heater's cascade ends at: its own line's, or the line of the heater below it (piped, or by the string order). */
+    @Override protected dev.bwr.mod.condenser.CondenserBlockEntity cascadeCondenser(Level l, int depth) {
+        if (depth > 8) return null;
+        var c = super.cascadeCondenser(l, depth);
+        if (c != null || drainRoute.piped()) return c;
+        return lowerPos != null && LoadedWorld.blockEntity(l, lowerPos) instanceof FeedwaterHeaterBlockEntity h && h != this ? h.cascadeCondenser(l, depth + 1) : null;
     }
 
     /**
@@ -213,8 +237,9 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
         if (!(drainKgPerS > 0)) to = destination(level, drainRoute);
         else if (sentTo != null && level != null && LoadedWorld.blockEntity(level, sentTo) instanceof FeedwaterHeaterBlockEntity next)
             to = sentByOrder ? Component.translatable("status.bwr.heating.drain.to.by_order", next.nameForDrain()) : next.nameForDrain();
-        else to = destination(level, drainRoute.condenser() || drainRoute.kind() == HeatingPlumbing.DrainKind.SHUT ? drainRoute : HeatingPlumbing.DrainRoute.UNPIPED);
-        return Component.translatable("status.bwr.heating.drain", nameForDrain(), f(drainInKgPerS(), 1), f(drainInKJPerKg(), 0), f(drainKgPerS, 1), f(drainOutKJPerKg(), 0), f(drainOutC(), 0), to);
+        else to = destination(level, drainRoute.condenser() ? drainRoute : HeatingPlumbing.DrainRoute.UNPIPED);
+        return Component.translatable("status.bwr.heating.drain", nameForDrain(), f(drainInKgPerS(), 1), f(drainInKJPerKg(), 0), f(drainKgPerS, 1), f(drainOutKJPerKg(), 0), f(drainOutC(), 0), to)
+                .append(valveStatus());
     }
 
     @Override public void setRemoved() {

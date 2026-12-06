@@ -86,24 +86,30 @@ public final class HeatingPlumbing {
     }
 
     /** Where a cascade line leads. */
-    public enum DrainKind { NONE, HEATER, CONDENSER_MAKEUP, CONDENSER_INLET, SHUT }
+    public enum DrainKind { NONE, HEATER, CONDENSER_MAKEUP, CONDENSER_INLET }
 
     /**
      * Where the cascade line leaving a flange leads: the controller of the heater whose DRAIN_IN it reaches, or of the condenser whose
-     * shell it ends on (a cascade inlet). A heater is preferred to a condenser (the cascade is what the line is for). SHUT: the only way
-     * on is through a closed valve. NONE: the flange is not piped to anything that takes the cascade. CONDENSER_MAKEUP is the old way
-     * (before a66 the drains were water pipe to a condenser make-up flange): a water pipe still standing on the flange is followed to it.
+     * shell it ends on (a cascade inlet). A heater is preferred to a condenser (the cascade is what the line is for). {@code opening} is
+     * the narrowest steam valve opening on the line (0..1; 1 with no valve): the line passes that share of what it carries, and what a
+     * valve holds back goes to the condenser (0, a closed valve, passes nothing). NONE: the flange is not piped to anything that takes
+     * the cascade. CONDENSER_MAKEUP is the old way (before a66 the drains were water pipe to a condenser make-up flange): a water pipe
+     * still standing on the flange is followed to it.
      */
-    public record DrainRoute(DrainKind kind, BlockPos target) {
-        public static final DrainRoute UNPIPED = new DrainRoute(DrainKind.NONE, null);
+    public record DrainRoute(DrainKind kind, BlockPos target, double opening) {
+        public static final DrainRoute UNPIPED = new DrainRoute(DrainKind.NONE, null, 1.0);
+        public DrainRoute(DrainKind kind, BlockPos target) { this(kind, target, 1.0); }
         public boolean heater() { return kind == DrainKind.HEATER; }
         public boolean condenser() { return kind == DrainKind.CONDENSER_MAKEUP || kind == DrainKind.CONDENSER_INLET; }
         public boolean piped() { return kind != DrainKind.NONE; }
+        /** The share of the flow this line passes on to {@link #target}: the valve opening on a line to a heater; a line to a condenser loses nothing by a valve. */
+        public double passFraction() { return heater() ? Math.max(0.0, Math.min(1.0, opening)) : 1.0; }
     }
 
     public static DrainRoute drainRoute(Level level, BlockPos flange, Direction out, BlockPos ownRoot) {
         BlockPos heater = null, inlet = null;
-        boolean shut = false;
+        double heaterOpening = -1, inletOpening = -1;
+        // The ends behind a closed valve are reported too (opening 0): a closed valve is a route that passes nothing, not no route.
         for (var e : ends(level, flange, out, true, ownRoot, true)) {
             var s = e.state();
             BlockPos h = null, i = null;
@@ -114,14 +120,12 @@ public final class HeatingPlumbing {
                     && LoadedWorld.blockEntity(level, e.pos()) instanceof dev.bwr.mod.condenser.CondenserBlockEntity part && part.owner() != null && part.owner().ready()) {
                 i = part.owner().getBlockPos();
             }
-            if (h == null && i == null) continue;
-            if (!(e.opening() > 0)) { shut = true; continue; }
-            if (h != null && heater == null) heater = h;
-            if (i != null && inlet == null) inlet = i;
+            // The most open way to a heater (or inlet) is the one the cascade takes.
+            if (h != null && e.opening() > heaterOpening) { heater = h; heaterOpening = e.opening(); }
+            if (i != null && e.opening() > inletOpening) { inlet = i; inletOpening = e.opening(); }
         }
-        if (heater != null) return new DrainRoute(DrainKind.HEATER, heater);
-        if (inlet != null) return new DrainRoute(DrainKind.CONDENSER_INLET, inlet);
-        if (shut) return new DrainRoute(DrainKind.SHUT, null);
+        if (heater != null) return new DrainRoute(DrainKind.HEATER, heater, heaterOpening);
+        if (inlet != null) return new DrainRoute(DrainKind.CONDENSER_INLET, inlet, inletOpening);
         // An older build: the drain was a water pipe to a condenser make-up flange. The flange no longer takes water pipe, but a
         // water pipe that still stands on it is followed, so that plant keeps returning its drains.
         BlockPos beside = flange.relative(out);

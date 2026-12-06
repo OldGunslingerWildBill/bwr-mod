@@ -89,9 +89,11 @@ public final class FeedwaterHeaterString {
      *                               (water does not run up the pressure gradient); anything else is treated as not piped.
      * @param externalDrainKgPerS    drain water arriving from outside the string (the MSR's drains), kg/s
      * @param externalDrainKJPerKg   its enthalpy, kJ/kg
+     * @param cascadeFraction        the share (0..1) of its drain that goes on to {@code drainTo} or the next lower heater; the rest goes
+     *                               to the condenser at once (a throttling steam valve in the line). 1 when there is none.
      */
     public record Spec(Kind kind, boolean inService, double steamSupply, boolean drainsToCondenser,
-                       int drainTo, double externalDrainKgPerS, double externalDrainKJPerKg) {
+                       int drainTo, double externalDrainKgPerS, double externalDrainKJPerKg, double cascadeFraction) {
         public Spec(Kind kind, boolean inService) {
             this(kind, inService, 1.0, false);
         }
@@ -100,14 +102,27 @@ public final class FeedwaterHeaterString {
             this(kind, inService, steamSupply, drainsToCondenser, DRAIN_BY_ORDER, 0.0, 0.0);
         }
 
+        public Spec(Kind kind, boolean inService, double steamSupply, boolean drainsToCondenser,
+                    int drainTo, double externalDrainKgPerS, double externalDrainKJPerKg) {
+            this(kind, inService, steamSupply, drainsToCondenser, drainTo, externalDrainKgPerS, externalDrainKJPerKg, 1.0);
+        }
+
         /** This heater with its drain piped to {@code stage}. */
         public Spec withDrainTo(int stage) {
-            return new Spec(kind, inService, steamSupply, drainsToCondenser, stage, externalDrainKgPerS, externalDrainKJPerKg);
+            return new Spec(kind, inService, steamSupply, drainsToCondenser, stage, externalDrainKgPerS, externalDrainKJPerKg, cascadeFraction);
         }
 
         /** This heater with {@code kgPerS} of drain water at {@code kJPerKg} arriving from outside the string. */
         public Spec withExternalDrain(double kgPerS, double kJPerKg) {
-            return new Spec(kind, inService, steamSupply, drainsToCondenser, drainTo, kgPerS, kJPerKg);
+            return new Spec(kind, inService, steamSupply, drainsToCondenser, drainTo, kgPerS, kJPerKg, cascadeFraction);
+        }
+
+        /**
+         * This heater with only {@code fraction} (0..1) of its drain passing on down the cascade, as a steam valve in its drain line lets it:
+         * the rest is not lost, it goes straight to the condenser (with the enthalpy it has), so the heaters below get no heat from it.
+         */
+        public Spec withCascadeFraction(double fraction) {
+            return new Spec(kind, inService, steamSupply, drainsToCondenser, drainTo, externalDrainKgPerS, externalDrainKJPerKg, fraction);
         }
     }
 
@@ -376,15 +391,21 @@ public final class FeedwaterHeaterString {
                 outC = p.drainC[i];
             }
             p.drainOut[i] = outKg;
+            // A throttled line passes its fraction down the cascade; what it holds back goes to the condenser, mass and heat kept.
+            double passed = to < 0 ? 0.0 : outKg * clamp01(s.cascadeFraction());
+            double toCondenserKg = outKg - passed;
             if (to < 0) {
                 p.toCondenser[i] = true;
-                p.condenserKg += outKg;
-                p.condenserKJ += outKg * outH;
+            }
+            if (toCondenserKg > 0.0) {
+                p.condenserKg += toCondenserKg;
+                p.condenserKJ += toCondenserKg * outH;
                 p.condenserC = p.condenserKg > 0.0
-                        ? (p.condenserC * (p.condenserKg - outKg) + outC * outKg) / p.condenserKg : 0.0;
-            } else {
-                cascadeKg[to] += outKg;
-                cascadeKJ[to] += outKg * outH;
+                        ? (p.condenserC * (p.condenserKg - toCondenserKg) + outC * toCondenserKg) / p.condenserKg : 0.0;
+            }
+            if (passed > 0.0) {
+                cascadeKg[to] += passed;
+                cascadeKJ[to] += passed * outH;
             }
         }
         return p;
