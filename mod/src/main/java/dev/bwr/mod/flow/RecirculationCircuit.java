@@ -19,6 +19,24 @@ public final class RecirculationCircuit {
         var destination=trace(level,block.portPosition(root,state,AssemblyPort.WATER_DISCHARGE),block.portFace(state,AssemblyPort.WATER_DISCHARGE),false);
         return source!=null && source==destination?source:null;
     }
+    /**
+     * How far open the loop is: the narrowest motor-operated water valve on any route of the suction or the discharge, 0 to 1. The
+     * loop's flow is the pump's delivery times this, so a valve stopped at 10 % passes a tenth of it. 1 with no valve on the legs.
+     */
+    public static double opening(Level level,BlockPos pump){
+        if(!level.isLoaded(pump) || !(level.getBlockState(pump).getBlock() instanceof RecirculationPumpBlock block))return 1.0;
+        var state=level.getBlockState(pump);
+        BlockPos root=block.origin(pump,state);
+        double opening=1.0;
+        for(boolean suction:new boolean[]{true,false}){
+            var role=suction?AssemblyPort.WATER_SUCTION:AssemblyPort.WATER_DISCHARGE;
+            var graph=dev.bwr.mod.piping.PipeTopology.get(level,block.portPosition(root,state,role),block.portFace(state,role),false,false);
+            if(graph.truncated())return 0.0;
+            for(var route:dev.bwr.mod.piping.PipeTopology.routes(level,graph))
+                if(route.node().kind()==dev.bwr.mod.piping.PipeTopology.Kind.END)opening=Math.min(opening,Math.clamp(route.opening(),0.0,1.0));
+        }
+        return opening;
+    }
     private static ReactorControllerBlockEntity trace(Level level,BlockPos root,Direction direction,boolean suction){
         var graph=dev.bwr.mod.piping.PipeTopology.get(level,root,direction,false,false);
         if(graph.truncated())return null;

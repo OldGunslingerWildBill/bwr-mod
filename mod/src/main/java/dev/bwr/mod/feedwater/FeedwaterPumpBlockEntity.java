@@ -223,7 +223,7 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
 
         // No reactor to feed means no water leaves the suction. A pump running
         // on nothing is recirculating through its own minimum flow line.
-        double wantedKgPerS = (reactor != null && core != null) ? pump.getFlowKgPerS() : 0.0;
+        double wantedKgPerS = (reactor != null && reactor.isFormed() && core != null) ? pump.getFlowKgPerS() : 0.0; // an unformed vessel steps no core: water sent to it would go nowhere
         double gotKg = drawSuction(tankBe, wantedKgPerS, dt);
         deliveredFlowKgPerS = dt > 0.0 ? gotKg / dt : 0.0;
         suctionShortfallKgPerS = Math.max(0.0, wantedKgPerS - deliveredFlowKgPerS);

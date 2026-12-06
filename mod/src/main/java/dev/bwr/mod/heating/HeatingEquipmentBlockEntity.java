@@ -74,10 +74,15 @@ public abstract class HeatingEquipmentBlockEntity extends BlockEntity {
     @Override protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.saveAdditional(t, r);
         if (!inService) t.putBoolean("OutOfService", true);
+        // Absent (and so 0) in every older save.
+        if (drainHoldKg > 0) t.putDouble("DrainHoldKg", drainHoldKg);
+        if (lostKg > 0) t.putDouble("LostDrainKg", lostKg);
     }
 
     @Override protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.loadAdditional(t, r);
         inService = !t.getBoolean("OutOfService");
+        drainHoldKg = t.contains("DrainHoldKg") ? Math.max(0.0, t.getDouble("DrainHoldKg")) : 0.0;
+        lostKg = t.contains("LostDrainKg") ? Math.max(0.0, t.getDouble("LostDrainKg")) : 0.0;
     }
 }

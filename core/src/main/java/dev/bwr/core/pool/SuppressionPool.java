@@ -254,6 +254,16 @@ public final class SuppressionPool {
 
         double perKgKJ = Math.max(0.0, steamEnthalpy - poolLiquidEnthalpy);
         double heatMJ = condensedKgPerS * dtSeconds * perKgKJ / 1000.0;
+        // A step cannot take the pool past saturation: what would heat it further stays steam and escapes (a nearly empty pool
+        // met a big steam flow was heated to hundreds of degrees in one step and never boiled back).
+        if (massKg > 0.0 && perKgKJ > 0.0) {
+            double room = Math.max(0.0, getSaturationTemperatureC() - temperatureC) * massKg * specificHeatKJPerKgC() / 1000.0;
+            if (heatMJ > room) {
+                condensedKgPerS = room * 1000.0 / (perKgKJ * dtSeconds);
+                heatMJ = room;
+                lastUncondensedSteamKgPerS = steamKgPerS - condensedKgPerS;
+            }
+        }
 
         // Condensed steam joins the pool as liquid inventory.
         addHeatMJ(heatMJ);

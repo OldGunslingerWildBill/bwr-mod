@@ -230,6 +230,8 @@ public final class ContainmentAtmosphere {
     private double lastDowncomerSteamKgPerS;
     private double lastPoolSurfaceCondensedKgPerS;
     private double lastPoolEvaporatedKgPerS;
+    /** Steam that condensed on the drywell and wetwell walls at the last step, kg/s; a readout only, not saved. It runs down to the pool. */
+    private double lastWallCondensedKgPerS;
     private boolean wetwellFlammableLatched;
     private double wetwellLastBurnClockSeconds = Double.NEGATIVE_INFINITY;
     private int wetwellBurnCount;
@@ -629,6 +631,7 @@ public final class ContainmentAtmosphere {
         lastPoolSurfaceCondensedKgPerS = 0;
         lastPoolEvaporatedKgPerS = 0;
         lastDowncomerSteamKgPerS = 0;
+        lastWallCondensedKgPerS = 0;
         if (dry + wet + spray + wetSpray + steamKg + wetwellSteamKg <= 0
                 && in.poolSurfaceTemperatureK() <= 0
                 && Math.abs(gasTemperatureK - wallTemperatureK) < 0.5
@@ -668,6 +671,7 @@ public final class ContainmentAtmosphere {
                 wetwellWallTemperatureK, wetArea, WALL_CONDENSATION_W_PER_M2_K, dt);
         steamKg -= dryCondensed;
         wetwellSteamKg -= wetCondensed;
+        lastWallCondensedKgPerS = (dryCondensed + wetCondensed) / dt;
         wallTemperatureK += dryCondensed * STEAM_LATENT_HEAT_J_PER_KG / dryWallCapacity;
         wetwellWallTemperatureK += wetCondensed * STEAM_LATENT_HEAT_J_PER_KG / wetWallCapacity;
 
@@ -1089,6 +1093,8 @@ public final class ContainmentAtmosphere {
     public double getLastDowncomerSteamKgPerS() { return lastDowncomerSteamKgPerS; }
     public double getLastPoolSurfaceCondensedKgPerS() { return lastPoolSurfaceCondensedKgPerS; }
     public double getLastPoolEvaporatedKgPerS() { return lastPoolEvaporatedKgPerS; }
+    /** Steam that condensed on the compartment walls at the last step, kg/s; the water runs down to the suppression pool. */
+    public double getLastWallCondensedKgPerS() { return lastWallCondensedKgPerS; }
     public double getSteamPartialPressurePsia() {
         return Math.max(steamPartialPa(false), steamPartialPa(true)) / PA_PER_PSI;
     }
@@ -1124,6 +1130,16 @@ public final class ContainmentAtmosphere {
     public boolean isFlammable() {
         return !isSteamInerted() && hydrogenFraction() >= FLAMMABILITY_FRACTION
                 && oxygenFraction() >= OXYGEN_LIMIT_FRACTION;
+    }
+
+    /**
+     * True once the dry air of both zones holds no more oxygen than the inerting target ({@link #INERTED_OXYGEN_FRACTION}, within
+     * {@link #PURGE_COMPLETE_TOLERANCE}). Counted on the air alone, so steam and hydrogen do not make a diluted room look purged.
+     */
+    public boolean isPurgedToTarget() {
+        double limit = INERTED_OXYGEN_FRACTION + PURGE_COMPLETE_TOLERANCE;
+        double dryAir = oxygenMol + nitrogenMol, wetAir = wetwellOxygenMol + wetwellNitrogenMol;
+        return (dryAir <= 0.0 || oxygenMol <= limit * dryAir) && (wetAir <= 0.0 || wetwellOxygenMol <= limit * wetAir);
     }
 
     /** True once oxygen is below the combustion limit. */

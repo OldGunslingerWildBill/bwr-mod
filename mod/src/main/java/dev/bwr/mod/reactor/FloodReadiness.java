@@ -247,7 +247,7 @@ public final class FloodReadiness {
         } else if (overFlangeM < -0.0005 || vessel.getWellWaterM3() <= 0) {
             String eta = net > 0.5 ? BwrText.english(BwrText.tr("status.bwr.flood.eta", " At %s kg/s net it reaches the flange in %s.", kg(net), duration(toFlangeKg / net))) : "";
             out.add(new Item("level", Mark.FAIL, BwrText.tr("status.bwr.flood.below_flange",
-                    "Level %s m below the flange (%s in on the narrow range; the flange is +%s in). The dryer and separators come out only with the vessel flooded to its flange. The shutdown range gauge follows the water over the flange.%s",
+                    "Level %s m below the flange (collapsed level %s in; the flange is +%s in). The dryer and separators come out only with the vessel flooded to its flange. With the head off the shutdown range gauge reads nothing; this checklist shows the water over the flange.%s",
                     m(-Math.min(0.0, overFlangeM)), Math.round(level), Math.round(vessel.getFlangeLevelIn()), eta)));
         } else {
             String eta = net > 0.5 && toTopKg > 0 ? BwrText.english(BwrText.tr("status.bwr.flood.eta_top", " At %s kg/s net it is full in %s.", kg(net), duration(toTopKg / net))) : "";

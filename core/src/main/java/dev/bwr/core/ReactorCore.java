@@ -2661,7 +2661,8 @@ public final class ReactorCore {
     /**
      * Shutdown range level, 0 to +400 in, inches on the instrument-zero scale. A differential-pressure cell calibrated cold
      * [Columbia FSAR Am. 67 7.5.1.1.1, 14.2.12.3.16]: true when the vessel is cold, low when it is hot and pressurised. It
-     * keeps reading over the flange and up the refuelling well (flange plus the rise of the water) and pegs at +400. An
+     * keeps reading over the flange inside the closed head (flange plus the rise of the water) and pegs at the head top; with
+     * the head off it has no upper tap and the plant reports no reading. An
      * indication only.
      */
     public double getShutdownRangeLevelIn() {

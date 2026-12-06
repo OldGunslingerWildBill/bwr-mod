@@ -1,6 +1,6 @@
 # RHR and pressure suppression — implementation spec (planned alpha.33)
 
-Status: **design, not yet built.** Connects the reactor, the suppression pool
+Status: **built** (the suppression pool, the RHR heat exchanger and the containment coupling are in the mod; this file is the original design). Connects the reactor, the suppression pool
 and the containment atmosphere so that a BWR containment works the way it
 really does: it suppresses pressure by condensing steam in the pool, and RHR
 removes the heat. Then it proves it with whole-plant scenario tests.

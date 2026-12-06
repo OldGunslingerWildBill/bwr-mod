@@ -346,9 +346,8 @@ public class AdsControllerBlockEntity extends BlockEntity {
      * command them: {@code SafetyReliefValveBlock.neighborChanged} would keep
      * skipping the redstone branch, so the valves would sit open forever,
      * blowing the vessel down, deaf to the switch the player reaches for. The
-     * valves keep whatever position they are in — which is what a solenoid rack
-     * losing its supply actually does — and answer redstone again from the next
-     * neighbour update.
+     * valves go back to what their own redstone says, at once (closed when none): a bank
+     * that was blowing down does not go on doing so with nothing left to stop it.
      */
     public void detach() {
         if (level == null) {
@@ -360,6 +359,9 @@ public class AdsControllerBlockEntity extends BlockEntity {
         for (BlockPos vp : held) {
             if (level.getBlockEntity(vp) instanceof SafetyReliefValveBlockEntity srv) {
                 srv.setComputerControlled(false);
+                // Back to what the valve's own redstone says (closed with none), now, not at some later neighbour update.
+                boolean powered = level.hasNeighborSignal(vp);
+                if (powered != srv.isOpen()) srv.setOpen(powered);
             }
         }
         held.clear();
@@ -623,7 +625,7 @@ public class AdsControllerBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        division=Math.clamp(tag.getInt("Division"),0,4);
+        division=tag.contains("Division")?Math.clamp(tag.getInt("Division"),0,4):1;
         open = tag.getBoolean("Open");
         // Sanitised on the way in, for the reason the suppression pool's load
         // path spells out: clamping with Math.min/Math.max does not stop a

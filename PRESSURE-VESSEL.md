@@ -63,7 +63,7 @@ install new visible fuel models or change the refuelling controls.
   `PressureVessel` that was never given a build keeps `FLANGE_LEVEL_IN` = +60 in, a default for unit tests only.
 - **Flood-up with the head on:** the vessel holds water from +60 through the separators and dryer, past the flange and into the
   head (a dome of the real 251 in diameter, then the 2 in vent line) up to the top tap of the shutdown range (+400 in on Columbia);
-  the shutdown range follows it all the way, the narrow and wide ranges peg at +60 and the upset range at +180. The steam dome
+  the shutdown range follows it all the way, the narrow range pegs at +60 and the upset range at +180. The wide range is a hot-calibrated cell and is not clamped to its +60 tap: with cold water it reads high (a full cold column reads about +174 in), so a flooded cold vessel is read on the shutdown range. The steam dome
   volume is the calibrated pressure constant and does not shrink with the water, so it stays positive; the level stays at the
   top tap and the extra water is still counted. With the head off the flange is the lip and the well takes over.
 - **Sync:** shape and port data are synchronized on the existing controller channel. Changed geometry rebuilds affected render

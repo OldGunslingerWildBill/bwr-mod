@@ -73,7 +73,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (cavity == null || cavity.profile() == null || core == null) return 0;
         var vessel = core.getPressureVessel();
         double water = vessel.getWellWaterM3();
-        if (!(water > 0)) return 0;
+        if (!(water > 0) || vessel.isWaterInHead()) return 0; // water inside the closed head is not in the well
         return cavity.profile().surface(water,
                 (vessel.getCollapsedLevelIn() - vessel.getFlangeLevelIn()) * dev.bwr.core.thermal.PressureVessel.METRES_PER_INCH);
     }
@@ -367,7 +367,11 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     private void applyContainmentInputs(Level level) {
         var containmentController = dev.bwr.mod.containment.ContainmentControllerRegistry
                 .linkedReactor(level, getBlockPos());
-        if (containmentController == null) {
+        if (containmentController == null
+                && dev.bwr.mod.containment.ContainmentControllerRegistry.linkUnavailable(level, getBlockPos())) {
+            // The room's controller is in an unloaded chunk (or has not registered yet): its state is unknown, not open.
+            // The containment keeps what the last tick gave it.
+        } else if (containmentController == null) {
             var airlock = dev.bwr.mod.containment.ContainmentControllerRegistry.forcedAirlockFor(level, getBlockPos());
             core.getContainment().setLeakArea(airlock == null ? 1.0 : 0.35);
             core.getContainment().setFailurePressurePsig(
@@ -377,7 +381,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         } else {
             // The boundary was open last tick and a sealed survey now links it:
             // the breach has been rebuilt. Melt-through stays failed.
-            if (core.getContainment().getLeakArea() > 0.0) core.getContainment().clearStructuralFailure();
+            if (core.getContainment().getLeakArea() > 0.0 && containmentController.mayClearStructuralFailure()) {
+                core.getContainment().clearStructuralFailure();
+                containmentController.structuralFailureCleared();
+            }
             core.getContainment().setLeakArea(0.0);
             core.getContainment().setFailurePressurePsig(containmentController.failurePressurePsig());
             if (core.getContainment().getVolumeM3() != containmentController.freeVolume())
@@ -730,10 +737,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             return;
         }
         // Preserve fuel and reject a shrink before changing any live core or port owner.
-        var allowed=new java.util.HashSet<Integer>();
-        for(int slot:found.fuelPositions()) allowed.add(slot);
+        var allowered=new java.util.HashSet<Integer>();
+        for(int slot:found.fuelPositions()) allowered.add(slot);
         var saved=core!=null ? writeCoreFuel() : savedFuelOrEmpty();
-        for(int i=0;i<saved.size();i++) if(!allowed.contains(saved.getCompound(i).getInt("Slot"))) {
+        for(int i=0;i<saved.size();i++) if(!allowered.contains(saved.getCompound(i).getInt("Slot"))) {
             result.fail(getBlockPos(), BwrText.tr(
                     "status.bwr.reactor_controller.fuel_occupies_positions_reserved_by_the_new_vessel",
                     "Fuel occupies positions reserved by the new vessel/RIP layout. Restore the previous layout and unload those bundles, or recover the fuel by removing the controller."));
@@ -836,7 +843,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             rodNetwork = new ControlRodDriveNetwork(core, found.controlRodCount());
             // An optional rod worth minimizer in the room may veto withdrawals; with none, the guard refuses nothing.
             var minimizerGuard = dev.bwr.mod.rods.RodWorthMinimizers.guardFor(this);
-            // A ruined reactor (the core has melted) never withdraws a rod again. Inserting is always allowed.
+            // A ruined reactor (the core has melted) never withdraws a rod again. Inserting is always allowered.
             rodNetwork.setWithdrawalGuard((rod, notches, target) -> isRuined() || minimizerGuard.refuses(rod, notches, target));
             if (pendingRestore != null) {
                 tryRestore(pendingRestore);
@@ -1435,6 +1442,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (next.canHoldPressure()) {
             Component why = headSeatRefusal();
             if (why != null) return why;
+            if (vesselState == VesselState.REFUELING) {
+                why = floodedWellRefusal();
+                if (why != null) return why;
+            }
         }
         if (next == VesselState.REFUELING && core != null) {
             double psig = core.getPressurePsig();
@@ -1451,6 +1462,19 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         syncHeadToVessel();
         setChanged();
         syncToClients();
+        return null;
+    }
+
+    /**
+     * Water over the flange with the head off stands in the well; a head cannot be lowered onto it (as in a real plant, the water is
+     * taken down below the flange first). Null when there is none, or when it is in the closed head itself.
+     */
+    private Component floodedWellRefusal() {
+        if (core == null) return null;
+        var vessel = core.getPressureVessel();
+        if (vessel.getWellWaterM3() > 1.0e-6 && !vessel.isWaterInHead())
+            return BwrText.tr("status.bwr.reactor_controller.head_flooded_well",
+                    "The head cannot go on over water above the flange: drain the well down to the flange first.");
         return null;
     }
 
@@ -1529,7 +1553,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             return BwrText.tr("status.bwr.reactor_controller.studs_set_head", "the head is off: set it back on the flange with the crane before the studs can be tensioned");
         if (studsOff() <= 0)
             return BwrText.tr("status.bwr.reactor_controller.studs_all_on", "all %s studs are already at load", studTotal());
-        return null;
+        return floodedWellRefusal();
     }
 
     /** The tensioner has backed one more stud off or brought one more to load: {@code count} studs are now off. */
@@ -1565,7 +1589,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (!isFormed()) return BwrText.tr("status.bwr.reactor_controller.internals_not_formed", "the reactor is not formed");
         if (vesselState != VesselState.REFUELING)
             return BwrText.tr("status.bwr.reactor_controller.head_already_on", "the head is already on the vessel");
-        return headSeatRefusal();
+        Component why = headSeatRefusal();
+        return why != null ? why : floodedWellRefusal();
     }
 
     /** The crane has taken the head off the flange: the vessel is open, and the head is on the hook of the crane at {@code at}. */

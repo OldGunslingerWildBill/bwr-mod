@@ -69,8 +69,12 @@ lines start fires. See [TURBINE-MAINTENANCE.md](TURBINE-MAINTENANCE.md). Nothing
   Available header supply is apportioned by the connected sections' steam
   demand, so one early-ticking LP does not consume every other LP's share.
 - The simplified expansion model uses pressure-dependent drops capped at
-  280 kJ/kg in HP and 570 kJ/kg in LP. It conserves mass and energy but is not a
-  full wet-steam stage calculation. Steam temperatures shown in panels are
+  280 kJ/kg in HP and 570 kJ/kg in LP. It conserves mass and keeps the energy
+  of each steam batch, but the shaft work booked for a moisture separator
+  reheater and for feedwater heater extraction is an adjustment on the shaft
+  only: it is not taken back out of the exhaust enthalpy, and heating steam
+  drains return to the condenser at a fixed 100 C. It is not a full wet-steam
+  stage calculation. Steam temperatures shown in panels are
   saturation estimates from each segment's pressure.
 - Generator efficiency is 98.5%, with a 1,500 MW electrical limit per generator.
   Conversion uses the existing pump calibration: **1 FE/t = 13.4 W**.
@@ -86,15 +90,16 @@ lines start fires. See [TURBINE-MAINTENANCE.md](TURBINE-MAINTENANCE.md). Nothing
   LP expansion. The mod convention is **1 mB = 1 kg**.
 - LP work now uses the connected condenser's backpressure, which rises with
   warmer cooling water and accumulated steam. Water enthalpy propagates through
-  BWR buffers and pipes. A moisture separator/reheater and air-removal vacuum
-  equipment remain future work; see [model limits](PLANT-TRANSPORT.md).
+  BWR buffers and pipes. The moisture separator/reheater and the heaters are in
+  [FEEDWATER-HEATING.md](FEEDWATER-HEATING.md); air removal and the condenser
+  vacuum are in [CONDENSER-AND-MSIV.md](CONDENSER-AND-MSIV.md).
 - Old LP water inventories survive updating and migrate into the matched
   condenser as room becomes available, including fractional amounts. Reconnect
   old LP outlet piping to the condenser. Do not dismantle a water-filled old LP
   before that transfer completes.
 - Steam, energy and fractional condensate inventories survive saves. Speed is
-  a simple startup/coastdown indication; rotor stored kinetic energy is not yet
-  simulated. No automatic turbine or reactor protection is added.
+  the shaft's kinetic energy (it spins up and coasts down on the work and the
+  load). No automatic turbine or reactor protection is added.
 
 The existing nozzle model can discharge unclaimed steam when the line is open.
 The new inline valves restrict vessel discharge through that line without
