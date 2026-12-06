@@ -46,9 +46,9 @@
     {
       "title": "The heater cascade",
       "text": [
-        "The MSR does not drain to the condenser, and neither do the hot heaters. Run steam line from the MSR's two outlets to the drain in of HP heater 1 (the hottest), from its drain out to HP heater 2, then LP heater 3, 2 and 1, each drain out to the next drain in. No tanks: machine to machine.",
+        "The MSR does not drain to the condenser. Run steam line from its two low outlets to the drain in of HP heater 1 (the hottest), from that heater's drain out to HP heater 2, then LP heater 3, 2 and 1. No tanks: machine to machine.",
         "",
-        "From LP heater 1, the coldest, end the steam line on any face of the condenser shell. It joins there with a nozzle. Each heater takes heat from what comes in and passes the mass on with less energy, so it draws less extraction steam: about a tenth less for the whole string. Right-click a heater: the second line shows the cascade in and out and where it goes."
+        "From LP heater 1, the coldest, end the steam line on any face of the condenser shell: it joins there with a nozzle. Each heater takes heat from what comes in and passes the mass on, so the string draws about a tenth less extraction steam. Right-click a heater to see the cascade in and out."
       ],
       "icons": [
         "bwr:moisture_separator_reheater",
