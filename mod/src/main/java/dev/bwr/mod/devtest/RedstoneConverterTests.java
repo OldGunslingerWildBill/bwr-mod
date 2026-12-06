@@ -363,8 +363,8 @@ public final class RedstoneConverterTests {
             var converter = s.converter(at, Direction.EAST);
             s.level.setBlock(at.east(), Blocks.REDSTONE_LAMP.defaultBlockState(), 3);
             check(helper, s.link(0, sw, at) == ConverterLinkOps.Result.OK, "linked");
-            check(helper, sinkTo(sw, 1, at, ConverterSignals.TURN_ON) && sinkTo(sw, 2, at, ConverterSignals.TURN_OFF) && sinkCount(sw) == 2,
-                    "right (open) sends on, left (close) sends off, nothing else");
+            check(helper, sinkTo(sw, 2, at, ConverterSignals.TURN_ON) && sinkTo(sw, 1, at, ConverterSignals.TURN_OFF) && sinkCount(sw) == 2,
+                    "right (close) sends on, left (open) sends off, nothing else");
             check(helper, !converter.isOn(), "linking changed nothing: the converter is still off");
             // spring-return: turn right and let go
             check(helper, s.operate(0, sw, OperateAction.SET, 1.0), "turned right");
@@ -416,14 +416,14 @@ public final class RedstoneConverterTests {
             s.converter(other, Direction.EAST);
             // the player's own wiring: a constant on the red lamp, and a sink to another converter on the same output
             sw.setSource(0, InputSources.constant(1.0));
-            sw.addSink(1, new PlantSink(other, ConverterSignals.TURN_ON, 1.0, PlantSink.Mode.MOMENTARY, 1.0));
+            sw.addSink(2, new PlantSink(other, ConverterSignals.TURN_ON, 1.0, PlantSink.Mode.MOMENTARY, 1.0));
             check(helper, s.link(0, sw, at) == ConverterLinkOps.Result.OK, "linked");
             check(helper, sw.source(0).kind().equals(InputSources.KIND_CONSTANT), "the red lamp's own wire was not overwritten");
             check(helper, autoLamp(sw, 1, at, ConverterSignals.OFF), "the empty green lamp was wired");
             check(helper, sinkCount(sw) == 3, "two sinks added to the one they had");
             // the Networking screen's Unlink of one of the converter's commands
-            check(helper, s.unlinkSink(0, sw, 1, at, ConverterSignals.TURN_ON, PlantSink.Mode.MOMENTARY) == WiringOps.Result.OK, "unlinked");
-            check(helper, !ConverterLinkOps.linked(sw, at) && sinkCount(sw) == 1 && sinkTo(sw, 1, other, ConverterSignals.TURN_ON),
+            check(helper, s.unlinkSink(0, sw, 2, at, ConverterSignals.TURN_ON, PlantSink.Mode.MOMENTARY) == WiringOps.Result.OK, "unlinked");
+            check(helper, !ConverterLinkOps.linked(sw, at) && sinkCount(sw) == 1 && sinkTo(sw, 2, other, ConverterSignals.TURN_ON),
                     "both commands to this converter are gone, the other converter's stays");
             check(helper, sw.source(1).kind().equals(InputSources.KIND_NONE), "the lamp the link wired is empty again");
             check(helper, sw.source(0).kind().equals(InputSources.KIND_CONSTANT), "the player's own lamp wire is still there");
@@ -561,7 +561,7 @@ public final class RedstoneConverterTests {
             var converter = s.converter(at, Direction.EAST);
             s.link(0, sw, at);
             PanelComponent loaded = PanelComponent.load(sw.save());
-            check(helper, sinkTo(loaded, 1, at, ConverterSignals.TURN_ON) && sinkTo(loaded, 2, at, ConverterSignals.TURN_OFF)
+            check(helper, sinkTo(loaded, 2, at, ConverterSignals.TURN_ON) && sinkTo(loaded, 1, at, ConverterSignals.TURN_OFF)
                     && autoLamp(loaded, 0, at, ConverterSignals.ON) && autoLamp(loaded, 1, at, ConverterSignals.OFF), "sinks and auto lamps load back");
             check(helper, !converter.isOn(), "loading and sampling did not switch anything");
             // a player's own plant wire to the same signal is not marked auto, and unlinking leaves it

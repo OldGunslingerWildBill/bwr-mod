@@ -30,8 +30,8 @@ import java.util.List;
 /**
  * The owner's rule for every control switch (2026-12-05), US plant practice: turning the handle RIGHT is the on action
  * (start a pump, open a valve, close a breaker) and turning it LEFT the off action; red means on and green off, and the
- * colours are not a setting. In the mod that is position +1 = right = on ({@code OpenText}, the "open" output) and
- * position -1 = left = off ({@code CloseText}, the "close" output). These tests hold every drawing of the switch to it:
+ * colours are not a setting. Since 2026-12-06 clockwise (right) CLOSES and counterclockwise (left) OPENS: in the mod position
+ * +1 = right = on ({@code OpenText}, the "close" output) and position -1 = left = off ({@code CloseText}, the "open" output). These tests hold every drawing of the switch to it:
  * the shipped models of every style, the classic look, the legends, the handle's pointer, the lamps and the target flag;
  * and they hold what a position sends to what it has always sent.
  */
@@ -196,7 +196,7 @@ public final class SwitchDirectionTests {
 
     @GameTest(template = "empty")
     public static void theGripsPointerPointsAtTheLegendOfThePositionInEveryStyle(GameTestHelper helper) {
-        helper.assertTrue(Poses.controlSwitchAngle(ControlSwitchData.OPEN) > 0 && Poses.controlSwitchAngle(ControlSwitchData.CLOSE) < 0
+        helper.assertTrue(Poses.controlSwitchAngle(ControlSwitchData.RIGHT) > 0 && Poses.controlSwitchAngle(ControlSwitchData.LEFT) < 0
                 && Poses.controlSwitchAngle(ControlSwitchData.NORMAL) == 0, "the right (on) position is a clockwise turn, the left a counter-clockwise one");
         for (PanelStyles.Entry row : switchRows()) {
             String id = row.models().get(0);
@@ -260,15 +260,15 @@ public final class SwitchDirectionTests {
         helper.assertTrue(Math.sin(Math.toRadians(Poses.controlSwitchAngle(1))) > 0.5 && Math.sin(Math.toRadians(Poses.controlSwitchAngle(-1))) < -0.5,
                 "the classic handle turns right for +1 and left for -1");
         // The target flag of the baked styles: red after the right (on) turn, green after the left, and a lit lamp input wins.
-        helper.assertTrue(FlagState.colour(false, false, ControlSwitchData.OPEN) == FlagState.RED
-                && FlagState.colour(false, false, ControlSwitchData.CLOSE) == FlagState.GREEN
-                && FlagState.colour(true, false, ControlSwitchData.CLOSE) == FlagState.RED
-                && FlagState.colour(false, true, ControlSwitchData.OPEN) == FlagState.GREEN, "red is on, green is off");
+        helper.assertTrue(FlagState.colour(false, false, ControlSwitchData.RIGHT) == FlagState.RED
+                && FlagState.colour(false, false, ControlSwitchData.LEFT) == FlagState.GREEN
+                && FlagState.colour(true, false, ControlSwitchData.LEFT) == FlagState.RED
+                && FlagState.colour(false, true, ControlSwitchData.RIGHT) == FlagState.GREEN, "red is on, green is off");
         helper.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
-    public static void theRightSideIsTheOnActionAndAnOldSavedSwitchSendsWhatItAlwaysSent(GameTestHelper helper) {
+    public static void theRightSideIsTheOnActionAndAnOldSavedSwitchKeepsItsPosition(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X, ORIGIN_Z, "switch-direction", s -> {
             PanelComponent sw = s.place(ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12));
             ControlSwitchData data = (ControlSwitchData) sw.data();
@@ -276,13 +276,13 @@ public final class SwitchDirectionTests {
             helper.assertTrue(sw.type().clickValue(sw, sw.w() * 0.85, sw.h() * 0.5) == 1.0 && sw.type().clickValue(sw, sw.w() * 0.15, sw.h() * 0.5) == -1.0
                     && sw.type().clickValue(sw, sw.w() * 0.5, sw.h() * 0.5) == 0.0, "right third +1, left third -1, the middle 0");
             helper.assertTrue(PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, 1.0, 0), "PRESS right refused");
-            helper.assertTrue(sw.output(0) == 1.0 && sw.output(1) == 1.0 && sw.output(2) == 0.0 && data.lastOperated == 1,
-                    "the right position raises the open output (the on command)");
+            helper.assertTrue(sw.output(0) == 1.0 && sw.output(1) == 0.0 && sw.output(2) == 1.0 && data.lastOperated == 1,
+                    "the right position raises the close output (clockwise closes: the on command)");
             helper.assertTrue(FlagState.colour(false, false, data.lastOperated) == FlagState.RED, "and leaves the target red");
             PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
             helper.assertTrue(PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, -1.0, 0), "PRESS left refused");
-            helper.assertTrue(sw.output(0) == -1.0 && sw.output(1) == 0.0 && sw.output(2) == 1.0 && data.lastOperated == -1,
-                    "the left position raises the close output (the off command)");
+            helper.assertTrue(sw.output(0) == -1.0 && sw.output(1) == 1.0 && sw.output(2) == 0.0 && data.lastOperated == -1,
+                    "the left position raises the open output (counterclockwise opens: the off command)");
             helper.assertTrue(FlagState.colour(false, false, data.lastOperated) == FlagState.GREEN, "and leaves the target green");
             PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
 
@@ -306,8 +306,8 @@ public final class SwitchDirectionTests {
             PanelComponent held = new PanelComponent(7, ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12), "P-1");
             held.data().load(old);
             held.type().onLoaded(held);
-            helper.assertTrue(held.output(0) == 1.0 && held.output(1) == 1.0 && held.output(2) == 0.0,
-                    "a switch saved at +1 (START) still holds the open output after loading");
+            helper.assertTrue(held.output(0) == 1.0 && held.output(1) == 0.0 && held.output(2) == 1.0,
+                    "a switch saved at +1 (START) holds the close output after loading (the right turn closes)");
             helper.assertTrue(FlagState.colour(false, false, loaded.lastOperated) == FlagState.RED, "and its target is red, whatever FlagRed it had saved");
         });
     }
@@ -396,8 +396,8 @@ public final class SwitchDirectionTests {
         // what the flag shows: a red lamp input, or the last turn to the right, is red (CLOSE); green the other way
         helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(true, false, 0)).equals("CLOSE")
                 && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, true, 0)).equals("OPEN")
-                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, false, ControlSwitchData.OPEN)).equals("CLOSE")
-                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, false, ControlSwitchData.CLOSE)).equals("OPEN")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, false, ControlSwitchData.RIGHT)).equals("CLOSE")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, false, ControlSwitchData.LEFT)).equals("OPEN")
                 && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, false, 0)) == null, "the word follows the flag's colour");
         List<PanelStyles.Entry> rows = switchRows();
         helper.assertTrue(rows.stream().anyMatch(r -> r.style().equals(PanelStyles.GE)) && rows.stream().anyMatch(r -> r.style().equals(PanelStyles.WESTINGHOUSE)),

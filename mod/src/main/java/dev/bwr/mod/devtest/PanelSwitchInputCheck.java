@@ -51,8 +51,8 @@ import java.util.function.Supplier;
  * component's outputs and its data), on the client (its copy of the outputs and the angle the renderer last posed the
  * handle at) and the target flag and the breaker command must be what the operation left: the flag shows the last
  * operation (colour read back from the renderer), and the breaker, a model of a MOMENTARY plant sink listening to the
- * switch's real {@link PanelBus} events, stays CLOSED after CLOSE and OPEN after OPEN (the spring's return to NORMAL must
- * not trip or close it). The layouts cover a vertical wall facing north and one facing east, a flat desk, a 45 degree
+ * switch's real {@link PanelBus} events, stays CLOSED after the right turn (CLOSE) and OPEN after the left turn (OPEN) (the
+ * spring's return to NORMAL must not trip or close it). The layouts cover a vertical wall facing north and one facing east, a flat desk, a 45 degree
  * benchboard and a 15 degree console. The last stage photographs the GE and the Westinghouse switch at NORMAL, held and
  * back at NORMAL (1920 x 1080).
  *
@@ -240,7 +240,7 @@ final class PanelSwitchInputCheck {
     }
 
     /**
-     * @param expect   the operation the sequence leaves behind: -1 CLOSE, +1 OPEN, 0 none (the flag and the breaker keep
+     * @param expect   the operation the sequence leaves behind: -1 OPEN, +1 CLOSE, 0 none (the flag and the breaker keep
      *                 whatever they had)
      * @param settle   ticks after the last act the handle may take to be at NORMAL
      * @param sneak    Shift held down during the sequence
@@ -481,7 +481,7 @@ final class PanelSwitchInputCheck {
             Snap s = snap;
             boolean serverOk = s != null && s.rig() == rig && s.out0() == position && s.position() == position;
             boolean clientOk = component.output(0) == position
-                    && component.output(1) == (position > 0 ? 1.0 : 0.0) && component.output(2) == (position < 0 ? 1.0 : 0.0);
+                    && component.output(1) == (position < 0 ? 1.0 : 0.0) && component.output(2) == (position > 0 ? 1.0 : 0.0);
             require(serverOk && clientOk, rig.name() + " " + when + ": expected the handle at " + position + " but " + describe(mc, rig));
             float drawn = RenderCache.of(component).drawnAngle();
             require(Float.isNaN(drawn) || drawn == Poses.controlSwitchAngle(position), rig.name() + " " + when
@@ -524,7 +524,7 @@ final class PanelSwitchInputCheck {
         List<Seq> all = new ArrayList<>();
         for (int side : new int[] {LEFT, RIGHT}) {
             String s = side < 0 ? "left" : "right";
-            int op = side; // the left third is CLOSE (-1), the right third OPEN (+1)
+            int op = side; // the left third is OPEN (-1, counterclockwise), the right third CLOSE (+1, clockwise)
             all.add(seq("quick-" + s + "-same-tick", op, at(0, both(aimSide(side), click()))));
             all.add(seq("quick-" + s + "-1-tick-apart", op, at(0, both(aimSide(side), press()), 1, release())));
             all.add(seq("hold-" + s + "-10-ticks", op, at(0, both(aimSide(side), press()), 9, holds(op, "held 10 ticks"), 10, release())));
@@ -636,8 +636,8 @@ final class PanelSwitchInputCheck {
                     }
                     int moved = PanelSpringCheck.differing(restPicture, heldPicture);
                     int back = PanelSpringCheck.differing(restPicture, after);
-                    LOG.info("SWITCH INPUT picture {}: {} pixels changed while held on CLOSE, {} after the spring", rig.name(), moved, back);
-                    require(moved >= MOVED_AT_LEAST, rig.name() + ": the handle did not move on the screen when held on CLOSE (" + moved + " pixels)");
+                    LOG.info("SWITCH INPUT picture {}: {} pixels changed while held on the left (OPEN), {} after the spring", rig.name(), moved, back);
+                    require(moved >= MOVED_AT_LEAST, rig.name() + ": the handle did not move on the screen when held on the left (OPEN) (" + moved + " pixels)");
                     require(back <= RESTORED_AT_MOST, rig.name() + ": the handle is not back at NORMAL on the screen (" + back
                             + " pixels differ from the neutral picture)");
                 }));
@@ -881,21 +881,21 @@ final class PanelSwitchInputCheck {
             if (e.pos() != key || e.id() != rig.id()) {
                 continue;
             }
-            if (e.index() == 2 && e.value() >= 0.5) {
-                breaker = -1;
-            } else if (e.index() == 1 && e.value() >= 0.5) {
-                breaker = 1;
+            if (e.index() == 1 && e.value() >= 0.5) {
+                breaker = -1; // "open": the left, counterclockwise turn opens the breaker
+            } else if (e.index() == 2 && e.value() >= 0.5) {
+                breaker = 1; // "close": the right, clockwise turn closes it
             }
             returned |= e.value() == 0.0;
         }
         state[1] = breaker;
-        require(breaker == expected, rig.name() + " " + seq.name() + ": the breaker would be " + (breaker < 0 ? "CLOSED" : breaker > 0 ? "OPEN" : "untouched")
-                + " but the last operation was " + (expected < 0 ? "CLOSE" : expected > 0 ? "OPEN" : "none"));
+        require(breaker == expected, rig.name() + " " + seq.name() + ": the breaker would be " + (breaker < 0 ? "OPEN" : breaker > 0 ? "CLOSED" : "untouched")
+                + " but the last operation was " + (expected < 0 ? "OPEN" : expected > 0 ? "CLOSE" : "none"));
         if (job.seq.finish() != null) {
             job.seq.finish().run(mc, rig);
         }
         LOG.info("SWITCH INPUT PASS {} {}: handle back at NORMAL {} ticks after the last input, flag {}, breaker {}{}", rig.name(), seq.name(),
-                latency, expected < 0 ? "CLOSE" : expected > 0 ? "OPEN" : "none", breaker < 0 ? "CLOSED" : breaker > 0 ? "OPEN" : "untouched",
+                latency, expected < 0 ? "OPEN" : expected > 0 ? "CLOSE" : "none", breaker < 0 ? "OPEN" : breaker > 0 ? "CLOSED" : "untouched",
                 returned ? "" : " (no return event)");
     }
 }

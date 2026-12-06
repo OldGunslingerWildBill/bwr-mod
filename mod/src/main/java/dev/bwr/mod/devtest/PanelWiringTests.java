@@ -1121,9 +1121,9 @@ public final class PanelWiringTests {
             SegmentDisplayData digits = (SegmentDisplayData) seven.data();
             check(helper, !valve.isDemandOpen() && valve.getPosition() == 0.0, "the valve starts closed");
 
-            // OPEN, then the spring return.
-            s.operate(block, sw, OperateAction.SET, 1);
-            check(helper, valve.isDemandOpen() && sw.output(1) == 1.0, "turning to OPEN commanded the valve open");
+            // Left to OPEN (counterclockwise opens), then the spring return.
+            s.operate(block, sw, OperateAction.SET, -1);
+            check(helper, valve.isDemandOpen() && sw.output(1) == 1.0, "turning left to OPEN commanded the valve open");
             s.operate(block, sw, OperateAction.RELEASE, 0);
             check(helper, sw.output(1) == 0.0 && sw.output(0) == 0.0, "the switch sprang back to NORMAL");
             check(helper, valve.isDemandOpen(), "and the demand stayed open: the valve is sealed in");
@@ -1139,9 +1139,9 @@ public final class PanelWiringTests {
                 check(helper, digits.shown(seven).equals("1.00"), "the display shows the open position: '" + digits.shown(seven) + "'");
                 check(helper, valve.isDemandOpen(), "still open");
 
-                // CLOSE, then the spring return.
-                s.operate(block, sw, OperateAction.SET, -1);
-                check(helper, !valve.isDemandOpen() && sw.output(2) == 1.0, "turning to CLOSE commanded the valve closed");
+                // Right to CLOSE (clockwise closes), then the spring return.
+                s.operate(block, sw, OperateAction.SET, 1);
+                check(helper, !valve.isDemandOpen() && sw.output(2) == 1.0, "turning right to CLOSE commanded the valve closed");
                 s.operate(block, sw, OperateAction.RELEASE, 0);
                 check(helper, !valve.isDemandOpen(), "and it stayed closed after the spring return");
                 for (int i = 0; i < 90; i++) {

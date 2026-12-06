@@ -316,8 +316,8 @@ public final class AuditFixTests {
             edit.put("Config", config);
             helper.assertTrue(PanelOps.configure(s.player, s.origin, sw.id(), edit) && !((ControlSwitchData) sw.data()).spring,
                     "fixture: spring off");
-            helper.assertTrue(PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.SET, ControlSwitchData.OPEN)
-                    && (int) sw.output(0) == ControlSwitchData.OPEN && (int) sw.output(1) == 1, "fixture: latched at OPEN");
+            helper.assertTrue(PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.SET, ControlSwitchData.RIGHT)
+                    && (int) sw.output(0) == ControlSwitchData.RIGHT && (int) sw.output(2) == 1, "fixture: latched at the right (CLOSE)");
             FIRED.clear();
             watched = sw.id();
             listening = true;
@@ -330,7 +330,7 @@ public final class AuditFixTests {
                 helper.assertTrue(((ControlSwitchData) sw.data()).position == ControlSwitchData.NORMAL
                         && (int) sw.output(0) == 0 && (int) sw.output(1) == 0 && (int) sw.output(2) == 0,
                         "back at NORMAL: " + sw.output(0) + "," + sw.output(1) + "," + sw.output(2));
-                helper.assertTrue(fired(0, 0.0) && fired(1, 0.0), "the sinks heard NORMAL and the OPEN flag let go, got "
+                helper.assertTrue(fired(0, 0.0) && fired(2, 0.0), "the sinks heard NORMAL and the CLOSE flag let go, got "
                         + FIRED.size() + " events");
             } finally {
                 listening = false;
