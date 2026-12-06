@@ -12,6 +12,7 @@ import dev.bwr.mod.panel.component.RotarySelectorData;
 import dev.bwr.mod.panel.component.SetpointKnobData;
 import dev.bwr.mod.panel.model.BakedPanelModel;
 import dev.bwr.mod.panel.model.Detents;
+import dev.bwr.mod.panel.model.FlagLegend;
 import dev.bwr.mod.panel.model.FlagState;
 import dev.bwr.mod.panel.model.Legends;
 import dev.bwr.mod.panel.model.PanelModelParser;
@@ -102,6 +103,13 @@ final class BakedComponentModel {
     private boolean measured;
     /** Whether the moving parts follow a signal (a meter's pointer): they are drawn live, never kept in the block's buffer. */
     private final boolean continuous;
+    /**
+     * A control switch's target flag engraving box ({@link FlagLegend#box}: x, y, w, h, z in cells), or null: CLOSE in white while
+     * the flag is red, OPEN while it is green, nothing while it is the neutral dark. Fixed text, never a setting.
+     */
+    private final float[] flagBox;
+    /** Per legend: its anchor is on the target flag, so it is not drawn while the flag carries its word (null: none is). */
+    private final boolean[] underFlag;
 
     // The pose of the moving parts this frame, set by updatePose.
     private float poseAngle;
@@ -144,6 +152,18 @@ final class BakedComponentModel {
                 statics.add(part);
             }
         }
+        float[] flagAt = null;
+        BakedPanelModel.Part flagPart = null;
+        if (kind == Kind.CONTROL_SWITCH) {
+            for (BakedPanelModel.Part part : dynamics) {
+                if (part.role == BakedPanelModel.Role.FLAG && !part.moving()) {
+                    flagAt = FlagLegend.box(part, place, rowAspect);
+                    flagPart = part;
+                    break;
+                }
+            }
+        }
+        this.flagBox = flagAt;
         this.staticParts = statics.toArray(new BakedPanelModel.Part[0]);
         this.dynamicParts = dynamics.toArray(new BakedPanelModel.Part[0]);
         this.glassParts = glass.toArray(new BakedPanelModel.Part[0]);
@@ -165,6 +185,18 @@ final class BakedComponentModel {
             legends.addAll(face.legends(component.label()));
         }
         this.items = legends.toArray(new Legends.Item[0]);
+        boolean[] hidden = null;
+        if (flagAt != null) {
+            for (int i = 0; i < items.length; i++) {
+                if (FlagLegend.onFlag(flagPart, place, items[i].x(), items[i].y())) {
+                    if (hidden == null) {
+                        hidden = new boolean[items.length];
+                    }
+                    hidden[i] = true;
+                }
+            }
+        }
+        this.underFlag = hidden;
         this.itemWidth = new float[items.length];
         this.detents = switch (kind) {
             case ROTARY_SELECTOR -> Detents.angles(model, ((RotarySelectorData) data).positions);
@@ -420,8 +452,18 @@ final class BakedComponentModel {
     /** The legends at the label anchors: full detail only, and never recorded (see the class comment). */
     void renderLegends(PanelRenderContext context) {
         if (context.lod() >= PanelRenderContext.LOD_FULL) {
-            drawLegends(context, poseLit);
+            String word = flagBox == null ? null : FlagLegend.text(poseFlagRgb);
+            drawLegends(context, poseLit, word != null ? underFlag : null);
+            if (word != null) {
+                // The target flag's engraving, close up only like all engraved text: white CLOSE on red, OPEN on green.
+                ModelDraw.centreText(context, word, flagBox[0], flagBox[1], flagBox[2], flagBox[3], flagBox[4] + TEXT_LIFT, FlagLegend.INK, false);
+            }
         }
+    }
+
+    /** The box the target flag's engraving is fitted into ({@link FlagLegend#box}), or null (for checks). */
+    float[] flagLegendBox() {
+        return flagBox;
     }
 
     /** The glass, translucent and so after everything it covers: full detail only, and never recorded. */
@@ -434,7 +476,7 @@ final class BakedComponentModel {
         }
     }
 
-    private void drawLegends(PanelRenderContext context, boolean lit) {
+    private void drawLegends(PanelRenderContext context, boolean lit, boolean[] skip) {
         if (items.length == 0) {
             return;
         }
@@ -445,6 +487,9 @@ final class BakedComponentModel {
             measured = true;
         }
         for (int i = 0; i < items.length; i++) {
+            if (skip != null && skip[i]) {
+                continue; // printed where the flag's own word is now
+            }
             Legends.Item item = items[i];
             float width = itemWidth[i];
             float dx = switch (item.align()) {

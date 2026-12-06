@@ -239,8 +239,11 @@ public final class BindModel {
             if (command != null && (switchPort || button) && !isHeldControl(command.key())
                     && (command.kind() == Kind.BOOLEAN.ordinal() || command.kind() == Kind.LEVEL.ordinal())) {
                 momentary = true;
-                // CLOSE sends the "off" end of the command; OPEN and a pushbutton send "on".
-                fixedText = output.equals("close") ? "0" : "1";
+                // A pushbutton sends "on". A control switch keeps the physical meaning (the owner's rule, 2026-12-06): its "open"
+                // output (the left turn) opens and its "close" output (the right turn) closes. On a valve's open command that is 1 and 0;
+                // on any other command the right turn is the on action (close a breaker = start), so "close" sends 1 and "open" 0.
+                boolean openCommand = command.key().toLowerCase(java.util.Locale.ROOT).contains("open");
+                fixedText = !switchPort ? "1" : output.equals("open") == openCommand ? "1" : "0";
             }
             // A controller station's demand is 0 to 100 percent: a 0 to N command wants N / 100 per percent, or the plant
             // refuses everything above 1 percent and the station seems not to drive it. The player may still change it.

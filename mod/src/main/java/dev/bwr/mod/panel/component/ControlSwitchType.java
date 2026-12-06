@@ -5,23 +5,23 @@ import dev.bwr.mod.BwrMod;
 import java.util.List;
 
 /**
- * GE style pistol-grip control switch, 3x4 (spec 2.1): CLOSE / NORMAL / OPEN
- * with spring return to NORMAL, a red lamp (open / running) and a green lamp
- * (closed / stopped). The lamps are driven by the two inputs, so they can show
+ * GE style pistol-grip control switch, 3x4 (spec 2.1): a new one reads OPEN / NORMAL / CLOSE
+ * left to right with spring return to NORMAL, a red lamp (on / closed / running, caption CLOSE) and a green lamp
+ * (off / open / stopped, caption OPEN). The lamps are driven by the two inputs, so they can show
  * the real state of the device the switch commands rather than the handle
  * position; each carries a caption so the colour is not the only cue.
  *
- * <p>Outputs: "position" (-1 CLOSE, 0 NORMAL, +1 OPEN), plus "open" and
+ * <p>Outputs: "position" (-1 OPEN, 0 NORMAL, +1 CLOSE, by the handle's direction), plus "open" and
  * "close", each 1 only while the handle is in that position, which map onto
  * boolean commands without any logic.
  *
- * <p>US plant practice: the turn to the right (+1, "open") is the on action
- * (start, open a valve, close a breaker) and the turn to the left (-1,
- * "close") the off action; red is the on lamp, green the off lamp. Every
- * drawing of the switch follows it ({@link ControlSwitchData}).
+ * <p>The owner's rule (2026-12-06): clockwise (right, +1) CLOSES and raises "close", the on action (close a breaker =
+ * start a pump, or close a valve), with the red lamp; counterclockwise (left, -1) OPENS and raises "open", the off action
+ * (open a breaker = stop, or open a valve), with the green lamp. Every drawing of the switch follows it
+ * ({@link ControlSwitchData}). Before the rule the right turn raised "open": a build wired to "open" now acts on the left turn.
  *
  * <p>Operation: holding the use key on the left third of the switch holds it
- * at CLOSE (left), the right third at OPEN (right); letting go springs it back to NORMAL
+ * at the left position (OPEN), the right third at the right position (CLOSE); letting go springs it back to NORMAL
  * (the vanilla fallback holds for {@value #PULSE_TICKS} ticks). Scrolling
  * turns the handle one position. With the spring off the handle stays where it
  * was put, including across a restart.
@@ -133,8 +133,8 @@ public final class ControlSwitchType extends PanelInputType {
 
     private static void publish(PanelComponent component, int position) {
         component.storeOutput(0, position);
-        component.storeOutput(1, position > 0 ? 1.0 : 0.0);
-        component.storeOutput(2, position < 0 ? 1.0 : 0.0);
+        component.storeOutput(1, position == ControlSwitchData.LEFT ? 1.0 : 0.0);  // "open": the left, counterclockwise turn
+        component.storeOutput(2, position == ControlSwitchData.RIGHT ? 1.0 : 0.0); // "close": the right, clockwise turn
     }
 
     /**
@@ -147,7 +147,7 @@ public final class ControlSwitchType extends PanelInputType {
         if (component.data() instanceof ControlSwitchData data) {
             int position = (int) Math.round(component.output(0));
             if (position != ControlSwitchData.NORMAL && position != data.lastOperated
-                    && position >= ControlSwitchData.CLOSE && position <= ControlSwitchData.OPEN) {
+                    && position >= ControlSwitchData.LEFT && position <= ControlSwitchData.RIGHT) {
                 data.lastOperated = position;
             }
         }
@@ -169,8 +169,8 @@ public final class ControlSwitchType extends PanelInputType {
             markSaved(context);
         }
         context.setOutput(0, position);
-        context.setOutput(1, position > 0 ? 1.0 : 0.0);
-        context.setOutput(2, position < 0 ? 1.0 : 0.0);
+        context.setOutput(1, position == ControlSwitchData.LEFT ? 1.0 : 0.0);  // "open": the left, counterclockwise turn
+        context.setOutput(2, position == ControlSwitchData.RIGHT ? 1.0 : 0.0); // "close": the right, clockwise turn
         if (data.lastOperated != lastOperated) {
             markSaved(context); // the target flag's latch changed, whether or not the handle springs back
         }
@@ -188,7 +188,7 @@ public final class ControlSwitchType extends PanelInputType {
                 return true;
             }
             case TURN -> {
-                move(context, data, Math.max(ControlSwitchData.CLOSE, Math.min(ControlSwitchData.OPEN, data.position + step(value))));
+                move(context, data, Math.max(ControlSwitchData.LEFT, Math.min(ControlSwitchData.RIGHT, data.position + step(value))));
                 if (data.spring && data.position != ControlSwitchData.NORMAL) {
                     // A scroll is a single flick: the spring takes it back after a moment.
                     dev.bwr.mod.panel.PanelTimers.schedule(context.level(), context.owner().getBlockPos(),
@@ -197,7 +197,7 @@ public final class ControlSwitchType extends PanelInputType {
                 return true;
             }
             case SET -> {
-                move(context, data, clampInt(Math.round(value), ControlSwitchData.CLOSE, ControlSwitchData.OPEN));
+                move(context, data, clampInt(Math.round(value), ControlSwitchData.LEFT, ControlSwitchData.RIGHT));
                 if (data.spring && data.position != ControlSwitchData.NORMAL) {
                     armFailsafe(context);
                 }

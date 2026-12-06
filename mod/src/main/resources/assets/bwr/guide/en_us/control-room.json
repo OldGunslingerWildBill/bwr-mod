@@ -101,7 +101,7 @@
       "text": [
         "A control commands the plant only when someone operates it. A pushbutton under a SCRAM nameplate, wired to the reactor's scram command, fires once per press. Read the chosen line before Apply: a scram channel A or B command is only half a scram. The RPS trip is a guarded two-button version with outputs A and B.",
         "",
-        "A control switch turns right for on (start, open) and left for off; red is on, green off. Bind it twice: Open output to the command open, momentary value 1, and Close output to open, value 0. Knobs and switches turn with the wheel only while you hold the wheel key (middle mouse)."
+        "A control switch turns right for on, CLOSE (red lamp), and left for off, OPEN (green lamp). Bind it twice: Open output to the command open, momentary 1, and Close output to open, value 0. Knobs and switches turn with the wheel only while you hold the wheel key (middle mouse)."
       ],
       "icons": [
         "bwr:control_switch",

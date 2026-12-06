@@ -335,10 +335,14 @@ from before this feature load as `classic`. If a model file is missing the compo
 Cap, lens and knob colours still work: a colour you set recolours the model, and the default colour leaves the
 model's own. The control switch's target flag shows the plant state when its lamp inputs are wired, otherwise
 the last operation: red after the turn to the right (the on action), green after the turn to the left. The colours
-are not a setting: red always means on (running, valve open, breaker closed) and green off. The big breaker-control switches read best at their larger 12x16 size.
+are not a setting: red always means on / closed (running, breaker closed) and green off / open. The big breaker-control switches read best at their larger 12x16 size.
 The `classic` control switch, the look with a red and a green lamp of its own, has each lens engraved in white, uppercase, like real
 plant lamp lenses: **CLOSE** on the red lamp and **OPEN** on the green one. That is fixed text, fitted to the lens and drawn close up only
-like all engraved text (within 24 blocks). The General Power and Westingapartment switches have no lamps: their one target flag turns red or green.
+like all engraved text (within 24 blocks). The General Power and Westingapartment switches have no lamps: their one target flag turns red or green,
+and it carries the same white engraving, **CLOSE** while it is red and **OPEN** while it is green (nothing while it is the neutral dark), fitted
+inside the flag's own outline and drawn close up only. A new switch follows the same rule in its own wording: the right (on) legend reads
+**CLOSE** and the red lamp's caption **CLOSE**; the left (off) legend reads **OPEN** and the green lamp's caption **OPEN**. Switches placed
+before keep the legends and captions they were saved with.
 
 ### The linker
 
@@ -364,7 +368,7 @@ Link with the Networking Wrench: right-click the converter, then right-click a d
 
 | Part | Effect |
 |---|---|
-| Control switch | right (output `open`) sends `turn_on`, left (`close`) sends `turn_off`; NORMAL does nothing. Lamps: red reads `on`, green reads `off`, filled only if empty |
+| Control switch | right, clockwise (output `close`) sends `turn_on`, left (`open`) sends `turn_off`; NORMAL does nothing. A link made before the owner's rule of 2026-12-06 (right raised `open`) acts the other way round until it is made again. Lamps: red reads `on`, green reads `off`, filled only if empty |
 | Toggle switch, key switch | `follow`: on while the switch is on |
 | Push-turn switch | `follow` on its position: ARM on, AUTO off |
 | Pushbutton | role on link: `turn_on`, `turn_off` or `toggle`; right-click again to change |
@@ -1057,19 +1061,20 @@ wiring, which is identical for every type.
 3. **Power display** (7-segment). Same device, signal `aprm_percent`. With no signal (reactor not formed,
    chunk unloaded) a display shows dashes.
 4. **MSIV control switch with lamps.** Sneak-right-click the MSIV with the linker.
-   * Control switch (CLOSE on the left / NORMAL / OPEN on the right, spring return; every control switch turns
-     right for the on action, START, OPEN a valve or CLOSE a breaker, and left for STOP, TRIP or CLOSE a valve;
-     the *Right (on) legend* and *Left (off) legend* fields name the two sides): right-click it, an *output* port, mode *Plant*,
-     command `open` (Open / close), **twice**, both *momentary*: output `open` with value 1, and output
-     `close` with value 0 (the screen suggests exactly this). The device treats 0.5 and above as open.
-     Turning the switch to OPEN sends 1 once; the spring return to NORMAL sends nothing, so the valve stays
-     open until the switch is turned to CLOSE. Operating it commands the valve exactly as CC's
+   * Control switch (OPEN on the left / NORMAL / CLOSE on the right, spring return; every control switch turns
+     clockwise, to the right, to CLOSE, the on action (CLOSE a breaker, START, CLOSE a valve) and counterclockwise, to the
+     left, to OPEN, the off action (OPEN a breaker, STOP, OPEN a valve); the *Right (on) legend* and *Left (off) legend*
+     fields name the two sides): right-click it, an *output* port, mode *Plant*,
+     command `open` (Open / close), **twice**, both *momentary*: output `open` (the left turn) with value 1, and output
+     `close` (the right turn) with value 0 (the screen suggests exactly this). The device treats 0.5 and above as open.
+     Turning the switch left to OPEN sends 1 once; the spring return to NORMAL sends nothing, so the valve stays
+     open until the switch is turned right to CLOSE. Operating it commands the valve exactly as CC's
      `open()`/`close()` would. On an unpowered valve the open demand is recorded and the valve opens when
      power returns.
    * Open-position display (7-segment, format `{0:3.0f}`): input *value*, mode *Plant*, signal `position`,
      **Scale 100** (press *Fraction to %*). It reads `100` with the valve fully open, `0` closed, and the
      travel in between.
-   * Red lamp (open; red is always the on lamp: running, open, breaker closed): input *state*, mode *Plant*, signal `position`. It lights for any non-zero position, so
+   * Red lamp (red is always the on lamp: on / closed, running, breaker closed): input *state*, mode *Plant*, signal `position`. It lights for any non-zero position, so
      it glows while the valve is open or opening.
    * Green lamp (closed; green is always the off lamp): input *state*, mode *Plant*, signal `position` on a second lamp plus a nameplate
      `CLOSED`; or, to show the demand rather than the valve, mode *Component* reading the switch's output.

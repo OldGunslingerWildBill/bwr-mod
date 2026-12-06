@@ -48,7 +48,8 @@ import java.nio.file.Path;
  * {@code -closeup.png}, {@code -editor.png}, {@code annunciator-tile-outline-closeup.png}. Then (alpha.66) it presses the editor's Mode button: a
  * flashing tile becomes SILENT and keeps flashing, a steady one becomes an INDICATOR, a plain steady light ({@code annunciator-modes-editor.png});
  * and it takes a close up of a classic control switch whose lamps are engraved CLOSE (red, lit) and OPEN (green, dark)
- * ({@code switch-lamp-close-open.png}). Run with {@code -Dbwr.gridClientCheck=true}
+ * ({@code switch-lamp-close-open.png}), and of the GE and the Westinghouse switch, whose target flag is engraved CLOSE while red and
+ * OPEN while green ({@code switch-flag-close-open-ge.png}, {@code -westinghouse.png}). Run with {@code -Dbwr.gridClientCheck=true}
  * (batch id {@code anngrid}). Not in ordinary play.
  */
 @EventBusSubscriber(modid = BwrMod.MOD_ID, value = Dist.CLIENT)
@@ -57,7 +58,8 @@ public final class GridClientCheck {
     /** The big box's wall starts this many blocks west of the small board (not joined to it). */
     private static final int BIG_COL = 6;
     private static final String[] NAMES = {"annunciator-tile-rect-6x4", "annunciator-grid-alarms", "annunciator-grid-closeup", "annunciator-grid-editor",
-            "annunciator-tile-outline-closeup", "annunciator-modes-editor", "switch-lamp-close-open"};
+            "annunciator-tile-outline-closeup", "annunciator-modes-editor", "switch-lamp-close-open",
+            "switch-flag-close-open-ge", "switch-flag-close-open-westinghouse"};
     private static boolean started, built, requested;
     private static volatile Throwable buildFailure;
     private static int age, joined, stage, wait;
@@ -128,7 +130,7 @@ public final class GridClientCheck {
     private static void step() throws IOException {
         Minecraft mc = Minecraft.getInstance();
         if (buildFailure != null) throw new IllegalStateException("Grid showcase build failed", buildFailure);
-        if (++age > 5200) throw new IllegalStateException("Grid client check timed out at stage " + stage);
+        if (++age > 5600) throw new IllegalStateException("Grid client check timed out at stage " + stage);
         if (!started && mc.screen != null && mc.getOverlay() == null) {
             started = true;
             mc.options.pauseOnLostFocus = false;
@@ -331,8 +333,20 @@ public final class GridClientCheck {
             if (wait == 10) teleport(mc, blockAt(SWITCH_COL).getX() + 0.5, 127.62 - 1.62, BOARD.getZ() + 0.75 - 0.95);
             if (wait < 80) return;
             shoot(mc, directory, 6);
-            LogUtils.getLogger().info("GRID CLIENT CHECK PASS: 192 and 24 tiles picked at their centres, the selected tile's outline is on its face ({}), a tile gone back to shows its text and keeps it, an edit typed before Esc is kept from 9 blocks away, the Mode button made a flashing tile SILENT and a lit one an INDICATOR, {} pictures", measured, NAMES.length);
             stage = 14;
+            wait = 0;
+        } else if (stage == 14 || stage == 15) {   // the GE, then the Westinghouse target flags: green OPEN on the left, red CLOSE on the right
+            int red = stage == 14 ? GE_RED_COL : W2_RED_COL;
+            if (wait == 10) teleport(mc, blockAt(red).getX() + 1.0, 127.66 - 1.62, BOARD.getZ() + 0.75 - 0.8);
+            if (wait < 80) return;
+            shoot(mc, directory, stage == 14 ? 7 : 8);
+            if (stage == 14) {
+                stage = 15;
+                wait = 0;
+                return;
+            }
+            LogUtils.getLogger().info("GRID CLIENT CHECK PASS: 192 and 24 tiles picked at their centres, the selected tile's outline is on its face ({}), a tile gone back to shows its text and keeps it, an edit typed before Esc is kept from 9 blocks away, the Mode button made a flashing tile SILENT and a lit one an INDICATOR, {} pictures", measured, NAMES.length);
+            stage = 16;
             BatchCheck.stop(mc);
         }
     }
@@ -343,6 +357,27 @@ public final class GridClientCheck {
     private static final int INDICATOR_TILE = 0;
     /** The block, east of the small board and not joined to it, that holds the classic control switch of the lamp close up. */
     private static final int SWITCH_COL = -3;
+    /** The blocks of the target flag close ups: each style's red (CLOSE) switch, its green (OPEN) one the next block east, on the left. */
+    private static final int GE_RED_COL = -5;
+    private static final int W2_RED_COL = -8;
+
+    /** A breaker control switch of a baked look on block {@code col}, its red ({@code redLit}) or green lamp input lit, so its flag is that colour. */
+    private static void flagSwitch(ServerLevel level, int col, String style, boolean redLit) {
+        level.setBlock(blockAt(col), BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH), 3);
+        PanelComponent sw = PanelOps.placeDirect(level, blockAt(col), 2, 0, ComponentTypes.CONTROL_SWITCH, Footprint.of(12, 16));
+        if (sw == null) throw new IllegalStateException("the " + style + " control switch did not fit");
+        var d = (dev.bwr.mod.panel.component.ControlSwitchData) sw.data();
+        d.style = style;
+        d.variant = "pistol";
+        d.openText = "CLOSE";
+        d.closeText = "TRIP";
+        sw.setLabel(redLit ? "BKR 52-1" : "BKR 52-2");
+        sw.setSource(redLit ? 0 : 1, dev.bwr.mod.panel.component.InputSources.constant(1));
+        PanelBlockEntity be = (PanelBlockEntity) level.getBlockEntity(blockAt(col));
+        be.resample(sw, true);
+        sw.touch();
+        be.syncFull();
+    }
 
     private static EditorView.Window smallWindow(EditorScreen screen) {
         for (var window : screen.view().windows) if (window.component().id() == smallId && window.ownerPos().equals(blockAt(0))) return window;
@@ -531,6 +566,10 @@ public final class GridClientCheck {
         switchBe.resample(sw, true);
         sw.touch();
         switchBe.syncFull();
+        flagSwitch(level, GE_RED_COL, dev.bwr.mod.panel.component.PanelStyles.GE, true);
+        flagSwitch(level, GE_RED_COL - 1, dev.bwr.mod.panel.component.PanelStyles.GE, false);
+        flagSwitch(level, W2_RED_COL, dev.bwr.mod.panel.component.PanelStyles.WESTINGHOUSE, true);
+        flagSwitch(level, W2_RED_COL - 1, dev.bwr.mod.panel.component.PanelStyles.WESTINGHOUSE, false);
         for (int col = 0; col < 2; col++) ((PanelBlockEntity) level.getBlockEntity(blockAt(col))).syncFull();
         for (int col = BIG_COL; col < BIG_COL + 3; col++)
             for (int row = 0; row < 2; row++) ((PanelBlockEntity) level.getBlockEntity(blockAt(col).below(row))).syncFull();

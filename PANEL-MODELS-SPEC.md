@@ -178,9 +178,10 @@ an empty hole. New components start as `ge` when the default `ge` model of their
 **Poses** (`Poses`, `Detents`). Angles are clockwise as the operator sees the face, applied as an ordinary
 rotation about the part's pivot and axis (axis `[0,0,1]`) in the y-down frame.
 * Control switch: the grip is modelled hanging straight down at NORMAL and its top is the pointer; the handle
-  turns `+45 x position`. Position +1 (the right, on position: START, OPEN a valve, CLOSE a breaker; the
-  `OpenText` legend and the `open` output) is +45 clockwise, so the top points at the `right` label, which carries
-  that legend. Position -1 (the left, off position: `CloseText`, the `close` output) is -45 and `left` carries its legend.
+  turns `+45 x position`. Position +1 (the right, on position, which CLOSES: CLOSE a breaker, START, CLOSE a valve; the
+  `OpenText` legend, CLOSE on a new switch, and the `close` output) is +45 clockwise, so the top points at the `right` label,
+  which carries that legend. Position -1 (the left, off position, which OPENS: `CloseText`, OPEN on a new switch, the `open`
+  output) is -45 and `left` carries its legend.
 * Rotary selector: the pointer is modelled at 12 o'clock; position k (from 0) points at the label `pos(k+1)`
   (its bearing from the pivot), so GE (pos1 at 9 o'clock) and Westinghouse (pos1 at 7:30, pos4 at 12) both work.
   Without a pos label for every position it falls back to 45 degree steps about the modelled pose.
@@ -197,11 +198,12 @@ variant's colour only when its dedicated model is missing. Lamp lenses are full-
 held, key switch: on, lamp: input, control switch: either lamp input) and dimmed to 22 percent when not. The
 target flag shows red when only the red lamp input is lit, green when only the green one is, else the last
 operation (red after the turn to the right, position +1, the on action; green after the turn to the left), else
-neutral dark. The colours are not a setting: red is always on (running, open, breaker closed) and green off.
+neutral dark. The colours are not a setting: red is always on / closed (running, breaker closed) and green off / open. The flag
+carries fixed white engraving, CLOSE while red and OPEN while green (`FlagLegend`), fitted inside the flag's face, full detail only.
 Glass is drawn last and translucent.
 
 **Legends.** Models mark where; the game supplies the words: `caption` the component label (`legend` too on a
-pushbutton or lamp); control switch `right` / `left` / `center` the OPEN (on) / CLOSE (off) / NORMAL captions (`top`, the Westinghouse legend at 12 o'clock, is the NORMAL caption too); selector
+pushbutton or lamp); control switch `right` / `left` / `center` the right (on, `OpenText`, CLOSE on a new switch) / left (off, `CloseText`, OPEN on a new switch) / NORMAL captions (`top`, the Westinghouse legend at 12 o'clock, is the NORMAL caption too); selector
 `pos1..pos8` the position names; key switch OFF and ON at the row's anchors; meters `units` and `scale0 ..
 scaleN` (one numeral per anchor from min to max; the end numerals of a strip meter are nudged half a cap height
 inward), or a single `scale` anchor, or `scale_min` / `scale_max`; knob `min` / `mid` / `max` (0, 50, 100).

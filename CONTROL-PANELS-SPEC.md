@@ -61,7 +61,7 @@ Inputs (produce an output value):
 | Pushbutton | 6×6 (8×8) | Momentary 1 while held, color option |
 | Toggle switch | 6×8 (8×10) | Maintained 0/1 |
 | Rotary selector | 8×10 (12×14; the bottom rows hold the position name) | 2–6 labeled positions, outputs position index |
-| Control switch (pistol grip) | 8×12 (12×16) | GE style: positions e.g. CLOSE / NORMAL / OPEN with spring return to NORMAL; red lamp = open/running, green = closed/stopped (US convention; lamps also labeled). The lenses of the classic look are engraved in white, fixed: CLOSE on the red lamp, OPEN on the green one |
+| Control switch (pistol grip) | 8×12 (12×16) | GE style: positions left to right OPEN / NORMAL / CLOSE on a new switch (the owner's rule: the right, on turn reads CLOSE and lights the red CLOSE lamp) with spring return to NORMAL; red lamp = on/closed/running, green = off/open/stopped (lamps also labeled, a new switch's captions red CLOSE, green OPEN; switches placed before keep their own legends and captions). Fixed white engraving, not a setting: the classic look's lenses read CLOSE on the red lamp and OPEN on the green one; the GE and Westinghouse target flag reads CLOSE while red and OPEN while green |
 | Key switch | 6×8 (8×10) | 0/1, only operable while holding the matching key item (optional) |
 | Setpoint knob | 8×8 (12×12) | Continuous 0–100 % (scroll or drag) |
 | Thumbwheel | 3×6 per digit | Numeric entry, N digits |
@@ -265,8 +265,8 @@ and reads switches.
 Control-room style, matching the planned GUI overhaul: seafoam benchboard
 paint (#A7BCAE face, #7D9284 bezel), black engraved nameplates, amber/red/
 green segment colors, backlit annunciator tiles. Lamps and displays render
-full-bright (emissive). The US color convention is red = open/running, green =
-closed/stopped, and lamps also carry text so color isn't the only cue.
+full-bright (emissive). The color rule (the owner's) is red = on/closed/running, green =
+off/open/stopped, and lamps also carry text so color isn't the only cue.
 Glowing (emissive) geometry is drawn with the full-bright packed light and an up-facing normal, so the entity
 shader neither darkens it with the world light at night nor shades it by the face's angle; unlit lamps, segments
 and tiles, and pushbutton caps that are not held, stay at world light.

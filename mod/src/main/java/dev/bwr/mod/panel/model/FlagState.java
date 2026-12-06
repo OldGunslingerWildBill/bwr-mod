@@ -1,8 +1,8 @@
 package dev.bwr.mod.panel.model;
 
 /**
- * What a control switch's target flag shows. Red always means on (running, valve open, breaker closed) and green
- * off, on every switch: the colours are not a setting. The two lamp inputs say what the plant is really doing and
+ * What a control switch's target flag shows. Red always means on / closed (running, breaker closed) and green
+ * off / open, on every switch: the colours are not a setting. The two lamp inputs say what the plant is really doing and
  * win when exactly one of them is lit; with neither (or both) lit the flag shows the last operation: red after the
  * turn to the right (+1, the on action), green after the turn to the left (-1), as on a GE breaker control switch,
  * whose handle turns right to close the breaker (GE SB-1 data sheet). A switch nobody has operated shows a neutral

@@ -23,9 +23,9 @@ public final class ControlSwitchModel implements ComponentModel {
     public static final float GREEN_X = 0.25f;
     public static final float RED_X = 0.75f;
     /** The engraving of the lamp lenses: fixed, uppercase, white. Red is always on / closed, green off / open. */
-    public static final String RED_LENS_TEXT = "CLOSE";
-    public static final String GREEN_LENS_TEXT = "OPEN";
-    public static final int LENS_INK = 0xFFFFFF;
+    public static final String RED_LENS_TEXT = dev.bwr.mod.panel.model.FlagLegend.CLOSE;
+    public static final String GREEN_LENS_TEXT = dev.bwr.mod.panel.model.FlagLegend.OPEN;
+    public static final int LENS_INK = dev.bwr.mod.panel.model.FlagLegend.INK;
     /** How much of a lens's edge is left clear on each side of its engraving. */
     private static final float LENS_MARGIN = 0.12f;
     /** The lens stands 1.8 (dark) or 1.9 (lit) above the face; the engraving is a hair above the lit lens. */
