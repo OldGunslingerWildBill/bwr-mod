@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "category": "misc",
+  "key": {
+    "I": {
+      "tag": "c:ingots/steel"
+    },
+    "C": {
+      "tag": "c:ingots/bronze"
+    },
+    "P": {
+      "item": "bwr:lube_oil_pipe"
+    },
+    "X": {
+      "item": "minecraft:piston"
+    },
+    "R": {
+      "tag": "c:circuits/basic"
+    }
+  },
+  "pattern": [
+    "ICI",
+    "PXP",
+    "IRI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bwr:rft_aux_oil_pump"
+  }
+}

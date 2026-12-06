@@ -76,6 +76,59 @@ public final class TurbineAuxBlockEntity extends BlockEntity {
     /** The Lube Oil Conditioner (null stuff on the other kinds): the start switch and what the last step found. */
     private boolean condOn, condRan;
 
+    /** The feed pump turbine's auxiliary oil pump (TURBINE-DRIVEN-PUMPS.md): the start switch, its last redstone reading and whether it ran when a turbine last asked. */
+    private boolean rftOn, rftRan, rftPowered;
+    public static final int RFT_PUMP_FE_PER_TICK = EccsPower.fePerTickFromWatts(dev.bwr.core.feedwater.RftLube.AUX_PUMP_W);
+
+    public boolean rftPumpOn() { return rftOn; }
+    /** Whether the pump ran the last time a turbine stepped it; false when no turbine has asked for two ticks (it is stepped by the turbine it feeds). */
+    public boolean rftPumpRunning() { return rftRan && level != null && level.getGameTime() - stepTick <= 2 && level.getGameTime() >= stepTick; }
+    public void setRftPump(boolean on) {
+        if (kind() != TurbineAuxBlock.Kind.RFT_OIL_PUMP || rftOn == on) return;
+        rftOn = on;
+        if (!on) rftRan = false;
+        setChanged();
+    }
+    /** Redstone: power starts the pump, losing it stops it; only a change of the power is a command (the Lube Oil Valve's convention). */
+    void rftPumpRedstone(boolean powered) {
+        if (kind() != TurbineAuxBlock.Kind.RFT_OIL_PUMP || powered == rftPowered) return;
+        rftPowered = powered;
+        setChanged();
+        setRftPump(powered);
+    }
+    /** The Main Oil Tanks the pump's suction run reaches: by the pipework ({@code live} false) or with the valves as they are. */
+    public java.util.List<TurbineAuxBlockEntity> rftTanks(boolean live) {
+        var out = new java.util.ArrayList<TurbineAuxBlockEntity>();
+        if (kind() != TurbineAuxBlock.Kind.RFT_OIL_PUMP || level == null) return out;
+        var survey = oilSurvey(OilLineNetwork.Role.RFT_PUMP_SUCTION);
+        for (var e : live ? survey.live : survey.topo)
+            if (e.role() == OilLineNetwork.Role.TANK_SUCTION && LoadedWorld.blockEntity(level, e.pos()) instanceof TurbineAuxBlockEntity t && !t.isRemoved()
+                    && t.kind() == TurbineAuxBlock.Kind.LUBE_OIL && !out.contains(t)) out.add(t);
+        return out;
+    }
+    /** What the pump's suction gives, 0 to 1: the mean of its tanks' suction (nothing from an empty tank, a cut line or a shut valve). */
+    public double rftSuction() {
+        var tanks = rftTanks(true);
+        if (tanks.isEmpty()) return 0;
+        double sum = 0;
+        for (var t : tanks) sum += t.suction();
+        return sum / tanks.size();
+    }
+    /**
+     * One tick of the auxiliary oil pump, asked by a feed pump turbine it supplies (the pump has no ticker): it runs when it is switched on,
+     * its bus holds the FE for the tick and its suction has oil. Stepped once a tick however many turbines ask. Returns whether it runs.
+     */
+    public boolean rftPumpStep(long now) {
+        if (kind() != TurbineAuxBlock.Kind.RFT_OIL_PUMP) return false;
+        if (beginStep(now)) {
+            boolean ran = rftOn && acFe >= RFT_PUMP_FE_PER_TICK && rftSuction() > 0;
+            if (ran) acFe -= RFT_PUMP_FE_PER_TICK;
+            rftRan = ran;
+            setChanged();
+        }
+        return rftRan;
+    }
+
     public TurbineAuxBlockEntity(BlockPos pos, BlockState state) {
         super(BwrBlockEntities.TURBINE_AUX.get(), pos, state);
         slot = state.getBlock() instanceof TurbineAuxBlock b && b.kind() == TurbineAuxBlock.Kind.OIL_FILTER ? new CartridgeSlots() : null;
@@ -784,6 +837,8 @@ public final class TurbineAuxBlockEntity extends BlockEntity {
             if (transferPowered) t.putBoolean("Powered", true);
         }
         if (condOn) t.putBoolean("CondOn", true);
+        if (rftOn) t.putBoolean("RftOn", true);
+        if (rftPowered) t.putBoolean("Powered", true);
         if (Math.abs(cleanliness - TurbineAux.CLEANLINESS_DEFAULT) > 1e-12) t.putDouble("OilDirt", cleanliness);
     }
 
@@ -824,6 +879,9 @@ public final class TurbineAuxBlockEntity extends BlockEntity {
             transferPowered = t.getBoolean("Powered");
         }
         condOn = t.getBoolean("CondOn");
+        rftOn = t.getBoolean("RftOn");
+        rftPowered = slot == null && t.getBoolean("Powered");
+        rftRan = false;
         cleanliness = t.contains("OilDirt") ? Math.max(0, Math.min(1, t.getDouble("OilDirt"))) : TurbineAux.CLEANLINESS_DEFAULT;
         condRan = false;
         stepTick = Long.MIN_VALUE;

@@ -22,6 +22,7 @@ public final class TurbineAuxPeripheral implements IPeripheral {
             case GEN_COOLING -> "bwr_generator_cooling_skid";
             case OIL_FILTER -> "bwr_oil_filter";
             case CONDITIONER -> "bwr_lube_oil_conditioner";
+            case RFT_OIL_PUMP -> "bwr_rft_aux_oil_pump";
         };
     }
     @Override public boolean equals(IPeripheral other) { return other instanceof TurbineAuxPeripheral p && p.skid == skid; }
@@ -41,7 +42,8 @@ public final class TurbineAuxPeripheral implements IPeripheral {
     }
     /** The conditioner's switch (the Lube Oil Conditioner has no other control; the rest of its face is readings). */
     @LuaFunction(mainThread = true) public void setRunning(boolean on) throws LuaException {
-        need(TurbineAuxBlock.Kind.CONDITIONER, "Only the Lube Oil Conditioner can be started or stopped");
+        if (skid.kind() == TurbineAuxBlock.Kind.RFT_OIL_PUMP) { skid.setRftPump(on); return; }
+        need(TurbineAuxBlock.Kind.CONDITIONER, "Only the Lube Oil Conditioner and the feed pump turbine's auxiliary oil pump can be started or stopped");
         skid.setConditioner(on);
     }
     @LuaFunction(mainThread = true) public void start() throws LuaException { setRunning(true); }
@@ -129,6 +131,12 @@ public final class TurbineAuxPeripheral implements IPeripheral {
                 m.put("attached", tank != null);
                 m.put("on", skid.conditionerOn()); m.put("running", skid.conditionerRunning()); m.put("supplyFE", skid.acFe());
                 m.put("degradationFactor", dev.bwr.core.turbine.TurbineAux.conditionerFactor(skid.conditionerRunning()));
+            }
+            case RFT_OIL_PUMP -> {
+                m.put("attached", !skid.rftTanks(false).isEmpty());
+                m.put("on", skid.rftPumpOn()); m.put("running", skid.rftPumpRunning()); m.put("supplyFE", skid.acFe());
+                m.put("suction", skid.rftSuction());
+                m.put("dischargePiped", skid.oilSurvey(dev.bwr.mod.piping.OilLineNetwork.Role.RFT_PUMP_DISCHARGE).joins(dev.bwr.mod.piping.OilLineNetwork.Role.RFT_SUPPLY));
             }
             case SHAFT_PUMP -> {
                 m.put("delivery", module == null ? 0.0 : dev.bwr.core.turbine.TurbineAux.shaftPumpFlow(module.rpm));

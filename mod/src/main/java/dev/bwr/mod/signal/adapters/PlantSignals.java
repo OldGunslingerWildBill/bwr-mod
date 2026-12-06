@@ -320,6 +320,15 @@ final class PlantSignals {
                     be -> dev.bwr.core.turbine.TurbineAux.conditionerFactor(be.conditionerRunning()))
             .toggle("on", "Start / stop", (be, v) -> { be.setConditioner(v >= 0.5); return true; });
 
+    /** The feed pump turbine's AC auxiliary oil pump: readings and its start switch. */
+    static final Schema<TurbineAuxBlockEntity> RFT_OIL_PUMP = new Schema<TurbineAuxBlockEntity>()
+            .bool("attached", "Suction piped to a Main Oil Tank's suction outlet", be -> !be.rftTanks(false).isEmpty())
+            .bool("on", "Switched on", TurbineAuxBlockEntity::rftPumpOn)
+            .bool("running", "Running (on, fed, oil at its suction, a turbine on its discharge)", TurbineAuxBlockEntity::rftPumpRunning)
+            .number("fe", "FE stored", "FE", 0, TurbineAuxBlockEntity.AC_CAPACITY_FE, TurbineAuxBlockEntity::acFe)
+            .number("suction", "Suction (0 no oil or line shut, 1 full)", "fraction", 0, 1, TurbineAuxBlockEntity::rftSuction)
+            .toggle("on", "Start / stop", (be, v) -> { be.setRftPump(v >= 0.5); return true; });
+
     /** The Shaft-Driven Main Oil Pump: no switch, it turns with the shaft. */
     static final Schema<TurbineAuxBlockEntity> SHAFT_PUMP = new Schema<TurbineAuxBlockEntity>()
             .bool("attached", "On a generator shaft end", be -> be.module() != null)
@@ -350,6 +359,7 @@ final class PlantSignals {
             case GEN_COOLING -> GEN_COOLING.bind(be);
             case OIL_FILTER -> OIL_FILTER.bind(be);
             case CONDITIONER -> CONDITIONER.bind(be);
+            case RFT_OIL_PUMP -> RFT_OIL_PUMP.bind(be);
         };
     }
 }

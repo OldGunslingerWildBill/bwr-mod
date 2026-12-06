@@ -164,6 +164,7 @@ for n in A65_MODELS:
     e(n)
 e("plenum_valve_kit")
 e("lube_oil_valve", sub={RS: C1})  # the limit switch takes a signal, as the other valves do
+e("rft_aux_oil_pump", sub={RS: C1})  # the feed pump turbine auxiliary oil pump: steel, bronze windings, a basic circuit for its starter
 e("lube_oil_conditioner", sub={RS: C1})  # the skid's control takes a signal; the hopper and the glass stay
 e("ads_relief_valve", sub={RS: C1})
 e("containment_vent_valve", sub={RS: C1})

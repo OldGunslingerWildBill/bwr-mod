@@ -65,7 +65,7 @@ public final class SteamValveRouting {
                     &&relief.isOpen()&&relief.isDischargeSubmerged())ads+=route.opening(); // the route walk already limits an open relief valve to its own capacity share (PipeTopology)
             if(node.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END)continue;
             var s=node.state();boolean sink;
-            if(s.getBlock() instanceof ProcessAssembly a)sink=a.portAt(s,node.face())==AssemblyPort.STEAM_INLET;
+            if(s.getBlock() instanceof ProcessAssembly a){var at=a.portAt(s,node.face());sink=at!=null&&at.isSteamInlet();}
             else if(s.getBlock() instanceof dev.bwr.mod.condenser.CondenserBlock)sink=s.getValue(dev.bwr.mod.condenser.CondenserBlock.PORT)==dev.bwr.mod.condenser.CondenserBlock.Port.BYPASS // a cascade inlet on the shell takes the heater cascade only, not a vessel's steam
                     &&dev.bwr.mod.condenser.CondenserBlockEntity.acceptsSteam(level,node.pos());
             else if(s.getBlock() instanceof dev.bwr.mod.suppression.SuppressionPoolSteamPortBlock){

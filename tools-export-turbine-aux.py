@@ -110,6 +110,8 @@ block('generator_cooling_skid', dict(HORIZONTAL_VARIANTS),
       shaped(['ICI', 'PTP', 'III'], {'I': IRON, 'C': COPPER, 'P': 'bwr:high_pressure_water_pipe', 'T': 'minecraft:cauldron'}))
 duplex_housing(shaped(['ILI', 'BPB', 'III'], {'I': IRON, 'L': 'minecraft:lever', 'B': 'minecraft:bucket', 'P': 'bwr:high_pressure_water_pipe'}))
 conditioner()
+# The feed pump turbine's AC auxiliary oil pump (TURBINE-DRIVEN-PUMPS.md); its recipes are the recipe tools' (plain and Mekanism).
+block('rft_aux_oil_pump', dict(HORIZONTAL_VARIANTS), None)
 block('shaft_oil_pump', dict(HORIZONTAL_VARIANTS),
       shaped(['ICI', 'RPR', 'III'], {'I': IRON, 'C': COPPER, 'R': 'minecraft:redstone', 'P': 'minecraft:piston'}))
 

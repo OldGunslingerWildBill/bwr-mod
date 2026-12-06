@@ -147,6 +147,18 @@ public class PumpControlScreen extends BwrScreen<PumpControlMenu> {
                 Layout.row("Inlet buffer",
                         () -> big(DisplayUnitReadouts.value(Quantity.MASS, menu.buffer)) + " / " + big(DisplayUnitReadouts.value(Quantity.MASS, 2000.0)),
                         () -> DisplayUnitReadouts.unit(Quantity.MASS)).dense().showIf(() -> !menu.rhr && !menu.slc && !menu.recirculation && !cleanup()),
+                Layout.row("Lube oil", () -> !menu.oilPiped ? "own console" : num(menu.oilPsig, 1) + " psig, " + switch (menu.oilPump) {
+                            case "aux" -> "auxiliary pump"; case "shaft" -> "shaft pump"; case "both" -> "both pumps"; default -> "NO PUMP"; }).dense()
+                        .status(() -> menu.oilPiped && menu.actual > 0.01 && menu.oilPsig < 15 ? Status.ALARM : Status.NONE)
+                        .tip("Piped (Lube Oil Pipe on the blue supply and brown drain connections of the console): oil from the Main Oil Tank through the AC auxiliary oil pump, back to the main turbine's return line. The turbine's own shaft-driven pump carries the bearings from about 86 % speed; below that keep the auxiliary pump running. Nothing changes over for you.")
+                        .showIf(() -> menu.rft),
+                Layout.row("Bearings", () -> (menu.oilPiped ? num(menu.bearingC, 0) + " \u00B0C, " : "") + (menu.seized ? "SEIZED" : "damage " + num(menu.bearingDamage * 100, 1) + " %")).dense()
+                        .status(() -> menu.seized || menu.oilPiped && menu.bearingC > 115 ? Status.ALARM : menu.oilPiped && menu.bearingC > 100 ? Status.CAUTION : Status.NONE)
+                        .tip("Bearing metal over 115 C wears; at 100 % damage the shaft seizes. Renew the bearings with a Turbine Rebuild Kit on the stopped turbine.")
+                        .showIf(() -> menu.rft && (menu.oilPiped || menu.bearingDamage > 0)),
+                Layout.row("Steam", () -> "LP " + num(menu.lpSteam, 1) + ", main " + num(menu.hpSteam, 1) + " kg/s").dense()
+                        .tip("Low-pressure steam from the hot reheat line (second inlet flange) is taken first; main steam makes up the rest. The valves in each line are yours.")
+                        .showIf(() -> menu.rft && menu.lpPiped),
                 Layout.gap(2).showIf(() -> menu.present),
                 Layout.note(() -> Words.sentence(menu.connection)).maxLines(2).showIf(() -> menu.present)).liveIf(() -> menu.present);
         var controls = Layout.card("Controls",

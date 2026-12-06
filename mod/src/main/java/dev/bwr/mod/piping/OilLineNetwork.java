@@ -63,7 +63,15 @@ public final class OilLineNetwork {
         /** The conditioner's inlet: oil from the tank's suction outlet. */
         COND_INLET,
         /** The conditioner's outlet: cleaned oil back to the tank's fill connection. */
-        COND_OUTLET
+        COND_OUTLET,
+        /** The feed pump turbine auxiliary oil pump's suction: oil from a tank's suction outlet. */
+        RFT_PUMP_SUCTION,
+        /** The feed pump turbine auxiliary oil pump's discharge, to the turbine's oil supply connection. */
+        RFT_PUMP_DISCHARGE,
+        /** The feed pump turbine's oil supply connection (oil in, to its bearings). */
+        RFT_SUPPLY,
+        /** The feed pump turbine's oil drain connection (oil out, to the main turbine's return line and so to a tank's return inlet). */
+        RFT_DRAIN
     }
 
     private enum Conduit { NONE, PIPE, VALVE, FILTER }
@@ -80,7 +88,7 @@ public final class OilLineNetwork {
     public static Role roleAt(BlockState s, Direction face) {
         if (face == null) return null;
         if (s.getBlock() instanceof TurbineAuxBlock a) return a.oilPortAt(s, face);
-        if (s.getBlock() instanceof PowerModuleBlock m) return m.oilPortAt(s, face);
+        if (s.getBlock() instanceof dev.bwr.mod.eccs.PumpAssemblyBlock m) return m.oilPortAt(s, face);
         return null;
     }
 

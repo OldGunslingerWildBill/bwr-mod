@@ -48,7 +48,8 @@ public class TurbineAuxMenu extends BwrMenu {
         var m = be.module();
         var aux = m == null ? null : m.aux();
         b.writeInt(be.kind().ordinal());
-        b.writeBoolean(be.kind() == TurbineAuxBlock.Kind.CONDITIONER ? be.tank() != null : m != null);
+        boolean isRft = be.kind() == TurbineAuxBlock.Kind.RFT_OIL_PUMP;
+        b.writeBoolean(isRft ? !be.rftTanks(false).isEmpty() : be.kind() == TurbineAuxBlock.Kind.CONDITIONER ? be.tank() != null : m != null);
         b.writeBoolean(be.acPumpOn());
         b.writeBoolean(be.dcPumpOn());
         b.writeBoolean(be.acRunning());
@@ -76,10 +77,12 @@ public class TurbineAuxMenu extends BwrMenu {
         b.writeBoolean(aux != null && aux.oilFlowGood);
         b.writeBoolean(aux != null && aux.oilFlowLowAlarm);
         b.writeBoolean(aux != null && aux.oilFlowVeryLowAlarm);
-        b.writeBoolean(isCond || cond != null);
-        b.writeBoolean(isCond ? be.conditionerOn() : cond != null && cond.conditionerOn());
-        b.writeBoolean(isCond ? be.conditionerRunning() : cond != null && cond.conditionerRunning());
-        b.writeUtf(isCond ? (be.tank() == null ? "Not against a Main Oil Tank and not piped to one" : "Serves a Main Oil Tank")
+        b.writeBoolean(isCond || isRft || cond != null);
+        b.writeBoolean(isRft ? be.rftPumpOn() : isCond ? be.conditionerOn() : cond != null && cond.conditionerOn());
+        b.writeBoolean(isRft ? be.rftPumpRunning() : isCond ? be.conditionerRunning() : cond != null && cond.conditionerRunning());
+        b.writeUtf(isRft ? (be.rftTanks(false).isEmpty() ? "Suction not piped to a Main Oil Tank's suction outlet" : be.rftTanks(true).isEmpty() ? "Suction line shut" : be.rftSuction() <= 0 ? "The tank is empty" : "Suction from a Main Oil Tank")
+                + (be.oilSurvey(dev.bwr.mod.piping.OilLineNetwork.Role.RFT_PUMP_DISCHARGE).joins(dev.bwr.mod.piping.OilLineNetwork.Role.RFT_SUPPLY) ? "; discharge piped to a feed pump turbine" : "; discharge not piped to a feed pump turbine")
+                : isCond ? (be.tank() == null ? "Not against a Main Oil Tank and not piped to one" : "Serves a Main Oil Tank")
                 : be.kind() == TurbineAuxBlock.Kind.SHAFT_PUMP ? (m == null ? "Not on a generator shaft end" : "On the generator shaft end")
                         + (be.suctionPiped() ? "; suction piped to a tank" : "") + (be.dischargePiped() ? "; discharge piped to a bearing header" : "")
                 : be.kind() == TurbineAuxBlock.Kind.LUBE_OIL ? (m == null ? (be.dischargePiped() ? "Piped to a bearing header (not bolted on a train)" : "Not against a turbine section and not piped")
@@ -111,7 +114,7 @@ public class TurbineAuxMenu extends BwrMenu {
             case CMD_AC_PUMP -> be.setAcPump(a != 0);
             case CMD_DC_PUMP -> be.setDcPump(a != 0);
             case CMD_STATOR_PUMPS -> be.setStatorPumps(a != 0);
-            case CMD_CONDITIONER -> be.setConditioner(a != 0);
+            case CMD_CONDITIONER -> { if (be.kind() == TurbineAuxBlock.Kind.RFT_OIL_PUMP) be.setRftPump(a != 0); else be.setConditioner(a != 0); }
             default -> { }
         }
         markSnapshotDirty();

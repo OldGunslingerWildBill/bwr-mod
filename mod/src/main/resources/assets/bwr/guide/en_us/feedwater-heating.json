@@ -140,6 +140,21 @@
         "bwr:lp_feedwater_heater",
         "bwr:moisture_separator_reheater"
       ]
+    },
+    {
+      "title": "Feed pump turbine oil and steam",
+      "text": [
+        "Pipe a feed pump turbine to the main oil system: a Main Oil Tank's suction outlet to a Feed Pump Turbine Auxiliary Oil Pump, its front to the blue flange on the turbine's console, and the brown flange into the return line ahead of the filters. Start the pump before the turbine.",
+        "",
+        "From about 86 % speed the turbine's own shaft-driven pump carries the bearings and you can stop the AC pump. No oil on a turning shaft wipes the bearings.",
+        "",
+        "Steam: main steam on the first inlet, hot reheat steam on the second. Low-pressure steam is used first."
+      ],
+      "icons": [
+        "bwr:rft_aux_oil_pump",
+        "bwr:turbine_feed_pump",
+        "bwr:lube_oil_pipe"
+      ]
     }
   ]
 }

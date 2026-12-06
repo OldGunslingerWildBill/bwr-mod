@@ -20,6 +20,12 @@ public final class RftSteam {
     /** Rated hot reheat (crossover) pressure, psia; it falls with turbine load. */
     public static final double RATED_REHEAT_PSIA = 145;
 
+    /**
+     * The most the low-pressure chest passes, kg/s: about twice the main steam chest's 24 kg/s, because a kilogram of reheat steam does about
+     * half the work (a real low-pressure chest is the bigger of the two for the same reason).
+     */
+    public static final double LP_ADMISSION_MAX_KG_PER_S = 50;
+
     /** What a kilogram of steam at {@code psia} is worth against a kilogram at {@code referencePsia}, expanding to {@code exhaustPsia}: 0 to (rarely) over 1. */
     public static double worth(double psia, double referencePsia, double exhaustPsia) {
         double ref = SteamTurbineDrive.specificWorkKJPerKg(referencePsia, exhaustPsia);

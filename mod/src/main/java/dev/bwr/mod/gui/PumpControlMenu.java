@@ -25,6 +25,10 @@ public class PumpControlMenu extends BwrMenu {
     public int control; // 0 panel, 1 redstone, 2 computer
     public double target, actual, flow, pressure, temperature, energy, capacity, buffer;
     public String connection="Waiting for pump", drive="";
+    /** The feed pump turbine's lube oil, bearings and steam admission (TURBINE-DRIVEN-PUMPS.md): shown only for a turbine with oil connections. */
+    public boolean rft, oilPiped, seized, lpPiped;
+    public double oilPsig, bearingC, bearingDamage, lpSteam, hpSteam;
+    public String oilPump="";
     public PumpControlMenu(int id, Inventory inv, RegistryFriendlyByteBuf data) { this(id,inv,data.readBlockPos(),data.readBlockPos()); }
     public PumpControlMenu(int id, Inventory inv, BlockPos root, BlockPos anchor) {
         this(BwrMenus.PUMP_CONTROL.get(),id,inv,root,anchor);
@@ -92,6 +96,10 @@ public class PumpControlMenu extends BwrMenu {
                 rhr=false;poolSuction=false;poolCooling=false;shutdownCooling=false;
                 flow=f.getDeliveredFlowKgPerS();energy=f.energy().getEnergyStored();capacity=f.energy().getMaxEnergyStored();buffer=f.getSuctionBufferKg();
                 connection=f.getReactorPos()==null?"Water discharge disconnected":"Water discharge connected";
+                rft=turbine&&f.getBlockState().getBlock() instanceof PumpAssemblyBlock b&&!b.oilPorts(f.getBlockState()).isEmpty();
+                oilPiped=f.isOilPiped();seized=f.isSeized();lpPiped=f.isLpSteamPiped();
+                oilPsig=oilPiped?f.getOilPressurePsig():0;bearingC=oilPiped?f.getBearingTemperatureC():0;bearingDamage=f.getBearingDamage();
+                lpSteam=f.getLpSteamKgPerS();hpSteam=f.getHpSteamKgPerS();oilPump=f.oilPumpWord();
             }
         }
     }
@@ -101,6 +109,7 @@ public class PumpControlMenu extends BwrMenu {
         b.writeBoolean(poolSuction);b.writeBoolean(poolCooling);b.writeBoolean(shutdownCooling);b.writeInt(control);
         for(double v:new double[]{target,actual,flow,pressure,temperature,energy,capacity,buffer}) b.writeDouble(v);
         b.writeUtf(connection);b.writeUtf(drive);b.writeBoolean(slc);
+        b.writeBoolean(rft);if(rft){b.writeBoolean(oilPiped);b.writeBoolean(seized);b.writeBoolean(lpPiped);for(double v:new double[]{oilPsig,bearingC,bearingDamage,lpSteam,hpSteam})b.writeDouble(v);b.writeUtf(oilPump);}
     }
     @Override protected void readSnapshot(FriendlyByteBuf b) {
         present=b.readBoolean();if(!present)return;
@@ -108,6 +117,7 @@ public class PumpControlMenu extends BwrMenu {
         poolSuction=b.readBoolean();poolCooling=b.readBoolean();shutdownCooling=b.readBoolean();control=b.readInt();
         target=b.readDouble();actual=b.readDouble();flow=b.readDouble();pressure=b.readDouble();temperature=b.readDouble();energy=b.readDouble();capacity=b.readDouble();buffer=b.readDouble();
         connection=b.readUtf();drive=b.readUtf();slc=b.readBoolean();
+        rft=b.readBoolean();if(rft){oilPiped=b.readBoolean();seized=b.readBoolean();lpPiped=b.readBoolean();oilPsig=b.readDouble();bearingC=b.readDouble();bearingDamage=b.readDouble();lpSteam=b.readDouble();hpSteam=b.readDouble();oilPump=b.readUtf();}
     }
     @Override public void handleCommand(ServerPlayer sender,int command,int a,int unused) {
         if(!stillValid(sender))return;
