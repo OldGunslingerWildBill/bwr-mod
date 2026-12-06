@@ -30,8 +30,8 @@ import java.util.List;
 /**
  * The owner's rule for every control switch (2026-12-05), US plant practice: turning the handle RIGHT is the on action
  * (start a pump, open a valve, close a breaker) and turning it LEFT the off action; red means on and green off, and the
- * colours are not a setting. In the mod that is position +1 = right = on ({@code OpenText}, the "open" output) and
- * position -1 = left = off ({@code CloseText}, the "close" output). These tests hold every drawing of the switch to it:
+ * colours are not a setting. Since 2026-12-06 clockwise (right) CLOSES and counterclockwise (left) OPENS: in the mod position
+ * +1 = right = on ({@code OpenText}, the "close" output) and position -1 = left = off ({@code CloseText}, the "open" output). These tests hold every drawing of the switch to it:
  * the shipped models of every style, the classic look, the legends, the handle's pointer, the lamps and the target flag;
  * and they hold what a position sends to what it has always sent.
  */
@@ -158,11 +158,11 @@ public final class SwitchDirectionTests {
                 helper.assertTrue(start != null && stop != null, where + " draws both legends: " + items);
                 helper.assertTrue(start.x() > px && stop.x() < px, where + ": START (the on legend, OpenText) is right of the shaft and STOP left of it");
                 helper.assertTrue(start.y() < py && stop.y() < py, where + ": both legends are above the shaft, where the grip's top points");
-                // A new switch: the valve set, OPEN on the right and CLOSE on the left.
+                // A new switch (the owner's rule, 2026-12-06): CLOSE on the right, the turn that lights the red CLOSE lamp; OPEN on the left.
                 PanelComponent fresh = new PanelComponent(2, ComponentTypes.CONTROL_SWITCH, 0, 0, size, "MO-1");
                 List<Legends.Item> defaults = Legends.items(model, place, ControlSwitchData.TYPE, fresh);
                 helper.assertTrue(find(defaults, "OPEN") != null && find(defaults, "CLOSE") != null
-                        && find(defaults, "OPEN").x() > px && find(defaults, "CLOSE").x() < px, where + ": a new switch reads CLOSE left, OPEN right");
+                        && find(defaults, "CLOSE").x() > px && find(defaults, "OPEN").x() < px, where + ": a new switch reads OPEN left, CLOSE right");
             }
         }
         // The model-independent rule the drawing code uses.
@@ -196,7 +196,7 @@ public final class SwitchDirectionTests {
 
     @GameTest(template = "empty")
     public static void theGripsPointerPointsAtTheLegendOfThePositionInEveryStyle(GameTestHelper helper) {
-        helper.assertTrue(Poses.controlSwitchAngle(ControlSwitchData.OPEN) > 0 && Poses.controlSwitchAngle(ControlSwitchData.CLOSE) < 0
+        helper.assertTrue(Poses.controlSwitchAngle(ControlSwitchData.RIGHT) > 0 && Poses.controlSwitchAngle(ControlSwitchData.LEFT) < 0
                 && Poses.controlSwitchAngle(ControlSwitchData.NORMAL) == 0, "the right (on) position is a clockwise turn, the left a counter-clockwise one");
         for (PanelStyles.Entry row : switchRows()) {
             String id = row.models().get(0);
@@ -243,8 +243,8 @@ public final class SwitchDirectionTests {
             return key.contains("flag") || key.contains("colour") || key.contains("color") || key.contains("swap");
         }), "no setting changes or swaps the red and green of a control switch");
         ControlSwitchData fresh = new ControlSwitchData();
-        helper.assertTrue(fresh.redText.equals("OPEN") && fresh.greenText.equals("CLOSED") && fresh.openText.equals("OPEN")
-                && fresh.closeText.equals("CLOSE"), "a new switch is a valve switch: red OPEN, green CLOSED, right OPEN, left CLOSE");
+        helper.assertTrue(fresh.redText.equals("CLOSE") && fresh.greenText.equals("OPEN") && fresh.openText.equals("CLOSE")
+                && fresh.closeText.equals("OPEN"), "a new switch: red lamp CLOSE, green lamp OPEN, right CLOSE, left OPEN (the owner's rule)");
 
         // The classic drawing: the green (off) lamp over the left, off side and the red (on) lamp over the right, on side.
         for (Footprint size : ComponentTypes.CONTROL_SWITCH.footprints()) {
@@ -260,15 +260,15 @@ public final class SwitchDirectionTests {
         helper.assertTrue(Math.sin(Math.toRadians(Poses.controlSwitchAngle(1))) > 0.5 && Math.sin(Math.toRadians(Poses.controlSwitchAngle(-1))) < -0.5,
                 "the classic handle turns right for +1 and left for -1");
         // The target flag of the baked styles: red after the right (on) turn, green after the left, and a lit lamp input wins.
-        helper.assertTrue(FlagState.colour(false, false, ControlSwitchData.OPEN) == FlagState.RED
-                && FlagState.colour(false, false, ControlSwitchData.CLOSE) == FlagState.GREEN
-                && FlagState.colour(true, false, ControlSwitchData.CLOSE) == FlagState.RED
-                && FlagState.colour(false, true, ControlSwitchData.OPEN) == FlagState.GREEN, "red is on, green is off");
+        helper.assertTrue(FlagState.colour(false, false, ControlSwitchData.RIGHT) == FlagState.RED
+                && FlagState.colour(false, false, ControlSwitchData.LEFT) == FlagState.GREEN
+                && FlagState.colour(true, false, ControlSwitchData.LEFT) == FlagState.RED
+                && FlagState.colour(false, true, ControlSwitchData.RIGHT) == FlagState.GREEN, "red is on, green is off");
         helper.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 100)
-    public static void theRightSideIsTheOnActionAndAnOldSavedSwitchSendsWhatItAlwaysSent(GameTestHelper helper) {
+    public static void theRightSideIsTheOnActionAndAnOldSavedSwitchKeepsItsPosition(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X, ORIGIN_Z, "switch-direction", s -> {
             PanelComponent sw = s.place(ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12));
             ControlSwitchData data = (ControlSwitchData) sw.data();
@@ -276,13 +276,13 @@ public final class SwitchDirectionTests {
             helper.assertTrue(sw.type().clickValue(sw, sw.w() * 0.85, sw.h() * 0.5) == 1.0 && sw.type().clickValue(sw, sw.w() * 0.15, sw.h() * 0.5) == -1.0
                     && sw.type().clickValue(sw, sw.w() * 0.5, sw.h() * 0.5) == 0.0, "right third +1, left third -1, the middle 0");
             helper.assertTrue(PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, 1.0, 0), "PRESS right refused");
-            helper.assertTrue(sw.output(0) == 1.0 && sw.output(1) == 1.0 && sw.output(2) == 0.0 && data.lastOperated == 1,
-                    "the right position raises the open output (the on command)");
+            helper.assertTrue(sw.output(0) == 1.0 && sw.output(1) == 0.0 && sw.output(2) == 1.0 && data.lastOperated == 1,
+                    "the right position raises the close output (clockwise closes: the on command)");
             helper.assertTrue(FlagState.colour(false, false, data.lastOperated) == FlagState.RED, "and leaves the target red");
             PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
             helper.assertTrue(PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, -1.0, 0), "PRESS left refused");
-            helper.assertTrue(sw.output(0) == -1.0 && sw.output(1) == 0.0 && sw.output(2) == 1.0 && data.lastOperated == -1,
-                    "the left position raises the close output (the off command)");
+            helper.assertTrue(sw.output(0) == -1.0 && sw.output(1) == 1.0 && sw.output(2) == 0.0 && data.lastOperated == -1,
+                    "the left position raises the open output (counterclockwise opens: the off command)");
             helper.assertTrue(FlagState.colour(false, false, data.lastOperated) == FlagState.GREEN, "and leaves the target green");
             PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
 
@@ -306,8 +306,8 @@ public final class SwitchDirectionTests {
             PanelComponent held = new PanelComponent(7, ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12), "P-1");
             held.data().load(old);
             held.type().onLoaded(held);
-            helper.assertTrue(held.output(0) == 1.0 && held.output(1) == 1.0 && held.output(2) == 0.0,
-                    "a switch saved at +1 (START) still holds the open output after loading");
+            helper.assertTrue(held.output(0) == 1.0 && held.output(1) == 0.0 && held.output(2) == 1.0,
+                    "a switch saved at +1 (START) holds the close output after loading (the right turn closes)");
             helper.assertTrue(FlagState.colour(false, false, loaded.lastOperated) == FlagState.RED, "and its target is red, whatever FlagRed it had saved");
         });
     }
@@ -352,6 +352,185 @@ public final class SwitchDirectionTests {
             } finally {
                 AlarmSounds.setObserver(null);
             }
+        });
+    }
+
+    /** Whether the point lies on the face of {@code flag} as placed (any of its triangles, edges included). */
+    private static boolean onFlag(BakedPanelModel.Part flag, Placement place, float px, float py) {
+        for (int f = 0; f < flag.faceCount; f++) {
+            float[] x = new float[4];
+            float[] y = new float[4];
+            for (int c = 0; c < 4; c++) {
+                x[c] = place.x(flag.corner(f, c, 0));
+                y[c] = place.y(flag.corner(f, c, 1));
+            }
+            for (int[] t : new int[][] {{0, 1, 2}, {0, 2, 3}}) {
+                double area = (x[t[1]] - x[t[0]]) * (y[t[2]] - y[t[0]]) - (x[t[2]] - x[t[0]]) * (y[t[1]] - y[t[0]]);
+                if (Math.abs(area) < 1.0e-9) {
+                    continue;
+                }
+                double u = ((x[t[1]] - px) * (y[t[2]] - py) - (x[t[2]] - px) * (y[t[1]] - py)) / area;
+                double v = ((x[t[2]] - px) * (y[t[0]] - py) - (x[t[0]] - px) * (y[t[2]] - py)) / area;
+                double w = 1.0 - u - v;
+                if (u >= -1.0e-4 && v >= -1.0e-4 && w >= -1.0e-4) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The owner's rule for the GE and Westinghouse switches (2026-12-06), which have one target flag and no lamps: the flag
+     * carries white CLOSE while it is red and white OPEN while it is green (nothing while it is the neutral dark), fixed, fitted
+     * inside the flag's face at every size of every model of the style table.
+     */
+    @GameTest(template = "empty")
+    public static void theTargetFlagReadsCloseWhenRedAndOpenWhenGreenInsideTheFlagInEveryStyle(GameTestHelper helper) {
+        helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.text(FlagState.RED).equals("CLOSE")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.GREEN).equals("OPEN")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.NEUTRAL) == null, "red CLOSE, green OPEN, the neutral flag blank");
+        helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.INK == 0xFFFFFF, "white");
+        helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.CLOSE.equals(ControlSwitchModel.RED_LENS_TEXT)
+                && dev.bwr.mod.panel.model.FlagLegend.OPEN.equals(ControlSwitchModel.GREEN_LENS_TEXT), "the same words as the classic lamp lenses");
+        // what the flag shows: a red lamp input, or the last turn to the right, is red (CLOSE); green the other way
+        helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(true, false, 0)).equals("CLOSE")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, true, 0)).equals("OPEN")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, false, ControlSwitchData.RIGHT)).equals("CLOSE")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, false, ControlSwitchData.LEFT)).equals("OPEN")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.colour(false, false, 0)) == null, "the word follows the flag's colour");
+        List<PanelStyles.Entry> rows = switchRows();
+        helper.assertTrue(rows.stream().anyMatch(r -> r.style().equals(PanelStyles.GE)) && rows.stream().anyMatch(r -> r.style().equals(PanelStyles.WESTINGHOUSE)),
+                "both styles are in the table");
+        for (PanelStyles.Entry row : rows) {
+            String id = row.models().get(0);
+            BakedPanelModel model = HardwareStage.shipped(id);
+            BakedPanelModel.Part flag = model.part("target");
+            helper.assertTrue(flag != null && flag.role == BakedPanelModel.Role.FLAG && !flag.moving(), id + " has a fixed target flag");
+            for (Footprint size : ComponentTypes.CONTROL_SWITCH.footprints()) {
+                for (float aspect : new float[] {1.0f, 1.41f}) {
+                    Placement place = Placement.fit(model, size.w(), size.h(), aspect);
+                    String where = id + " at " + size.w() + "x" + size.h() + " row aspect " + aspect;
+                    float[] box = dev.bwr.mod.panel.model.FlagLegend.box(flag, place, aspect);
+                    helper.assertTrue(box != null, where + ": the engraving fits the flag");
+                    float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, top = -Float.MAX_VALUE;
+                    for (int f = 0; f < flag.faceCount; f++) {
+                        for (int c = 0; c < 4; c++) {
+                            minX = Math.min(minX, place.x(flag.corner(f, c, 0)));
+                            maxX = Math.max(maxX, place.x(flag.corner(f, c, 0)));
+                            top = Math.max(top, flag.corner(f, c, 2) * place.scale);
+                        }
+                    }
+                    for (int i = 0; i <= 4; i++) {
+                        for (int j = 0; j <= 2; j++) {
+                            float px = box[0] + box[2] * i / 4.0f;
+                            float py = box[1] + box[3] * j / 2.0f;
+                            helper.assertTrue(onFlag(flag, place, px, py), where + ": the engraving's point " + px + "," + py + " is on the flag");
+                        }
+                    }
+                    helper.assertTrue(Math.abs(box[0] + box[2] / 2 - (minX + maxX) / 2) < 1.0e-3f, where + ": centred across the flag");
+                    helper.assertTrue(box[2] >= 0.5f * (maxX - minX), where + ": using most of the flag's width: " + box[2] + " of " + (maxX - minX));
+                    helper.assertTrue(Math.abs(box[2] / box[3] - dev.bwr.mod.panel.model.FlagLegend.TEXT_W / (dev.bwr.mod.panel.model.FlagLegend.TEXT_H * aspect)) < 1.0e-3f,
+                            where + ": the box has the text's shape");
+                    helper.assertTrue(box[4] >= top - 1.0e-5f, where + ": on top of the flag's face");
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The owner's rule for the Device (2026-12-06): a BREAKER switch (the default) reads CLOSE on red and OPEN on green, a VALVE
+     * switch OPEN on red and CLOSED on green, on the classic lamps and on the target flag of every style; the words fit every
+     * model's flag; the outputs are the same for both (clockwise raises "close").
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aValveSwitchReadsOpenOnRedAndClosedOnGreenAndABreakerCloseAndOpenInEveryStyle(GameTestHelper helper) {
+        String breaker = ControlSwitchData.DEVICE_BREAKER;
+        String valve = ControlSwitchData.DEVICE_VALVE;
+        helper.assertTrue(new ControlSwitchData().device.equals(breaker), "a new switch is a breaker switch");
+        helper.assertTrue(ControlSwitchData.redEngraving(breaker).equals("CLOSE") && ControlSwitchData.greenEngraving(breaker).equals("OPEN"),
+                "breaker lamps: red CLOSE, green OPEN");
+        helper.assertTrue(ControlSwitchData.redEngraving(valve).equals("OPEN") && ControlSwitchData.greenEngraving(valve).equals("CLOSED"),
+                "valve lamps: red OPEN, green CLOSED");
+        helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.text(FlagState.RED, false).equals("CLOSE")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.GREEN, false).equals("OPEN")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.RED, true).equals("OPEN")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.GREEN, true).equals("CLOSED")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.NEUTRAL, true) == null, "the flag: the same words by device, blank when neutral");
+        helper.assertTrue(java.util.Arrays.equals(ControlSwitchData.defaultTexts(breaker), new String[] {"CLOSE", "OPEN", "CLOSE", "OPEN"})
+                && java.util.Arrays.equals(ControlSwitchData.defaultTexts(valve), new String[] {"CLOSE", "OPEN", "OPEN", "CLOSED"}),
+                "default legends and captions: right CLOSE, left OPEN for both; captions red CLOSE / green OPEN on a breaker, red OPEN / green CLOSED on a valve");
+        // The flag's last-operation colour follows the valve's meaning: the left turn opens it (red, OPEN), the right turn closes it.
+        helper.assertTrue(FlagState.colour(false, false, ControlSwitchData.LEFT, true) == FlagState.RED
+                && FlagState.colour(false, false, ControlSwitchData.RIGHT, true) == FlagState.GREEN
+                && FlagState.colour(false, false, ControlSwitchData.RIGHT, false) == FlagState.RED
+                && FlagState.colour(true, false, ControlSwitchData.RIGHT, true) == FlagState.RED, "a valve's flag: red after opening, green after closing; a lit lamp wins");
+        // The flag's box is shaped for the longest word, CLOSED: every word fits it in every model.
+        helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.TEXT_W >= 35.0f, "the box is made for CLOSED (35 font pixels)");
+        for (PanelStyles.Entry row : switchRows()) {
+            BakedPanelModel model = HardwareStage.shipped(row.models().get(0));
+            helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.box(model.part("target"), Placement.fit(model, 8, 12), 1.0f) != null,
+                    row.models().get(0) + ": the flag has room for the words");
+        }
+        // The outputs do not depend on the device.
+        HardwareStage.run(helper, ORIGIN_X + 64, ORIGIN_Z, "switch-device", s -> {
+            PanelComponent sw = s.place(ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12));
+            ((ControlSwitchData) sw.data()).device = valve;
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, 1.0, 0);
+            helper.assertTrue(sw.output(1) == 0.0 && sw.output(2) == 1.0, "a valve switch turned right raises close");
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, -1.0, 0);
+            helper.assertTrue(sw.output(1) == 1.0 && sw.output(2) == 0.0, "and turned left raises open");
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
+        });
+    }
+
+    /** The Device is saved only for a valve, round-trips, an old save is a breaker, and the wrench edit moves only default captions. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theDeviceRoundTripsThroughSaveAndAnOldSaveIsABreaker(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X + 128, ORIGIN_Z, "switch-device-save", s -> {
+            ControlSwitchData fresh = new ControlSwitchData();
+            helper.assertTrue(!fresh.toTag().contains("Device"), "a breaker writes no Device key");
+            ControlSwitchData valve = new ControlSwitchData();
+            valve.device = ControlSwitchData.DEVICE_VALVE;
+            CompoundTag tag = valve.toTag();
+            helper.assertTrue(tag.getString("Device").equals("valve"), "a valve writes Device = valve");
+            ControlSwitchData loaded = new ControlSwitchData();
+            loaded.load(tag);
+            helper.assertTrue(loaded.device.equals(ControlSwitchData.DEVICE_VALVE) && loaded.toTag().equals(tag), "and loads back the same");
+            CompoundTag old = fresh.toTag();
+            old.remove("Device");
+            old.putString("RedText", "RUN");
+            ControlSwitchData oldLoaded = new ControlSwitchData();
+            oldLoaded.load(old);
+            helper.assertTrue(oldLoaded.device.equals(ControlSwitchData.DEVICE_BREAKER) && oldLoaded.redText.equals("RUN"), "a save with no Device is a breaker, its captions kept");
+            CompoundTag odd = old.copy();
+            odd.putString("Device", "pump");
+            ControlSwitchData unknown = new ControlSwitchData();
+            unknown.load(odd);
+            helper.assertTrue(unknown.device.equals(ControlSwitchData.DEVICE_BREAKER), "an unknown device is a breaker");
+            // The wrench screen: Device is a setting; made a valve, a new switch's captions follow, a player's own caption stays.
+            helper.assertTrue(ComponentTypes.CONTROL_SWITCH.configSchema().stream().anyMatch(f -> f.key().equals("Device")
+                    && f.options().equals(ControlSwitchData.DEVICES)), "Device is in the switch's settings, breaker and valve");
+            PanelComponent sw = s.place(ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12));
+            s.wrench();
+            CompoundTag config = new CompoundTag();
+            config.putString("Device", "valve");
+            CompoundTag edit = new CompoundTag();
+            edit.put("Config", config);
+            helper.assertTrue(PanelOps.configure(s.player, s.origin, sw.id(), edit), "the edit is taken");
+            ControlSwitchData data = (ControlSwitchData) sw.data();
+            helper.assertTrue(data.device.equals("valve") && data.redText.equals("OPEN") && data.greenText.equals("CLOSED")
+                    && data.openText.equals("CLOSE") && data.closeText.equals("OPEN"), "made a valve: red OPEN, green CLOSED: " + data.toTag());
+            config = new CompoundTag();
+            config.putString("Device", "breaker");
+            config.putString("GreenText", "SHUT");
+            edit = new CompoundTag();
+            edit.put("Config", config);
+            PanelOps.configure(s.player, s.origin, sw.id(), edit);
+            helper.assertTrue(data.device.equals("breaker") && data.redText.equals("CLOSE") && data.greenText.equals("SHUT"),
+                    "back to a breaker: the default red caption follows, the caption the player typed stays: " + data.toTag());
         });
     }
 

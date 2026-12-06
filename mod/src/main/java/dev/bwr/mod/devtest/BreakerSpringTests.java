@@ -121,7 +121,7 @@ public final class BreakerSpringTests {
             int expected = rig.look.spring() ? spring : plain;
             rig.plain = plain;
             PanelComponent c = rig.component;
-            check(rig, c.output(0) == expected && c.output(1) == (expected > 0 ? 1.0 : 0.0) && c.output(2) == (expected < 0 ? 1.0 : 0.0),
+            check(rig, c.output(0) == expected && c.output(1) == (expected < 0 ? 1.0 : 0.0) && c.output(2) == (expected > 0 ? 1.0 : 0.0),
                     when + ": expected the handle at " + expected);
         }
     }

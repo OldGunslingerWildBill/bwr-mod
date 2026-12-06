@@ -362,8 +362,8 @@ public final class WaterValveTests {
                 var sw = rig.place(ComponentTypes.CONTROL_SWITCH, 6, 0, Footprint.of(8, 12));
                 var other = valveAt(l, root.offset(-8, 0, 10), Direction.EAST);
                 h.assertTrue(rig.bindOut(sw, 1, other.getBlockPos(), "open", 1.0) == WiringOps.Result.OK, "the switch's OPEN flag binds to the open command");
-                rig.op(sw, OperateAction.SET, ControlSwitchData.OPEN);
-                h.assertTrue(other.target() == 1.0, "switch to OPEN: the valve is demanded fully open: " + other.target());
+                rig.op(sw, OperateAction.SET, ControlSwitchData.LEFT);
+                h.assertTrue(other.target() == 1.0, "switch to the left (OPEN): the valve is demanded fully open: " + other.target());
                 rig.op(sw, OperateAction.SET, ControlSwitchData.NORMAL);
                 h.assertTrue(other.target() == 0.0, "switch to NORMAL: demanded closed: " + other.target());
                 // the signals a gauge may measure

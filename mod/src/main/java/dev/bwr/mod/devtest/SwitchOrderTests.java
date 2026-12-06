@@ -44,7 +44,7 @@ public final class SwitchOrderTests {
     }
 
     private static void expect(GameTestHelper helper, PanelComponent sw, int position, int flag, String when) {
-        helper.assertTrue(sw.output(0) == position && sw.output(1) == (position > 0 ? 1.0 : 0.0) && sw.output(2) == (position < 0 ? 1.0 : 0.0)
+        helper.assertTrue(sw.output(0) == position && sw.output(1) == (position < 0 ? 1.0 : 0.0) && sw.output(2) == (position > 0 ? 1.0 : 0.0)
                         && ((ControlSwitchData) sw.data()).lastOperated == flag,
                 when + ": expected the handle at " + position + " and the flag on " + flag + ", got " + state(sw));
     }

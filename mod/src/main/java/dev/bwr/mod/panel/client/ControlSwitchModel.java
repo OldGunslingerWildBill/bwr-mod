@@ -13,8 +13,9 @@ import dev.bwr.mod.panel.component.PanelComponent;
  * position (+1), and the name of the current position is along the bottom.
  * Lamps are driven by the inputs (0 red, 1 green) and glow
  * full-bright; no signal leaves them dark. Each lens is engraved in white, as real
- * plant lamp lenses are: CLOSE on the red one, OPEN on the green one. That is fixed
- * text, not a setting: red always means on / closed and green off / open.
+ * plant lamp lenses are, by the switch's Device: CLOSE on the red one and OPEN on the green one
+ * for a breaker (red = closed = on), OPEN on the red one and CLOSED on the green one for a valve
+ * (red = valve open). Fixed text: only the Device chooses it.
  * Everything is laid out in fractions
  * of the footprint so the larger size scales the same way.
  */
@@ -22,10 +23,10 @@ public final class ControlSwitchModel implements ComponentModel {
     /** Lamp centres as a fraction of the width: green (off) on the left, red (on) on the right, over the side they belong to. */
     public static final float GREEN_X = 0.25f;
     public static final float RED_X = 0.75f;
-    /** The engraving of the lamp lenses: fixed, uppercase, white. Red is always on / closed, green off / open. */
-    public static final String RED_LENS_TEXT = "CLOSE";
-    public static final String GREEN_LENS_TEXT = "OPEN";
-    public static final int LENS_INK = 0xFFFFFF;
+    /** The engraving of a breaker switch's lamp lenses: fixed, uppercase, white (a valve switch reads OPEN / CLOSED: {@link ControlSwitchData#redEngraving}). */
+    public static final String RED_LENS_TEXT = dev.bwr.mod.panel.model.FlagLegend.CLOSE;
+    public static final String GREEN_LENS_TEXT = dev.bwr.mod.panel.model.FlagLegend.OPEN;
+    public static final int LENS_INK = dev.bwr.mod.panel.model.FlagLegend.INK;
     /** How much of a lens's edge is left clear on each side of its engraving. */
     private static final float LENS_MARGIN = 0.12f;
     /** The lens stands 1.8 (dark) or 1.9 (lit) above the face; the engraving is a hair above the lit lens. */
@@ -91,10 +92,11 @@ public final class ControlSwitchModel implements ComponentModel {
         }
         if (context.lod() == PanelRenderContext.LOD_FULL) {
             // The engraved lenses, close up only like all engraved text: white on the lit lens (and glowing with it) and on the dark one.
+            // The words follow the Device: CLOSE / OPEN on a breaker, OPEN / CLOSED on a valve.
             float[] r = lensTextBox(w * RED_X, y, lamp);
-            ModelDraw.centreText(context, RED_LENS_TEXT, r[0], r[1], r[2], r[3], LENS_TEXT_Z, LENS_INK, red);
+            ModelDraw.centreText(context, ControlSwitchData.redEngraving(data.device), r[0], r[1], r[2], r[3], LENS_TEXT_Z, LENS_INK, red);
             float[] g = lensTextBox(w * GREEN_X, y, lamp);
-            ModelDraw.centreText(context, GREEN_LENS_TEXT, g[0], g[1], g[2], g[3], LENS_TEXT_Z, LENS_INK, green);
+            ModelDraw.centreText(context, ControlSwitchData.greenEngraving(data.device), g[0], g[1], g[2], g[3], LENS_TEXT_Z, LENS_INK, green);
         }
         int position = Math.max(-1, Math.min(1, (int) Math.round(component.output(0))));
         float cx = w / 2.0f;

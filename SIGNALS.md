@@ -393,7 +393,7 @@ Block entity `RedstoneConverterBlockEntity`; CC peripheral `bwr_redstone_convert
 | `toggle` | Switch on / off each press | PULSE | 0 to 1 |
 | `follow` | Follow a switch (on while it is on) | BOOLEAN | 0 to 1 (0.5 or more is on) |
 
-Right-clicking a switch or button with the converter selected in the Networking Wrench links it (control switch: right turn = `turn_on`, left turn = `turn_off`; pushbutton: on, off or toggle by role; toggle, key and push-turn switch: `follow`, and the converter takes the switch's present position at once). A lamp or any other part opens its normal binding screen, so `on` and `off` can be wired to lamps and relays by hand.
+Right-clicking a switch or button with the converter selected in the Networking Wrench links it (control switch: right turn, its `close` output = `turn_on`, left turn, its `open` output = `turn_off`; pushbutton: on, off or toggle by role; toggle, key and push-turn switch: `follow`, and the converter takes the switch's present position at once). A lamp or any other part opens its normal binding screen, so `on` and `off` can be wired to lamps and relays by hand.
 CC: `isOn()`, `setOn(bool)`, `toggle()`.
 
 ## Lube oil valve

@@ -439,12 +439,12 @@ public final class PanelInputTests {
             helper.assertTrue(sw.w() == 8 && sw.h() == 12 && sw.outputCount() == 3 && sw.inputCount() == 2, "8x12, three outputs, two lamps");
             helper.assertTrue(((ControlSwitchData) sw.data()).spring, "spring return is the default");
 
-            helper.assertTrue(s.operate(pos, sw, OperateAction.PRESS, -1), "hold at CLOSE");
-            helper.assertTrue(sw.output(0) == -1 && sw.output(1) == 0 && sw.output(2) == 1, "position -1, close=1, open=0");
+            helper.assertTrue(s.operate(pos, sw, OperateAction.PRESS, -1), "hold at the left (OPEN)");
+            helper.assertTrue(sw.output(0) == -1 && sw.output(1) == 1 && sw.output(2) == 0, "position -1, open=1, close=0");
             helper.assertTrue(s.operate(pos, sw, OperateAction.PRESS, -1) && sw.output(0) == -1, "the repeat keeps it there");
             helper.assertTrue(s.operate(pos, sw, OperateAction.RELEASE, 0), "let go");
             helper.assertTrue(sw.output(0) == 0 && sw.output(1) == 0 && sw.output(2) == 0, "the spring takes it back to NORMAL");
-            helper.assertTrue(s.operate(pos, sw, OperateAction.PRESS, 1) && sw.output(0) == 1 && sw.output(1) == 1 && sw.output(2) == 0, "hold at OPEN");
+            helper.assertTrue(s.operate(pos, sw, OperateAction.PRESS, 1) && sw.output(0) == 1 && sw.output(1) == 0 && sw.output(2) == 1, "hold at the right (CLOSE)");
             helper.assertTrue(s.operate(pos, sw, OperateAction.PRESS, 0) && sw.output(0) == 0, "pressing the middle is NORMAL");
             s.operate(pos, sw, OperateAction.RELEASE, 0);
 
@@ -476,12 +476,12 @@ public final class PanelInputTests {
             helper.assertTrue(s.configure(pos, sw, config("Spring", false, "OpenText", "START", "RedText", "RUN")), "no spring");
             s.operate(pos, sw, OperateAction.PRESS, 1);
             s.operate(pos, sw, OperateAction.RELEASE, 0);
-            helper.assertTrue(sw.output(0) == 1 && sw.output(1) == 1, "stays at OPEN after release");
+            helper.assertTrue(sw.output(0) == 1 && sw.output(2) == 1, "stays at the right (CLOSE) after release");
             var registries = s.level.registryAccess();
             PanelBlockEntity reloaded = new PanelBlockEntity(be.getBlockPos(), be.getBlockState());
             reloaded.loadWithComponents(be.saveWithoutMetadata(registries), registries);
             PanelComponent copy = reloaded.component(sw.id());
-            helper.assertTrue(copy.output(0) == 1 && copy.output(1) == 1 && copy.output(2) == 0, "a latched handle comes back after a restart");
+            helper.assertTrue(copy.output(0) == 1 && copy.output(1) == 0 && copy.output(2) == 1, "a latched handle comes back after a restart");
             ControlSwitchData data = (ControlSwitchData) copy.data();
             helper.assertTrue(!data.spring && data.openText.equals("START") && data.redText.equals("RUN"), "captions saved");
             // Turning the spring back on lands on NORMAL.
@@ -1024,7 +1024,7 @@ public final class PanelInputTests {
             PanelComponent csCopy = reloadedAt.get(pCs).component(cs.id());
             ControlSwitchData csData = (ControlSwitchData) csCopy.data();
             helper.assertTrue(!csData.spring && csData.closeText.equals("STOP") && csData.greenText.equals("STOPPED")
-                    && csCopy.output(0) == -1 && csCopy.output(2) == 1, "control switch");
+                    && csCopy.output(0) == -1 && csCopy.output(1) == 1, "control switch");
             KeySwitchData ksData = (KeySwitchData) reloadedAt.get(pKs).component(ks.id()).data();
             helper.assertTrue(ksData.keyCode.equals("VAULT") && ksData.requireKey
                     && reloadedAt.get(pKs).component(ks.id()).output(0) == 1.0, "key switch");

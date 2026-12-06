@@ -606,9 +606,10 @@ public final class PanelModelTests {
                 && caption.align() == BakedPanelModel.Align.CENTER, "the component label at the caption anchor, scaled by cap height");
         Legends.Item close = find(items, "CLOSE");
         Legends.Item open = find(items, "OPEN");
-        // The grip turns clockwise to the right, on position (+1), so its legend (OpenText) is on the right and the off legend (CloseText) on the left.
-        helper.assertTrue(close != null && close.rotation() == -55.0f && close.x() < caption.x(), "CLOSE at the left anchor, tilted -55");
-        helper.assertTrue(open != null && open.rotation() == 55.0f && open.x() > caption.x(), "OPEN at the right anchor, tilted +55");
+        // The grip turns clockwise to the right, on position (+1), so its legend (OpenText, CLOSE on a new switch) is on the right and the
+        // off legend (CloseText, OPEN on a new switch) on the left.
+        helper.assertTrue(open != null && open.rotation() == -55.0f && open.x() < caption.x(), "OPEN at the left anchor, tilted -55 (a new switch's left, off legend)");
+        helper.assertTrue(close != null && close.rotation() == 55.0f && close.x() > caption.x(), "CLOSE at the right anchor, tilted +55 (a new switch's right, on legend)");
         helper.assertTrue(find(items, "NORMAL") == null && find(items, "MSIV-A") != null, "no NORMAL anchor, none drawn; the maker is not drawn");
         helper.assertTrue(caption.ink() == PanelModelParser.INK_LIGHT, "light ink on the black plate");
         ControlSwitchData data = (ControlSwitchData) component.data();

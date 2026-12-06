@@ -37,8 +37,9 @@ import java.util.List;
  *
  * <h3>What each part does to the converter (latching, like a breaker)</h3>
  * <ul>
- *   <li><b>Control switch:</b> turned to its right ("open" side, START or CLOSE) switches the converter ON and it stays on; turned to
- *       its left (STOP or TRIP) switches it OFF. NORMAL or AUTO, including a spring coming back to centre, changes nothing. Its red lamp
+ *   <li><b>Control switch:</b> turned to its right (clockwise, the "close" output: CLOSE or START) switches the converter ON and it stays on; turned to
+ *       its left (counterclockwise, the "open" output: OPEN, STOP or TRIP) switches it OFF. A link made before the owner's rule
+ *       of 2026-12-06 (the right turn raised "open") acts the other way round until it is made again. NORMAL or AUTO, including a spring coming back to centre, changes nothing. Its red lamp
  *       shows ON and its green lamp OFF, wired here only where those lamp inputs were empty.</li>
  *   <li><b>Toggle switch, key switch:</b> the converter follows the switch: on while the switch is on, off while it is off.</li>
  *   <li><b>Push-turn switch:</b> the converter follows its position: ARM is on, AUTO is off.</li>
@@ -147,12 +148,13 @@ public final class ConverterLinkOps {
         ComponentType type = component.type();
         String label = component.label();
         if (type == ComponentTypes.CONTROL_SWITCH) {
-            // output 1 "open" (handle turned right) is on, output 2 "close" (turned left) is off; the position output is not used.
+            // output 2 "close" (handle turned right, clockwise: close = on) is on, output 1 "open" (turned left: open = off) is off;
+            // the position output is not used.
             if (!fits(component, 1, 1) || !fits(component, 2, 1)) {
                 return tooMany(player, component);
             }
-            component.addSink(1, momentary(converterPos, ConverterSignals.TURN_ON));
-            component.addSink(2, momentary(converterPos, ConverterSignals.TURN_OFF));
+            component.addSink(2, momentary(converterPos, ConverterSignals.TURN_ON));
+            component.addSink(1, momentary(converterPos, ConverterSignals.TURN_OFF));
             int lamps = fillLamp(component, 0, converterPos, ConverterSignals.ON) + fillLamp(component, 1, converterPos, ConverterSignals.OFF);
             finish(level, owner, component);
             say(player, lamps == 2
