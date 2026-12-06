@@ -255,6 +255,17 @@ public class PowerModuleBlockEntity extends BlockEntity {
     public static synchronized Set<BlockPos> lpSections(Level level){var s=LP_SECTIONS.get(level);return s==null?Set.of():Set.copyOf(s);}
     private void rememberLp(){if(level!=null&&!level.isClientSide()&&!isRemoved()&&lp())synchronized(PowerModuleBlockEntity.class){LP_SECTIONS.computeIfAbsent(level,k->new HashSet<>()).add(worldPosition.immutable());}}
     private void forgetLp(){if(level!=null&&!level.isClientSide())synchronized(PowerModuleBlockEntity.class){var s=LP_SECTIONS.get(level);if(s!=null)s.remove(worldPosition);}}
+    // ---- bearing smoke (TURBINE-MAINTENANCE.md, "Sounds"): how hard the bearings smoke, 0 to TurbineSounds.SMOKE_LEVELS. An effect only: worked
+    // out once a second from the bearing temperature and the shaft damage (TurbineSounds.wail), sent to the clients when it changes, never saved.
+    private int bearingSmoke;
+    /** A generator sends its clients nothing until its bearings have smoked (then also that they stopped). */
+    private boolean smokeSent;
+    public int bearingSmoke(){return bearingSmoke;}
+    void setBearingSmoke(int n){n=Math.max(0,Math.min(TurbineSounds.SMOKE_LEVELS,n));if(n!=bearingSmoke){bearingSmoke=n;smokeSent=true;syncMaintenance();}}
+    /** The client's tick (the controller cell only): the smoke of its bearings, drawn there and nowhere else. */
+    public static void clientTick(Level level,BlockPos pos,BlockState state,PowerModuleBlockEntity be){if(be.bearingSmoke>0)BearingSmoke.tick(level,be);}
+    /** The steam flow a section's admission passes at full load, kg/s (0 for a generator): what its flow is a fraction of. */
+    public double ratedSteamKgPerS(){return block().generator()?0:admissionCapacityKgPerS();}
     private void syncMaintenance(){if(level!=null&&!level.isClientSide())level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);}
     public boolean live(){return level!=null&&!isRemoved()&&dev.bwr.mod.world.LoadedWorld.blockEntity(level, worldPosition)==this;}
     void beginAccounting(){
@@ -640,10 +651,12 @@ public class PowerModuleBlockEntity extends BlockEntity {
         var t=new CompoundTag();if(lp()){if(coverOff)t.putBoolean("CoverOff",true);if(bladesOut!=0)t.putByte("BladesOut",(byte)bladesOut);
             if(bladesThrown!=0)t.putByte("Thrown",(byte)bladesThrown);t.put("Blades",doubles(blades));}
         saveWreck(t);
+        if(bearingSmoke>0)t.putByte("BearingSmoke",(byte)bearingSmoke);
         return t;
     }
     @Override public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket(){
-        return !block().generator()?net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this):null;
+        // A generator has nothing of the casing to draw: the only thing it sends is the smoke of its bearings.
+        return !block().generator()||smokeSent?net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this):null;
     }
     @Override public void handleUpdateTag(CompoundTag t,HolderLookup.Provider registries){readMaintenance(t);}
     @Override public void onDataPacket(net.minecraft.network.Connection net,net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt,HolderLookup.Provider registries){readMaintenance(pkt.getTag());}
@@ -651,6 +664,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         coverOff=t.getBoolean("CoverOff");bladesOut=t.getByte("BladesOut")&3;bladesThrown=t.getByte("Thrown")&3;
         var l=t.getList("Blades",6);for(int f=0;f<blades.length;f++)blades[f]=f<l.size()?finite(l.getDouble(f),1):0;
         loadWreck(t);
+        bearingSmoke=Math.max(0,Math.min(TurbineSounds.SMOKE_LEVELS,t.getByte("BearingSmoke")));
     }
     @Override protected void saveAdditional(CompoundTag t,HolderLookup.Provider registries) {
         super.saveAdditional(t,registries);t.putDouble("RPM",rpm);

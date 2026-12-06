@@ -112,7 +112,7 @@ public final class PowerTrain {
         TurbineAuxTrain.step(train,active,now);
         if(destruct>0&&step.rpm()>=destruct&&start.getLevel() instanceof net.minecraft.server.level.ServerLevel server)shakeApart(server,train);
         thrownAndShaking(train,active,now);
-        if(now%20==0&&start.getLevel() instanceof net.minecraft.server.level.ServerLevel server){TurbineFires.second(server,train,active);TurbineSounds.whine(server,active);}
+        if(now%20==0&&start.getLevel() instanceof net.minecraft.server.level.ServerLevel server){TurbineFires.second(server,train,active);TurbineSounds.whine(server,active);TurbineSounds.wail(server,active);TurbineSounds.roar(server,active);}
         // A mid-tick connection can include a half already processed. Couple it
         // once after the new half's step; never repeat steam or electrical work.
         if(active.size()!=train.size()) {

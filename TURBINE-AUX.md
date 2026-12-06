@@ -57,7 +57,8 @@ delivered flow over the need, 0 to 1.
   60 K above 115 C.** That damage is the turbine's existing shaft damage (the counter overspeed and wet-steam wear add to); there is no
   second model. Alarm at 100 C. **Past 300 C (about a minute at rated speed) the oil left in the bearing's housing catches fire** (200 L
   out of the tanks), and running pumps then feed the fire: see Turbine fires in [TURBINE-MAINTENANCE.md](TURBINE-MAINTENANCE.md). A train
-  whose tanks hold no oil has nothing to burn.
+  whose tanks hold no oil has nothing to burn. **You hear and see it coming:** over 115 C the bearing wails, louder as the damage builds,
+  and its housings smoke (TURBINE-MAINTENANCE.md, *A running hall*); sound and smoke only, nothing acts on them.
 - **Hot oil.** Oil temperature is bearing heat (3 MW at rated speed) minus the cooler and 15 kW/K to the hall, over the oil's thermal
   mass. The cooler is a 150 kW/K exchanger on 20 kg/s of cooling water: with 13 C water the oil settles near 50 C, with no water it
   keeps climbing (about 0.17 K/s at 10,000 L). Hot oil lifts the bearing temperature one for one, so a failed cooler takes minutes

@@ -47,6 +47,9 @@ public final class BwrSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_OVERSPEED_WHINE = register("turbine_overspeed_whine");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_FIRE_OIL = register("turbine_fire_oil");
     public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_FIRE_HYDROGEN = register("turbine_fire_hydrogen");
+    /** A running turbine hall (TURBINE-MAINTENANCE.md, "Sounds"): a bearing screaming as it runs dry of oil, and the roar of a loaded set. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_BEARING_WAIL = register("turbine_bearing_wail");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TURBINE_HALL_ROAR = register("turbine_hall_roar");
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String path) {
         return SOUNDS.register(path, () -> SoundEvent.createVariableRangeEvent(BwrMod.id(path)));

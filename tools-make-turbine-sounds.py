@@ -30,6 +30,12 @@ material is noise, so two copies add to a steady level instead of pulsing):
                                        narrow bands of noise round a weak pure tone. The game raises its pitch with the shaft speed.
   turbine_fire_oil_a/b.ogg      1.6 s  a deep oil-fire roar: a 60-600 Hz body that flutters, low whoomphs and a crackle (two variants).
   turbine_fire_hydrogen_a/b.ogg 1.6 s  a hydrogen fire's hiss-roar: a 700-7000 Hz jet, a 80-300 Hz roar under it, little crackle (two variants).
+  turbine_bearing_wail_a/b.ogg  1.6 s  a bearing run dry of oil: a metal-on-metal scream, unsteady partials between 2 and 5 kHz that waver
+                                       and chatter (stick-slip), over a rough 0.5-2.4 kHz grind and a gritty scrape (two variants). The game
+                                       raises its volume, and its pitch a little, with the damage.
+  turbine_hall_roar_a/b/c.ogg   1.6 s  a loaded turbine set: a deep steady roar of steam and machinery, mostly 40-450 Hz, with the 30, 60
+                                       and 120 Hz of the shaft and generator as bands of noise and a little 0.6-4 kHz steam hiss (three
+                                       variants, so the sections of one set do not play the same samples). Its volume follows the load.
 
 The converter step (a supplied recording, never committed with the mod unless its owner allows it):
 
@@ -383,6 +389,73 @@ def fire_hydrogen(seed):
     return equal_power(finish(soft_clip(mix * 0.5, 1.4), 0.86, 0.01))
 
 
+#: The scream's partials at pitch 1: not harmonic (a dry journal squeals at the modes of its shell), all between 2 and 5 kHz.
+WAIL_PARTIALS = ((2900.0, 1.00), (3740.0, 0.62), (4630.0, 0.40), (2180.0, 0.34))
+#: RMS of the finished loops before their fades. The wail is as loud as the other pseudo-loops; the roar is 5 dB under the oil fire: it is a
+#: bed for the rest, played by every section of a set at once.
+WAIL_RMS, ROAR_RMS = 0.20, 0.145
+
+
+def to_rms(x, rms, peak_limit=0.93):
+    """No DC, the RMS at `rms` (the peak never over peak_limit), a 10 ms fade at the very ends."""
+    import numpy as np
+    x = x - np.mean(x)
+    x = x * (rms / (np.sqrt(np.mean(x ** 2)) + 1e-12))
+    x = x * min(1.0, peak_limit / np.max(np.abs(x)))
+    k = int(0.01 * SAMPLE_RATE)
+    x[:k] *= np.sin(np.linspace(0, np.pi / 2, k)) ** 2
+    x[-k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 2
+    return x
+
+
+def bearing_wail(seed):
+    """A journal bearing running dry: the babbitt wiped, steel on steel. Not the whine's clean blade-passing tone: the pitch is never still
+    (a slow wander of +-4 %, a faster 5-9 Hz waver), every partial is a narrow band of noise swept with it, and the whole is chopped by
+    stick-slip chatter round 115 Hz and sits on rough grinding noise."""
+    import numpy as np
+    n = int(LOOP_S * SAMPLE_RATE)
+    t = np.arange(n) / SAMPLE_RATE
+    r = rng(seed)
+    # The pitch: a slow random wander and a faster waver whose own rate drifts.
+    wander = np.clip(shaped_noise(n, seed + 1, lambda f: 1.0 / np.sqrt(1.0 + (f / 1.6) ** 4)) / 2.2, -1, 1)
+    waver_rate = 6.5 + 2.0 * np.clip(shaped_noise(n, seed + 2, lambda f: 1.0 / np.sqrt(1.0 + (f / 0.9) ** 4)) / 2.2, -1, 1)
+    waver = np.sin(2 * np.pi * np.cumsum(waver_rate) / SAMPLE_RATE + r.uniform(0, 6.283))
+    bend = 1.0 + 0.040 * wander + 0.014 * waver
+    scream = np.zeros(n)
+    for k, (freq, amp) in enumerate(WAIL_PARTIALS):
+        # each partial drifts a little on its own, so they slide against each other
+        own = 1.0 + 0.006 * np.clip(shaped_noise(n, seed + 10 + k, lambda f: 1.0 / np.sqrt(1.0 + (f / 3.0) ** 4)) / 2.2, -1, 1)
+        phase = 2 * np.pi * np.cumsum(freq * bend * own) / SAMPLE_RATE + r.uniform(0, 6.283)
+        # a narrow band of noise (about 70 Hz wide) carried on the swept frequency, and a weaker pure line in it
+        lows = lambda f: 1.0 / np.sqrt(1.0 + (f / 35.0) ** 4)
+        i, q = shaped_noise(n, seed + 20 + k, lows), shaped_noise(n, seed + 30 + k, lows)
+        scream += amp * (0.75 * (i * np.cos(phase) - q * np.sin(phase)) + 0.45 * np.sin(phase)) * smooth_envelope(n, seed + 40 + k, 5.0, 0.4)
+    # Stick-slip: the journal grabs and lets go about 115 times a second, unevenly; it chops the scream and the grind.
+    chatter_rate = 115.0 * (1.0 + 0.10 * np.clip(shaped_noise(n, seed + 3, lambda f: 1.0 / np.sqrt(1.0 + (f / 4.0) ** 4)) / 2.2, -1, 1))
+    chatter = 0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(chatter_rate) / SAMPLE_RATE)
+    stick = np.clip(0.62 + 0.38 * shaped_noise(n, seed + 4, lambda f: 1.0 / np.sqrt(1.0 + (f / 18.0) ** 4)) / 1.6, 0.15, 1.0)
+    scream *= (0.45 + 0.55 * chatter ** 1.5) * stick
+    # The grind under it, rough at the chatter rate, and a gritty scrape above.
+    grind = shaped_noise(n, seed + 5, band(500, 2400, 2, 3)) * (0.35 + 0.65 * chatter ** 3) * smooth_envelope(n, seed + 6, 9.0, 0.5)
+    scrape = shaped_noise(n, seed + 7, band(5200, 9500, 2, 3)) * stick * smooth_envelope(n, seed + 8, 12.0, 0.6)
+    mix = soft_clip(0.55 * scream, 1.8) + 0.30 * grind + 0.08 * scrape
+    return equal_power(to_rms(mix, WAIL_RMS))
+
+
+def hall_roar(seed):
+    """The hall round a loaded set: steam through the casings and the machine itself. Steady (a slow +-10 % breathing only), deep, with no
+    pure tone that two overlapping copies could beat on: the shaft and generator lines are narrow bands of noise."""
+    import numpy as np
+    n = int(LOOP_S * SAMPLE_RATE)
+    body = shaped_noise(n, seed + 1, band(42, 450, 2, 2)) * smooth_envelope(n, seed + 2, 2.0, 0.10)
+    low = shaped_noise(n, seed + 3, band(24, 90, 2, 3)) * smooth_envelope(n, seed + 4, 3.0, 0.15)
+    hum = sum(a * shaped_noise(n, seed + 10 + k, narrow(f, w)) * smooth_envelope(n, seed + 20 + k, 2.5, 0.2)
+              for k, (f, w, a) in enumerate(((30.0, 4.0, 0.5), (60.0, 5.0, 1.0), (120.0, 7.0, 0.7), (180.0, 9.0, 0.3))))
+    hiss = shaped_noise(n, seed + 5, band(600, 4000, 2, 1)) * smooth_envelope(n, seed + 6, 6.0, 0.15)
+    mix = 1.0 * body + 0.45 * low + 0.34 * hum + 0.15 * hiss
+    return equal_power(to_rms(mix, ROAR_RMS))
+
+
 def sounds(synth_excursion=False):
     """(name, samples) of everything the default run writes. The excursion is only synthesised on request (the fallback)."""
     out = []
@@ -395,6 +468,8 @@ def sounds(synth_excursion=False):
     out += [("turbine_overspeed_whine", overspeed_whine()),
             ("turbine_fire_oil_a", fire_oil(400)), ("turbine_fire_oil_b", fire_oil(500)),
             ("turbine_fire_hydrogen_a", fire_hydrogen(600)), ("turbine_fire_hydrogen_b", fire_hydrogen(700))]
+    out += [("turbine_bearing_wail_a", bearing_wail(800)), ("turbine_bearing_wail_b", bearing_wail(900)),
+            ("turbine_hall_roar_a", hall_roar(1000)), ("turbine_hall_roar_b", hall_roar(1100)), ("turbine_hall_roar_c", hall_roar(1200))]
     return out
 
 

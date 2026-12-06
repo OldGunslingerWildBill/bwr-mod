@@ -1161,6 +1161,8 @@
   "subtitle.bwr.turbine_overspeed_whine": "Turbine whines faster",
   "subtitle.bwr.turbine_fire_oil": "Oil fire roars",
   "subtitle.bwr.turbine_fire_hydrogen": "Hydrogen fire hisses",
+  "subtitle.bwr.turbine_bearing_wail": "Dry turbine bearing wails",
+  "subtitle.bwr.turbine_hall_roar": "Turbine roars",
   "item.bwr.full_core_display": "Full Core Display",
   "component.bwr.full_core_display": "Full Core Display",
   "item.bwr.rod_select_matrix": "Rod Select Matrix",

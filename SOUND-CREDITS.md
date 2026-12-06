@@ -193,6 +193,9 @@ rumbles. Same project licence as the rest of the project's assets.
 | `bwr:turbine_overspeed_whine` | `turbine_overspeed_whine.ogg` | 1.6 s | synthesised | `subtitle.bwr.turbine_overspeed_whine` |
 | `bwr:turbine_fire_oil` | `turbine_fire_oil_a.ogg`, `turbine_fire_oil_b.ogg` | 1.6 s each | synthesised | `subtitle.bwr.turbine_fire_oil` |
 | `bwr:turbine_fire_hydrogen` | `turbine_fire_hydrogen_a.ogg`, `turbine_fire_hydrogen_b.ogg` | 1.6 s each | synthesised | `subtitle.bwr.turbine_fire_hydrogen` |
+| `bwr:turbine_bearing_wail` | `turbine_bearing_wail_a.ogg`, `turbine_bearing_wail_b.ogg` | 1.6 s each | synthesised | `subtitle.bwr.turbine_bearing_wail` |
+| `bwr:turbine_hall_roar` | `turbine_hall_roar_a.ogg`, `turbine_hall_roar_b.ogg`, `turbine_hall_roar_c.ogg` | 1.6 s each | synthesised | `subtitle.bwr.turbine_hall_roar` |
 
 `tools-audit-sounds.py` audits them apart from the silent placeholders (the event, its subtitle, each file's Vorbis structure, mono 48 kHz,
-length and size); `RumbleClientCheck` decodes them with Minecraft's decoder.
+length and size); `RumbleClientCheck` decodes them with Minecraft's decoder. The bearing wail and the hall roar (a bearing run dry of oil, and
+a loaded turbine set; no third-party audio, like the rest) are decoded and measured by the turbine hall client check (`TurbineHallClientCheck`).

@@ -126,5 +126,13 @@
   "turbine_fire_hydrogen": {
     "subtitle": "subtitle.bwr.turbine_fire_hydrogen",
     "sounds": [{"name": "bwr:turbine_fire_hydrogen_a", "stream": false}, {"name": "bwr:turbine_fire_hydrogen_b", "stream": false}]
+  },
+  "turbine_bearing_wail": {
+    "subtitle": "subtitle.bwr.turbine_bearing_wail",
+    "sounds": [{"name": "bwr:turbine_bearing_wail_a", "stream": false}, {"name": "bwr:turbine_bearing_wail_b", "stream": false}]
+  },
+  "turbine_hall_roar": {
+    "subtitle": "subtitle.bwr.turbine_hall_roar",
+    "sounds": [{"name": "bwr:turbine_hall_roar_a", "stream": false}, {"name": "bwr:turbine_hall_roar_b", "stream": false}, {"name": "bwr:turbine_hall_roar_c", "stream": false}]
   }
 }

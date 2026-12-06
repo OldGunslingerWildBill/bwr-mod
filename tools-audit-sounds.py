@@ -34,6 +34,10 @@ SYNTHESISED = {
     "turbine_overspeed_whine": (("turbine_overspeed_whine",), 1.5, 1.7, 60_000),
     "turbine_fire_oil": (("turbine_fire_oil_a", "turbine_fire_oil_b"), 1.5, 1.7, 60_000),
     "turbine_fire_hydrogen": (("turbine_fire_hydrogen_a", "turbine_fire_hydrogen_b"), 1.5, 1.7, 60_000),
+    # A running hall (the same pseudo-loops, 1.6 s): a bearing run dry of oil wails (two variants), a loaded set roars (three variants,
+    # one picked at random for each section of a set).
+    "turbine_bearing_wail": (("turbine_bearing_wail_a", "turbine_bearing_wail_b"), 1.5, 1.7, 60_000),
+    "turbine_hall_roar": (("turbine_hall_roar_a", "turbine_hall_roar_b", "turbine_hall_roar_c"), 1.5, 1.7, 60_000),
     # The control-room alarm and panel sounds (tools-make-alarm-sounds.py, docs/ALARM-SOUNDS.md). They were silent placeholders until alpha.64; the fifth
     # figure is their own smallest size: a 4 kB file is a silent placeholder (3,981 bytes), a real click of a quarter second is 4.9 kB or more.
     # The horn is a seamless loop of four whole 0.64 s cycles: exactly 2.56 s (122,880 samples), nothing else loops without a click.
