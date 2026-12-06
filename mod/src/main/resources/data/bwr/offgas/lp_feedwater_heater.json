@@ -48,7 +48,7 @@
         3
       ],
       "face": "west",
-      "pipe": "water"
+      "pipe": "steam"
     },
     {
       "role": "DRAIN_IN",
@@ -58,7 +58,7 @@
         8
       ],
       "face": "east",
-      "pipe": "water"
+      "pipe": "steam"
     }
   ],
   "cells": [

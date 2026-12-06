@@ -37,26 +37,31 @@ public final class HeatingPlumbing {
 
     /** The ends reached from the flange at {@code start} facing {@code out}, passing through heaters (water) or the MSR (steam). */
     public static List<End> ends(Level level, BlockPos start, Direction out, boolean steam, BlockPos ownRoot) {
+        return ends(level, start, out, steam, ownRoot, false);
+    }
+
+    /** As {@link #ends}; with {@code shutToo} the ends behind a shut valve are reported as well, with an opening of 0. */
+    public static List<End> ends(Level level, BlockPos start, Direction out, boolean steam, BlockPos ownRoot, boolean shutToo) {
         List<End> found = new ArrayList<>();
         Set<BlockPos> through = new HashSet<>();
         if (ownRoot != null) through.add(ownRoot);
-        walk(level, start, out, steam, 1.0, 0, found, through);
+        walk(level, start, out, steam, 1.0, 0, found, through, shutToo);
         return found;
     }
 
-    private static void walk(Level level, BlockPos start, Direction out, boolean steam, double opening, int depth, List<End> found, Set<BlockPos> through) {
+    private static void walk(Level level, BlockPos start, Direction out, boolean steam, double opening, int depth, List<End> found, Set<BlockPos> through, boolean shutToo) {
         var graph = PipeTopology.get(level, start, out, steam, false);
         if (graph.truncated()) return;
         for (var route : PipeTopology.routes(level, graph)) {
             var node = route.node();
-            if (node.kind() != PipeTopology.Kind.END || route.opening() <= 0) continue;
-            double narrow = Math.min(opening, route.opening());
+            if (node.kind() != PipeTopology.Kind.END || route.opening() <= 0 && !shutToo) continue;
+            double narrow = Math.max(0.0, Math.min(opening, route.opening()));
             var s = node.state();
             found.add(new End(node.pos(), node.face(), s, narrow));
             if (s.getBlock() instanceof HeatingEquipmentBlock machine && depth < MAX_MACHINES_IN_SERIES) {
                 var next = machine.passThrough(node.pos(), s, node.face());
                 if (next != null && through.add(machine.root(node.pos(), s)))
-                    walk(level, next.pos(), next.face(), steam, narrow, depth + 1, found, through);
+                    walk(level, next.pos(), next.face(), steam, narrow, depth + 1, found, through, shutToo);
             }
         }
     }
@@ -78,6 +83,53 @@ public final class HeatingPlumbing {
             found = next;
         }
         return found;
+    }
+
+    /** Where a cascade line leads. */
+    public enum DrainKind { NONE, HEATER, CONDENSER_MAKEUP, CONDENSER_INLET, SHUT }
+
+    /**
+     * Where the cascade line leaving a flange leads: the controller of the heater whose DRAIN_IN it reaches, or of the condenser whose
+     * shell it ends on (a cascade inlet). A heater is preferred to a condenser (the cascade is what the line is for). SHUT: the only way
+     * on is through a closed valve. NONE: the flange is not piped to anything that takes the cascade. CONDENSER_MAKEUP is the old way
+     * (before a66 the drains were water pipe to a condenser make-up flange): a water pipe still standing on the flange is followed to it.
+     */
+    public record DrainRoute(DrainKind kind, BlockPos target) {
+        public static final DrainRoute UNPIPED = new DrainRoute(DrainKind.NONE, null);
+        public boolean heater() { return kind == DrainKind.HEATER; }
+        public boolean condenser() { return kind == DrainKind.CONDENSER_MAKEUP || kind == DrainKind.CONDENSER_INLET; }
+        public boolean piped() { return kind != DrainKind.NONE; }
+    }
+
+    public static DrainRoute drainRoute(Level level, BlockPos flange, Direction out, BlockPos ownRoot) {
+        BlockPos heater = null, inlet = null;
+        boolean shut = false;
+        for (var e : ends(level, flange, out, true, ownRoot, true)) {
+            var s = e.state();
+            BlockPos h = null, i = null;
+            if (s.getBlock() instanceof FeedwaterHeaterBlock b && HeatingEquipmentBlock.DRAIN_IN.equals(b.roleAt(s, e.face()))) {
+                BlockPos root = b.root(e.pos(), s);
+                if (!root.equals(ownRoot) && b.controller(level, e.pos(), s) instanceof FeedwaterHeaterBlockEntity) h = root;
+            } else if (dev.bwr.mod.condenser.CondenserBlock.drainInlet(s, e.face())
+                    && LoadedWorld.blockEntity(level, e.pos()) instanceof dev.bwr.mod.condenser.CondenserBlockEntity part && part.owner() != null && part.owner().ready()) {
+                i = part.owner().getBlockPos();
+            }
+            if (h == null && i == null) continue;
+            if (!(e.opening() > 0)) { shut = true; continue; }
+            if (h != null && heater == null) heater = h;
+            if (i != null && inlet == null) inlet = i;
+        }
+        if (heater != null) return new DrainRoute(DrainKind.HEATER, heater);
+        if (inlet != null) return new DrainRoute(DrainKind.CONDENSER_INLET, inlet);
+        if (shut) return new DrainRoute(DrainKind.SHUT, null);
+        // An older build: the drain was a water pipe to a condenser make-up flange. The flange no longer takes water pipe, but a
+        // water pipe that still stands on it is followed, so that plant keeps returning its drains.
+        BlockPos beside = flange.relative(out);
+        if (level.isLoaded(beside) && level.getBlockState(beside).is(dev.bwr.mod.registry.BwrBlocks.HIGH_PRESSURE_WATER_PIPE.get())) {
+            var c = condenser(level, ends(level, beside, null, false, ownRoot));
+            if (c != null) return new DrainRoute(DrainKind.CONDENSER_MAKEUP, c.getBlockPos());
+        }
+        return DrainRoute.UNPIPED;
     }
 
     /** The condenser whose make-up flange a drain run reaches, or null. */

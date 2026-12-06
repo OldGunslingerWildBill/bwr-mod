@@ -29,6 +29,9 @@ public final class CondenserItem extends BlockItem {
                 "status.bwr.condenser_item.two_round_side_ports_hotwell_makeup_water_in",
                 "Two round side ports: hotwell makeup water in.").withStyle(ChatFormatting.AQUA));
         lines.add(BwrText.tr(
+                "status.bwr.condenser_item.heater_drain_inlet",
+                "Heater cascade: end the last heater's steam line on any face of the shell.").withStyle(ChatFormatting.AQUA));
+        lines.add(BwrText.tr(
                 "status.bwr.condenser_item.snaps_across_the_lp_shaft_main_pipes_face",
                 "Snaps across the LP shaft; main pipes face the hall sides.").withStyle(ChatFormatting.GRAY));
         lines.add(BwrText.tr(

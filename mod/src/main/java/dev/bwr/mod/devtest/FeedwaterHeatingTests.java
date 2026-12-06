@@ -180,15 +180,20 @@ public final class FeedwaterHeatingTests {
 
         /** An MSR teed onto the header by one cold reheat flange and the second heating steam flange. */
         void addMsr() {
+            addMsr(0);
+        }
+
+        /** The same, {@code north} blocks further north: clear of the heater column, for a plant that has both. */
+        void addMsr(int north) {
             var block = BwrBlocks.MOISTURE_SEPARATOR_REHEATER.get();
             var lay = block.layoutOf();
-            int xw = tapX, zN = HZ - 30;
+            int xw = tapX, zN = HZ - 30 - north;
             // branch from the main header north past the MSR's north end
             PowerModuleRuntimeCheck.pipe(l, new BlockPos(xw, HY + 5, HZ - 6), new BlockPos(xw, HY + 5, zN - 1));
             // root: the west face of the cold reheat cell outside is x = xw; its floor-level pipe rises to the branch
             var cold = lay.port(HeatingEquipmentBlock.STEAM_IN);
             BlockPos offset = lay.portPos(BlockPos.ZERO, Direction.NORTH, cold);
-            BlockPos root = new BlockPos(xw + 1, HY, HZ - 25).subtract(new BlockPos(offset.getX(), 0, offset.getZ()));
+            BlockPos root = new BlockPos(xw + 1, HY, HZ - 25 - north).subtract(new BlockPos(offset.getX(), 0, offset.getZ()));
             place(block, root, Direction.NORTH);
             var s = l.getBlockState(root);
             var in = block.spot(root, s, HeatingEquipmentBlock.STEAM_IN);
@@ -199,6 +204,60 @@ public final class FeedwaterHeatingTests {
             for (BlockPos p = stub; p.getY() <= HY + 5; p = p.above()) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
             for (int x = stub.getX() - 1; x >= xw; x--) { var p = new BlockPos(x, HY + 5, stub.getZ()); l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3); }
             msr = (MoistureSeparatorReheaterBlockEntity) l.getBlockEntity(root);
+        }
+
+        /** A pipe run through the corners given, each leg along one axis: water pipe, or steam line. */
+        void run(boolean steam, BlockPos... corners) {
+            for (int i = 1; i < corners.length; i++) {
+                if (steam) PowerModuleRuntimeCheck.pipe(l, corners[i - 1], corners[i]);
+                else waterPipe(l, corners[i - 1], corners[i]);
+            }
+            // a corner block placed before its neighbours has to look again
+            for (BlockPos c : corners) {
+                var block = steam ? BwrBlocks.PRESSURISED_TUBE.get() : null;
+                if (steam) l.setBlock(c, block.stateWithConnections(l, c), 3); else l.setBlock(c, BwrBlocks.HIGH_PRESSURE_WATER_PIPE.get().stateWithConnections(l, c), 3);
+            }
+        }
+
+        HeatingEquipmentBlock.PortSpot spot(dev.bwr.mod.heating.HeatingEquipmentBlockEntity be, String role) {
+            return ((HeatingEquipmentBlock) be.getBlockState().getBlock()).spot(be.getBlockPos(), be.getBlockState(), role);
+        }
+
+        /** Each heater's DRAIN_OUT piped to the DRAIN_IN of the next colder one, in the gap between the two. */
+        void pipeCascade() {
+            for (int i = heaters.size() - 1; i >= 1; i--) {
+                var out = spot(heaters.get(i), HeatingEquipmentBlock.DRAIN_OUT);
+                var in = spot(heaters.get(i - 1), HeatingEquipmentBlock.DRAIN_IN);
+                BlockPos a = out.pos().relative(out.face()), b = in.pos().relative(in.face());
+                run(true, a, new BlockPos(a.getX(), a.getY(), b.getZ()), b);
+            }
+        }
+
+        /** The coldest heater's DRAIN_OUT piped down and across to the north side of the first condenser's shell, onto a plain shell cell: returns that cell. */
+        BlockPos pipeLastDrainToCondenserShell() {
+            var c = condensers.get(0);
+            var layout = c.layout();
+            var facing = c.getBlockState().getValue(dev.bwr.mod.condenser.CondenserBlock.FACING);
+            var cell = layout.cells.stream().filter(x -> x.local().equals(new BlockPos(5, 2, 8))).findFirst().orElseThrow();
+            BlockPos shell = layout.world(c.getBlockPos(), facing, cell);
+            BlockPos end = shell.north();
+            var out = spot(heaters.get(0), HeatingEquipmentBlock.DRAIN_OUT);
+            BlockPos a = out.pos().relative(out.face());
+            // The last leg comes straight at the shell: a drain inlet is where a pipe ends on the shell, not where one passes it.
+            run(true, a, new BlockPos(a.getX(), end.getY(), a.getZ()), new BlockPos(a.getX(), end.getY(), end.getZ() - 2), new BlockPos(end.getX(), end.getY(), end.getZ() - 2), end);
+            return shell;
+        }
+
+        /** The MSR's separator outlet and reheater outlet, joined in one steam line, to the hottest heater's DRAIN_IN. */
+        void pipeMsrDrainsToTopHeater() {
+            var top = heaters.get(heaters.size() - 1);
+            var sep = spot(msr, HeatingEquipmentBlock.SEPARATOR_DRAIN);
+            var in = spot(top, HeatingEquipmentBlock.DRAIN_IN);
+            BlockPos a = sep.pos().relative(sep.face()), b = in.pos().relative(in.face());
+            run(true, a, new BlockPos(a.getX(), HY - 2, a.getZ()), new BlockPos(b.getX(), HY - 2, a.getZ()), new BlockPos(b.getX(), HY - 2, b.getZ()), b);
+            var outlet = spot(msr, HeatingEquipmentBlock.REHEATER_DRAIN);
+            BlockPos r = outlet.pos().relative(outlet.face());
+            run(true, r, new BlockPos(r.getX(), HY - 2, r.getZ()), new BlockPos(a.getX(), HY - 2, a.getZ()));
         }
 
         ReactorEccsBus bus() {
@@ -488,6 +547,111 @@ public final class FeedwaterHeatingTests {
             note("drains: upper %.0f kg/s out, lower %.0f kg/s in %.0f out, lower lost %.2f kg", upper.drainKgPerS(), lower.drainKgPerS(), result.drainInKgPerS(), lower.lostDrainKg());
             double granted = plant.heaters.stream().mapToDouble(x -> x.extractionKgPerS()).sum();
             h.assertTrue(lower.drainKgPerS() > 0.6 * granted, "the drain out of the string should carry the extraction steam: " + lower.drainKgPerS() + " vs " + granted);
+        });
+    }
+
+    /**
+     * The whole cascade, piped: MSR to HP heater 1, then HP 2, LP 3, LP 2, LP 1, and from there into a drain inlet on the condenser shell.
+     * No water is lost on the way, the drain is colder at each step, and the string draws less extraction steam than it did before the
+     * MSR's drains were piped into it.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_cascade", timeoutTicks = 2400)
+    public static void theMsrDrainsCascadeThroughTheHeatersToTheCondenserAndSaveExtraction(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), true, "LP", "LP", "LP", "HP", "HP");
+            plant.steamPerTick = 97.0;
+            plant.addMsr(16);
+            plant.pipeCascade();
+            BlockPos shell = plant.pipeLastDrainToCondenserShell();
+            var l = plant.l;
+            var condenser = plant.condensers.get(0);
+            // The steam line ended on the shell made that face a cascade inlet, and joined it.
+            h.assertTrue(dev.bwr.mod.condenser.CondenserBlock.drainInlet(l.getBlockState(shell), Direction.NORTH), "a steam line ended on the shell did not make a cascade inlet");
+            h.assertTrue(l.getBlockState(shell.north()).getValue(net.minecraft.world.level.block.PipeBlock.SOUTH), "the pipe did not join the drain inlet");
+            h.assertTrue(l.getBlockState(shell).getValue(dev.bwr.mod.condenser.CondenserBlock.PORT) == dev.bwr.mod.condenser.CondenserBlock.Port.NONE, "the test's shell cell is a modelled port");
+            h.assertTrue(condenser.drainInletCount() >= 1 && condenser.ready(), "the condenser does not count its drain inlet, or stopped being whole: " + condenser.drainInletCount());
+            h.assertTrue(l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, shell, Direction.NORTH) == null, "a cascade inlet is a fluid handler");
+            // A pipe that passes the shell, or turns beside it, is not a drain line: only one that ends on it, coming straight at the face.
+            BlockPos passing = shell.north(2).east(), beside = shell.north().east();
+            h.assertTrue(l.getBlockState(passing).is(Blocks.AIR) && l.getBlockState(beside).is(Blocks.AIR), "the test's spare cells are taken");
+            l.setBlock(beside, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, beside), 3);
+            h.assertTrue(!dev.bwr.mod.condenser.CondenserBlock.drainInlet(l.getBlockState(shell), Direction.NORTH) && !l.getBlockState(shell.north()).getValue(net.minecraft.world.level.block.PipeBlock.SOUTH),
+                    "a pipe teed off beside the shell still counts as a drain inlet");
+            l.setBlock(beside, Blocks.AIR.defaultBlockState(), 3);
+            h.assertTrue(dev.bwr.mod.condenser.CondenserBlock.drainInlet(l.getBlockState(shell), Direction.NORTH) && l.getBlockState(shell.north()).getValue(net.minecraft.world.level.block.PipeBlock.SOUTH),
+                    "the drain inlet did not come back when the tee was taken away");
+
+            // Before: the heaters cascade to the condenser; the MSR is in service but its drains are piped nowhere.
+            plant.tick(300);
+            double beforeC = plant.feedwaterC(), beforeMw = plant.work();
+            double before = plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::extractionKgPerS).sum();
+            h.assertTrue(plant.bus().heaterCount() == 5 && PowerSteamNetwork.msr(plant.lp) == plant.msr, "the plant is not whole: heaters " + plant.bus().heaterCount()
+                    + " " + plant.heaters.stream().map(FeedwaterHeaterBlockEntity::problem).toList());
+            h.assertTrue(plant.msr.lostDrainKg() > 0 && !plant.msr.drainConnected() && !plant.msr.reheaterOutletConnected(), "an unpiped MSR should lose its drains and say so");
+            for (int i = 0; i < 5; i++) {
+                var heater = plant.heaters.get(i);
+                h.assertTrue(heater.stage() == i && heater.lostDrainKg() == 0, "heater " + i + " has stage " + heater.stage() + " and lost " + heater.lostDrainKg() + " kg");
+                h.assertTrue(heater.drainRoute().kind() == (i == 0 ? dev.bwr.mod.heating.HeatingPlumbing.DrainKind.CONDENSER_INLET : dev.bwr.mod.heating.HeatingPlumbing.DrainKind.HEATER),
+                        "heater " + i + " drain route " + heater.drainRoute());
+                if (i > 0) h.assertTrue(heater.drainRoute().target().equals(plant.heaters.get(i - 1).getBlockPos()), "heater " + i + " is not piped to the next colder one");
+            }
+            h.assertTrue(plant.heaters.get(4).outsideDrainKgPerS() == 0, "the top heater reports MSR water before any is piped to it");
+
+            // After: separator drain and reheater outlet into HP heater 1.
+            plant.pipeMsrDrainsToTopHeater();
+            plant.tick(200);
+            h.assertTrue(plant.msr.drainConnected() && plant.msr.drainRoute().target().equals(plant.heaters.get(4).getBlockPos()), "the separator drain did not find HP heater 1: " + plant.msr.drainRoute());
+            h.assertTrue(plant.msr.reheaterOutletConnected() && plant.msr.reheaterRoute().target().equals(plant.heaters.get(4).getBlockPos()), "the reheater outlet did not find HP heater 1: " + plant.msr.reheaterRoute());
+            double lostBefore = plant.msr.lostDrainKg() + plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::lostDrainKg).sum();
+            double hotwell = condenser.plant().condensate(), fed = 0;
+            int window = 200;
+            for (int i = 0; i < window; i++) {
+                plant.tick(1);
+                fed += (plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::extractionKgPerS).sum() + plant.msr.separatorDrainKgPerS() + plant.msr.reheaterOutletKgPerS()) / 20;
+            }
+            double lost = plant.msr.lostDrainKg() + plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::lostDrainKg).sum() - lostBefore;
+            double arrived = condenser.plant().condensate() - hotwell;
+            double afterC = plant.feedwaterC(), afterMw = plant.work();
+            double after = plant.heaters.stream().mapToDouble(FeedwaterHeaterBlockEntity::extractionKgPerS).sum();
+            var top = plant.heaters.get(4);
+            note("cascade: MSR separator outlet %.0f kg/s at %.0f kJ/kg, reheater outlet %.1f kg/s at %.0f kJ/kg (heating steam at %.0f psia) into HP heater 1; cascade in there %.0f kg/s at %.0f kJ/kg",
+                    plant.msr.separatorDrainKgPerS(), plant.msr.separatorKJPerKg(), plant.msr.reheaterOutletKgPerS(), plant.msr.reheaterOutletKJPerKg(), plant.msr.reheaterOutletPsia(),
+                    top.drainInKgPerS(), top.drainInKJPerKg());
+            note("cascade: out of each heater, hottest first: %s kg/s at %s kJ/kg (%s C); into the hotwell %.0f kg in %d ticks of %.0f kg sent (lost %.3f kg)",
+                    plant.heaters.reversed().stream().map(x -> String.format("%.0f", x.drainKgPerS())).toList(),
+                    plant.heaters.reversed().stream().map(x -> String.format("%.0f", x.drainOutKJPerKg())).toList(),
+                    plant.heaters.reversed().stream().map(x -> String.format("%.1f", x.drainOutC())).toList(), arrived, window, fed, lost);
+            note("cascade: extraction %s = %.0f kg/s with the MSR drains, %.0f kg/s without (saved %.0f kg/s, %.1f %%); train %.1f MW against %.1f MW; feedwater %.2f C against %.2f C",
+                    plant.heaters.stream().map(x -> String.format("%.0f", x.extractionKgPerS())).toList(), after, before, before - after, 100 * (1 - after / before), afterMw, beforeMw, afterC, beforeC);
+            note("cascade: %s", plant.msr.drainStatus().getString());
+            for (var heater : plant.heaters.reversed()) note("cascade: %s", heater.drainStatus().getString());
+            // No water lost: nothing counted as lost, and what the heaters condensed and the MSR sent is what the hotwell got.
+            h.assertTrue(lost == 0, "drain water was lost with the whole cascade piped: " + lost + " kg");
+            h.assertTrue(Math.abs(arrived - fed) < 0.01 * fed, "the hotwell did not get the water the cascade carried: " + arrived + " kg of " + fed + " kg");
+            // Less extraction for the same feedwater.
+            h.assertTrue(after < before - 20, "the MSR drains did not save extraction steam: " + before + " -> " + after + " kg/s");
+            h.assertTrue(Math.abs(afterC - beforeC) < 0.5, "the drains changed the feedwater temperature: " + beforeC + " -> " + afterC);
+            h.assertTrue(afterMw > beforeMw, "the steam saved did not reach the turbine: " + beforeMw + " -> " + afterMw + " MW");
+            // The MSR's two streams: mass and enthalpy, each at the saturated-water enthalpy of the pressure it left at.
+            double tubePsia = plant.msr.reheaterOutletPsia();
+            h.assertTrue(plant.msr.separatorDrainKgPerS() > 100 && plant.msr.reheaterOutletKgPerS() > 20, "MSR outlets " + plant.msr.separatorDrainKgPerS() + " and " + plant.msr.reheaterOutletKgPerS() + " kg/s");
+            h.assertTrue(tubePsia == MoistureSeparatorReheaterBlockEntity.EXTRACTION_TAP_PSIA, "the reheater outlet is not at the heating steam's pressure: " + tubePsia);
+            h.assertTrue(plant.msr.reheaterOutletKJPerKg() == dev.bwr.core.thermal.Saturation.liquidEnthalpyKJPerKg(tubePsia), "reheater outlet enthalpy " + plant.msr.reheaterOutletKJPerKg());
+            h.assertTrue(plant.msr.separatorKJPerKg() > 600 && plant.msr.separatorKJPerKg() < plant.msr.reheaterOutletKJPerKg(), "separator outlet enthalpy " + plant.msr.separatorKJPerKg());
+            h.assertTrue(Math.abs(top.outsideDrainKgPerS() - plant.msr.separatorDrainKgPerS() - plant.msr.reheaterOutletKgPerS()) < 0.02 * top.outsideDrainKgPerS(),
+                    "HP heater 1 is not receiving the MSR's two streams: " + top.outsideDrainKgPerS());
+            // Hottest to coldest: less energy and more mass at each step.
+            for (int i = 4; i >= 1; i--) {
+                var hot = plant.heaters.get(i);
+                var cold = plant.heaters.get(i - 1);
+                h.assertTrue(hot.drainOutC() > cold.drainOutC() + 20, "the drain is not colder leaving heater " + (i - 1) + ": " + hot.drainOutC() + " -> " + cold.drainOutC());
+                h.assertTrue(cold.drainKgPerS() > hot.drainKgPerS(), "the drain did not grow at heater " + (i - 1));
+                h.assertTrue(Math.abs(cold.drainInKgPerS() - hot.drainKgPerS()) < 0.02 * hot.drainKgPerS(), "heater " + (i - 1) + " drain in " + cold.drainInKgPerS() + " is not the drain out above " + hot.drainKgPerS());
+                h.assertTrue(Math.abs(cold.drainInKJPerKg() - hot.drainOutKJPerKg()) < 2.0, "heater " + (i - 1) + " cascade in enthalpy " + cold.drainInKJPerKg() + " vs " + hot.drainOutKJPerKg());
+                h.assertTrue(hot.drainOutKJPerKg() > cold.drainOutKJPerKg() + 80, "the cascade did not give up energy at heater " + (i - 1));
+            }
+            h.assertTrue(plant.heaters.get(0).drainOutC() < 50, "the drain reaching the condenser is not cold: " + plant.heaters.get(0).drainOutC());
         });
     }
 

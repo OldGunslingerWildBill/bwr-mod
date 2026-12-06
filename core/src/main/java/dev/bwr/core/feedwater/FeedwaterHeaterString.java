@@ -28,6 +28,15 @@ import java.util.List;
  * {@code m_ext (h_ext - h_drain) + m_drain_in (h_drain_in - h_drain) = m_fw (h_out - h_in)}. The cascade is what the
  * drain-in term is: a hotter heater's drain brings heat to a colder one, which then needs less steam.
  *
+ * <h2>Where the drains go</h2>
+ * By default a heater's drain goes to the next lower heater in service, and the lowest one's to the condenser. A heater can also be
+ * told where its drain is piped ({@link Spec#drainTo}: any lower stage, or the condenser), and it can be given drain water from
+ * outside the string ({@link Spec#externalDrainKgPerS}: the moisture separator reheater's separator drain and reheater drain, which
+ * a real plant sends to the high-pressure heaters). That water enters the same balance with its own enthalpy: hotter than the
+ * heater's drain it saves extraction steam, colder it costs a little. A heater that is out of service passes on, unchanged, whatever
+ * drain water reaches it. Mass and energy are conserved through every stage: if the water coming in brings more heat than the
+ * feedwater takes, the heater draws no steam and its drain leaves that much hotter.
+ *
  * <h2>Real, not nominal</h2>
  * Feedwater temperature comes out as the string actually built and supplied. A heater that is out of service (extraction
  * isolated, feedwater bypassed) passes the water through; the heaters after it find colder water and work harder, but a
@@ -69,10 +78,36 @@ public final class FeedwaterHeaterString {
     /** Flow below this fraction of rated is treated as this fraction (a stopped plant would read 0/0). */
     public static final double MINIMUM_FLOW_FRACTION = 0.05;
 
-    /** One heater as the plant has it. {@code steamSupply} is the share of the steam it asked for that it got, 0..1. */
-    public record Spec(Kind kind, boolean inService, double steamSupply, boolean drainsToCondenser) {
+    /** {@link Spec#drainTo}: the drain is not piped to a heater, it follows the string order (the next lower heater in service). */
+    public static final int DRAIN_BY_ORDER = -1;
+
+    /**
+     * One heater as the plant has it. {@code steamSupply} is the share of the steam it asked for that it got, 0..1.
+     *
+     * @param drainsToCondenser      its drain is piped to the condenser
+     * @param drainTo                the stage its drain is piped to, or {@link #DRAIN_BY_ORDER}. Only a lower stage that is built counts
+     *                               (water does not run up the pressure gradient); anything else is treated as not piped.
+     * @param externalDrainKgPerS    drain water arriving from outside the string (the MSR's drains), kg/s
+     * @param externalDrainKJPerKg   its enthalpy, kJ/kg
+     */
+    public record Spec(Kind kind, boolean inService, double steamSupply, boolean drainsToCondenser,
+                       int drainTo, double externalDrainKgPerS, double externalDrainKJPerKg) {
         public Spec(Kind kind, boolean inService) {
             this(kind, inService, 1.0, false);
+        }
+
+        public Spec(Kind kind, boolean inService, double steamSupply, boolean drainsToCondenser) {
+            this(kind, inService, steamSupply, drainsToCondenser, DRAIN_BY_ORDER, 0.0, 0.0);
+        }
+
+        /** This heater with its drain piped to {@code stage}. */
+        public Spec withDrainTo(int stage) {
+            return new Spec(kind, inService, steamSupply, drainsToCondenser, stage, externalDrainKgPerS, externalDrainKJPerKg);
+        }
+
+        /** This heater with {@code kgPerS} of drain water at {@code kJPerKg} arriving from outside the string. */
+        public Spec withExternalDrain(double kgPerS, double kJPerKg) {
+            return new Spec(kind, inService, steamSupply, drainsToCondenser, drainTo, kgPerS, kJPerKg);
         }
     }
 
@@ -97,12 +132,22 @@ public final class FeedwaterHeaterString {
                 kind == Kind.LP ? LP_TAP_MOISTURE : HP_TAP_MOISTURE);
     }
 
-    /** One heater's answer. Cold-to-hot order in {@link Result#heaters()}. */
+    /**
+     * One heater's answer. Cold-to-hot order in {@link Result#heaters()}.
+     *
+     * @param drainC              temperature of the drain leaving, degC (an out-of-service heater: of the water it passes on, 0 when none)
+     * @param drainInKgPerS       drain water coming in, from the heaters above and from outside the string together, kg/s
+     * @param drainOutKgPerS      drain water leaving: what came in plus the steam condensed, kg/s
+     * @param drainInC            temperature the water coming in would have as liquid, degC (0 when none)
+     * @param externalDrainKgPerS the part of {@code drainInKgPerS} that came from outside the string, kg/s
+     * @param drainToStage        the stage the drain goes to, or -1: the condenser
+     */
     public record Heater(int stage, Kind kind, boolean inService, double steamSupply,
                          double inletC, double outletC, double shellPsia, double shellSatC, double ttdC, double dcaC,
                          double drainC, double extractionKgPerS, double idealExtractionKgPerS,
                          double drainInKgPerS, double drainOutKgPerS, boolean drainToCondenser,
-                         double tapEnthalpyKJPerKg, double workAdjustmentKJPerKg) {
+                         double tapEnthalpyKJPerKg, double workAdjustmentKJPerKg,
+                         double drainInC, double externalDrainKgPerS, int drainToStage) {
     }
 
     /**
@@ -111,9 +156,12 @@ public final class FeedwaterHeaterString {
      * @param extractionKgPerS     steam the string draws from the turbine, kg/s
      * @param condenserDrainKgPerS drain water reaching the condenser, kg/s
      * @param condenserDrainC      its temperature, degC (0 when none)
+     * @param externalDrainKgPerS  drain water that came into the string from outside (the MSR), kg/s
+     * @param condenserDrainKJPerKg enthalpy of the drain water reaching the condenser, kJ/kg (0 when none)
      */
     public record Result(double finalC, List<Heater> heaters, double extractionKgPerS,
-                         double condenserDrainKgPerS, double condenserDrainC) {
+                         double condenserDrainKgPerS, double condenserDrainC,
+                         double externalDrainKgPerS, double condenserDrainKJPerKg) {
     }
 
     /**
@@ -167,6 +215,7 @@ public final class FeedwaterHeaterString {
 
         List<Heater> heaters = new ArrayList<>();
         double totalExtraction = 0.0;
+        double totalExternal = 0.0;
         for (int i = 0; i < STAGES; i++) {
             if (slots[i] == null) {
                 continue;
@@ -178,12 +227,58 @@ public final class FeedwaterHeaterString {
             double dca = s.inService() ? actual.drainC[i] - actual.in[i] : 0.0;
             heaters.add(new Heater(i, st.kind(), s.inService(), clamp01(s.steamSupply()),
                     actual.in[i], actual.out[i], actual.shellPsia[i], actual.sat[i], ttd, dca,
-                    s.inService() ? actual.drainC[i] : 0.0, actual.ext[i], ideal.ext[i], actual.drainIn[i],
+                    s.inService() || actual.drainOut[i] > 0.0 ? actual.drainC[i] : 0.0, actual.ext[i], ideal.ext[i], actual.drainIn[i],
                     actual.drainOut[i], s.inService() && actual.toCondenser[i], actual.hExt[i],
-                    ExtractionSteam.workAdjustmentKJPerKg(actual.shellPsia[i])));
+                    ExtractionSteam.workAdjustmentKJPerKg(actual.shellPsia[i]),
+                    actual.drainInC[i], actual.external[i], actual.drainTo[i]));
             totalExtraction += actual.ext[i];
+            totalExternal += actual.external[i];
         }
-        return new Result(actual.finalC, List.copyOf(heaters), totalExtraction, actual.condenserKg, actual.condenserC);
+        return new Result(actual.finalC, List.copyOf(heaters), totalExtraction, actual.condenserKg, actual.condenserC,
+                totalExternal, actual.condenserKg > 0.0 ? actual.condenserKJ / actual.condenserKg : 0.0);
+    }
+
+    /**
+     * Temperature of liquid water of this enthalpy, degC: the inverse of {@link Saturation#subcooledLiquidEnthalpyKJPerKg}. Water hotter
+     * than a shell's saturation flashes there; this is the temperature it would have as liquid, which is what a readout of "how hot is
+     * the drain coming in" wants.
+     */
+    public static double liquidTemperatureC(double enthalpyKJPerKg) {
+        if (!(enthalpyKJPerKg > 0.0)) {
+            return 0.0;
+        }
+        double lo = 0.0;
+        double hi = 374.0;
+        for (int i = 0; i < 60; i++) {
+            double mid = 0.5 * (lo + hi);
+            if (Saturation.subcooledLiquidEnthalpyKJPerKg(mid) < enthalpyKJPerKg) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return 0.5 * (lo + hi);
+    }
+
+    /**
+     * Where the drain of stage {@code i} goes: the condenser (-1) if it is piped there; the lower stage it is piped to, in service or
+     * not (an out-of-service heater passes it on); otherwise the next lower heater in service; the condenser when there is none.
+     */
+    public static int drainDestination(Spec[] slots, int i) {
+        Spec s = slots[i];
+        if (s.drainsToCondenser()) {
+            return -1;
+        }
+        int piped = s.drainTo();
+        if (piped >= 0 && piped < i && slots[piped] != null) {
+            return piped;
+        }
+        for (int j = i - 1; j >= 0; j--) {
+            if (slots[j] != null && slots[j].inService()) {
+                return j;
+            }
+        }
+        return -1;
     }
 
     private static double clamp01(double v) {
@@ -193,9 +288,11 @@ public final class FeedwaterHeaterString {
     private static final class Pass {
         final double[] in = new double[STAGES], out = new double[STAGES], sat = new double[STAGES],
                 shellPsia = new double[STAGES], drainC = new double[STAGES], ext = new double[STAGES],
-                drainIn = new double[STAGES], drainOut = new double[STAGES], hExt = new double[STAGES];
+                drainIn = new double[STAGES], drainOut = new double[STAGES], hExt = new double[STAGES],
+                drainInC = new double[STAGES], external = new double[STAGES];
         final boolean[] duty = new boolean[STAGES], toCondenser = new boolean[STAGES];
-        double finalC, condenserKg, condenserC;
+        final int[] drainTo = new int[STAGES];
+        double finalC, condenserKg, condenserC, condenserKJ;
     }
 
     private static Pass pass(double inlet, double flow, double load, double ntuScale, Spec[] slots, boolean ideal) {
@@ -224,46 +321,70 @@ public final class FeedwaterHeaterString {
         }
         p.finalC = t;
 
-        // Drains run hot to cold; steam follows from the energy balance, heater by heater.
-        double carryKg = 0.0;
-        double carryH = 0.0;
-        int lowest = -1;
-        for (int i = 0; i < STAGES; i++) {
-            if (slots[i] != null && slots[i].inService()) {
-                lowest = i;
-                break;
-            }
-        }
+        // Drains run hot to cold; steam follows from the energy balance, heater by heater. A drain only ever goes to a lower stage, so
+        // by the time a stage is reached everything that drains into it is known.
+        double[] cascadeKg = new double[STAGES];
+        double[] cascadeKJ = new double[STAGES];
         for (int i = STAGES - 1; i >= 0; i--) {
             Spec s = slots[i];
-            if (s == null || !s.inService()) {
+            if (s == null) {
                 continue;
             }
-            Stage st = stage(i);
-            double hIn = Saturation.subcooledLiquidEnthalpyKJPerKg(p.in[i]);
-            double hOut = Saturation.subcooledLiquidEnthalpyKJPerKg(p.out[i]);
-            double hDrain = Saturation.subcooledLiquidEnthalpyKJPerKg(p.drainC[i]);
-            double hTap = Saturation.vapourEnthalpyKJPerKg(p.shellPsia[i])
-                    - st.tapMoisture() * Saturation.latentHeatKJPerKg(p.shellPsia[i]);
-            p.hExt[i] = hTap;
-            double duty = flow * (hOut - hIn);
-            double cascade = carryKg > 0.0 ? carryKg * (carryH - hDrain) : 0.0;
-            double steam = Math.max(0.0, (duty - Math.max(0.0, cascade)) / Math.max(1.0, hTap - hDrain));
-            p.ext[i] = steam;
-            p.drainIn[i] = carryKg;
-            double drainKg = steam + carryKg;
-            p.drainOut[i] = drainKg;
-            boolean terminal = s.drainsToCondenser() || i == lowest;
-            p.toCondenser[i] = terminal;
-            if (terminal) {
-                p.condenserKg += drainKg;
-                p.condenserC = p.condenserKg > 0.0
-                        ? (p.condenserC * (p.condenserKg - drainKg) + p.drainC[i] * drainKg) / p.condenserKg : 0.0;
-                carryKg = 0.0;
-                carryH = 0.0;
+            double externalKg = Double.isFinite(s.externalDrainKgPerS()) && Double.isFinite(s.externalDrainKJPerKg())
+                    ? Math.max(0.0, s.externalDrainKgPerS()) : 0.0;
+            double externalKJ = externalKg > 0.0 ? externalKg * Math.max(0.0, s.externalDrainKJPerKg()) : 0.0;
+            double inKg = cascadeKg[i] + externalKg;
+            double inKJ = cascadeKJ[i] + externalKJ;
+            p.external[i] = externalKg;
+            p.drainIn[i] = inKg;
+            p.drainInC[i] = inKg > 0.0 ? liquidTemperatureC(inKJ / inKg) : 0.0;
+            int to = drainDestination(slots, i);
+            p.drainTo[i] = to;
+            double outKg;
+            double outH;
+            double outC;
+            if (!s.inService()) {
+                // Out of service: no steam, no heat taken; the water that reaches it goes on as it came.
+                if (!(inKg > 0.0)) {
+                    continue;
+                }
+                outKg = inKg;
+                outH = inKJ / inKg;
+                outC = p.drainInC[i];
+                p.drainC[i] = outC;
             } else {
-                carryKg = drainKg;
-                carryH = hDrain;
+                Stage st = stage(i);
+                double hIn = Saturation.subcooledLiquidEnthalpyKJPerKg(p.in[i]);
+                double hOut = Saturation.subcooledLiquidEnthalpyKJPerKg(p.out[i]);
+                double hDrain = Saturation.subcooledLiquidEnthalpyKJPerKg(p.drainC[i]);
+                double hTap = Saturation.vapourEnthalpyKJPerKg(p.shellPsia[i])
+                        - st.tapMoisture() * Saturation.latentHeatKJPerKg(p.shellPsia[i]);
+                p.hExt[i] = hTap;
+                double duty = flow * (hOut - hIn);
+                // Heat the water coming in gives up (or, colder than this heater's drain, takes) on its way to the drain temperature.
+                double brought = inKg > 0.0 ? inKJ - inKg * hDrain : 0.0;
+                double steam = (duty - brought) / Math.max(1.0, hTap - hDrain);
+                outH = hDrain;
+                if (steam < 0.0) {
+                    // More heat came in with the drains than the feedwater takes: no steam is drawn and the drain leaves hotter.
+                    steam = 0.0;
+                    outH = (inKJ - duty) / inKg;
+                    p.drainC[i] = liquidTemperatureC(outH);
+                }
+                p.ext[i] = steam;
+                outKg = steam + inKg;
+                outC = p.drainC[i];
+            }
+            p.drainOut[i] = outKg;
+            if (to < 0) {
+                p.toCondenser[i] = true;
+                p.condenserKg += outKg;
+                p.condenserKJ += outKg * outH;
+                p.condenserC = p.condenserKg > 0.0
+                        ? (p.condenserC * (p.condenserKg - outKg) + outC * outKg) / p.condenserKg : 0.0;
+            } else {
+                cascadeKg[to] += outKg;
+                cascadeKJ[to] += outKg * outH;
             }
         }
         return p;

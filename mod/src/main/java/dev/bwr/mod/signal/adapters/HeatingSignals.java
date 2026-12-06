@@ -20,11 +20,15 @@ final class HeatingSignals {
             .number("shell_level", "Shell level (0.5 is the normal band)", "fraction", 0, 1, FeedwaterHeaterBlockEntity::level)
             .number("extraction_flow", "Extraction steam", "kg/s", 0, 300, FeedwaterHeaterBlockEntity::extractionKgPerS)
             .number("steam_supply", "Share of the steam it wants that it gets", "fraction", 0, 1, FeedwaterHeaterBlockEntity::steamSupply)
-            .number("drain_flow", "Drain out", "kg/s", 0, 600, FeedwaterHeaterBlockEntity::drainKgPerS)
+            .number("drain_flow", "Cascade out", "kg/s", 0, 1000, FeedwaterHeaterBlockEntity::drainKgPerS)
+            .number("drain_enthalpy", "Cascade out enthalpy", "kJ/kg", 0, 1500, FeedwaterHeaterBlockEntity::drainOutKJPerKg)
+            .number("drain_temperature", "Cascade out temperature", "degC", 0, 300, FeedwaterHeaterBlockEntity::drainOutC)
+            .number("drain_in_flow", "Cascade in (heater above and MSR)", "kg/s", 0, 1000, FeedwaterHeaterBlockEntity::drainInKgPerS)
+            .number("drain_in_enthalpy", "Cascade in enthalpy", "kJ/kg", 0, 1500, FeedwaterHeaterBlockEntity::drainInKJPerKg)
             .bool("in_service", "In service", FeedwaterHeaterBlockEntity::inService)
             .bool("water_piped", "Feedwater flanges piped", FeedwaterHeaterBlockEntity::feedwaterConnected)
             .bool("steam_piped", "Extraction steam piped to an HP turbine", FeedwaterHeaterBlockEntity::steamConnected)
-            .bool("drain_piped", "Drain piped to a condenser make-up flange", FeedwaterHeaterBlockEntity::drainConnected)
+            .bool("drain_piped", "Cascade out piped to a heater or a condenser", FeedwaterHeaterBlockEntity::drainConnected)
             .toggle("in_service", "Take in / out of service", (be, v) -> { be.setInService(v >= 0.5); return true; });
 
     static final Schema<MoistureSeparatorReheaterBlockEntity> MSR = new Schema<MoistureSeparatorReheaterBlockEntity>()
@@ -38,6 +42,10 @@ final class HeatingSignals {
             .bool("in_service", "In service", MoistureSeparatorReheaterBlockEntity::inService)
             .bool("heating_steam_piped", "Heating steam piped", MoistureSeparatorReheaterBlockEntity::heatingSteamConnected)
             .bool("live_steam", "Heated with live steam", MoistureSeparatorReheaterBlockEntity::liveHeatingSteam)
-            .bool("drain_piped", "Drain piped to a condenser make-up flange", MoistureSeparatorReheaterBlockEntity::drainConnected)
+            .number("separator_outlet_enthalpy", "Separator outlet enthalpy", "kJ/kg", 0, 1500, MoistureSeparatorReheaterBlockEntity::separatorKJPerKg)
+            .number("reheater_outlet_flow", "Reheater outlet", "kg/s", 0, 200, MoistureSeparatorReheaterBlockEntity::reheaterOutletKgPerS)
+            .number("reheater_outlet_pressure", "Reheater outlet pressure", "psia", 0, 1500, MoistureSeparatorReheaterBlockEntity::reheaterOutletPsia)
+            .number("reheater_outlet_enthalpy", "Reheater outlet enthalpy", "kJ/kg", 0, 1500, MoistureSeparatorReheaterBlockEntity::reheaterOutletKJPerKg)
+            .bool("drain_piped", "An outlet is piped to a heater or a condenser", MoistureSeparatorReheaterBlockEntity::drainConnected)
             .toggle("in_service", "Take in / out of service", (be, v) -> { be.setInService(v >= 0.5); return true; });
 }

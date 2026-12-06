@@ -46,6 +46,19 @@ item. Right-click any part for inventories, flow and heat-rejection readings.
 | Cold cooling water **in** | 2 | Opposite/rear elbows, downward-facing bottom flanges, blue bands | BWR water pipe or Mekanism Mechanical Pipe |
 | Condensate **out** | 1 | Small horizontal rear nozzle between the cold-water elbows | BWR water pipe or Mekanism Mechanical Pipe |
 | Hotwell makeup water **in** | 2 | Round open nozzles on the inset ribbed side, local west | BWR water pipe or Mekanism Mechanical Pipe |
+| Heater cascade **in** (a66) | any | **Anywhere on the shell**: wherever a steam line ends on it | BWR High-Pressure Steam Pipe |
+
+### Heater cascade inlet
+
+The feedwater heater cascade ends at the condenser (FEEDWATER-HEATING.md): the coldest LP heater's `DRAIN_OUT` goes there on a steam line. There is no fixed flange for it.
+**End the steam line on any face of the shell** (any cell that is not one of the modelled ports, any side, top or end) and that face becomes a cascade inlet: the line joins it and a nozzle is drawn
+where it meets the shell (a gasket and a bolted weld-neck flange on the face, a neck as long as the shell is deep at that spot, and a reinforcing pad in the shell's enamel).
+
+* The line has to **end** on the shell, coming straight at the face. A line that runs along the shell, turns beside it or tees off there joins nothing.
+* Only the feedwater heaters and the MSR send anything in. What arrives goes to the **hotwell** with the energy it has left (mass and enthalpy; it mixes like make-up water). It is not a steam dump:
+  a vessel's steam line ended on the shell passes nothing (use the bypass flange).
+* Any number of inlets; they all lead to the one hotwell. CC `getStatus()`: `heaterDrainKgPerS`, `heaterDrainTemperatureC`, `heaterDrainInlets`.
+* Old saves: the inlets are six block state flags that default to off. The make-up flanges are unchanged.
 
 ![Round makeup flanges with connected water pipes](art/models/condenser_ports/hotwell_makeup_ingame.png)
 

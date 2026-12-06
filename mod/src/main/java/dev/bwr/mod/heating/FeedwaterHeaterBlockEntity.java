@@ -19,8 +19,11 @@ import java.util.HashSet;
  * uses the real heater string ({@link FeedwaterHeaterString}) instead of the implicit heating: this heater tells the reactor's bus
  * where it stands, whether it is in service and how much of its extraction steam it is getting, and the bus works out what the string
  * does. Each tick the heater asks the HP turbine it is piped to for its extraction steam (steam the turbine then does not make power
- * with), keeps the condensed steam, and sends it on: to the condenser make-up flange its drain is piped to, or down to the next lower
- * heater of the string, which is the cascade.
+ * with), keeps the condensed steam, and sends it on with whatever drain water came in: into the heater its DRAIN_OUT is piped to
+ * (that heater's DRAIN_IN), into the condenser its drain is piped to (a heater drain inlet anywhere on the shell, or a make-up flange),
+ * or, not piped, down to the next lower heater of the string. That is the cascade. Water from outside the string (the moisture
+ * separator reheater's separator drain and reheater outlet) comes in the same way, and the heat it brings is steam the heater does
+ * not draw.
  */
 public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
     private BlockPos reactorPos, hpPos;
@@ -32,6 +35,13 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
     private double inletC, outletC, ttdC, dcaC, shellPsia, extractionKgPerS, supply = 1, drainKgPerS;
     private String problem = "";
     private boolean staged;
+    private int stage = -1;
+    /** Drain water that came in this tick, all of it and the part from outside the string, kg and kJ; and the same decayed, for steady rates. */
+    private double inKgTick, inKJTick, outsideKgTick, outsideKJTick, inKgAcc, inKJAcc, outsideKgAcc, outsideKJAcc;
+    private double drainOutC, drainOutKJPerKg;
+    /** Where the last drain water went: the heater below, or null (the condenser, or nowhere). */
+    private BlockPos sentTo;
+    private boolean sentByOrder;
 
     public FeedwaterHeaterBlockEntity(BlockPos p, BlockState s) { super(BwrBlockEntities.FEEDWATER_HEATER.get(), p, s); }
 
@@ -47,6 +57,21 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
     public double extractionKgPerS() { return extractionKgPerS; }
     public double steamSupply() { return supply; }
     public double drainKgPerS() { return drainKgPerS; }
+    /** Drain water coming in (the heater above, the MSR), kg/s, and the temperature it would have as liquid, degC. */
+    public double drainInKgPerS() { return inKgAcc * 2; }
+    public double drainInC() { return inKgAcc > 1e-9 ? FeedwaterHeaterString.liquidTemperatureC(inKJAcc / inKgAcc) : 0; }
+    /** The part of the drain coming in that is from outside the heater string (the MSR's separator drain and reheater outlet), kg/s. */
+    public double outsideDrainKgPerS() { return outsideKgAcc * 2; }
+    /** Temperature of the drain leaving, degC, and its enthalpy, kJ/kg; enthalpy of what comes in, kJ/kg. */
+    public double drainOutC() { return drainKgPerS > 0 ? drainOutC : 0; }
+    public double drainOutKJPerKg() { return drainKgPerS > 0 ? drainOutKJPerKg : 0; }
+    public double drainInKJPerKg() { return inKgAcc > 1e-9 ? inKJAcc / inKgAcc : 0; }
+    /** This heater's stage in its string (0 the coldest LP heater, 4 the hottest HP heater), or -1 while it has none. */
+    public int stage() { return staged ? stage : -1; }
+    /** "HP heater 1" (the hottest) to "LP heater 1" (the coldest), or the kind alone while the heater has no stage. */
+    public Component nameForDrain() {
+        return staged ? Component.literal(stageName(stage)) : Component.translatable(kind() == FeedwaterHeaterString.Kind.HP ? "status.bwr.fw_heater.hp" : "status.bwr.fw_heater.lp");
+    }
     public boolean feedwaterConnected() { return fwConnected; }
     public boolean steamConnected() { return hpPos != null; }
     public BlockPos reactor() { return reactorPos; }
@@ -78,7 +103,7 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
         var steamEnds = HeatingPlumbing.ends(l, steam.pos(), steam.face(), true, p);
         var hp = HeatingPlumbing.hpTurbine(l, steamEnds);
         hpPos = hp == null ? null : hp.getBlockPos();
-        surveyDrain(l, p, s, HeatingEquipmentBlock.DRAIN_OUT);
+        drainRoute = surveyDrain(l, p, s, HeatingEquipmentBlock.DRAIN_OUT);
     }
 
     @Override public void serverTick(Level l, BlockPos p, BlockState s) {
@@ -89,6 +114,12 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
         // Condensed steam is kept whatever else is true of the machine.
         double granted = hp == null ? 0 : hp.collectExtraction(p);
         drainHoldKg += granted;
+        drainHoldKJ += granted * dev.bwr.core.thermal.Saturation.subcooledLiquidEnthalpyKJPerKg(DEFAULT_DRAIN_C);
+        inKgAcc = inKgAcc * .9 + inKgTick;
+        inKJAcc = inKJAcc * .9 + inKJTick;
+        outsideKgAcc = outsideKgAcc * .9 + outsideKgTick;
+        outsideKJAcc = outsideKJAcc * .9 + outsideKJTick;
+        inKgTick = inKJTick = outsideKgTick = outsideKJTick = 0;
         wantedAcc = wantedAcc * .9 + wantedTick;
         grantedAcc = grantedAcc * .9 + granted;
         wantedTick = 0;
@@ -103,9 +134,13 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
         else supply = inService ? 0 : 1;
         var bus = EccsNetwork.busFor(l, reactorPos);
         double load = hp == null ? 0 : Math.max(0, hp.flowKgPerS / FeedwaterDesign.RATED_FEEDWATER_FLOW_KG_PER_S);
-        bus.reportHeater(p, t, kind(), rank, inService, supply, load, condenserPos != null);
+        // A drain line that ends at a shut valve is a drain that goes nowhere: the string does not cascade it.
+        boolean outsideWater = outsideKgAcc > 1e-9;
+        bus.reportHeater(p, t, kind(), rank, inService, supply, load, drainRoute.condenser() || drainRoute.kind() == HeatingPlumbing.DrainKind.SHUT,
+                drainRoute.heater() ? drainRoute.target() : null, outsideWater ? outsideKgAcc * 2 : 0, outsideWater ? outsideKJAcc / outsideKgAcc : 0);
         var result = bus.heaterResult(p);
         staged = result != null;
+        if (staged) stage = result.stage();
         if (result == null) {
             problem = bus.heaterCount() > FeedwaterHeaterString.STAGES ? "no_stage" : "";
             zero();
@@ -130,29 +165,56 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
         inletC = outletC = ttdC = dcaC = shellPsia = extractionKgPerS = drainKgPerS = 0;
     }
 
-    /** Pass on the water that has collected: to the condenser, or to the heater below. */
+    /**
+     * Pass on the water that has collected. A heater in service sends it at the temperature its drain cooler leaves it (the string's
+     * answer); one that is out of service, or has no stage, passes it on as hot as it came. It goes where the string says the drain
+     * goes (the heater its DRAIN_OUT is piped to, or the next lower one in service), else to the condenser the drain is piped to, else it is lost.
+     */
     private void sendDrain(Level l, BlockPos p, BlockState s, dev.bwr.mod.eccs.ReactorEccsBus bus, FeedwaterHeaterString.Heater result) {
-        double kg = drainHoldKg;
+        double kg = drainHoldKg, kJ = drainHoldKJ;
         drainKgPerS = kg * 20;
         if (!(kg > 0)) { drainBlocked = false; return; }
-        drainHoldKg = 0;
-        double temperature = result != null && result.drainC() > 0 ? result.drainC() : 40;
-        boolean terminal = result == null || result.drainToCondenser();
-        if (!terminal && bus != null) {
-            var lower = bus.lowerHeaterOf(p);
-            if (lower != null && LoadedWorld.blockEntity(l, lower) instanceof FeedwaterHeaterBlockEntity next) {
-                next.acceptDrain(kg);
-                drainBlocked = false;
-                return;
-            }
+        drainHoldKg = drainHoldKJ = 0;
+        double h = result != null && result.inService() && result.drainC() > 0
+                ? dev.bwr.core.thermal.Saturation.subcooledLiquidEnthalpyKJPerKg(result.drainC()) : kJ / kg;
+        drainOutC = FeedwaterHeaterString.liquidTemperatureC(h);
+        drainOutKJPerKg = h;
+        // With a stage the string decides (it knows which heaters are lower); without one the pipe does.
+        BlockPos lower = result != null && bus != null ? bus.lowerHeaterOf(p) : drainRoute.heater() ? drainRoute.target() : null;
+        if (lower != null && LoadedWorld.blockEntity(l, lower) instanceof FeedwaterHeaterBlockEntity next && next != this) {
+            next.acceptDrain(kg, kg * h, this);
+            drainBlocked = false;
+            sentTo = lower;
+            sentByOrder = !(drainRoute.heater() && lower.equals(drainRoute.target()));
+            return;
         }
-        double taken = returnToCondenser(l, kg, temperature);
+        sentTo = null;
+        double taken = drainRoute.condenser() ? deliver(l, drainRoute, kg, kg * h) : 0;
+        lostKg += kg - taken;
         drainBlocked = taken + 1e-9 < kg;
     }
 
-    /** Water draining down from the heater above (the cascade). */
-    public void acceptDrain(double kg) {
-        if (kg > 0) drainHoldKg += kg;
+    /**
+     * Drain water coming in, with its heat: from the heater above (the cascade), or from a machine outside this heater's string (the
+     * MSR's separator drain and reheater outlet), which the string is then told about so that it counts the heat.
+     */
+    public void acceptDrain(double kg, double kJ, HeatingEquipmentBlockEntity from) {
+        if (!(kg > 0) || !Double.isFinite(kJ)) return;
+        drainHoldKg += kg;
+        drainHoldKJ += Math.max(0, kJ);
+        inKgTick += kg;
+        inKJTick += Math.max(0, kJ);
+        boolean sameString = from instanceof FeedwaterHeaterBlockEntity other && other.staged && staged && java.util.Objects.equals(other.reactorPos, reactorPos);
+        if (!sameString) { outsideKgTick += kg; outsideKJTick += Math.max(0, kJ); }
+    }
+
+    @Override public Component drainStatus() {
+        Component to;
+        if (!(drainKgPerS > 0)) to = destination(level, drainRoute);
+        else if (sentTo != null && level != null && LoadedWorld.blockEntity(level, sentTo) instanceof FeedwaterHeaterBlockEntity next)
+            to = sentByOrder ? Component.translatable("status.bwr.heating.drain.to.by_order", next.nameForDrain()) : next.nameForDrain();
+        else to = destination(level, drainRoute.condenser() || drainRoute.kind() == HeatingPlumbing.DrainKind.SHUT ? drainRoute : HeatingPlumbing.DrainRoute.UNPIPED);
+        return Component.translatable("status.bwr.heating.drain", nameForDrain(), f(drainInKgPerS(), 1), f(drainInKJPerKg(), 0), f(drainKgPerS, 1), f(drainOutKJPerKg(), 0), f(drainOutC(), 0), to);
     }
 
     @Override public void setRemoved() {

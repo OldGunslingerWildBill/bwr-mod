@@ -24,8 +24,9 @@ public abstract class FeedwaterHeaterBlock extends HeatingEquipmentBlock {
 
     public abstract FeedwaterHeaterString.Kind kind();
 
-    @Override protected String[] steamRoles() { return new String[] {STEAM}; }
-    @Override protected String[] waterRoles() { return new String[] {FW_IN, FW_OUT, DRAIN_OUT, DRAIN_IN}; }
+    // The cascade is steam line throughout (a66): DRAIN_IN takes it from the heater above (or the MSR), DRAIN_OUT sends it to the next heater or the condenser.
+    @Override protected String[] steamRoles() { return new String[] {STEAM, DRAIN_OUT, DRAIN_IN}; }
+    @Override protected String[] waterRoles() { return new String[] {FW_IN, FW_OUT}; }
     @Override protected String through(String role) { return FW_IN.equals(role) ? FW_OUT : FW_OUT.equals(role) ? FW_IN : null; }
 
     @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new FeedwaterHeaterBlockEntity(p, s); }

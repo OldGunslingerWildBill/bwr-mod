@@ -82,6 +82,9 @@ public abstract class HeatingEquipmentBlock extends BigMachineBlock implements S
         if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(root) instanceof HeatingEquipmentBlockEntity be) {
             if (player.isShiftKeyDown()) be.setInService(!be.inService());
             sp.displayClientMessage(be.status(), true);
+            // The drains are a second line, in chat: the action bar holds one.
+            var drains = be.drainStatus();
+            if (drains != null) sp.displayClientMessage(drains, false);
         }
         return InteractionResult.sidedSuccess(l.isClientSide());
     }

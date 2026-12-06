@@ -28,6 +28,23 @@ public class CondenserBlockEntity extends BlockEntity {
     private long checkedAt=Long.MIN_VALUE;
     private boolean complete;
     public boolean forming,structureDirty=true;
+    /** Heater drain water taken into the hotwell: this tick so far, and what the last whole tick took, kg; its heat, kJ. Readouts only, not saved. */
+    private double drainKgTick,drainKJTick,drainKgLast,drainKJLast;
+    /** Client only: how far inside each face of this cell the shell is (the length of a drain nozzle's neck), NaN until measured. */
+    public final float[] drainNozzleDepth={Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN};
+    /** What the heater cascade delivers through the cascade inlets (and an old water drain line to a make-up flange), kg/s, and its temperature as water, degC. */
+    public double heaterDrainKgPerS(){return drainKgLast*20;}
+    public double heaterDrainC(){return drainKgLast>0?dev.bwr.core.feedwater.FeedwaterHeaterString.liquidTemperatureC(drainKJLast/drainKgLast):0;}
+    /** A feedwater heater or the MSR has just put {@code kg} of drain water of enthalpy {@code h} into the hotwell. */
+    public void noteHeaterDrain(double kg,double h){if(kg>0&&Double.isFinite(h)){drainKgTick+=kg;drainKJTick+=kg*h;}}
+    /** Heater cascade inlets on this condenser: faces of its shell cells that a steam line ends on. */
+    public int drainInletCount(){
+        if(level==null||plant==null)return 0;
+        int n=0;var layout=layout();var facing=getBlockState().getValue(CondenserBlock.FACING);
+        for(var entry:layout.cells){var s=level.getBlockState(layout.world(worldPosition,facing,entry));
+            if(s.getBlock() instanceof CondenserBlock)for(Direction d:Direction.values())if(s.getValue(CondenserBlock.DRAIN_INLET.get(d)))n++;}
+        return n;
+    }
     public CondenserBlockEntity(BlockPos p,BlockState s){
         super(BwrBlockEntities.CONDENSER.get(),p,s);root=p.immutable();cell=CondenserLayout.INSTANCE.controllerIndex();
         plant=s.getValue(CondenserBlock.CONTROLLER)?new SurfaceCondenser():null;
@@ -94,6 +111,7 @@ public class CondenserBlockEntity extends BlockEntity {
     }
     public static void serverTick(Level l,BlockPos p,BlockState s,CondenserBlockEntity be){
         if(be.plant==null)return;
+        be.drainKgLast=be.drainKgTick;be.drainKJLast=be.drainKJTick;be.drainKgTick=be.drainKJTick=0;
         be.plant.clearReadouts();if(!be.ready()){
             if(!be.forming && be.owner()==be && l.getGameTime()%20==0 && dev.bwr.mod.world.AssemblyAccess.allLoaded(l,p,s))l.destroyBlock(p,true);
             return;

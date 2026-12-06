@@ -19,8 +19,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * The moisture separator reheater. The LP turbine that draws the HP exhaust through it asks it to treat each batch
  * ({@link #treat}): in service it separates the water, reheats with the heating steam piped to it (live steam from a vessel nozzle,
  * or extraction steam from the HP turbine) and passes dry superheated steam on; out of service it passes the HP exhaust as it is,
- * wet, and the turbine's wet-steam work loss and blade erosion apply. The separated water and the condensed heating steam drain to a
- * condenser make-up flange.
+ * wet, and the turbine's wet-steam work loss and blade erosion apply.
+ *
+ * <p>Two streams leave it besides the steam for the LP, each down its own steam line: the <b>separator outlet</b>
+ * (SEPARATOR_DRAIN_OUT: what the separator took out of the HP exhaust, at the exhaust's saturated-water enthalpy) and the
+ * <b>reheater outlet</b> (REHEATER_DRAIN_OUT: the heating steam after it has given up its heat, at the saturated-water enthalpy of
+ * the heating steam's pressure). Piped to the DRAIN_IN of the hottest high-pressure feedwater heater they start the cascade: each
+ * heater takes heat from what comes in and passes the mass on. Only mass and enthalpy are followed. An outlet that is not piped
+ * goes with the other one; with neither piped the mass is counted as lost.
  */
 public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockEntity {
     /** Pressure of the HP extraction an MSR reheats with when it is piped to the HP turbine rather than to live steam, psia. */
@@ -30,6 +36,12 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
     private long treatedAt = Long.MIN_VALUE;
     private double inletQuality = 1, outletQuality = 1, outletMoisture, outletC, inletC, separatedKgPerS, reheatSteamKgPerS, reheatMW;
     private boolean heatingSteamConnected, liveSteam;
+    /** What has left the reheater and waits to go down its line, kg and kJ. (The separator's is the base class's hold.) */
+    private double reheaterHoldKg, reheaterHoldKJ;
+    /** Where the reheater outlet is piped to, by the last survey. (The separator outlet's is the base class's route.) */
+    private HeatingPlumbing.DrainRoute reheaterRoute = HeatingPlumbing.DrainRoute.UNPIPED;
+    // outlet readouts of the last tick with flow
+    private double separatorDrainKgPerS, separatorKJPerKg, reheaterOutletKgPerS, reheaterOutletKJPerKg, reheaterOutletPsia;
 
     public MoistureSeparatorReheaterBlockEntity(BlockPos p, BlockState s) { super(BwrBlockEntities.MOISTURE_SEPARATOR_REHEATER.get(), p, s); }
 
@@ -42,6 +54,16 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
     public double reheatMW() { return reheatMW; }
     public boolean heatingSteamConnected() { return heatingSteamConnected; }
     public boolean liveHeatingSteam() { return liveSteam; }
+    /** Separator outlet: what the separator took out of the HP exhaust, kg/s, and its enthalpy, kJ/kg. */
+    public double separatorDrainKgPerS() { return working() ? separatorDrainKgPerS : 0; }
+    public double separatorKJPerKg() { return working() ? separatorKJPerKg : 0; }
+    /** Reheater outlet: the heating steam after the reheater, kg/s; its enthalpy, kJ/kg; the heating steam's pressure, psia. */
+    public double reheaterOutletKgPerS() { return working() ? reheaterOutletKgPerS : 0; }
+    public double reheaterOutletKJPerKg() { return working() ? reheaterOutletKJPerKg : 0; }
+    public double reheaterOutletPsia() { return working() ? reheaterOutletPsia : 0; }
+    /** The reheater outlet's own line reaches a heater or a condenser. */
+    public boolean reheaterOutletConnected() { return reheaterRoute.heater() || reheaterRoute.condenser(); }
+    public HeatingPlumbing.DrainRoute reheaterRoute() { return reheaterRoute; }
     public boolean working() { return level != null && treatedAt != Long.MIN_VALUE && level.getGameTime() - treatedAt <= 3; }
 
     private void survey(Level l, BlockPos p, BlockState s) {
@@ -61,17 +83,27 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
         nozzlePos = nozzle == null ? null : nozzle.getBlockPos();
         hpPos = hp == null ? null : hp.getBlockPos();
         heatingSteamConnected = nozzle != null || hp != null;
-        surveyDrain(l, p, s, HeatingEquipmentBlock.SEPARATOR_DRAIN, HeatingEquipmentBlock.REHEATER_DRAIN);
+        drainRoute = surveyDrain(l, p, s, HeatingEquipmentBlock.SEPARATOR_DRAIN);
+        reheaterRoute = surveyDrain(l, p, s, HeatingEquipmentBlock.REHEATER_DRAIN);
     }
+
+    private static boolean takes(HeatingPlumbing.DrainRoute route) { return route.heater() || route.condenser(); }
 
     @Override public void serverTick(Level l, BlockPos p, BlockState s) {
         long t = l.getGameTime();
         if (dueForSurvey(t)) { survey(l, p, s); surveyAt = t; }
         if (!working()) { inletQuality = outletQuality = 1; separatedKgPerS = reheatSteamKgPerS = reheatMW = outletC = inletC = 0; }
+        // Each outlet down its own line; an outlet that is not piped goes with the other (one line for both is how the plant was piped before a66).
+        if (reheaterHoldKg > 0) {
+            double taken = deliver(l, takes(reheaterRoute) || !takes(drainRoute) ? reheaterRoute : drainRoute, reheaterHoldKg, reheaterHoldKJ);
+            lostKg += reheaterHoldKg - taken;
+            reheaterHoldKg = reheaterHoldKJ = 0;
+        }
         double kg = drainHoldKg;
         if (kg > 0) {
-            drainHoldKg = 0;
-            returnToCondenser(l, kg, 100);
+            double taken = deliver(l, takes(drainRoute) || !takes(reheaterRoute) ? drainRoute : reheaterRoute, kg, drainHoldKJ);
+            lostKg += kg - taken;
+            drainHoldKg = drainHoldKJ = 0;
         }
     }
 
@@ -121,8 +153,14 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
         double passing = in.mass() - (liveSteam ? 0 : gotKg);
         var out = MoistureSeparatorReheater.separateAndReheat(passing, in.enthalpy(), psia, gotKg, hHeat, pHeat);
         lp.addWorkAdjustment(out.workCreditKJ());
-        drainHoldKg += out.separatedKg() + gotKg;
+        drainHoldKg += out.separatedKg();
+        drainHoldKJ += out.separatedKg() * out.separatedEnthalpy();
+        reheaterHoldKg += gotKg;
+        reheaterHoldKJ += gotKg * out.drainEnthalpy();
         note(t, out, in.mass(), gotKg);
+        separatorKJPerKg = out.separatedEnthalpy();
+        reheaterOutletKJPerKg = out.drainEnthalpy();
+        reheaterOutletPsia = pHeat;
         return new SteamInventory.Packet(out.massOutKg(), out.enthalpyOut(), psia, out.moistureOut());
     }
 
@@ -134,8 +172,10 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
     private String liveRole = HeatingEquipmentBlock.HEATING_STEAM_2;
 
     private void note(long t, MoistureSeparatorReheater.Treatment out, double massIn, double heatingKg) {
-        if (t != treatedAt) separatedKgPerS = reheatSteamKgPerS = reheatMW = 0; // each LP of the train brings its own batch in a tick: they add up
+        if (t != treatedAt) separatedKgPerS = reheatSteamKgPerS = reheatMW = separatorDrainKgPerS = reheaterOutletKgPerS = 0; // each LP of the train brings its own batch in a tick: they add up
         treatedAt = t;
+        separatorDrainKgPerS += out.separatedKg() * 20;
+        reheaterOutletKgPerS += heatingKg * 20;
         inletQuality = out.qualityIn();
         outletQuality = 1 - out.moistureOut();
         outletMoisture = out.moistureOut();
@@ -146,6 +186,28 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
         double superheat = out.reheatDutyKJ() > 0 && out.massOutKg() > 0 && outletMoisture <= 0
                 ? Math.max(0, (out.enthalpyOut() - Saturation.vapourEnthalpyKJPerKg(Saturation.pressurePsiaFromTemperatureCelsius(inletC))) / MoistureSeparatorReheater.STEAM_CP_KJ_PER_KG_K) : 0;
         outletC = inletC + superheat;
+    }
+
+    @Override protected boolean drainConnectedAny() { return takes(drainRoute) || takes(reheaterRoute); }
+
+    @Override public Component drainStatus() {
+        if (!working()) return null;
+        var separatorTo = destination(level, takes(drainRoute) || !takes(reheaterRoute) ? drainRoute : reheaterRoute);
+        var reheaterTo = destination(level, takes(reheaterRoute) || !takes(drainRoute) ? reheaterRoute : drainRoute);
+        return Component.translatable("status.bwr.msr.drain", f(separatorDrainKgPerS, 1), f(separatorKJPerKg, 0), separatorTo,
+                f(reheaterOutletKgPerS, 1), f(reheaterOutletKJPerKg, 0), f(reheaterOutletPsia, 0), reheaterTo);
+    }
+
+    @Override protected void saveAdditional(net.minecraft.nbt.CompoundTag t, net.minecraft.core.HolderLookup.Provider r) {
+        super.saveAdditional(t, r);
+        // Absent (and so 0) in every older save.
+        if (reheaterHoldKg > 0) { t.putDouble("ReheaterHoldKg", reheaterHoldKg); t.putDouble("ReheaterHoldKJ", reheaterHoldKJ); }
+    }
+
+    @Override protected void loadAdditional(net.minecraft.nbt.CompoundTag t, net.minecraft.core.HolderLookup.Provider r) {
+        super.loadAdditional(t, r);
+        reheaterHoldKg = t.contains("ReheaterHoldKg") ? Math.max(0.0, t.getDouble("ReheaterHoldKg")) : 0.0;
+        reheaterHoldKJ = t.contains("ReheaterHoldKJ") ? Math.max(0.0, t.getDouble("ReheaterHoldKJ")) : 0.0;
     }
 
     @Override public Component status() {

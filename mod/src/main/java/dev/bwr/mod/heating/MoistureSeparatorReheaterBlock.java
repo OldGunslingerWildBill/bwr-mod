@@ -28,8 +28,8 @@ import java.util.List;
  * The moisture separator reheater: a long horizontal vessel between the HP and LP turbines (chevron separator over a reheater tube
  * bundle). Cold reheat steam from the HP exhaust enters at STEAM_IN and the dried, reheated steam leaves at STEAM_OUT for the LP
  * (a machine in the line: the LP finds the HP through it), or the machine is teed onto the line at either flange. HEATING_STEAM takes
- * live steam or HP extraction steam for the reheater; DRAIN_OUT takes the separated water and the condensed heating steam to a
- * condenser make-up flange. 3 wide x 10 long x 3 high (provisional).
+ * live steam or HP extraction steam for the reheater. SEPARATOR_DRAIN_OUT and REHEATER_DRAIN_OUT (steam line) are the two streams that
+ * start the heater cascade: pipe them to the DRAIN_IN of the hottest high-pressure feedwater heater.
  */
 public class MoistureSeparatorReheaterBlock extends HeatingEquipmentBlock {
     public static final IntegerProperty CELL = IntegerProperty.create("cell", 0, BigLayout.MSR.count() - 1);
@@ -44,8 +44,9 @@ public class MoistureSeparatorReheaterBlock extends HeatingEquipmentBlock {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, FORMED, CELL); }
     @Override protected BigLayout layout() { return BigLayout.MSR; }
     @Override protected IntegerProperty cellProperty() { return CELL; }
-    @Override protected String[] steamRoles() { return new String[] {STEAM_IN, STEAM_IN_2, STEAM_OUT, STEAM_OUT_2, HEATING_STEAM_1, HEATING_STEAM_2}; }
-    @Override protected String[] waterRoles() { return new String[] {SEPARATOR_DRAIN, REHEATER_DRAIN}; }
+    // The two outlets feed the heater cascade and are steam line (a66; they were water flanges). The roles keep their names for the models and saves.
+    @Override protected String[] steamRoles() { return new String[] {STEAM_IN, STEAM_IN_2, STEAM_OUT, STEAM_OUT_2, HEATING_STEAM_1, HEATING_STEAM_2, SEPARATOR_DRAIN, REHEATER_DRAIN}; }
+    @Override protected String[] waterRoles() { return new String[0]; }
     @Override protected String through(String role) {
         return role.startsWith("COLD_REHEAT_IN") ? STEAM_OUT : role.startsWith("HOT_REHEAT_OUT") ? STEAM_IN : null;
     }
