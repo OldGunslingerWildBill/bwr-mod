@@ -71,6 +71,8 @@ SHAFT = paint('machined shaft', (.72, .74, .75), .8, .25)
 GUARD = paint('coupling guard yellow', (.90, .68, .10))
 HAND = paint('valve handwheel red', (.72, .12, .08))
 OIL = paint('lube oil line ochre', (.72, .54, .16))
+OILIN = paint('oil supply port cobalt blue', (0, .278, .671))
+OILOUT = paint('oil drain port brown', (.435, .29, .18))
 ACT = paint('actuator black', (.13, .14, .15), .2)
 HYD = paint('hydraulic cylinder grey', (.44, .47, .49), .5, .3)
 VALVE = paint('cast valve body', (.36, .39, .40), .3)
@@ -458,7 +460,24 @@ def export(s, path, meta):
 
 # ================================================================ reactor feed pump turbine + barrel pump (9 x 3 x 3)
 TFP_PORTS = [('water_suction', [1, 2, 1], 'up'), ('water_discharge', [3, 2, 1], 'up'),
-             ('steam_inlet', [6, 2, 1], 'up'), ('steam_exhaust', [7, 1, 2], 'south')]
+             ('steam_inlet', [6, 2, 1], 'up'), ('steam_exhaust', [7, 1, 2], 'south'),
+             ('steam_inlet_lp', [5, 2, 1], 'up')]
+# Lube Oil Pipe connections on the lube oil console (TURBINE-DRIVEN-PUMPS.md): oil in from the auxiliary oil pump, oil out to the main
+# turbine's return line. Not process ports (no AssemblyPort): the manifest carries them as oil_ports.
+TFP_OIL_PORTS = [('RFT_SUPPLY', [4, 0, 2], 'south'), ('RFT_DRAIN', [5, 0, 2], 'south')]
+
+
+def oil_port(s, role, cell, face, band):
+    """A Lube Oil Pipe connection on a cell face: the mate of the pipe's machine flange (4/16 radius, four studs at 45 degrees, as the
+    Oil Filter Housing's), a gasket at the face and a band in the oil port colours (cobalt blue in, brown out)."""
+    d = V(DIRV[face])
+    p = V(cell) + V((.5, .5, .5)) + d * .5
+    sleeve(s, role + ' flange', p - d * .105, p - d * .015, .25, .10, STEEL)
+    sleeve(s, role + ' gasket', p - d * .015, p, .245, .20, BOLTM)
+    sleeve(s, role + ' band', p - d * .085, p - d * .045, .257, .24, band)
+    bolt_circle(s, p - d * .15, d, .219, 4, .145, .022, phase=math.pi / 4)
+    marker(s, role, p, role=role, cell=cell, face=face)
+    return p
 
 
 def build_tfp():
@@ -610,8 +629,21 @@ def build_tfp():
         gauge(s, (x, 1.48, .176), (0, 0, -1), .075)
     for x in (4.56, 4.80, 5.04):
         pipe(s, 'gauge impulse tubing', [(x, 1.26, .22), (x, TOP + .02, .22)], .008, STEEL, 6)
+    # ---- low-pressure steam admission (hot reheat steam): its own inlet flange, an LP stop valve and the lead into the casing
+    insulated(s, 'LP steam inlet elbow', [(5.5, 2.7, AZ), (5.5, 2.46, AZ), (5.80, 2.46, AZ)], .17)
+    modern_port(s, 'steam_inlet_lp', [5, 2, 1], 'up', (5.5, 2.6, AZ))
+    ellipsoid(s, 'LP stop valve body', (5.80, 2.46, AZ), .2, .2, .2, VALVE, 16, 8)
+    cylinder(s, 'LP stop valve actuator', (5.80, 2.46, AZ - .18), (5.80, 2.46, AZ - .5), .1, HYD, 16)
+    cylinder(s, 'LP stop valve spring can', (5.80, 2.46, AZ - .5), (5.80, 2.46, AZ - .74), .12, ACT, 16)
+    cylinder(s, 'LP steam lead to casing', (5.80, 2.3, AZ), (5.80, AY + .86, AZ), .12, JACKET, 16)
+    # ---- lube oil connections on the console: supply in from the auxiliary oil pump (blue), drain out to the main return line (brown)
+    for (role, cell, face), band in zip(TFP_OIL_PORTS, (OILIN, OILOUT)):
+        x = cell[0] + .5
+        cylinder(s, role + ' nozzle', (x, .5, 2.84), (x, .5, 2.90), .10, TURBD, 14)
+        oil_port(s, role, cell, face, band)
     meta = {'id': 'turbine_feed_pump', 'size': [9, 3, 3], 'controller': [4, 0, 1], 'scale': 1.0,
-            'ports': [{'role': r.upper(), 'cell': c, 'face': f} for r, c, f in TFP_PORTS]}
+            'ports': [{'role': r.upper(), 'cell': c, 'face': f} for r, c, f in TFP_PORTS],
+            'oil_ports': [{'role': r, 'cell': c, 'face': f} for r, c, f in TFP_OIL_PORTS]}
     check_wired('turbine_feed_pump_modern', TFP_PORTS, meta['size'], meta['controller'])
     export(s, ROOT / 'art/models/modern/turbine_feed_pump.json', meta)
     return s

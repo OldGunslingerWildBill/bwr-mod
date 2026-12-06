@@ -140,8 +140,10 @@ def bake_assembly_cells(id, suffix='_modern'):
     # held item its own scaled copy of the new mesh instead.
     small='inventory' if source.get('frozen_compact') else 'compact'
     put(folder/f'{small}.obj',obj(compact,mats));put(folder/f'{small}.json',model(f'bwr:models/block/pumps/{id}{suffix}/{small}.obj'))
-    put(RES/f'data/bwr/pump_models/{id}{suffix}.json',{'width':w,'height':h,'depth':d,'controller_cell':source['controller'],
-                                                   'game_ports':source['ports'],'cells':cells})
+    manifest={'width':w,'height':h,'depth':d,'controller_cell':source['controller'],'game_ports':source['ports']}
+    # Lube Oil Pipe connections (the feed pump turbine's console): only a model that has them carries the key.
+    if source.get('oil_ports'): manifest['oil_ports']=source['oil_ports']
+    put(RES/f'data/bwr/pump_models/{id}{suffix}.json',dict(manifest,cells=cells))
     return source
 
 def bake_pump(id):
