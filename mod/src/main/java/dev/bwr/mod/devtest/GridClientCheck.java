@@ -45,7 +45,10 @@ import java.nio.file.Path;
  * with a tile selected and another hovered. In the editor it picks every tile of the box with a ray through its centre on the real
  * screen, and on the small board, where the camera is closest, it reads the frame it just drew and measures where the selected tile's
  * face ends beside its white outline. Pictures: {@code annunciator-tile-rect-6x4.png}, {@code annunciator-grid-alarms.png},
- * {@code -closeup.png}, {@code -editor.png}, {@code annunciator-tile-outline-closeup.png}. Run with {@code -Dbwr.gridClientCheck=true}
+ * {@code -closeup.png}, {@code -editor.png}, {@code annunciator-tile-outline-closeup.png}. Then (alpha.66) it presses the editor's Mode button: a
+ * flashing tile becomes SILENT and keeps flashing, a steady one becomes an INDICATOR, a plain steady light ({@code annunciator-modes-editor.png});
+ * and it takes a close up of a classic control switch whose lamps are engraved CLOSE (red, lit) and OPEN (green, dark)
+ * ({@code switch-lamp-close-open.png}). Run with {@code -Dbwr.gridClientCheck=true}
  * (batch id {@code anngrid}). Not in ordinary play.
  */
 @EventBusSubscriber(modid = BwrMod.MOD_ID, value = Dist.CLIENT)
@@ -54,7 +57,7 @@ public final class GridClientCheck {
     /** The big box's wall starts this many blocks west of the small board (not joined to it). */
     private static final int BIG_COL = 6;
     private static final String[] NAMES = {"annunciator-tile-rect-6x4", "annunciator-grid-alarms", "annunciator-grid-closeup", "annunciator-grid-editor",
-            "annunciator-tile-outline-closeup"};
+            "annunciator-tile-outline-closeup", "annunciator-modes-editor", "switch-lamp-close-open"};
     private static boolean started, built, requested;
     private static volatile Throwable buildFailure;
     private static int age, joined, stage, wait;
@@ -125,7 +128,7 @@ public final class GridClientCheck {
     private static void step() throws IOException {
         Minecraft mc = Minecraft.getInstance();
         if (buildFailure != null) throw new IllegalStateException("Grid showcase build failed", buildFailure);
-        if (++age > 4000) throw new IllegalStateException("Grid client check timed out at stage " + stage);
+        if (++age > 5200) throw new IllegalStateException("Grid client check timed out at stage " + stage);
         if (!started && mc.screen != null && mc.getOverlay() == null) {
             started = true;
             mc.options.pauseOnLostFocus = false;
@@ -271,10 +274,98 @@ public final class GridClientCheck {
             if (wait < 40) return;
             AnnunciatorData t = clientTile(mc);
             if (!"TRIP".equals(t.line3) || !"HI LEVEL".equals(t.line1) || !"ALARM".equals(t.line2)) throw new AssertionError("the edit typed before Esc was lost: '" + t.line1 + "' / '" + t.line2 + "' / '" + t.line3 + "'");
-            LogUtils.getLogger().info("GRID CLIENT CHECK PASS: 192 and 24 tiles picked at their centres, the selected tile's outline is on its face ({}), a tile gone back to shows its text and keeps it, an edit typed before Esc is kept from 9 blocks away, 5 pictures", measured);
             stage = 9;
+            wait = 0;
+        } else if (stage == 9) {     // the window modes (alpha.66): the editor's Mode button on the small board
+            if (wait == 20) teleport(mc, blockAt(0).getX() + 0.5, 126.3, BOARD.getZ() - 1.4);
+            if (wait == 40) openEditor(mc, blockAt(0));
+            if (wait < 41) return;
+            if (!(mc.screen instanceof EditorScreen screen)) {
+                if (wait > 340) throw new AssertionError("The editor screen did not open again on the small board: " + mc.screen);
+                return;
+            }
+            if (!screen.ready() || wait < 120) return;
+            // the flashing tile, made SILENT with one press of its Mode button: the button sends the ordinary tile edit at once
+            screen.select(smallWindow(screen), SILENT_TILE);
+            screen.showTab(0);
+            pressMode(screen, 1);
+            stage = 10;
+            wait = 0;
+        } else if (stage == 10) {
+            if (wait < 40) return;
+            EditorScreen screen = (EditorScreen) mc.screen;
+            AnnunciatorData quiet = smallTile(mc, SILENT_TILE);
+            if (!AnnunciatorData.MODE_SILENT.equals(quiet.mode) || quiet.logic.state() != dev.bwr.mod.panel.component.AnnunciatorLogic.State.ALARM)
+                throw new AssertionError("the Mode button did not make the flashing tile SILENT and keep it flashing: " + quiet.mode + " / " + quiet.logic.state());
+            // the steady (acknowledged, still true) tile, two presses: ALARM -> SILENT -> INDICATOR, a plain light that is simply lit
+            screen.select(smallWindow(screen), INDICATOR_TILE);
+            screen.showTab(0);
+            pressMode(screen, 2);
+            stage = 11;
+            wait = 0;
+        } else if (stage == 11) {
+            if (wait < 40) return;
+            EditorScreen screen = (EditorScreen) mc.screen;
+            AnnunciatorData lamp = smallTile(mc, INDICATOR_TILE);
+            if (!AnnunciatorData.MODE_INDICATOR.equals(lamp.mode) || lamp.logic.state() != dev.bwr.mod.panel.component.AnnunciatorLogic.State.NORMAL
+                    || lamp.logic.display() != dev.bwr.mod.panel.component.AnnunciatorLogic.Display.STEADY)
+                throw new AssertionError("the tile made an INDICATOR is not a steady plain light: " + lamp.mode + " / " + lamp.logic.state() + " / " + lamp.logic.display());
+            // back on the silent tile: its column shows the mode it holds
+            screen.select(smallWindow(screen), SILENT_TILE);
+            screen.showTab(0);
+            if (!AnnunciatorData.MODE_SILENT.equals(fieldText(screen, "Mode"))) throw new AssertionError("the column does not show the tile's mode: " + fieldText(screen, "Mode"));
+            stage = 12;
+            wait = 0;
+        } else if (stage == 12) {
+            if (wait < 30) return;
+            EditorScreen screen = (EditorScreen) mc.screen;
+            String label = modeButton(screen).getMessage().getString();
+            if (!label.contains(net.minecraft.network.chat.Component.translatable("component.bwr.option.Mode.silent").getString()))
+                throw new AssertionError("the Mode button does not read Silent: " + label);
+            shootScreen(mc, directory, 5).close();
+            screen.onClose();
+            stage = 13;
+            wait = 0;
+        } else if (stage == 13) {    // the control switch's own lamps, engraved CLOSE (red, lit) and OPEN (green, dark), close up
+            mc.options.hideGui = true;
+            if (wait == 10) teleport(mc, blockAt(SWITCH_COL).getX() + 0.5, 127.62 - 1.62, BOARD.getZ() + 0.75 - 0.95);
+            if (wait < 80) return;
+            shoot(mc, directory, 6);
+            LogUtils.getLogger().info("GRID CLIENT CHECK PASS: 192 and 24 tiles picked at their centres, the selected tile's outline is on its face ({}), a tile gone back to shows its text and keeps it, an edit typed before Esc is kept from 9 blocks away, the Mode button made a flashing tile SILENT and a lit one an INDICATOR, {} pictures", measured, NAMES.length);
+            stage = 14;
             BatchCheck.stop(mc);
         }
+    }
+
+    /** Tile row 2, column 3 of the small box: a new alarm, flashing ("SRV OPEN"); the check makes it SILENT in the editor. */
+    private static final int SILENT_TILE = 8;
+    /** Tile row 1, column 1 of the small box: acknowledged and still true, steady ("RPV LEVEL LOW"); the check makes it an INDICATOR. */
+    private static final int INDICATOR_TILE = 0;
+    /** The block, east of the small board and not joined to it, that holds the classic control switch of the lamp close up. */
+    private static final int SWITCH_COL = -3;
+
+    private static EditorView.Window smallWindow(EditorScreen screen) {
+        for (var window : screen.view().windows) if (window.component().id() == smallId && window.ownerPos().equals(blockAt(0))) return window;
+        throw new AssertionError("the small box is not in the view");
+    }
+
+    private static AnnunciatorData smallTile(Minecraft mc, int tile) {
+        var be = (PanelBlockEntity) mc.level.getBlockEntity(blockAt(0));
+        return ((AnnunciatorData) be.component(smallId).data()).tile(tile);
+    }
+
+    /** The settings column's Mode button (the only button whose message carries the Mode label). */
+    private static net.minecraft.client.gui.components.CycleButton<?> modeButton(EditorScreen screen) {
+        String label = net.minecraft.network.chat.Component.translatable("component.bwr.field.ann_mode").getString();
+        for (var child : screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.CycleButton<?> button && button.getMessage().getString().startsWith(label)) return button;
+        }
+        throw new AssertionError("the settings column has no Mode button");
+    }
+
+    /** Presses the Mode button {@code times} times, as a click does: each press cycles the value and sends the tile edit. */
+    private static void pressMode(EditorScreen screen, int times) {
+        for (int i = 0; i < times; i++) modeButton(screen).onPress();
     }
 
     /** Tile row 4, column 2 of the small box: blank; the check types its lines in the editor. */
@@ -423,6 +514,23 @@ public final class GridClientCheck {
         be.setInput(big, rows[5] * 16 + cols[5], 0.0);
         be.setInput(big, rows[5] * 16 + cols[5], 1.0);
         be.setInput(big, rows[4] * 16 + cols[4], 1.0);
+        // the lamp close up: a classic control switch at its larger size, a breaker's (right CLOSE, left TRIP), its red lamp lit
+        level.setBlock(blockAt(SWITCH_COL), BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH), 3);
+        PanelComponent sw = PanelOps.placeDirect(level, blockAt(SWITCH_COL), 2, 0, ComponentTypes.CONTROL_SWITCH, Footprint.of(12, 16));
+        if (sw == null) throw new IllegalStateException("the control switch did not fit");
+        var switchData = (dev.bwr.mod.panel.component.ControlSwitchData) sw.data();
+        switchData.style = dev.bwr.mod.panel.component.PanelStyles.CLASSIC;
+        switchData.variant = "pistol";
+        switchData.redText = "CLOSED";
+        switchData.greenText = "OPEN";
+        switchData.openText = "CLOSE";
+        switchData.closeText = "TRIP";
+        sw.setLabel("BKR 52-1");
+        sw.setSource(0, dev.bwr.mod.panel.component.InputSources.constant(1));
+        PanelBlockEntity switchBe = (PanelBlockEntity) level.getBlockEntity(blockAt(SWITCH_COL));
+        switchBe.resample(sw, true);
+        sw.touch();
+        switchBe.syncFull();
         for (int col = 0; col < 2; col++) ((PanelBlockEntity) level.getBlockEntity(blockAt(col))).syncFull();
         for (int col = BIG_COL; col < BIG_COL + 3; col++)
             for (int row = 0; row < 2; row++) ((PanelBlockEntity) level.getBlockEntity(blockAt(col).below(row))).syncFull();

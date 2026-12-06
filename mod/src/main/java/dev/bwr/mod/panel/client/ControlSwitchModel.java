@@ -12,13 +12,33 @@ import dev.bwr.mod.panel.component.PanelComponent;
  * the handle swings to the left position (-1) / NORMAL (up) / the right
  * position (+1), and the name of the current position is along the bottom.
  * Lamps are driven by the inputs (0 red, 1 green) and glow
- * full-bright; no signal leaves them dark. Everything is laid out in fractions
+ * full-bright; no signal leaves them dark. Each lens is engraved in white, as real
+ * plant lamp lenses are: CLOSE on the red one, OPEN on the green one. That is fixed
+ * text, not a setting: red always means on / closed and green off / open.
+ * Everything is laid out in fractions
  * of the footprint so the larger size scales the same way.
  */
 public final class ControlSwitchModel implements ComponentModel {
     /** Lamp centres as a fraction of the width: green (off) on the left, red (on) on the right, over the side they belong to. */
     public static final float GREEN_X = 0.25f;
     public static final float RED_X = 0.75f;
+    /** The engraving of the lamp lenses: fixed, uppercase, white. Red is always on / closed, green off / open. */
+    public static final String RED_LENS_TEXT = "CLOSE";
+    public static final String GREEN_LENS_TEXT = "OPEN";
+    public static final int LENS_INK = 0xFFFFFF;
+    /** How much of a lens's edge is left clear on each side of its engraving. */
+    private static final float LENS_MARGIN = 0.12f;
+    /** The lens stands 1.8 (dark) or 1.9 (lit) above the face; the engraving is a hair above the lit lens. */
+    private static final float LENS_TEXT_Z = 1.93f;
+
+    /**
+     * The box the engraving of the lens centred at {@code centreX} cells is fitted into: {@code {x, y, w, h}} in cells. One line, as
+     * large as fits the lens less its margin, so CLOSE and OPEN scale with the switch.
+     */
+    public static float[] lensTextBox(float centreX, float lampY, float lamp) {
+        float inner = lamp * (1.0f - 2.0f * LENS_MARGIN);
+        return new float[] {centreX - inner / 2.0f, lampY + lamp * LENS_MARGIN, inner, inner};
+    }
 
     /** Edge of a lamp lens. */
     private static float lamp(PanelComponent component) {
@@ -61,11 +81,20 @@ public final class ControlSwitchModel implements ComponentModel {
         float lamp = lamp(component);
         float y = lampY(component);
         float edge = lamp * 0.08f;
-        if (LampData.active(component.input(0))) {
+        boolean red = LampData.active(component.input(0));
+        boolean green = LampData.active(component.input(1));
+        if (red) {
             context.box(w * RED_X - lamp / 2 + edge, y + edge, lamp - 2 * edge, lamp - 2 * edge, 0.8f, 1.9f, ModelDraw.RED, true);
         }
-        if (LampData.active(component.input(1))) {
+        if (green) {
             context.box(w * GREEN_X - lamp / 2 + edge, y + edge, lamp - 2 * edge, lamp - 2 * edge, 0.8f, 1.9f, ModelDraw.GREEN, true);
+        }
+        if (context.lod() == PanelRenderContext.LOD_FULL) {
+            // The engraved lenses, close up only like all engraved text: white on the lit lens (and glowing with it) and on the dark one.
+            float[] r = lensTextBox(w * RED_X, y, lamp);
+            ModelDraw.centreText(context, RED_LENS_TEXT, r[0], r[1], r[2], r[3], LENS_TEXT_Z, LENS_INK, red);
+            float[] g = lensTextBox(w * GREEN_X, y, lamp);
+            ModelDraw.centreText(context, GREEN_LENS_TEXT, g[0], g[1], g[2], g[3], LENS_TEXT_Z, LENS_INK, green);
         }
         int position = Math.max(-1, Math.min(1, (int) Math.round(component.output(0))));
         float cx = w / 2.0f;

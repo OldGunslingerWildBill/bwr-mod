@@ -61,7 +61,7 @@ Inputs (produce an output value):
 | Pushbutton | 6×6 (8×8) | Momentary 1 while held, color option |
 | Toggle switch | 6×8 (8×10) | Maintained 0/1 |
 | Rotary selector | 8×10 (12×14; the bottom rows hold the position name) | 2–6 labeled positions, outputs position index |
-| Control switch (pistol grip) | 8×12 (12×16) | GE style: positions e.g. CLOSE / NORMAL / OPEN with spring return to NORMAL; red lamp = open/running, green = closed/stopped (US convention; lamps also labeled) |
+| Control switch (pistol grip) | 8×12 (12×16) | GE style: positions e.g. CLOSE / NORMAL / OPEN with spring return to NORMAL; red lamp = open/running, green = closed/stopped (US convention; lamps also labeled). The lenses of the classic look are engraved in white, fixed: CLOSE on the red lamp, OPEN on the green one |
 | Key switch | 6×8 (8×10) | 0/1, only operable while holding the matching key item (optional) |
 | Setpoint knob | 8×8 (12×12) | Continuous 0–100 % (scroll or drag) |
 | Thumbwheel | 3×6 per digit | Numeric entry, N digits |
@@ -70,7 +70,7 @@ Indicators and annunciators:
 | Type | Footprint | Behavior |
 | --- | --- | --- |
 | Lamp | 4×4 or 6×6 | On/off/flash, color |
-| Annunciator box (alpha.66; the single window is retired, old ones still work) | 16×12 (12×8, 8×8, 8×6, 6×4, 4×6, 3×6), counted in tiles: 6×4 is 24 tiles and 16×12 is 192. A tile is 3 cells wide and 2 tall (about 1.5 : 1, like a real window), so a box covers 3W × 2H cells (6×4: 18×8; 16×12: 48×24, 3 blocks by 1.5), each a window of its own with its own input; the rules below are per tile | Engraved text; ISA-18.1 sequence R (ring-back): alarm → fast flash and the horn; acknowledge → steady; condition clears → ring-back (slow flash, a soft bell struck every 0.75 s and ringing on in between); acknowledge → off; the condition returning while in ring-back is a new alarm. Group-level ACK/RESET via a pushbutton bound to the group's `ack` |
+| Annunciator box (alpha.66; the single window is retired, old ones still work) | 16×12 (12×8, 8×8, 8×6, 6×4, 4×6, 3×6), counted in tiles: 6×4 is 24 tiles and 16×12 is 192. A tile is 3 cells wide and 2 tall (about 1.5 : 1, like a real window), so a box covers 3W × 2H cells (6×4: 18×8; 16×12: 48×24, 3 blocks by 1.5), each a window of its own with its own input; the rules below are per tile | Engraved text; ISA-18.1 sequence R (ring-back): alarm → fast flash and the horn; acknowledge → steady; condition clears → ring-back (slow flash, a soft bell struck every 0.75 s and ringing on in between); acknowledge → off; the condition returning while in ring-back is a new alarm. Group-level ACK/RESET via a pushbutton bound to the group's `ack`. Per window **Mode** (saved as `Mode` only when not the default): `alarm` (default, the sequence above), `silent` (the same flashing, ACK and RESET, never starts the horn or the bell and does not count as unacknowledged for them), `indicator` (plain ON/OFF: steady while the condition is true, dark otherwise; no flash, no sound, ACK/RESET/SILENCE ignore it; TEST still lights it) |
 | Bar graph | 3×N or N×3 (N 12 to 32; one segment per 2 cells) | Segmented level with warn/alarm bands |
 
 Gauges:

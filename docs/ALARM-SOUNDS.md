@@ -204,6 +204,11 @@ toggle switches are unchanged.
   **panel group** (at the group's first block). It starts when a *new* alarm window comes in (a window in the machine's `AlarmSequence`, or
   an annunciator window of a panel going into alarm) and stops when the last unacknowledged window is acknowledged, when a machine's windows
   clear, or when SILENCE is pressed on an annunciator control module. A panel window that clears before anyone acknowledges it rings back (see below), so its horn stops at the clear. One horn per key however many windows (or tiles of an Annunciator Box, each a window of its own) alarm.
+  **Only a panel window whose Mode is Alarm sounds.** A window set to **Silent** (it flashes, acknowledges and resets like any other) or to
+  **Indicator** (a plain ON/OFF light) is left out of the horn and the bell altogether (`AnnunciatorData.sounds`): going into alarm or
+  ring-back it raises no edge, so it never starts or restarts either sound, and `AnnunciatorGroups.anyAlarming` / `anyRingingBack`, which the
+  horn and the bell ask every second, do not count it, so it never holds one either. A sounding window set to Silent or Indicator (editor
+  or CC `setTileMode`) lets go at once. An Acknowledge that changes a Silent window still plays the button click.
   It is a **positional loop**: the server sends the players within 48 blocks an "on" when it starts and again every second; each client plays
   a looping sound at the horn's position with a 24 block attenuation distance (`sounds.json`), and lets it lapse 70 ticks after the repeats
   stop, so a lost "off", a broken block or an unloaded chunk cannot leave it ringing (the horn also asks its owner every second whether an

@@ -213,7 +213,10 @@ public final class AnnunciatorGroups {
         return best;
     }
 
-    /** Whether any loaded block of the connected set of the block at {@code anchor} has an annunciator window in unacknowledged alarm: what keeps the horn going. */
+    /**
+     * Whether any loaded block of the connected set of the block at {@code anchor} has an annunciator window in unacknowledged alarm: what
+     * keeps the horn going. Windows whose mode is SILENT or INDICATOR are left out ({@link AnnunciatorData#sounds}).
+     */
     public static boolean anyAlarming(ServerLevel level, BlockPos anchor) {
         return anyWindow(level, anchor, AnnunciatorLogic.State.ALARM);
     }
@@ -246,7 +249,8 @@ public final class AnnunciatorGroups {
             for (PanelComponent component : be.owned()) {
                 if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData data) {
                     for (int i = 0; i < data.tileCount(); i++) {
-                        if (data.tile(i).logic.state() == wanted) {
+                        // only a window in ALARM mode counts: a SILENT one or an indicator never holds the horn or the bell
+                        if (data.tile(i).sounds() && data.tile(i).logic.state() == wanted) {
                             return true;
                         }
                     }

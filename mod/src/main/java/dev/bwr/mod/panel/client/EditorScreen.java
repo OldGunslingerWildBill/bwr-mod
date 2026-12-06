@@ -29,7 +29,7 @@ import java.util.Locale;
 /**
  * The zoomed view of an annunciator panel. The camera is detached and client only: it stands in front of the panel, looking straight at
  * its face, and the player does not move. The mouse hovers the windows (white outline) and a click selects one (outlined too). The left
- * column edits the selected window (the four lines, colour, condition, setpoint, deadband, group, reset mode, sent as the ordinary
+ * column edits the selected window (the four lines, colour, condition, setpoint, deadband, group, reset mode, alarm behaviour, sent as the ordinary
  * {@link PanelPayloads.Configure}) and, on its second tab, lists every output signal of every machine on the panel's list with a search
  * box; picking one sends the ordinary {@link PanelPayloads.Bind}. Esc closes it and the view returns. Nothing here acts on the plant.
  */
@@ -151,7 +151,8 @@ public final class EditorScreen extends Screen {
     /** Reads the settings of the selected tile from the part as its block holds it now. */
     private void readConfig() {
         configOf = selected == null ? null : selected.component();
-        config = selected == null ? null : new ConfigModel(configOf, tiled(selected) ? selectedTile : -1);
+        // an old window is its own tile 0: it is edited with the tile's settings too, which is where its alarm behaviour (Mode) is
+        config = selected == null ? null : new ConfigModel(configOf, selectedTile);
     }
 
     /** For the client checks: the text of the settings field {@code key} is typed over, as the field's own box does it (an unsent edit). */
@@ -221,11 +222,11 @@ public final class EditorScreen extends Screen {
                 .bounds(x + w / 2 + 1, 26, w / 2 - 1, 16).build()).active = tab != 1;
         int y = 48;
         if (tab == 0) {
-            int pitch = height < 250 ? 17 : 19;
+            int pitch = pitch();
             for (ConfigModel.FieldRow row : config.fields) {
                 ConfigField field = row.field;
                 String key = field.key();
-                if (key.equals("Condition") || key.equals("Reset")) {
+                if (key.equals("Condition") || key.equals("Reset") || key.equals("Mode")) {
                     continue; // placed together below
                 }
                 boolean numeric = field.kind() != ConfigField.Kind.TEXT && field.kind() != ConfigField.Kind.COLOR;
@@ -258,6 +259,18 @@ public final class EditorScreen extends Screen {
                 addRenderableWidget(cycle(reset, x + half + 1, y, half - 1));
             }
             y += pitch;
+            // the alarm behaviour of the window, under the condition and the reset mode: ALARM, SILENT or INDICATOR
+            ConfigModel.FieldRow mode = field("Mode");
+            if (mode != null) {
+                addRenderableWidget(CycleButton.<String>builder(value -> Component.translatable("component.bwr.option.Mode." + value))
+                        .withValues(mode.field.options()).withInitialValue(mode.text)
+                        .withTooltip(value -> net.minecraft.client.gui.components.Tooltip.create(Component.translatable("component.bwr.field.ann_mode.tip")))
+                        .create(x, y, w, 15, Component.translatable(mode.field.labelKey()), (button, value) -> {
+                            mode.text = value;
+                            applyNow();
+                        }));
+                y += pitch;
+            }
             int bottom = height - 22;
             addRenderableWidget(Button.builder(BwrText.tr("screen.bwr.editor.apply", "Apply"), b -> applyNow())
                     .bounds(x, bottom, w / 2 - 1, 16).build());
@@ -290,6 +303,11 @@ public final class EditorScreen extends Screen {
             case "Setpoint" -> BwrText.tr("screen.bwr.editor.field.setpoint", "Setpoint");
             default -> Component.translatable(field.labelKey());
         };
+    }
+
+    /** From one row of the settings column to the next: closer on a short screen, so the rows end above the status line and the buttons. */
+    private int pitch() {
+        return height < 252 ? 16 : height < 270 ? 17 : 19;
     }
 
     private ConfigModel.FieldRow field(String key) {
@@ -489,7 +507,7 @@ public final class EditorScreen extends Screen {
     }
 
     private void renderSettings(GuiGraphics g, int x, int w, String unit) {
-        int pitch = height < 250 ? 17 : 19;
+        int pitch = pitch();
         int y = 48;
         for (ConfigModel.FieldRow row : config.fields) {
             ConfigField field = row.field;
@@ -586,7 +604,7 @@ public final class EditorScreen extends Screen {
 
     private void clickSwatch(double mouseX, double mouseY) {
         int y = 48;
-        int pitch = height < 250 ? 17 : 19;
+        int pitch = pitch();
         for (ConfigModel.FieldRow row : config.fields) {
             ConfigField field = row.field;
             if (field.kind() == ConfigField.Kind.ENUM || field.kind() == ConfigField.Kind.BOOL || field.kind() == ConfigField.Kind.SLIDER) {

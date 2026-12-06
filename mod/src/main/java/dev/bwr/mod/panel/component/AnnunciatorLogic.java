@@ -18,6 +18,9 @@ package dev.bwr.mod.panel.component;
  *       it never silences an alarm nobody has acknowledged.</li>
  *   <li>No signal ({@code NaN}) holds the current state.</li>
  * </ul>
+ *
+ * <p>A window set as a plain <em>indicator</em> ({@link #setIndicator}) has no sequence at all: it is steady while its condition is
+ * true and dark while it is false, its state is always NORMAL, and ACK and RESET do nothing to it.
  */
 public final class AnnunciatorLogic {
     public enum State { NORMAL, ALARM, ACKED, RINGBACK }
@@ -31,6 +34,20 @@ public final class AnnunciatorLogic {
     private State state = State.NORMAL;
     private boolean condition;
     private boolean manualReset;
+    private boolean indicator;
+
+    /** Whether this window is a plain ON/OFF indicator with no alarm sequence. */
+    public boolean indicator() {
+        return indicator;
+    }
+
+    /** Makes the window a plain indicator (or an alarm window again); an indicator holds no latched state, so whatever was latched is dropped. */
+    public void setIndicator(boolean indicator) {
+        this.indicator = indicator;
+        if (indicator) {
+            state = State.NORMAL;
+        }
+    }
 
     public State state() {
         return state;
@@ -51,6 +68,9 @@ public final class AnnunciatorLogic {
 
     /** What the window shows. */
     public Display display() {
+        if (indicator) {
+            return condition ? Display.STEADY : Display.OFF;
+        }
         return switch (state) {
             case NORMAL -> Display.OFF;
             case ALARM -> Display.FLASH;
@@ -82,6 +102,9 @@ public final class AnnunciatorLogic {
         State before = state;
         boolean wasCondition = condition;
         condition = now;
+        if (indicator) {
+            return now != wasCondition; // lit or dark with its condition, nothing latched
+        }
         if (now && (state == State.NORMAL || state == State.RINGBACK)) {
             state = State.ALARM; // in again, even while ringing back: a new alarm
         } else if (!now && (state == State.ALARM || state == State.ACKED) && !(state == State.ACKED && manualReset && !wasCondition)) {
@@ -101,7 +124,7 @@ public final class AnnunciatorLogic {
 
     /** ACK pressed. Returns whether the state changed. */
     public boolean acknowledge() {
-        if (state != State.ALARM && state != State.RINGBACK) {
+        if (indicator || state != State.ALARM && state != State.RINGBACK) {
             return false;
         }
         state = condition || manualReset ? State.ACKED : State.NORMAL;
@@ -115,7 +138,7 @@ public final class AnnunciatorLogic {
 
     /** RESET pressed; {@code noSignal} (the input reads nothing) lets it clear an acknowledged window whose last condition is unknown. */
     public boolean reset(boolean noSignal) {
-        if (state == State.ACKED && (!condition || noSignal)) {
+        if (!indicator && state == State.ACKED && (!condition || noSignal)) {
             condition = false;
             state = State.NORMAL;
             return true;
@@ -131,7 +154,7 @@ public final class AnnunciatorLogic {
 
     public void restore(int stateId, boolean condition) {
         State[] all = State.values();
-        this.state = stateId >= 0 && stateId < all.length ? all[stateId] : State.NORMAL;
+        this.state = !indicator && stateId >= 0 && stateId < all.length ? all[stateId] : State.NORMAL;
         this.condition = condition;
     }
 }
