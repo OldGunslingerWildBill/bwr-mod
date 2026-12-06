@@ -60,7 +60,7 @@ public class RwcuDeminBlockEntity extends BlockEntity implements RwcuUnit {
     /** Puts a fresh bed in: the old one comes out as spent resin. A bed that has taken nothing is left alone. */
     public void changeBed(Player player, ItemStack resin) {
         if (bed.bedPresent() && bed.ionLoadG() <= 0 && bed.crudLoadG() <= 0) {
-            player.displayClientMessage(Component.literal("The nanofilter element is still new."), true);
+            player.displayClientMessage(dev.bwr.mod.text.BwrText.tr("status.bwr.rwcu_demin.element_new", "The nanofilter element is still new."), true);
             return;
         }
         if (bed.bedPresent()) {
@@ -72,7 +72,14 @@ public class RwcuDeminBlockEntity extends BlockEntity implements RwcuUnit {
         if (!player.getAbilities().instabuild) resin.shrink(1);
         refreshRadiation(true);
         setChanged();
-        player.displayClientMessage(Component.literal("Nanofilter element replaced."), true);
+        player.displayClientMessage(dev.bwr.mod.text.BwrText.tr("status.bwr.rwcu_demin.element_replaced", "Nanofilter element replaced."), true);
+    }
+
+    /** What breaking the block gives back: the element as spent resin if it has taken anything up (its activity goes with it), else nothing. */
+    public ItemStack removalDrop() {
+        if (!bed.bedPresent() || (bed.ionLoadG() <= 0 && bed.crudLoadG() <= 0)) return ItemStack.EMPTY;
+        double[] spent = bed.spentBed();
+        return SpentResinItem.make(spent[2], spent[0], spent[1], 1);
     }
 
     /** Re-rates the gamma source when it has moved by more than a few per cent (never per tick). */

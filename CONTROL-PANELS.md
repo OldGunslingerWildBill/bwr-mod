@@ -1097,7 +1097,7 @@ components ever do share a label, `list()` and `getInputs()` still show both (th
 local panel = peripheral.find("bwr_panel")
 ```
 
-Arguments are numbers, strings and booleans (and a table of strings for `blit`). Every call runs on the
+Arguments are numbers, strings and booleans (and a table of strings for `blit`, `setTileText`, and a table of values for `plantSet`). Every call runs on the
 server thread; a bad label or argument raises an error.
 
 | Call | Returns | Description |
@@ -1117,6 +1117,11 @@ server thread; a bad label or argument raises an error.
 | `blit(label, rows)` | boolean | `rows` is a table of hex strings, one palette index per digit, from the top-left |
 | `setPalette(label, index, rgb)` | boolean | `rgb` as `0xRRGGBB` |
 | `write(label, row, column, text)` | boolean | Character LCD, 0-based |
+| `getTile(label, row, column)` | table | One tile of an annunciator box (row and column from 1; an old window is row 1 column 1): `row`, `column`, `index`, `port`, `lines`, `blank`, `color`, `condition`, `setpoint`, `deadband`, `group`, `reset`, `state` (`normal`, `alarm`, `acked`, `ringback`), `wired`, `input`. Read only |
+| `getTileByIndex(label, index)` | table | The same tile by its number from 1, counted row by row |
+| `getTiles(label)` | `{columns, rows, tiles = {[index] = tile}}` | Every tile that is set up (text or a signal) or not at rest; a blank tile is left out |
+| `setTile(label, row, column, value)` | boolean | Value of the CC-wired input of one tile (port `r<row>c<col>`); the tile must be wired to CC in the binding screen |
+| `setTileText(label, row, column, lines)` | boolean (changed) | Legend of one tile: a table of up to four strings, each cut to 12 characters. Only the text; colour, condition and group are set in the editor |
 
 The drawing calls work on components whose data implements `PanelDrawTarget`; on anything else they raise
 "is not a drawable display". Drawing is coalesced: however many calls arrive in a tick, each watching client

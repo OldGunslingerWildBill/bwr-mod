@@ -75,6 +75,7 @@ public class DrumCompactorBlockEntity extends RadwasteBlockEntity {
         if (hasDrum) return false;
         hasDrum = true; drum = new WastePackage(); progress = 0; status = "Drum loaded";
         setChanged();
+        sync();
         return true;
     }
 
@@ -85,6 +86,19 @@ public class DrumCompactorBlockEntity extends RadwasteBlockEntity {
         if (!drum.isEmpty()) out.set(BwrDataComponents.WASTE_LOAD.get(), WasteLoadData.of(drum));
         hasDrum = false; drum = new WastePackage(); status = "No drum";
         setChanged();
+        sync();
+        return out;
+    }
+
+    @Override protected void saveSync(CompoundTag tag) { tag.putBoolean("HasDrum", hasDrum); }
+
+    @Override public List<ItemStack> removalDrops() {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        if (hasDrum) out.add(takeDrum());
+        for (int i = 0; i < inputs.getSlots(); i++) {
+            ItemStack s = inputs.getStackInSlot(i);
+            if (!s.isEmpty()) { out.add(s.copy()); inputs.setStackInSlot(i, ItemStack.EMPTY); }
+        }
         return out;
     }
 

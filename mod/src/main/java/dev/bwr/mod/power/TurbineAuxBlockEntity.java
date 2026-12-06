@@ -110,6 +110,22 @@ public final class TurbineAuxBlockEntity extends BlockEntity {
 
     // ---- inventories
 
+    /**
+     * Breaking a main oil tank or a generator cooling skid gives back what it holds as whole items: a Turbine Oil Drum per 1000 L, a Hydrogen Cylinder
+     * per 5 kg (a part drum or cylinder is lost, as the drum or cylinder only ever goes in whole).
+     */
+    void dropConsumables() {
+        if (level == null || level.isClientSide()) return;
+        int drums = (int) Math.floor((oilL + 1e-9) / OIL_PER_DRUM_L);
+        int cylinders = (int) Math.floor((h2Kg + 1e-9) / TurbineAux.H2_CYLINDER_KG);
+        if (drums > 0) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
+                new net.minecraft.world.item.ItemStack(dev.bwr.mod.registry.BwrItems.TURBINE_OIL_DRUM.get(), drums));
+        if (cylinders > 0) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5,
+                new net.minecraft.world.item.ItemStack(dev.bwr.mod.registry.BwrItems.HYDROGEN_CYLINDER.get(), cylinders));
+        oilL = 0;
+        h2Kg = 0;
+    }
+
     public double oilLitres() { return oilL; }
     public double oilFraction() { return oilL / TurbineAux.OIL_TANK_L; }
     public double oilC() { return oilC; }

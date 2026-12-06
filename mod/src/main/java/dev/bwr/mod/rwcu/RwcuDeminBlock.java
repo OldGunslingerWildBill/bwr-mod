@@ -55,4 +55,13 @@ public class RwcuDeminBlock extends RwcuUnitBlock {
         lines.add(BwrText.tr("tooltip.bwr.rwcu_demin.line2", "Works at reactor temperature. Change the element with a Stainless Steel Nanofilter Element."));
         super.appendHoverText(stack, context, lines, flag);
     }
+
+    /** Breaking the block does not delete a loaded element and its activity: it comes out as spent resin. */
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+        if (!level.isClientSide() && !next.is(this) && level.getBlockEntity(pos) instanceof RwcuDeminBlockEntity be) {
+            ItemStack drop = be.removalDrop();
+            if (!drop.isEmpty()) net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop);
+        }
+        super.onRemove(state, level, pos, next, moved);
+    }
 }

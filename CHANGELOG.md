@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: a66 fix batch (fuel cycle, CC API, power and data)
+
+- **Dry cask:** a loaded, unsealed cask may now be lifted out of the pool onto a dry pad and sealed there (lift, drain, dry, weld); unsealing still happens in the pool. A cask goes onto a transporter only when sealed. Cask screen, guide and DRY-CASK-STORAGE.md say so.
+- **Nothing is lost when a machine is broken:** a HIC broken on a non-controller cell keeps its waste; the drum compactor, HIC station and filter skid drop their contents; the turbine aux machine drops whole oil drums and hydrogen cylinders; the RWCU demineralizer drops spent resin as spent resin; a broken rack reaches its pool through the registry.
+- **Client sync:** the head stand, equipment pad, turbine stand, turbine wreck, stud tensioner, beam lamp, new-fuel elevator and radwaste machines now apply an empty sync tag.
+- **Pool and fuel:** a damaged or ignited assembly leaves the pool leaking; the load stamp of an assembly is kept across unload and reload; off-gas outlet gas without Mekanism is released to the stack and counted; carried, hung and transported casks give dose; the sample tank saves its ledger; reprocessing resets its work timer on new input.
+- **CC:Tweaked:** desk-corner peripherals attach at the face block entity; a machine without a signal provider gives a truthful error; incomplete port refreshes are limited to one per tick; the attachment set is cleared on server stop; suppression pool ports offer the peripheral only when the pool resolves; chemical pushers draw only what was taken; missing method rows added to the docs.
+- **Data and tools:** Mekanism recipe generator knows `annunciator_box`, classifies the cask and desk recipes and passes `--check` (45 desk parts); the recipe audit lists the retired annunciator as uncraftable; the asset audit checks empty loot pools and mineable tags; the advancement audit compares the milestone enum; the translation audit sweeps key-shaped literals (one missing key added); 18 unused lang keys removed; guide page for the bar gauge fixed; mesh cache raised to 1024; long dynamic menu strings are cut; radwaste discharge limits cite 10 CFR 20 App. B Table 2 Col. 2.
+- Tests: no existing assertion changed. New core test for the off-gas stack release.
+
+
 ## Unreleased: control switches turn right for on, red is on
 
 - **Every control switch now follows US plant practice** (the owner's rule, 2026-12-05): turning the handle to the **right** is the on action (START a pump, OPEN a valve, CLOSE a breaker) and turning it to the **left** the off action (STOP, TRIP, CLOSE a valve). **Red means on and green means off**, always.

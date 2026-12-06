@@ -245,8 +245,13 @@ public abstract class BigMachineBlock extends BaseEntityBlock implements AirPort
 
     @Override public BlockState playerWillDestroy(Level l, BlockPos p, BlockState s, Player player) {
         if (!l.isClientSide() && s.getValue(FORMED) && !isController(s) && !player.isCreative() && player.hasCorrectToolForDrops(s))
-            popResource(l, p, new ItemStack(asItem()));
+            popResource(l, p, wholeDrop(l, p, s));
         return super.playerWillDestroy(l, p, s, player);
+    }
+
+    /** What breaking a non-controller cell drops: the machine item. A machine whose item carries its contents builds it from the controller's block entity. */
+    protected ItemStack wholeDrop(Level l, BlockPos p, BlockState s) {
+        return new ItemStack(asItem());
     }
 
     @Override protected void onRemove(BlockState s, Level l, BlockPos p, BlockState replacement, boolean moving) {

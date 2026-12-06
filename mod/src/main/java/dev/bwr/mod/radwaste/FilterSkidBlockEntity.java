@@ -105,6 +105,25 @@ public class FilterSkidBlockEntity extends RadwasteBlockEntity {
         return out;
     }
 
+    /** The resin bed (fresh charges, or spent elements carrying the bed's activity) and the prefilter cartridge. */
+    @Override public List<ItemStack> removalDrops() {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        catchUp(now());
+        if (bed.charges() > 0) {
+            var s = bed.sluice();
+            double bq = s.bank().totalBq();
+            if (bq > 0 || s.ionG() > 0) {
+                int n = Math.max(1, (int) Math.round(s.litres() / SpentResinTankBlockEntity.LITRES_PER_ELEMENT));
+                out.add(dev.bwr.mod.rwcu.SpentResinItem.make(bq / n, s.ionG() / n, 0, n));
+            } else {
+                out.add(new ItemStack(BwrItems.ION_EXCHANGE_RESIN.get(), (int) Math.round(s.litres() / ResinBed.LITERS_PER_CHARGE)));
+            }
+        }
+        ItemStack cartridge = removeCartridge();
+        if (!cartridge.isEmpty()) out.add(cartridge);
+        return out;
+    }
+
     @Override public boolean useItem(Player player, ItemStack held, InteractionHand hand) {
         if (level == null || level.isClientSide()) return held.is(BwrItems.ION_EXCHANGE_RESIN.get()) || held.is(BwrItems.RADWASTE_PREFILTER_CARTRIDGE.get());
         if (held.is(BwrItems.ION_EXCHANGE_RESIN.get())) {

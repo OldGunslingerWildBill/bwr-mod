@@ -24,7 +24,7 @@ pins the vanilla recipe; see the reason), or in EXEMPT (none, and why). --check 
 The other tools-export-* / tools-make-* scripts write some of the vanilla recipes. They write the vanilla form without the
 condition: after running one, run this tool again (it only adds what is missing).
 
-The 44 control-room parts (panels, trim, desks, displays, relay cabinets, the control stand, gauges, switches, lamps, annunciators,
+The 45 control-room parts (panels, trim, desks, displays, relay cabinets, the control stand, gauges, switches, lamps, annunciator boxes,
 segment displays) are not crafted in the grid: they are made at the fabrication desk (FABRICATION-DESK.md). Their recipes are
 `bwr:fabrication` files (a list of ingredients with counts), still written as a pair, <name>.json (vanilla, hand-written, this tool
 only adds the condition) and <name>_mekanism.json (written here from FAB_NAMES: the same list with DEFAULT_SUB and the entry's own
@@ -87,13 +87,14 @@ DEFAULT_SUB = {
 TABLE = {}
 
 
-def e(name, sub=None, one=None, pattern=None, key=None, count=None):
-    """sub: spec -> spec everywhere; one: spec -> spec at its first place only; pattern/key: replace the vanilla layout."""
-    TABLE[name] = dict(sub=sub or {}, one=one or {}, pattern=pattern, key=key, count=count)
+def e(name, sub=None, one=None, pattern=None, key=None, count=None, twice=False):
+    """sub: spec -> spec everywhere; one: spec -> spec at its first place only; pattern/key: replace the vanilla layout.
+    twice: a shapeless recipe takes two steel ingots where the vanilla one takes an iron ingot (nuggets stay single)."""
+    TABLE[name] = dict(sub=sub or {}, one=one or {}, pattern=pattern, key=key, count=count, twice=twice)
 
 
 # --- instruments, switches, displays, recorders: steel and the circuit tiers (basic for a signal, advanced for a comparator)
-for n in ("annunciator", "bar_gauge", "bar_graph", "dial_gauge", "edgewise_gauge_horizontal", "edgewise_gauge_vertical",
+for n in ("annunciator_box", "bar_gauge", "bar_graph", "dial_gauge", "edgewise_gauge_horizontal", "edgewise_gauge_vertical",
           "led_rod_display", "strip_chart", "synchroscope", "thumbwheel", "toggle_switch", "push_turn_switch", "joystick_switch",
           "control_switch", "rotary_selector", "setpoint_knob", "rod_select_matrix", "controller_station", "relay_cabinet",
           "relay_cabinet_plain", "cobalt_sample_detector", "panel_linker"):
@@ -210,6 +211,17 @@ e("isotope_separator", pattern=["SHS", "ZBZ", "S3S"],
   key={"S": STEEL, "H": "minecraft:hopper", "Z": BRONZE, "B": "minecraft:brewing_stand", "3": C3})
 e("rtg", sub={RS: C1})
 e("large_rtg")
+# dry storage casks (DRY-CASK-STORAGE.md): iron to steel, as they come
+e("cask")
+e("cask_pad")
+e("cask_transporter")
+# the desk corners and the straight/angled desk and tall-panel runs (tools-write-angled-run-recipes.py writes the vanilla files): iron nuggets to steel nuggets
+e("control_panel_desk_corner_inside", twice=True)
+e("control_panel_desk_corner_outside", twice=True)
+for _shape in ("desk", "tall"):
+    for _side in ("inside", "outside"):
+        for _part in ("unit", "bend_a", "bend_b"):
+            e("control_panel_%s_run_%s_%s" % (_shape, _side, _part), twice=_part == "bend_b")
 
 # --- pumps: a steel casing, a bronze impeller seat, and the motor's control circuit
 e("circulating_water_pump", sub={CMP: C2})
@@ -304,7 +316,7 @@ e("fabrication_desk", pattern=["SSS", "ETE", "S S"],
   key={"S": STEEL, "E": C1, "T": "minecraft:crafting_table"})
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Made at the fabrication desk (FABRICATION-DESK.md), not in the grid: the 44 control-room parts that tests used to pin by their grid
+# Made at the fabrication desk (FABRICATION-DESK.md), not in the grid: the 45 control-room parts that tests used to pin by their grid
 # recipe. Their entries above (sub / one / pattern / key) are the Mekanism design; the recipe is a `bwr:fabrication` file, so
 # build_fab() reads the vanilla desk recipe instead of a pattern. `ingredients` (spec -> count, before STEEL_FACTOR) replaces the
 # list when a design is not a substitution of the vanilla one.
@@ -325,7 +337,7 @@ FAB_NAMES = (
     # Gauges and meters
     "dial_gauge", "edgewise_gauge_horizontal", "edgewise_gauge_vertical", "bar_gauge",
     # Lamps and annunciators
-    "lamp", "annunciator", "annunciator_control",
+    "lamp", "annunciator_box", "annunciator_control",
     # Displays
     "seven_segment_display", "sixteen_segment_display", "bar_graph", "wall_display", "wall_display_wide")
 FAB = {n: TABLE.pop(n) for n in FAB_NAMES}
@@ -336,7 +348,7 @@ FAB["control_panel_vertical"]["ingredients"] = {STEEL: 5, "minecraft:lime_dye": 
 # Held back: the Mekanism variant is designed (its entry stays in TABLE's form, moved to HELD below) but is not written, because an
 # existing test loads the recipe by id or pins its iron. `--include-blocked` writes them anyway. Each reason names the test and the
 # assertion. Nothing is held back now: the eight tools, the reprocessing plant and the large RTG were released on 2026-10-28 (the tests
-# that pinned them look up the `_mekanism` recipe with Mekanism loaded, and only that), and the 44 control-room parts that the other
+# that pinned them look up the `_mekanism` recipe with Mekanism loaded, and only that), and the 45 control-room parts that the other
 # tests pinned moved to the fabrication desk (FAB_NAMES above, FABRICATION-DESK.md).
 # ---------------------------------------------------------------------------------------------------------------------
 BLOCKED = {}
@@ -497,7 +509,9 @@ def build(name, entry):
         specs = [spec_of(i) for i in v["ingredients"]]
         for src, new in entry["one"].items():
             specs[specs.index(src)] = new
-        out["ingredients"] = [ing_of(sub.get(s, s)) for s in specs]
+        out["ingredients"] = []
+        for s in specs:
+            out["ingredients"].extend([ing_of(sub.get(s, s))] * (2 if entry["twice"] and sub.get(s, s) == STEEL else 1))
     else:
         raise SystemExit(f"{name}: only shaped and shapeless crafting recipes get a Mekanism variant, not {kind}")
     res = dict(v["result"])
@@ -694,18 +708,20 @@ def main(argv):
             stale = os.path.join(RECIPES, n + "_mekanism.json")
             if os.path.exists(stale):
                 problems.append(f"{n}: blocked but {n}_mekanism.json exists")
-    if check and os.path.exists(DESK_DOC):
+    if check and not problems and os.path.exists(DESK_DOC):
         with open(DESK_DOC, encoding="utf-8", newline="") as f:
             doc = f.read()
         if DESK_BEGIN not in doc or DESK_END not in doc:
             problems.append("FABRICATION-DESK.md has no desk table markers")
         elif doc[doc.index(DESK_BEGIN) + len(DESK_BEGIN):doc.index(DESK_END)].strip("\n") != desk_table().strip("\n"):
             problems.append("stale: the cost table in FABRICATION-DESK.md (run python tools-generate-mekanism-recipes.py --desk-table)")
-    with open(TEST, encoding="utf-8", newline="") as f:
-        java = f.read()
-    start = java.index(BEGIN)
-    stop = java.index(END) + len(END) + 1
-    writes[TEST] = java[:start] + java_block() + java[stop:]
+    if not problems:
+        # with a problem nothing is written (the generated test list would be built from a broken classification)
+        with open(TEST, encoding="utf-8", newline="") as f:
+            java = f.read()
+        start = java.index(BEGIN)
+        stop = java.index(END) + len(END) + 1
+        writes[TEST] = java[:start] + java_block() + java[stop:]
     for path, data in writes.items():
         have = open(path, encoding="utf-8", newline="").read() if os.path.exists(path) else None
         if have != data:

@@ -104,9 +104,9 @@ public class PowerModuleMenu extends BwrMenu {
     @Override public void handleCommand(ServerPlayer sender,int command,int a,int unused){
         // Turbine sections have no local steam actuator; use the upstream steam valve. The generator's turning gear is the one switch here.
         if(command==CMD_TURNING_GEAR&&stillValid(sender)&&level().getBlockEntity(pos) instanceof PowerModuleBlockEntity m){
-            if(!m.setTurningGear(a!=0))refuse(sender,net.minecraft.network.chat.Component.literal(m.block().generator()
-                    ?"The turning gear cannot be engaged above "+(int)dev.bwr.core.turbine.TurbineAux.GEAR_MAX_RPM+" rpm."
-                    :"Only the generator has a turning gear."));
+            if(!m.setTurningGear(a!=0))refuse(sender,m.block().generator()
+                    ?dev.bwr.mod.text.BwrText.tr("status.bwr.power_module.gear_rpm","The turning gear cannot be engaged above %s rpm.",(int)dev.bwr.core.turbine.TurbineAux.GEAR_MAX_RPM)
+                    :dev.bwr.mod.text.BwrText.tr("status.bwr.power_module.gear_generator_only","Only the generator has a turning gear."));
             markSnapshotDirty();
         }
         if(command==CMD_ACKNOWLEDGE_ALARMS&&stillValid(sender)&&level().getBlockEntity(pos) instanceof PowerModuleBlockEntity m){

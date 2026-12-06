@@ -583,6 +583,13 @@ public class SpentFuelPoolBlockEntity extends BlockEntity {
         ItemStack out = rack.stacks[cell];
         rack.set(cell, ItemStack.EMPTY);
         SpentFuelPool.Slot slot = rack.slots[cell];
+        if (isAssembly(out) && (slot.damaged || slot.ignited)) {
+            // a bundle that burst or burned in the rack comes out leaking; it does not become sound by being moved
+            var assembly = dev.bwr.mod.fuel.FuelAssemblies.load(out);
+            assembly.setLeaking(true);
+            out = out.copy();
+            dev.bwr.mod.fuel.FuelAssemblies.store(out, assembly);
+        }
         slot.occupied = false;
         slot.decayW = 0.0;
         heatVersion++;

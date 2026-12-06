@@ -34,4 +34,9 @@ public final class BwrText {
         for (Component sibling : component.getSiblings()) result.append(english(sibling));
         return result.toString();
     }
+
+    /** The text cut to {@code max} characters: a packet string longer than its limit throws on the server tick instead of being cut. */
+    public static String cut(String text, int max) {
+        return text.length() > max ? text.substring(0, max) : text;
+    }
 }

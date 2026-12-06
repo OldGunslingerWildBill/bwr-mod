@@ -9,11 +9,11 @@
   "category": "lamps",
   "ingredients": [
     {
-      "item": "minecraft:stone_button",
+      "tag": "c:ingots/steel",
       "count": 4
     },
     {
-      "tag": "c:ingots/steel",
+      "item": "minecraft:stone_button",
       "count": 4
     }
   ],

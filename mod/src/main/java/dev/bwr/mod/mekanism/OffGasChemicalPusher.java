@@ -31,8 +31,9 @@ public final class OffGasChemicalPusher implements OffGasOutput {
                 var rest = target.insertChemical(offer, Action.SIMULATE);
                 long accepted = have - rest.getAmount();
                 if (accepted <= 0) continue;
-                target.insertChemical(new ChemicalStack(holder, accepted), Action.EXECUTE);
-                OffGasChemicalHandler.draw(system, tank, accepted);
+                var left = target.insertChemical(new ChemicalStack(holder, accepted), Action.EXECUTE);
+                long moved = accepted - left.getAmount(); // what the target really took, which can be less than it promised
+                if (moved > 0) OffGasChemicalHandler.draw(system, tank, moved);
             }
         }
     }

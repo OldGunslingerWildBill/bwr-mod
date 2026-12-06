@@ -229,6 +229,7 @@ public class TurbineAuxBlock extends BaseEntityBlock {
         if (!replacement.is(this) && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be) {
             if (be.module() != null) be.module().detachAux(pos);
             if (kind == Kind.OIL_FILTER && !level.isClientSide()) be.dropCartridge();
+            if (!level.isClientSide()) be.dropConsumables();
         }
         super.onRemove(state, level, pos, replacement, moving);
         if (!replacement.is(this)) dev.bwr.mod.piping.OilLineNetwork.changed(level, pos);

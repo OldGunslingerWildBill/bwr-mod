@@ -121,9 +121,9 @@
     {
       "title": "Dry cask storage",
       "text": [
-        "Old fuel leaves the pool in a dry storage cask: 68 assemblies in a sealed canister inside a 3 m x 5.6 m concrete overpack. Lay a Cask Pad on a deep pool floor, set a cask on it and load it under water with the bridge (TO CASK). Seal it out of the water.",
+        "Old fuel leaves the pool in a dry storage cask: 68 assemblies in a sealed canister inside a 3 m x 5.6 m concrete overpack. Lay a Cask Pad on a deep pool floor, set a cask on it and load it under water with the bridge (TO CASK). Lift it out of the pool with the crane and seal it out of the water.",
         "",
-        "The crane's CASK button lowers a sealed cask down a clear 3 x 3 m shaft onto a parked Cask Transporter. The cask's screen shows cladding temperature against 400 C; a blocked vent heats it up."
+        "The crane's CASK button lifts a loaded cask, open or sealed, out of the pool onto a dry pad, and lowers a sealed cask down a clear 3 x 3 m shaft onto a parked Cask Transporter. The cask's screen shows cladding temperature against 400 C; a blocked vent heats it up."
       ],
       "icons": [
         "bwr:cask",

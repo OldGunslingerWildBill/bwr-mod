@@ -47,6 +47,31 @@ public abstract class RadwasteBlockEntity extends BlockEntity implements RwcuUni
     public void command(int index, ServerPlayer player) {}
     public boolean useItem(Player player, ItemStack held, InteractionHand hand) { return false; }
 
+    /** Everything the machine holds as items (inputs, a container with its waste load, resin, a cartridge), taken out of it: dropped when the machine is broken. */
+    public List<ItemStack> removalDrops() { return List.of(); }
+
+    /** The keys a client needs (a bay's "loaded" flag). The update tag is these keys only, and never empty. */
+    protected void saveSync(CompoundTag tag) {}
+
+    /** Tells the client copy that the synced keys changed. */
+    protected void sync() {
+        if (level != null && !level.isClientSide()) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) {
+        CompoundTag t = new CompoundTag();
+        saveSync(t);
+        return t;
+    }
+
+    @Override public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override public void onDataPacket(net.minecraft.network.Connection c, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider r) {
+        handleUpdateTag(pkt.getTag(), r);
+    }
+
     protected abstract void decayAll(long ticks);
     protected abstract double bankGammaWatts();
     protected abstract double shield();

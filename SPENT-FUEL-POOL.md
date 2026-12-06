@@ -248,6 +248,8 @@ that decays with the mod's contamination half-life (`contaminationHalfLifeSecond
 effects as the reactor's contamination (`ReactorSevereAccidentEffects.dose`, scaled by `contaminationDoseMultiplier`). It is saved
 only when non-zero. It is a simple tie-in, not a source term.
 
+An assembly that burst or burned in its rack comes out of the pool (bridge, hopper or by hand) marked **leaking**, so it is not sound fuel again; its burn damage is otherwise not kept on the item.
+
 ## Reprocessing gate
 
 The reprocessing plant **will not start on an assembly whose decay heat is above `reprocessingMaxDecayHeatKw`** (server config
@@ -273,7 +275,7 @@ CC:Tweaked peripheral `bwr_spent_fuel_pool` (every method on the server thread):
 | `isFormed()` | boolean |
 | `getStatus()` | `waterKg`, `capacityKg`, `levelM`, `levelFraction`, `temperatureC`, `waterAboveFuelM`, `highestFuelTopM`, `assemblies`, `cells`, `racks`, `decayHeatKW`, `coveredDecayHeatKW`, `uncoveredDecayHeatKW`, `evaporationKgPerS`, `boilOffKgPerS`, `passiveLossKW`, `coolingKW`, `secondsToBoil`, `secondsToUncover` (-1 for never), `boiling`, `fuelUncovered`, `coolingEnabled`, `coolingRunning`, `energyFE`, the cooler's cold and warm water, `damagedAssemblies`, `burningAssemblies`, `releaseHazard`; an unformed pool gives `formed = false` and `problem` |
 | `getRacks([first, count])` | one table per rack: `index`, position, `topM`, `assemblies`, `decayHeatKW`, `hottestFuelC`, `uncovered`, `damaged`, `burning`; every rack, or racks `first` (from 1) to `first + count - 1` |
-| `getAssemblies([first, count])` | one table per stored assembly: rack, cell, fuel, burnup, `decayHeatKW`, `coolingSeconds`, `dischargeRecorded`, `secondsUntilReprocessable`, `fuelC`, `covered`, `damaged`, `burning`; every assembly, or those in racks `first` to `first + count - 1` |
+| `getAssemblies([first, count])` | one table per stored assembly: rack, cell, fuel, burnup, `decayHeatKW`, `coolingSeconds`, `dischargeRecorded`, `secondsUntilReprocessable`, `fuelC`, `covered`, `damaged`, `burning`. **Numbering:** `rack` and `cell` count from 1 here, but the refuelling bridge and the new fuel elevator count rack cells from 0 as `rack * 4 + cell`: subtract one from each (`(rack - 1) * 4 + (cell - 1)`) before handing a cell to them; every assembly, or those in racks `first` to `first + count - 1` |
 | `setCooling(bool)`, `getCooling()` | the pump switch |
 
 ```lua

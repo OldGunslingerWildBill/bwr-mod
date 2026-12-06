@@ -118,7 +118,7 @@ public class CraneMenu extends BwrMenu {
         boolean ok = site != null && site.ok();
         buf.writeBoolean(ok);
         if (!ok) {
-            buf.writeUtf(site == null || site.problem == null ? "" : BwrText.english(site.problem), 256);
+            buf.writeUtf(BwrText.cut(site == null || site.problem == null ? "" : BwrText.english(site.problem), 256), 256);
             return;
         }
         ReactorControllerBlockEntity r = site.reactor(be.getLevel());
@@ -129,10 +129,10 @@ public class CraneMenu extends BwrMenu {
         buf.writeDouble(be.progress());
         buf.writeVarInt((be.phaseTicksLeft() + 19) / 20);
         buf.writeVarInt(be.queued());
-        buf.writeUtf(be.haltMessage() == null ? "" : BwrText.english(be.haltMessage()), 300);
+        buf.writeUtf(BwrText.cut(be.haltMessage() == null ? "" : BwrText.english(be.haltMessage()), 300), 300);
         var current = be.currentMove();
-        buf.writeUtf(current == null ? "" : current.from().describe() + " to " + current.to().describe(), 200);
-        buf.writeUtf(be.carriedSummary(), 64);
+        buf.writeUtf(BwrText.cut(current == null ? "" : current.from().describe() + " to " + current.to().describe(), 200), 200);
+        buf.writeUtf(BwrText.cut(be.carriedSummary(), 64), 64);
         buf.writeBoolean(r != null && r.vesselState() == VesselState.REFUELING);
         buf.writeVarInt(r == null ? 0 : r.studTotal());
         buf.writeVarInt(r == null ? 0 : r.studsOff());
@@ -147,11 +147,11 @@ public class CraneMenu extends BwrMenu {
         buf.writeVarInt(be.plugsLaid());
         buf.writeBoolean(be.carriedPlug());
         var next = be.plugPreview();
-        buf.writeUtf(next == null ? "" : next.text(), 120);
+        buf.writeUtf(BwrText.cut(next == null ? "" : next.text(), 120), 120);
         buf.writeBoolean(next != null && (next.over() || !next.rigged()) && !next.carried());
         var sections = be.turbineSections();
         buf.writeBoolean(!sections.isEmpty());
-        buf.writeUtf(be.turbineSummary(), 120);
+        buf.writeUtf(BwrText.cut(be.turbineSummary(), 120), 120);
         buf.writeBoolean(!sections.isEmpty() && Boolean.TRUE.equals(sections.get(0).get("coverOff")));
         buf.writeVarInt(sections.isEmpty() ? 3 : (Boolean.TRUE.equals(sections.get(0).get("sectionAIn")) ? 1 : 0) | (Boolean.TRUE.equals(sections.get(0).get("sectionBIn")) ? 2 : 0));
         var load = be.carriedTurbine();
@@ -159,7 +159,7 @@ public class CraneMenu extends BwrMenu {
         buf.writeVarInt(be.gateLift().laid().size());
         buf.writeBoolean(be.carriedGate());
         var gate = be.gatePreview();
-        buf.writeUtf(gate == null ? "" : gate.text(), 120);
+        buf.writeUtf(BwrText.cut(gate == null ? "" : gate.text(), 120), 120);
         buf.writeBoolean(gate != null && gate.bad());
     }
 

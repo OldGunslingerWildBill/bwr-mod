@@ -508,6 +508,8 @@ CC:Tweaked peripheral `bwr_refuelling_bridge` on the console (every method runs 
 | `getRacks()` | one table per rack: position, and four `cells` (`cell` number, `occupied`, `decayHeatKW`) |
 | `isCoreOccupied(index)` | whether core position `index` (the refuelling map's numbering, 0 in the middle) holds fuel |
 | `queueCoreToPool(coreIndex, cellIndex)`, `queuePoolToCore(cellIndex, coreIndex)`, `queueSetDown(cellIndex)` | `{ok, message}`; cell numbers are `rack * 4 + cell`, counting from 0 |
+| `getCasks()` | the dry storage casks standing in the pool: `padX`, `padY`, `padZ` (the middle of the pad), `assemblies`, `free`, `sealed`, `coverM` |
+| `queueRackToCask(cellIndex, x, y, z, caskCell)`, `queueCaskToRack(x, y, z, caskCell, cellIndex)` | `{ok, message}`; a fuel move between a rack cell (`cellIndex` counts from 0 as above) and a cell of the cask on the pad at x, y, z (`caskCell` counts from 1 to 68). Under water only: the cask stands open in the pool with 1.5 m of water over the fuel |
 | `abort()`, `resume()` | the same as the buttons |
 | `setOverride(bool)`, `getOverride()` | the hoist-limit override |
 | `setGate(open)`, `getChute()` | opens or closes every gate of the chute (returns how many); `"absent"`, `"open"`, `"closed"` or `"drained"` |

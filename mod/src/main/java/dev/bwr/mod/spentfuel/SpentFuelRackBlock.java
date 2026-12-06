@@ -83,6 +83,13 @@ public class SpentFuelRackBlock extends Block {
             SpentFuelPoolBlockEntity owner = SpentFuelPoolRegistry.ownerOf(level, pos);
             if (owner != null) {
                 owner.rackBroken(pos);
+            } else {
+                // a pool that is not formed (a wall block is missing) still remembers its racks and their fuel: it drops them here
+                for (SpentFuelPoolBlockEntity pool : SpentFuelPoolRegistry.controllers(level)) {
+                    if (!pool.rackBroken(pos).isEmpty()) {
+                        break;
+                    }
+                }
             }
             SpentFuelPoolRegistry.changed(level, pos);
         }

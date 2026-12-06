@@ -15,6 +15,10 @@ JAVA = ROOT / "mod/src/main/java/dev/bwr/mod"
 LANG = ROOT / "mod/src/main/resources/assets/bwr/lang/en_us.json"
 STRING = re.compile(r'"(?:[^"\\]|\\.)*"', re.S)
 CALL = re.compile(r'\b(BwrText\.tr|Component\.translatable(?:WithFallback)?)\(')
+# Any string literal that is shaped like a complete key (a call through a ternary, an enum field or a constant is not seen by CALL).
+KEY_LITERAL = re.compile(r'"([a-z_]+\.bwr\.[a-z0-9_.]*[a-z0-9])"(?!\s*\+)')
+# Keys the engine or another mod resolves by name, or that code builds from a prefix: not reported as unused.
+ENGINE_PREFIXES = ("component.bwr.", "block.bwr.", "item.bwr.", "entity.bwr.", "chemical.bwr.", "itemGroup.", "key.bwr.", "key.categories.", "advancements.", "bwr.")
 
 
 def arguments(source, start):
@@ -96,10 +100,19 @@ def audit():
             result[key] = value
         return result
     catalog = json.loads(LANG.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    used, prefixes = set(), set()
     for path in JAVA.rglob("*.java"):
         if "devtest" in path.parts:
             continue
         source = path.read_text(encoding="utf-8")
+        for match in KEY_LITERAL.finditer(source):
+            key = match[1]
+            used.add(key)
+            if key not in catalog:
+                line = source.count("\n", 0, match.start()) + 1
+                errors.append(f"{path.relative_to(ROOT)}:{line}: literal {key} looks like a translation key and is not in en_us.json")
+        for match in re.finditer(r'"([a-z_]+\.bwr\.[a-z0-9_.]*\.)"\s*\+', source):
+            prefixes.add(match[1])
         for match in CALL.finditer(source):
             args = arguments(source, match.end())
             key = literal(args[0])
@@ -110,7 +123,13 @@ def audit():
             if error:
                 line = source.count("\n", 0, match.start()) + 1
                 errors.append(f"{path.relative_to(ROOT)}:{line}: {error}")
-    print(f"Translation audit: {checked} static calls, {len(catalog)} English keys, {len(errors)} problems")
+    resources = " ".join(p.read_text(encoding="utf-8", errors="ignore") for p in (ROOT / "mod/src/main/resources").rglob("*.json") if p != LANG)
+    unused = sorted(k for k in catalog if k not in used and not k.startswith(ENGINE_PREFIXES)
+                    and not any(k.startswith(x) for x in prefixes) and '"' + k + '"' not in resources)
+    print(f"Translation audit: {checked} static calls, {len(catalog)} English keys, {len(errors)} problems, {len(unused)} keys with no literal use (warning only)")
+    if "--unused" in sys.argv:
+        for key in unused:
+            print("unused:", key)
     for error in errors:
         print(error)
     return len(errors)

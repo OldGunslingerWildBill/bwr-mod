@@ -510,6 +510,33 @@ for _kind, _blocks in missing.items():
     for _b in _blocks:
         bad("COVERAGE", f"block '{_b}' has no {_kind}: {MISSING_MEANS[_kind]}")
 
+# A loot table that exists can still drop nothing: an empty pool list, or a block no `minecraft:mineable/*` tag lists (every block here is
+# requiresCorrectToolForDrops, so it cannot be mined at all). These blocks drop from code (CaskPadBlock, CaskBlockEntity, Casks), so their tables are empty on purpose.
+DROPS_FROM_CODE = {"cask", "cask_pad"}
+def _tag_members(path, seen=None):
+    seen = seen if seen is not None else set()
+    if path in seen or path not in jsons:
+        return set()
+    seen.add(path)
+    out = set()
+    for v in jsons[path].get("values", []):
+        v = v["id"] if isinstance(v, dict) else v
+        if v.startswith("#"):
+            ns, name = v[1:].split(":", 1)
+            out |= _tag_members(f"data/{ns}/tags/block/{name}.json", seen)
+        elif v.startswith("bwr:"):
+            out.add(v[4:])
+    return out
+_mineable = set()
+for _kind in ("pickaxe", "shovel", "axe", "hoe"):
+    _mineable |= _tag_members(f"data/minecraft/tags/block/mineable/{_kind}.json")
+for _b in blocks:
+    _loot = jsons.get(f"data/bwr/loot_table/blocks/{_b}.json")
+    if _loot is not None and not _loot.get("pools") and _b not in DROPS_FROM_CODE:
+        bad("LOOT-EMPTY", f"block '{_b}': its loot table has no pools, so it drops nothing (add it to DROPS_FROM_CODE if the code drops it)")
+    if _b not in _mineable:
+        bad("MINEABLE", f"block '{_b}' is in no minecraft:mineable/* tag: it cannot be mined with the right tool in survival")
+
 for it in extra_items:
     if f"assets/bwr/models/item/{it}.json" not in jsons:
         bad("MISSING-ITEMMODEL", f"non-block item '{it}' has no item model")

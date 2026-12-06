@@ -1970,7 +1970,7 @@ public class BuildingCraneBlockEntity extends BlockEntity {
         if (elapsed >= duration) {
             complete(server);
         }
-        if (carriedInternal != null && busy()) {
+        if ((carriedInternal != null || carriedTurbine.is(dev.bwr.mod.registry.BwrItems.CASK.get())) && busy()) {
             updateDose(server);
         }
         followPlug(server);
@@ -2012,6 +2012,15 @@ public class BuildingCraneBlockEntity extends BlockEntity {
 
     /** The dryer or the separator assembly in the air is a gamma point source at its middle; the head and an empty hook are none. */
     private void updateDose(ServerLevel server) {
+        if (carriedInternal == null && pos != null) {
+            // a loaded dry cask on the hook: a source at the middle of the cask (the cask item is the load; see CaskLifts)
+            double w = dev.bwr.mod.fuel.CarriedFuel.caskGammaWatts(carriedTurbine(), server.getGameTime());
+            if (w > 0.0) {
+                Point hook = busy() ? tip() : pos;
+                RadiationSources.emit(server, this, new Vec3(hook.x(), hook.y() - CaskLifts.HANG_M + dev.bwr.mod.cask.CaskLayout.HEIGHT / 2.0, hook.z()), w, 1.0, false);
+                return;
+            }
+        }
         if (carriedInternal == null || pos == null) {
             RadiationSources.clear(server, this);
             return;

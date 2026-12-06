@@ -255,7 +255,7 @@ public class CaskBlockEntity extends BlockEntity {
                 return BwrText.tr("status.bwr.cask.seal_empty", "There is no fuel in the canister: nothing to seal.");
             }
             if (inWater()) {
-                return BwrText.tr("status.bwr.cask.seal_wet", "The canister cannot be sealed under water: lift the cask out of the pool (it is drained, dried and welded dry).");
+                return BwrText.tr("status.bwr.cask.seal_wet", "The canister cannot be sealed under water: lift the cask out of the pool with the crane (it is drained, dried and welded dry out of the water).");
             }
         } else if (inWater() == false) {
             return BwrText.tr("status.bwr.cask.unseal_dry", "Unsealing is done in the pool: set the cask back under water first.");

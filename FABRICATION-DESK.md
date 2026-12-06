@@ -4,9 +4,9 @@ The control-room parts are made at a bench, not in the crafting grid. You open t
 see what it is made of and how much of it you carry, and press **Craft**. The desk takes the materials out of your inventory and
 gives you the part. There is no pattern to remember and no grid to lay out: a part costs a number of ingredients, and that is all.
 
-This covers the 44 parts that used to be grid recipes in the panel and furniture group and in the panel component group: the panel
+This covers the 45 parts that used to be grid recipes in the panel and furniture group and in the panel component group: the panel
 bodies and trim, the desks, the relay cabinets, the control stand, the wall displays, the gauges, switches, indicator lamp,
-pushbutton, RPS trip, annunciator window, bar graph and segment displays. Everything else in the plant is crafted as before.
+pushbutton, RPS trip, annunciator box, bar graph and segment displays. Everything else in the plant is crafted as before.
 
 ## The block
 
@@ -119,7 +119,6 @@ cost more, and it is one constant (`STEEL_FACTOR` in `tools-generate-mekanism-re
 and the Mekanism ones by that tool, and `--check` fails if this table is stale.
 
 <!-- BEGIN DESK TABLE (tools-generate-mekanism-recipes.py --desk-table writes this) -->
-
 **Panels and trim**
 
 | Part | Makes | Without Mekanism | With Mekanism |
@@ -158,10 +157,10 @@ and the Mekanism ones by that tool, and `--check` fails if this table is stale.
 | --- | --- | --- | --- |
 | `control_switch` | 1 | 5 iron ingot, 1 lever, 1 redstone | 10 steel ingot, 1 lever, 1 basic circuit |
 | `interlock_relay` | 1 | 5 iron ingot, 4 redstone, 1 comparator | 10 steel ingot, 4 redstone, 1 advanced circuit |
-| `redstone_converter` | 1 | 4 iron ingot, 3 redstone, 1 repeater | 8 steel ingot, 3 basic circuit, 1 repeater |
 | `key_switch` | 1 | 1 iron ingot, 1 lever, 1 tripwire hook | 2 steel ingot, 1 lever, 1 tripwire hook |
 | `push_turn_switch` | 1 | 1 iron ingot, 1 red dye, 1 stone button, 1 redstone | 2 steel ingot, 1 red dye, 1 stone button, 1 basic circuit |
 | `pushbutton` | 2 | 1 iron ingot, 1 stone button | 2 steel ingot, 1 stone button |
+| `redstone_converter` | 1 | 4 iron ingot, 3 redstone, 1 repeater | 8 steel ingot, 3 basic circuit, 1 repeater |
 | `rotary_selector` | 1 | 4 iron ingot, 1 redstone | 8 steel ingot, 1 basic circuit |
 | `rps_trip` | 1 | 3 iron ingot, 2 stone button, 1 red dye | 6 steel ingot, 2 stone button, 1 red dye |
 | `setpoint_knob` | 1 | 3 iron ingot, 1 redstone, 1 black dye | 6 steel ingot, 1 basic circuit, 1 black dye |
@@ -181,7 +180,7 @@ and the Mekanism ones by that tool, and `--check` fails if this table is stale.
 
 | Part | Makes | Without Mekanism | With Mekanism |
 | --- | --- | --- | --- |
-| `annunciator` | 2 | 3 iron ingot, 5 glass pane, 1 redstone | 6 steel ingot, 5 glass pane, 1 basic circuit |
+| `annunciator_box` | 1 | 3 iron ingot, 5 glass pane, 1 redstone | 6 steel ingot, 5 glass pane, 1 basic circuit |
 | `annunciator_control` | 1 | 4 stone button, 2 iron ingot | 4 steel ingot, 4 stone button |
 | `lamp` | 2 | 1 iron ingot, 1 glass pane, 1 redstone | 2 steel nugget, 1 glass pane, 1 redstone |
 
@@ -194,7 +193,6 @@ and the Mekanism ones by that tool, and `--check` fails if this table is stale.
 | `sixteen_segment_display` | 1 | 3 iron ingot, 4 redstone, 1 comparator, 1 glass pane | 6 steel ingot, 4 redstone, 1 advanced circuit, 1 glass pane |
 | `wall_display` | 1 | 8 iron ingot, 1 black stained glass pane | 16 steel ingot, 1 black stained glass pane |
 | `wall_display_wide` | 1 | 3 iron ingot, 2 black stained glass pane, 1 wall display | 6 steel ingot, 2 black stained glass pane, 1 wall display |
-
 <!-- END DESK TABLE -->
 
 ## Recipe viewers
@@ -205,7 +203,7 @@ desk's own screen is the recipe list: every part, its materials and the counts y
 ## Tests
 
 `FabricationDeskTests` (GameTests, namespace `bwrfab`, run with and without Mekanism; `-PbwrGameTestNamespaces=bwrfab`) check, in
-both installs: the right recipe set is live and the other is not; every one of the 44 has exactly one live desk recipe, in the
+both installs: the right recipe set is live and the other is not; every one of the 45 has exactly one live desk recipe, in the
 right tab, and no grid recipe makes it; the data of every recipe (the limits above, tags that name items, no overlap, distinct wire
 keys); a craft takes exactly the materials and gives exactly the part; a refusal when short, from too far away, for a spectator and
 at no desk, each changing nothing; a tag counted across stacks, kinds and the off hand, and armour not counted; a full inventory
