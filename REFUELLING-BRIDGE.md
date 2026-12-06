@@ -297,7 +297,7 @@ the coordinates of what is wrong. It reads only; nothing acts on it.
 | `inflow` | the water going in now, kg/s, by source: feedwater, the injection pumps, core spray, the fill ports by gravity, the pool through the canal | nothing is putting water in, and what would |
 | `fill_port` (INFO) | | one line per fill port that cannot pass water now, with its reason |
 | `outflow` | nothing is leaving | water leaving into the drywell (no usable well) or over the top onto the refuel floor (the well is full) or through a break; INFO for the leaving the player chose: to the pool through the canal, the drain ports, the RWCU blowdown, boiling off |
-| `level` | flooded: metres over the flange, the water in the well, the well's top, and at the net flow how long until it is full | metres below the flange (the narrow-range inches against the +60 in flange; the dryer and the separators come out only flooded to it), and how long to the flange at the net flow |
+| `level` | flooded: metres over the flange, the water in the well, the well's top, and at the net flow how long until it is full | metres below the flange (the collapsed level in inches against the flange, +225 in on the reference vessel; the dryer and the separators come out only flooded to it), and how long to the flange at the net flow |
 | `depth` (INFO) | the water over the top of the fuel and over the flange | |
 
 `canFlood` is true when `head`, `studs`, `seal` and `well` pass. The flows are the model's own numbers: the core's delivered feedwater, injection and spray, the fill ports'

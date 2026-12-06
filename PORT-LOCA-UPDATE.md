@@ -77,7 +77,7 @@ Leak plumes are neutral white, grow/fade within the existing 600-particle shared
 - NRC [Issue 12: BWR Jet Pump Integrity](https://www.nrc.gov/sr0933/section-3-new-generic-issues/issue-12-bwr-jet-pump-integrity) explains that real jet-pump internals affect coolant retention and reflooding. The game's requested port-height rule does not separately simulate downcomer/core inventories or jet-pump hydraulic seals.
 - NRC [Issue 193: BWR ECCS Suction Concerns](https://www.nrc.gov/sr0933/section-3-new-generic-issues/issue-193-bwr-eccs-suction-concerns) describes recirculation/steam-line blowdown and plant-specific emergency-cooling paths. It supports the mechanisms, not the mod's chosen break sizes or timing.
 
-The solver is a lumped saturated-water/steam model, not a validated plant accident code. It does not model containment backpressure, air ingress, detailed two-phase critical-flow geometry, or superheated dry gas; numerical pressure bounds and dryout bound its thermodynamic domain. No world water source blocks are spawned.
+The solver is a lumped saturated-water/steam model, not a validated plant accident code. The vessel solver itself does not model containment backpressure (the containment room's pressure is solved separately and only decides what the break discharges into), air ingress, detailed two-phase critical-flow geometry, or superheated dry gas; numerical pressure bounds and dryout bound its thermodynamic domain. No world water source blocks are spawned.
 
 Install `mod-0.1.0-alpha.26.jar` on client and server (Minecraft 1.21.1, NeoForge 21.1.248, Java 21). Existing boundary snapshots are migrated without losing recorded failures. GUI protocol remains 11.
 

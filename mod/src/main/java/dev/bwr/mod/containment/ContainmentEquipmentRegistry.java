@@ -54,23 +54,35 @@ public final class ContainmentEquipmentRegistry {
         if (positions != null) positions.remove(equipment.getBlockPos());
     }
     public static ContainmentEquipmentBlockEntity find(ContainmentControllerBlockEntity room, boolean vent) {
-        if (room == null || room.getLevel() == null) return null;
+        var all = findAll(room, vent);
+        return all.isEmpty() ? null : all.get(0);
+    }
+    /** Every ready vent (or nitrogen supply) of the room, in a fixed order (position), so a second unit counts too. */
+    public static java.util.List<ContainmentEquipmentBlockEntity> findAll(ContainmentControllerBlockEntity room, boolean vent) {
+        var found = new java.util.ArrayList<ContainmentEquipmentBlockEntity>();
+        if (room == null || room.getLevel() == null) return found;
         Level level = room.getLevel();
         Set<BlockPos> positions = ACTIVE.get(level);
-        if (positions == null) return null;
+        if (positions == null) return found;
         for (BlockPos pos : positions) {
             if (!level.isLoaded(pos)) continue;
             if (level.getBlockEntity(pos) instanceof ContainmentEquipmentBlockEntity equipment
-                    && !equipment.isRemoved() && equipment.isVent() == vent && equipment.ready(room)) return equipment;
+                    && !equipment.isRemoved() && equipment.isVent() == vent && equipment.ready(room)) found.add(equipment);
         }
+        found.sort(java.util.Comparator.comparingLong(e -> e.getBlockPos().asLong()));
+        return found;
+    }
+    /** The first ready unit that is switched on, or null when none is. */
+    private static ContainmentEquipmentBlockEntity firstActive(ContainmentControllerBlockEntity room, boolean vent) {
+        for (var equipment : findAll(room, vent)) if (equipment.active(room)) return equipment;
         return null;
     }
     public static boolean command(ReactorControllerBlockEntity reactor, boolean vent, boolean demand) {
         if (reactor.getLevel() == null || reactor.core() == null) return false;
         var room = ContainmentControllerRegistry.linkedReactor(reactor.getLevel(), reactor.getBlockPos());
-        var equipment = find(room, vent);
-        if (equipment == null) return false;
-        equipment.setDemand(demand);
+        var units = findAll(room, vent);
+        if (units.isEmpty()) return false;
+        for (var equipment : units) equipment.setDemand(demand);
         if (vent) reactor.core().getContainment().setVentOpen(demand);
         else if (demand) reactor.core().getContainment().setInertingCommanded(true);
         else reactor.core().getContainment().stopPurge();
@@ -80,13 +92,14 @@ public final class ContainmentEquipmentRegistry {
         ContainmentAtmosphere atmosphere = reactor.core().getContainment();
         // Passive and uncommanded: whatever stands in the formed room works, nothing else does.
         atmosphere.setRecombinerCount(recombinerCount(room));
-        var nitrogen = find(room, false);
-        if (nitrogen != null && nitrogen.active(room) && !atmosphere.isInerted()) {
+        var nitrogen = firstActive(room, false);
+        // Keep purging until the target (2% oxygen) is reached, not just the combustion limit (5%).
+        if (nitrogen != null && !atmosphere.isPurgedToTarget()) {
             atmosphere.setInertingCommanded(true);
             nitrogen.spendTick();
         } else if (atmosphere.isInertingCommanded()) atmosphere.stopPurge();
-        var vent = find(room, true);
-        boolean open = vent != null && vent.active(room);
+        var vent = firstActive(room, true);
+        boolean open = vent != null;
         atmosphere.setVentOpen(open);
         if (open) vent.spendTick();
     }

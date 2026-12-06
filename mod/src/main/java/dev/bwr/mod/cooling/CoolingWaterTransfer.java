@@ -18,7 +18,7 @@ public final class CoolingWaterTransfer {
         var graph=dev.bwr.mod.piping.PipeTopology.get(l,at,side,false,true);
         if(graph.truncated())return;
         var unique=Collections.newSetFromMap(new IdentityHashMap<IFluidHandler,Boolean>());
-        var sources=new ArrayList<IFluidHandler>();
+        var sources=new ArrayList<IFluidHandler>();var openings=new ArrayList<Double>();
         for(var route:dev.bwr.mod.piping.PipeTopology.routes(l,graph)) {
             var end=route.node();
             if(end.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END || route.opening()<=0)continue;
@@ -26,13 +26,14 @@ public final class CoolingWaterTransfer {
             if(l.getBlockEntity(p) instanceof CoolingBlockEntity part&&part.owner()==pump)continue;
             var source=l.getCapability(Capabilities.FluidHandler.BLOCK,p,end.face());
             var identity=dev.bwr.mod.world.LiveCapabilities.fluidIdentity(source);
-            if(identity!=null&&unique.add(identity))sources.add(source);
+            if(identity!=null&&unique.add(identity)){sources.add(source);openings.add(route.opening());}
         }
         pump.connectedSources=sources.size();
         int wanted=(int)Math.floor(Math.min(pump.design().flow/20,pump.design().capacity-pump.plant().input()));
         var offers=new ArrayList<FluidStack>();long available=0;
         for(var source:sources){
-            var offer=source.drain(wanted,IFluidHandler.FluidAction.SIMULATE);
+            // a throttled valve on the leg to this source lets only its share of the wanted flow through
+            var offer=source.drain(WaterLineNetwork.throttled(l,wanted,openings.get(offers.size())),IFluidHandler.FluidAction.SIMULATE);
             if(!offer.is(Fluids.WATER))offer=FluidStack.EMPTY;
             offers.add(offer);available+=offer.getAmount();
         }

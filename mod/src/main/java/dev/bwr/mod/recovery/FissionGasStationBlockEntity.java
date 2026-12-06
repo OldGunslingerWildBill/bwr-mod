@@ -68,8 +68,8 @@ public class FissionGasStationBlockEntity extends BlockEntity {
         };
     }
 
-    /** True while a bundle that still has gas to give is in the slot and the draw has started. */
-    public boolean working() { return progress > 0 && acceptable(inv.getStackInSlot(0)); }
+    /** True while a bundle that still has gas to give is in the slot, the draw has started and there is power to go on with it (without power the bundle may come out, and the draw starts again). */
+    public boolean working() { return progress > 0 && energy.getEnergyStored() >= FE_PER_TICK && acceptable(inv.getStackInSlot(0)); }
 
     public ItemStack takeBundle() {
         if (working()) return ItemStack.EMPTY;

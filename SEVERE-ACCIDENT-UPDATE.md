@@ -135,8 +135,9 @@ starts as air at atmospheric pressure. **It is not inerted unless you inert it.*
   pressure and removes hydrogen. Fission products leaving with the gas are scrubbed
   by a factor of 100. A failed containment leaks unscrubbed.
 
-Containment gas temperature is held constant and steam is not tracked, so steam
-inerting is not modelled.
+Containment steam is tracked (drywell and wetwell, with wall and pool-surface
+condensation, sprays and the downcomers), and steam inerts a room above a steam
+fraction (`STEAM_INERTING_FRACTION`): a room that is mostly steam does not burn.
 
 ## Releases, contamination and world effects
 
@@ -535,4 +536,4 @@ stratification or structural pressure waves.
 
 Not modelled: in-vessel steam explosions (the head failure blast is the vessel bursting, not a
 fuel-coolant explosion inside it), debris recriticality, hydrogen in the reactor building separately from containment,
-igniters and recombiners, and a cleanup mechanic beyond decay.
+igniters, and a cleanup mechanic beyond decay. Passive hydrogen recombiners are modelled (the Hydrogen Recombiner block).

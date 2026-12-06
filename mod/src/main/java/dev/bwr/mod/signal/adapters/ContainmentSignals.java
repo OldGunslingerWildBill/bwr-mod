@@ -92,12 +92,4 @@ final class ContainmentSignals {
             .toggle("inner", "Inner door open / close", (be, v) -> DeviceCommands.airlockInnerOpen(be, v >= 0.5))
             .toggle("outer", "Outer door open / close", (be, v) -> DeviceCommands.airlockOuterOpen(be, v >= 0.5))
             .toggle("override", "Interlock override", (be, v) -> { DeviceCommands.airlockOverride(be, v >= 0.5); return true; });
-
-    static final Schema<ContainmentEquipmentBlockEntity> EQUIPMENT = new Schema<ContainmentEquipmentBlockEntity>()
-            .bool("demand", "Demanded active", ContainmentEquipmentBlockEntity::demand)
-            .bool("supplied", "Powered and supplied", ContainmentEquipmentBlockEntity::supplied)
-            .number("energy_fe", "Stored energy", "FE", 0, 1e6, be -> be.energy().getEnergyStored())
-            .number("nitrogen_ticks", "Nitrogen supply", "ticks", 0, 1e6, ContainmentEquipmentBlockEntity::nitrogenTicks)
-            .number("nitrogen_gas_mb", "Nitrogen gas", "mB", 0, ContainmentEquipmentBlockEntity.GAS_CAPACITY_MB, ContainmentEquipmentBlockEntity::gasMb)
-            .toggle("active", "Start / stop", (be, v) -> DeviceCommands.equipmentActive(be, v >= 0.5));
 }

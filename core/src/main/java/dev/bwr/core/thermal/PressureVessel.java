@@ -372,7 +372,10 @@ public final class PressureVessel {
     /**
      * Whether the water over the flange is mapped through the head (head on) rather than through the well. Taken from the head
      * whenever the vessel holds no water over its flange, and kept while it does: closing the head over a flooded well leaves the
-     * water exactly where it is, and the head's dome takes over once the water is back at the flange.
+     * water exactly where it is, and the head's dome takes over once the water is back at the flange. Lifting the head (or backing
+     * off a stud) always drops it at once: the dome is gone and the water stands in the well. The plant refuses to seat the head over
+     * a flooded well, so a head that is on and tight never holds well-mapped water (and a reload, which takes the mapping from the
+     * head, reads the same level).
      */
     private boolean headMapping;
     /** Top tap of the shutdown range on the head, instrument inches: the top of the head; {@link #flangeLevelIn} + 175 on Columbia. */
@@ -731,8 +734,11 @@ public final class PressureVessel {
         double liquidDensity = Saturation.liquidDensityKgPerM3(psia);
 
         double liquidVolumeM3 = liquidMassKg / liquidDensity;
-        if (closureTop && liquidVolumeM3 <= volumeAtFlangeM3()) {
-            headMapping = !wellSpilling;
+        if (wellSpilling) {
+            // The head is off (or a stud is): the dome is not there, so the water over the flange stands in the well, always.
+            headMapping = false;
+        } else if (closureTop && liquidVolumeM3 <= volumeAtFlangeM3()) {
+            headMapping = true;
         }
         double collapsedHeightM = liquidVolumeM3 / levelAreaM2;
         this.collapsedLevelIn = collapsedHeightM / METRES_PER_INCH
@@ -814,8 +820,9 @@ public final class PressureVessel {
     public static final double FUEL_ZONE_TOP_IN = -110.0;
 
     /**
-     * Fuel zone range, -310 to -110 in: from just below the bottom of the active fuel, for safety functions at cold
-     * shutdown [FSAR 7.5.1.1.1, 14.2.12.3.16]. Calibrated cold, like the shutdown range.
+     * Fuel zone range, -310 to -110 in, for safety functions at cold shutdown [FSAR 7.5.1.1.1, 14.2.12.3.16]. Calibrated cold,
+     * like the shutdown range. Columbia's own bottom of the active fuel is about -311 in, so its range starts there; this model's
+     * BAF is -317 in (TAF -167 less 150), so the cell bottoms out with 7 in of fuel still covered.
      */
     public static final LevelCell FUEL_ZONE_RANGE = new LevelCell(-310.0, FUEL_ZONE_TOP_IN, COLD_SHUTDOWN_PRESSURE_PSIG);
 
@@ -1468,6 +1475,11 @@ public final class PressureVessel {
 
     private boolean headOnMapping() {
         return closureTop && headMapping;
+    }
+
+    /** Whether there is water over the flange and it stands in the closed head (not in the well): the head is on and the dome holds it. */
+    public boolean isWaterInHead() {
+        return headOnMapping() && getWellWaterM3() > 0.0;
     }
 
     /**

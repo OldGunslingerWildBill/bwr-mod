@@ -913,7 +913,10 @@ public class SuppressionPoolBlockEntity extends BlockEntity {
                     "no relief valves discharge into this pool; it is a heat sink with nothing attached"));
         }
 
-        pool.setContainmentPressurePsia(dev.bwr.core.PhysicalConstants.ATMOSPHERIC_PSI);
+        // A containment room that surrounds the pool sets its pressure every reactor tick; resetting it here only for a pool with no room
+        // keeps a pressurised wetwell from being read at 1 atm for a tick (steam bypass, boiling and subcooling signals flipping).
+        if (dev.bwr.mod.containment.ContainmentControllerRegistry.roomAt(level, getBlockPos()) == null)
+            pool.setContainmentPressurePsia(dev.bwr.core.PhysicalConstants.ATMOSPHERIC_PSI);
         // Dry concrete shells begin empty. Legacy dug pools migrate their placed
         // water once. Saved claims only resize capacity; they never refill a basin.
         if(basinData==null && !inventoryRestored) {

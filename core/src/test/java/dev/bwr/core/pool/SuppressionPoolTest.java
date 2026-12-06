@@ -316,4 +316,13 @@ public final class SuppressionPoolTest {
         Check.exactly(0,dry.coolPassively(25,35,107,3600),"empty basin has no stored water heat");
         Check.isTrue(Double.isFinite(dry.getTemperatureC()),"empty basin stays finite");
     }
+
+    public static void testANearlyEmptyPoolIsNeverHeatedPastSaturationInOneStep() {
+        var pool = new SuppressionPool(50.0, 30.0);
+        double steam = 1000.0;
+        pool.condenseSteam(steam, 0.0, 1.0);
+        Check.lessThan(pool.getSaturationTemperatureC() + 1.0e-6, pool.getTemperatureC(), "the pool is no hotter than saturation");
+        Check.greaterThan(0.0, pool.getUncondensedSteamKgPerS(), "the rest of the steam escapes");
+        Check.lessThan(50.0 + steam, pool.getMassKg(), "and is not counted as water");
+    }
 }

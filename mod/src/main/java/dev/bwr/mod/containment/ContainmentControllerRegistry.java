@@ -21,6 +21,8 @@ public final class ContainmentControllerRegistry {
 
     private static final Map<Level, Set<BlockPos>> ACTIVE = new WeakHashMap<>();
     private static final Map<Level, Map<Long, Set<BlockPos>>> BY_CHUNK = new WeakHashMap<>();
+    /** Reactor position to the controller that linked it last (not saved: a fresh session has no memory). */
+    private static final Map<Level, Map<BlockPos, BlockPos>> LAST_LINK = new WeakHashMap<>();
 
     static void register(ContainmentControllerBlockEntity controller) {
         Level level = controller.getLevel();
@@ -75,6 +77,29 @@ public final class ContainmentControllerRegistry {
      * the live check covers a reactor formed since the last survey.
      */
     public static ContainmentControllerBlockEntity linkedReactor(Level level, BlockPos reactorPos) {
+        var found = findLinked(level, reactorPos);
+        if (found != null && !level.isClientSide())
+            LAST_LINK.computeIfAbsent(level, unused -> new HashMap<>()).put(reactorPos.immutable(), found.getBlockPos().immutable());
+        return found;
+    }
+
+    /**
+     * The controller that linked this reactor the last time one did, if its chunk is unloaded or it has not registered yet:
+     * then "no linked room" means "not available right now", not "no containment" and not "the wall is open", and the reactor
+     * keeps the containment state it had. False once that controller is loaded (a loaded controller that is not sealed is an open
+     * wall) or gone.
+     */
+    public static boolean linkUnavailable(Level level, BlockPos reactorPos) {
+        Map<BlockPos, BlockPos> links = LAST_LINK.get(level);
+        BlockPos controller = links == null ? null : links.get(reactorPos);
+        if (controller == null) return false;
+        if (!level.isLoaded(controller)) return true;
+        Set<BlockPos> active = ACTIVE.get(level);
+        return level.getBlockEntity(controller) instanceof ContainmentControllerBlockEntity room && !room.isRemoved()
+                && (active == null || !active.contains(controller));
+    }
+
+    private static ContainmentControllerBlockEntity findLinked(Level level, BlockPos reactorPos) {
         Map<Long, Set<BlockPos>> chunks = BY_CHUNK.get(level);
         if (chunks == null) return null;
         Set<BlockPos> candidates = chunks.get(ChunkPos.asLong(reactorPos));

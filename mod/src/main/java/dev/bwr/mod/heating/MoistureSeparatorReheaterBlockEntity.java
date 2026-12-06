@@ -46,10 +46,16 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
 
     private void survey(Level l, BlockPos p, BlockState s) {
         var ends = new java.util.ArrayList<HeatingPlumbing.End>();
+        String reaching = null;
         for (String role : new String[] {HeatingEquipmentBlock.HEATING_STEAM_1, HeatingEquipmentBlock.HEATING_STEAM_2}) {
             var heating = machine().spot(p, s, role);
-            if (heating != null) ends.addAll(HeatingPlumbing.ends(l, heating.pos(), heating.face(), true, p));
+            if (heating == null) continue;
+            var roleEnds = HeatingPlumbing.ends(l, heating.pos(), heating.face(), true, p);
+            ends.addAll(roleEnds);
+            // The two flanges are separate cells with separate pipe runs: the live steam has to be claimed through the one whose run reaches the nozzle.
+            if (reaching == null && HeatingPlumbing.nozzle(l, roleEnds) != null) reaching = role;
         }
+        liveRole = reaching != null ? reaching : HeatingEquipmentBlock.HEATING_STEAM_2;
         var nozzle = HeatingPlumbing.nozzle(l, ends);
         var hp = HeatingPlumbing.hpTurbine(l, ends);
         nozzlePos = nozzle == null ? null : nozzle.getBlockPos();
@@ -120,10 +126,12 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
         return new SteamInventory.Packet(out.massOutKg(), out.enthalpyOut(), psia, out.moistureOut());
     }
 
-    /** The heating flange the live steam is claimed through: the one whose line reaches the vessel nozzle (main steam, stage 2 by the model, either works). */
+    /** The heating flange the live steam is claimed through: the one whose line reaches the vessel nozzle (main steam: whichever of the two heating flanges the pipe run to the nozzle is on). */
     private String liveSpot() {
-        return HeatingEquipmentBlock.HEATING_STEAM_2;
+        return liveRole;
     }
+    /** The heating steam flange whose pipe run reaches the vessel nozzle, found by the last survey. */
+    private String liveRole = HeatingEquipmentBlock.HEATING_STEAM_2;
 
     private void note(long t, MoistureSeparatorReheater.Treatment out, double massIn, double heatingKg) {
         if (t != treatedAt) separatedKgPerS = reheatSteamKgPerS = reheatMW = 0; // each LP of the train brings its own batch in a tick: they add up

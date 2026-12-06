@@ -30,7 +30,8 @@ public final class ContainmentSteamCoupling {
                 / Math.max(1.0, Saturation.latentHeatKJPerKg(pressurePsia)), 0.0, 1.0);
         double breakSteam = Math.max(0.0, core.getBreakSteamFlowKgPerS()
                 + core.getBreakLiquidFlowKgPerS() * flash);
-        if (core.getBoundaryStress().isInterfacingSystemsLoca()) breakSteam = 0.0;
+        boolean outside = core.getBoundaryStress().isInterfacingSystemsLoca();
+        if (outside) breakSteam = 0.0;
         double wetSteam = 0.0, poolK = 0.0;
         double drySprayFlow = 0.0, drySprayMoment = 0.0;
         double wetSprayFlow = 0.0, wetSprayMoment = 0.0;
@@ -54,7 +55,7 @@ public final class ContainmentSteamCoupling {
             // preceding reactor step reaches the pool this tick. Its escaped
             // share enters wetwell airspace on the following tick.
             wetwell.reportSteamKgPerS(reactor.getBlockPos(), now,
-                    atmosphere.getLastDowncomerSteamKgPerS(), core.getPressurePsig());
+                    atmosphere.getLastDowncomerSteamKgPerS(), atmosphere.getDrywellPressurePsig());
         }
         double drySteam = breakSteam;
         if (room != null) for (BlockPos pos : room.linkedSprayHeaders()) {
@@ -73,6 +74,17 @@ public final class ContainmentSteamCoupling {
         double wetSprayK = wetSprayFlow > 0 ? wetSprayMoment / wetSprayFlow + 273.15 : 0;
         if (wetwell != null && wetSprayFlow > 0)
             wetwell.pool().addWaterKg(wetSprayFlow * .05, wetSprayK - 273.15);
+        if (wetwell != null && atmosphere.getLeakArea() < 1.0) {
+            // Water that is not steam ends up on the drywell floor and runs through the downcomers to the pool: the break liquid
+            // that did not flash (at the saturation temperature of the containment), the drywell spray, and the walls' condensate.
+            double satC = Saturation.temperatureCelsiusFromPsia(pressurePsia);
+            double liquid = outside ? 0.0 : Math.max(0.0, core.getBreakLiquidFlowKgPerS()) * (1.0 - flash) * .05;
+            if (liquid > 0) wetwell.pool().addWaterKg(liquid, satC);
+            double condensate = atmosphere.getLastWallCondensedKgPerS() * .05;
+            if (condensate > 0) wetwell.pool().addWaterKg(condensate, satC);
+            if (drySprayFlow > 0)
+                wetwell.pool().addWaterKg(drySprayFlow * .05, 0.5 * (drySprayK - 273.15 + satC));
+        }
         if (atmosphere.getLeakArea() >= 1.0) {
             drySteam = 0.0;
             wetSteam = 0.0;
