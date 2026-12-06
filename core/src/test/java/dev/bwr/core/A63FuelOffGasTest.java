@@ -220,4 +220,15 @@ public final class A63FuelOffGasTest {
         check(perHour < 5, "one leaker's off-gas is a trickle at the bed (about a millibucket an hour at most): " + perHour + " mB/h");
         Check.note("60 GWd/tU bundle: %.0f mB; its leaker: %.0f mB; a leaker's off-gas %.2f mB/h", mb, leaker, perHour);
     }
+
+    public static void test99_withNoTankHookTheOutletGasIsReleasedToTheStackAndCounted() {
+        var og = new OffGasSystem();
+        var big = new GasMix(); big.bq[NobleGas.XE133.ordinal()] = 1e14; og.accept(big);
+        og.step(36000);
+        check(og.bufferMb(NobleGas.Family.XENON) > 0 && og.totalStackBq() == 0, "with a hook the gas waits at the outlet and nothing is counted");
+        og.releaseOutletToStack();
+        check(og.bufferMb(NobleGas.Family.XENON) == 0, "the outlet is emptied");
+        og.step(1);
+        check(og.totalStackBq() > 1e10 && og.stackBqPerS() > 1e10, "the released gas is counted on the stack: " + og.totalStackBq() + " " + og.stackBqPerS());
+    }
 }

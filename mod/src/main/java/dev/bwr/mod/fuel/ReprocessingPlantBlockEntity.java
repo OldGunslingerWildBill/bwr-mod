@@ -73,6 +73,8 @@ public class ReprocessingPlantBlockEntity extends BlockEntity {
     private final ItemStackHandler input = new ItemStackHandler(1) {
         @Override
         protected void onContentsChanged(int slot) {
+            // a different assembly in the slot starts the job over, and meets the too-hot check again
+            workTicks = 0;
             dirty = true;
             setChanged();
         }

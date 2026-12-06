@@ -218,6 +218,7 @@ public class SampleTankBlockEntity extends RadwasteBlockEntity {
     }
 
     @Override protected void saveState(CompoundTag tag) {
+        flush(); // what has gone out and is not yet entered is entered now: a save must not drop up to a second of discharge from the ledger
         if (tank.kg() > 0 || !tank.bank().isEmpty()) {
             double[] a = new double[2 + WasteNuclides.COUNT];
             a[0] = tank.kg(); a[1] = tank.ionG();

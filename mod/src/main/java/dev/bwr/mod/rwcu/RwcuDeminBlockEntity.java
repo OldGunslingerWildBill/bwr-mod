@@ -75,6 +75,13 @@ public class RwcuDeminBlockEntity extends BlockEntity implements RwcuUnit {
         player.displayClientMessage(Component.literal("Nanofilter element replaced."), true);
     }
 
+    /** What breaking the block gives back: the element as spent resin if it has taken anything up (its activity goes with it), else nothing. */
+    public ItemStack removalDrop() {
+        if (!bed.bedPresent() || (bed.ionLoadG() <= 0 && bed.crudLoadG() <= 0)) return ItemStack.EMPTY;
+        double[] spent = bed.spentBed();
+        return SpentResinItem.make(spent[2], spent[0], spent[1], 1);
+    }
+
     /** Re-rates the gamma source when it has moved by more than a few per cent (never per tick). */
     public void refreshRadiation(boolean force) {
         if (level == null || level.isClientSide()) return;

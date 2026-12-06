@@ -14,7 +14,12 @@ public final class WasteNuclides {
     public static final double[] GAMMA_MEV = {0.38, 1.18, 0.98, 0.58, 0.835, 1.55, 2.50, 0.56};
     /** Share of the activity of fresh corrosion-product (crud) waste. */
     public static final double[] CRUD_MIX = {0.02, 0.05, 0.10, 0.10, 0.20, 0.05, 0.38, 0.10};
-    /** Rounded effluent concentration limit, Bq per litre (10 CFR 20 App. B table 2 order; a game input, not a licence). */
+    /**
+     * Rounded effluent concentration limit, Bq per litre (a game input, not a licence). Source: 10 CFR 20 Appendix B, Table 2 (effluent
+     * concentrations), Column 2 (water), in uCi/mL: I-131 1e-6, Fe-59 1e-5, Co-58 2e-5, Zn-65 5e-6, Mn-54 3e-5, Cs-134 9e-7, Co-60 3e-6, Cs-137 1e-6.
+     * One uCi/mL is 3.7e7 Bq/L (1 uCi = 3.7e4 Bq, 1 mL = 1e-3 L), so I-131 is 1e-6 x 3.7e7 = 37 Bq/L; Cs-134 is 33.3, rounded to 33.
+     * Kept as they are: the values were checked from memory (no network), so one look at the eCFR table is still advised.
+     */
     public static final double[] LIMIT_BQ_PER_L = {37, 370, 740, 185, 1110, 33, 111, 37};
     /** Share of each group an ion exchange bed in good shape takes out. */
     public static final double[] RESIN_REMOVAL = {0.90, 0.99, 0.99, 0.99, 0.99, 0.90, 0.99, 0.90};

@@ -51,6 +51,15 @@ public final class OffGasSystem {
         return have + take;
     }
 
+    /**
+     * Sends everything waiting at the outlet up the stack, to be counted there with the next step. For a plant with no chemical tank hook
+     * (no Mekanism): the design says the gas is then released to the stack and only counted. With a hook the gas waits to be drawn into a tank
+     * and only the overflow of the outlet buffer goes up the stack.
+     */
+    public void releaseOutletToStack() {
+        for (NobleGas g : NobleGas.ALL) { stackBq += outBq[g.ordinal()]; outBq[g.ordinal()] = 0; }
+    }
+
     /** Advances decay, hold-up and the stack count. */
     public void step(double dt) {
         if (!(dt > 0) || !Double.isFinite(dt)) return;

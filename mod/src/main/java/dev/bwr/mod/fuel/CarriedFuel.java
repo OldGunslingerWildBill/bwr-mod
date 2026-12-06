@@ -52,8 +52,26 @@ public final class CarriedFuel {
         return !stack.isEmpty() && stack.is(BwrItems.FUEL_ASSEMBLY.get());
     }
 
-    /** Gamma power of a whole stack of assemblies at {@code gameTime}, W (the dose model's unit); zero for anything else. */
+    private static boolean isCask(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(BwrItems.CASK.get());
+    }
+
+    /** Gamma power that gets out of a loaded dry cask item (or a payload on a transporter) at {@code gameTime}, W: the loaded assemblies' gamma through the sealed canister's wall when sealed. */
+    public static double caskGammaWatts(dev.bwr.mod.cask.CaskPayload payload, long gameTime) {
+        if (payload == null || payload.count() == 0) return 0.0;
+        double decay = 0.0;
+        for (ItemStack cell : payload.cells()) decay += SpentFuelHeat.decayWatts(cell, gameTime);
+        return BridgeMotion.gammaWatts(decay) * (payload.sealed() ? dev.bwr.mod.cask.CaskBlockEntity.SEALED_TRANSMISSION : 1.0);
+    }
+
+    /** Gamma power of a cask item, W; zero for anything else or an empty cask. */
+    public static double caskGammaWatts(ItemStack stack, long gameTime) {
+        return isCask(stack) ? caskGammaWatts(stack.get(BwrDataComponents.CASK_PAYLOAD.get()), gameTime) : 0.0;
+    }
+
+    /** Gamma power of a whole stack of assemblies, or of a loaded cask item, at {@code gameTime}, W (the dose model's unit); zero for anything else. */
     public static double gammaWatts(ItemStack stack, long gameTime) {
+        if (isCask(stack)) return stack.getCount() * caskGammaWatts(stack, gameTime);
         return isAssembly(stack) ? BridgeMotion.gammaWatts(SpentFuelHeat.decayWatts(stack, gameTime)) : 0.0;
     }
 
@@ -96,8 +114,13 @@ public final class CarriedFuel {
             total += doseRateOf(player, at);
         }
         AABB box = new AABB(at.x - range, at.y - range, at.z - range, at.x + range, at.y + range, at.z + range);
-        for (ItemEntity item : server.getEntitiesOfClass(ItemEntity.class, box, e -> isAssembly(e.getItem()))) {
+        for (ItemEntity item : server.getEntitiesOfClass(ItemEntity.class, box, e -> isAssembly(e.getItem()) || isCask(e.getItem()))) {
             total += doseRateOf(item, at);
+        }
+        // a cask riding a transporter is a source at the middle of the cask (the crane has its own emitter while it hangs from the hook)
+        for (dev.bwr.mod.cask.CaskTransporterEntity t : server.getEntitiesOfClass(dev.bwr.mod.cask.CaskTransporterEntity.class, box, dev.bwr.mod.cask.CaskTransporterEntity::hasCask)) {
+            double w = caskGammaWatts(t.cask(), server.getGameTime());
+            if (w > 0.0) total += BlockShielding.pointSource(server, new Vec3(t.getX(), t.bedTopY() + dev.bwr.mod.cask.CaskLayout.HEIGHT / 2.0, t.getZ()), at, w, 1.0, false);
         }
         return total;
     }

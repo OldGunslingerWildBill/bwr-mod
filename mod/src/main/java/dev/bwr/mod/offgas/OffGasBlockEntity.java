@@ -32,6 +32,8 @@ public class OffGasBlockEntity extends BlockEntity {
 
     public static void serverTick(Level l, BlockPos p, BlockState s, OffGasBlockEntity be) {
         if (l.getGameTime() % 20 != 0) return;
+        // with no tank hook (no Mekanism) the gas is released to the stack and only counted (docs/A63-FUEL-OFFGAS-DESIGN.md section 5)
+        if (OffGasOutput.Hook.get() == null) be.system.releaseOutletToStack();
         if (be.system.idle() && be.system.inletBqPerS() == 0 && be.system.stackBqPerS() == 0) { be.system.step(1); return; }
         be.system.step(1);
         var out = OffGasOutput.Hook.get();
