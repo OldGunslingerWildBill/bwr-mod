@@ -14,7 +14,8 @@ import net.minecraft.core.Holder;
 public final class OffGasChemicalHandler implements IChemicalHandler {
     private final OffGasSystem system;
 
-    public OffGasChemicalHandler(OffGasBlockEntity be) { this.system = be.system(); }
+    private final OffGasBlockEntity owner;
+    public OffGasChemicalHandler(OffGasBlockEntity be) { this.system = be.system(); this.owner = be; }
 
     static long available(OffGasSystem s, int tank) {
         return (long) Math.floor(switch (tank) {
@@ -68,7 +69,7 @@ public final class OffGasChemicalHandler implements IChemicalHandler {
         Holder<Chemical> c = chemical(tank);
         long n = Math.min(amount, available(system, tank));
         if (c == null || n <= 0) return ChemicalStack.EMPTY;
-        if (action.execute()) draw(system, tank, n);
+        if (action.execute()) { draw(system, tank, n); owner.setChanged(); }
         return new ChemicalStack(c, n);
     }
 }

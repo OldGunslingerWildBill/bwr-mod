@@ -80,6 +80,8 @@ public final class PanelPeripheral implements IPeripheral {
             installed = true;
             PanelBus.addOutputListener(PanelPeripheral::onOutput);
             PlantTouch.addListener(PanelPeripheral::onTouch);
+            // a world session ends: its computers are gone, and an attachment keeps the whole level it was made in alive
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> ATTACHED.clear());
         }
     }
 

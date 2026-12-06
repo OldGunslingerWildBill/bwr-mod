@@ -82,7 +82,8 @@ public final class LivePeripheral implements IDynamicPeripheral {
             if(level.getServer()==null||!level.getServer().isSameThread())throw new LuaException("Machine access requires server thread");
             if(!level.isLoaded(anchor)||!level.getBlockState(anchor).is(block))throw new LuaException("Machine connection removed or unloaded");
             var owner=dev.bwr.mod.signal.DeviceResolver.resolve(level,anchor);
-            if(owner==null||dev.bwr.mod.signal.SignalProviders.of(owner)==null)throw new LuaException("Machine controller unavailable; assemble and load the machine");
+            if(owner==null)throw new LuaException("Machine controller unavailable; assemble and load the machine");
+            if(dev.bwr.mod.signal.SignalProviders.of(owner)==null)throw new LuaException("This machine has no name or CC port: it is not on the plant signal network");
             switch(which){
                 case 0:return new Object[]{dev.bwr.mod.panel.MachineNames.name(owner)};
                 case 1:dev.bwr.mod.panel.MachineNames.setName(owner,text);return new Object[]{dev.bwr.mod.panel.MachineNames.name(owner)};
@@ -137,7 +138,16 @@ public final class LivePeripheral implements IDynamicPeripheral {
     }
     /** Panels need to know which computers are attached, to raise their input events. */
     @Override public void attach(IComputerAccess computer){
-        if(PanelPeripheral.TYPE.equals(type))PanelPeripheral.attached(level,anchor,computer);
+        if(PanelPeripheral.TYPE.equals(type)){
+            // A non-core block of a desk corner or an angled run has no block entity and belongs to no panel group: the events go with the block
+            // entity this peripheral answers for (the same one every call resolves to).
+            BlockPos at=anchor;
+            if(level.getServer()!=null&&level.getServer().isSameThread()&&level.isLoaded(anchor)){
+                var face=dev.bwr.mod.panel.DeskCornerBlock.faceEntity(level,anchor);
+                if(face!=null)at=face.getBlockPos();
+            }
+            PanelPeripheral.attached(level,at,computer);
+        }
     }
     @Override public void detach(IComputerAccess computer){
         if(PanelPeripheral.TYPE.equals(type))PanelPeripheral.detached(computer);
