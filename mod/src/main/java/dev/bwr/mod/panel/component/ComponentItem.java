@@ -155,7 +155,11 @@ public final class ComponentItem extends Item {
 
     private static void announce(Player player, ComponentType type, int index) {
         Footprint footprint = type.footprints().get(index);
-        player.displayClientMessage(Component.translatable("message.bwr.panel.footprint",
+        Footprint cells = type.cells(footprint);
+        player.displayClientMessage(type.sizedInTiles()
+                ? Component.translatable("message.bwr.panel.footprint_tiles", Component.translatable(type.translationKey()),
+                        footprint.w(), footprint.h(), cells.w(), cells.h())
+                : Component.translatable("message.bwr.panel.footprint",
                 Component.translatable(type.translationKey()), footprint.w(), footprint.h()), true);
     }
 
@@ -183,7 +187,10 @@ public final class ComponentItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         Footprint footprint = footprint(stack);
         if (footprint != null) {
-            tooltip.add(Component.translatable("tooltip.bwr.panel.footprint", footprint.w(), footprint.h())
+            Footprint cells = type().cells(footprint);
+            tooltip.add((type().sizedInTiles()
+                    ? Component.translatable("tooltip.bwr.panel.footprint_tiles", footprint.w(), footprint.h(), cells.w(), cells.h())
+                    : Component.translatable("tooltip.bwr.panel.footprint", footprint.w(), footprint.h()))
                     .withStyle(ChatFormatting.GRAY));
             if (sizes().length > 1) {
                 tooltip.add(Component.translatable("tooltip.bwr.panel.footprint_hint", Component.keybind("key.bwr.size_picker")).withStyle(ChatFormatting.DARK_GRAY));

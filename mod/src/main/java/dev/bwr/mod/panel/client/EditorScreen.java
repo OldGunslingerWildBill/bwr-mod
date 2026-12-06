@@ -50,6 +50,8 @@ public final class EditorScreen extends Screen {
     private int selectedTile;
     private int hoveredTile;
     private ConfigModel config;
+    /** The part object {@link #config} was read from: when the block gets a new one (a full state came), the settings are read again. */
+    private PanelComponent configOf;
     private int tab;
     private int colW;
     private EditBox search;
@@ -137,13 +139,31 @@ public final class EditorScreen extends Screen {
         }
         selected = window;
         selectedTile = window == null ? 0 : tile;
-        config = window == null ? null : new ConfigModel(window.component(), tiled(window) ? tile : -1);
+        readConfig();
         scroll = 0;
         status = "";
         // A tile with no signal yet goes straight to the list of signals, when there are machines to pick from.
         tab = window != null && window.component().source(selectedTile) instanceof dev.bwr.mod.panel.wiring.PlantSource == false
                 && !listed.isEmpty() ? 1 : 0;
         rebuildWidgets();
+    }
+
+    /** Reads the settings of the selected tile from the part as its block holds it now. */
+    private void readConfig() {
+        configOf = selected == null ? null : selected.component();
+        config = selected == null ? null : new ConfigModel(configOf, tiled(selected) ? selectedTile : -1);
+    }
+
+    /** For the client checks: the text of the settings field {@code key} is typed over, as the field's own box does it (an unsent edit). */
+    public void type(String key, String text) {
+        for (ConfigModel.FieldRow row : config.fields) {
+            if (row.field.key().equals(key)) {
+                row.text = text;
+                dirty = true;
+                return;
+            }
+        }
+        throw new IllegalArgumentException("no field " + key);
     }
 
     /** Selects the tile of a pick (null for none). */
@@ -193,7 +213,7 @@ public final class EditorScreen extends Screen {
             return;
         }
         if (config == null || config.fields.isEmpty() && selected != null) {
-            config = new ConfigModel(selected.component(), tiled(selected) ? selectedTile : -1);
+            readConfig();
         }
         addRenderableWidget(Button.builder(BwrText.tr("screen.bwr.editor.tab_settings", "Settings"), b -> showTab(0))
                 .bounds(x, 26, w / 2 - 1, 16).build()).active = tab != 0;
@@ -337,6 +357,12 @@ public final class EditorScreen extends Screen {
             onClose();
             return;
         }
+        // The server answered an edit or a new wire with a full state, which gave the block new part objects. With nothing typed and unsent,
+        // the column is read again from the new one: going back to a tile shows what it holds, and the next Apply cannot send old values.
+        if (selected != null && config != null && !dirty && selected.component() != configOf) {
+            readConfig();
+            rebuildWidgets();
+        }
         refreshListed();
         if (ticks % 100 == 0) {
             PacketDistributor.sendToServer(new EditorPayloads.Request(anchor));
@@ -345,13 +371,14 @@ public final class EditorScreen extends Screen {
 
     @Override
     public void removed() {
+        // The unsent edit goes first: Close ends the session, and without it the server lets a tile be changed from arm's reach only.
+        if (dirty) {
+            applyNow();
+        }
         PacketDistributor.sendToServer(new EditorPayloads.Close());
         Minecraft mc = Minecraft.getInstance();
         if (mc.getCameraEntity() == camera) {
             mc.setCameraEntity(mc.player);
-        }
-        if (dirty) {
-            applyNow();
         }
     }
 
@@ -363,6 +390,24 @@ public final class EditorScreen extends Screen {
         g.fill(l, b - thick, rr, b, color);
         g.fill(l, t, l + thick, b, color);
         g.fill(rr - thick, t, rr, b, color);
+    }
+
+    /**
+     * The white mark on a hovered or selected tile: a veil and a border. The border of a box's tile is drawn inside the tile's face, its outer
+     * edge on the edge of the face, so it never spills onto the tiles beside it; an old window keeps its border just outside the window.
+     */
+    private static void mark(GuiGraphics g, double[] r, int thick, int veil, boolean inside) {
+        if (!inside) {
+            g.fill((int) r[0], (int) r[1], (int) r[2], (int) r[3], veil);
+            outline(g, r, thick, 0xFFFFFFFF);
+            return;
+        }
+        int l = (int) Math.round(r[0]), t = (int) Math.round(r[1]), rr = (int) Math.round(r[2]), b = (int) Math.round(r[3]);
+        g.fill(l, t, rr, b, veil);
+        g.fill(l, t, rr, t + thick, 0xFFFFFFFF);
+        g.fill(l, b - thick, rr, b, 0xFFFFFFFF);
+        g.fill(l, t, l + thick, b, 0xFFFFFFFF);
+        g.fill(rr - thick, t, rr, b, 0xFFFFFFFF);
     }
 
     /** Draws the column and the outlines; no blur, so the world stays sharp behind it. */
@@ -377,17 +422,15 @@ public final class EditorScreen extends Screen {
         hovered = under == null ? null : under.window();
         hoveredTile = under == null ? 0 : under.tile();
         if (hovered != null && (selected == null || hovered.component() != selected.component() || hoveredTile != selectedTile)) {
-            double[] r = view.tileRect(hovered, hoveredTile, 0.6);
+            double[] r = view.tileRect(hovered, hoveredTile, view.outlineLift(hovered));
             if (r != null) {
-                g.fill((int) r[0], (int) r[1], (int) r[2], (int) r[3], 0x22FFFFFF);
-                outline(g, r, 1, 0xFFFFFFFF);
+                mark(g, r, 1, 0x22FFFFFF, tiled(hovered));
             }
         }
         if (selected != null) {
-            double[] r = view.tileRect(selected, selectedTile, 0.6);
+            double[] r = view.tileRect(selected, selectedTile, view.outlineLift(selected));
             if (r != null) {
-                g.fill((int) r[0], (int) r[1], (int) r[2], (int) r[3], 0x30FFFFFF);
-                outline(g, r, 2, 0xFFFFFFFF);
+                mark(g, r, 2, 0x30FFFFFF, tiled(selected));
             }
         }
     }

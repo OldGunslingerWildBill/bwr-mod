@@ -1,6 +1,7 @@
 package dev.bwr.mod.panel.component;
 
 import dev.bwr.mod.BwrMod;
+import dev.bwr.mod.panel.model.AnnunciatorBox;
 
 import java.util.List;
 
@@ -18,7 +19,7 @@ import java.util.List;
  */
 public final class AnnunciatorType extends ComponentType {
     /**
-     * The tile box (alpha.66): a box of {@code W x H} tiles, one per grid cell, each a full window with its own input. Only these
+     * The tile box (alpha.66): a box of {@code W x H} tiles ({@link #cells}: 3 x 2 cells a tile), each a full window with its own input. Only these
      * seven sizes are made (the 16x12 starts a new item); the old window type above keeps its own list and is no longer made.
      */
     public static final List<Footprint> GRID_FOOTPRINTS = List.of(Footprint.of(16, 12), Footprint.of(12, 8), Footprint.of(8, 8),
@@ -95,7 +96,26 @@ public final class AnnunciatorType extends ComponentType {
         return grid ? AnnunciatorData.grid(1, 1) : new AnnunciatorData();
     }
 
-    /** A box is made with one tile per cell of its footprint. */
+    /**
+     * A box's size counts its tiles (16x12 is 16 columns by 12 rows); a tile takes {@link AnnunciatorBox#TILE_CELLS_W} x
+     * {@link AnnunciatorBox#TILE_CELLS_H} cells, so it is 1.5 times as wide as tall and a 6x4 box covers 18 x 8 cells.
+     */
+    @Override
+    public Footprint cells(Footprint size) {
+        return grid ? Footprint.of(size.w() * AnnunciatorBox.TILE_CELLS_W, size.h() * AnnunciatorBox.TILE_CELLS_H) : size;
+    }
+
+    @Override
+    public boolean sizedInTiles() {
+        return grid;
+    }
+
+    @Override
+    public Footprint sizeOf(PanelComponent component) {
+        return grid && component.data() instanceof AnnunciatorData data ? Footprint.of(data.cols(), data.rows()) : super.sizeOf(component);
+    }
+
+    /** A box is made with one tile per column and row of its size. */
     @Override
     public ComponentData createData(Footprint footprint) {
         return grid ? AnnunciatorData.grid(footprint.w(), footprint.h()) : new AnnunciatorData();

@@ -32,7 +32,7 @@ public final class ComponentTypes {
     public static final ComponentType SETPOINT_KNOB = register(new SetpointKnobType());
     public static final ComponentType THUMBWHEEL = register(new ThumbwheelType());
     public static final ComponentType ANNUNCIATOR = register(new AnnunciatorType(false));
-    /** The tile box that replaced the single window (alpha.66): one tile per grid cell. */
+    /** The tile box that replaced the single window (alpha.66): its size counts tiles, each 3 x 2 cells. */
     public static final ComponentType ANNUNCIATOR_GRID = register(new AnnunciatorType(true));
     public static final ComponentType BAR_GRAPH = register(new BarGraphType());
     // -- gauges, displays and mimic (spec 2.1, 2.2) --

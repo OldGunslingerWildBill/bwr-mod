@@ -15,7 +15,7 @@ import java.util.Locale;
 
 /**
  * The size picker, opened with Alt+click while holding a component item: every size of the item's type from the
- * smallest to the biggest, one row each, with the size in cells, what it measures on a real board and a small
+ * smallest to the biggest, one row each, with the size in cells (in tiles for an annunciator box), what it measures on a real board and a small
  * outline of the footprint (all to one scale, so they can be compared; the smallest are drawn at least 3 pixels across). The current choice is marked. A click
  * sends {@link PanelPayloads.SetSize}, which the server validates like the cycling, and closes the screen. The rows
  * scroll with the wheel and a scrollbar ({@link ScrollRows}), like the wrench screens.
@@ -67,7 +67,7 @@ public final class SizePickerScreen extends Screen {
         rows = new ScrollRows(layout);
         int biggest = 1;
         for (int index : sizes) {
-            Footprint footprint = type.footprints().get(index);
+            Footprint footprint = type.cells(type.footprints().get(index));
             biggest = Math.max(biggest, Math.max(footprint.w(), footprint.h()));
         }
         pixelsPerCell = (double) PREVIEW_MAX / biggest;
@@ -78,8 +78,9 @@ public final class SizePickerScreen extends Screen {
                 selected = row;
             }
             Footprint footprint = type.footprints().get(index);
-            Component label = Component.translatable(index == current ? "screen.bwr.panel_size.row_current"
-                    : "screen.bwr.panel_size.row", footprint.w(), footprint.h(), realSize(footprint));
+            // a box's size counts its tiles; what it measures is that of the cells it covers
+            Component label = Component.translatable((index == current ? "screen.bwr.panel_size.row_current"
+                    : "screen.bwr.panel_size.row") + (type.sizedInTiles() ? "_tiles" : ""), footprint.w(), footprint.h(), realSize(type.cells(footprint)));
             rows.add(addRenderableWidget(Button.builder(label, button -> {
                 PacketDistributor.sendToServer(new PanelPayloads.SetSize(offHand, index));
                 onClose();
@@ -110,7 +111,7 @@ public final class SizePickerScreen extends Screen {
             if (top < layout.viewTop - 1 || top + layout.rowHeight - 2 > layout.viewBottom + 1) {
                 continue;
             }
-            Footprint footprint = type.footprints().get(sizes[row]);
+            Footprint footprint = type.cells(type.footprints().get(sizes[row]));
             int pw = Math.max(PREVIEW_MIN, (int) Math.round(footprint.w() * pixelsPerCell));
             int ph = Math.max(PREVIEW_MIN, (int) Math.round(footprint.h() * pixelsPerCell));
             int x = layout.left + (PREVIEW_WIDTH - pw) / 2;

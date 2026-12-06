@@ -17,6 +17,7 @@ import dev.bwr.mod.panel.component.Footprint;
 import dev.bwr.mod.panel.component.InputSources;
 import dev.bwr.mod.panel.component.OperateAction;
 import dev.bwr.mod.panel.component.PanelComponent;
+import dev.bwr.mod.panel.model.AnnunciatorBox;
 import dev.bwr.mod.registry.BwrItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -31,7 +32,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 
 /**
- * The annunciator box (alpha.66): a box of W x H tiles, one per grid cell, each a full window with its own input port. A 6x4 box has 24
+ * The annunciator box (alpha.66): a box of W x H tiles, each 3 x 2 cells of the panel and a full window with its own input port. A 6x4 box has 24
  * blank tiles; every tile alarms on its own; ACK, RESET and TEST reach every tile; the horn and the bell are asked for once; the save holds
  * only the tiles that differ from blank; an old single window still loads and works as one tile; the editor picks the tile under the cursor.
  *
@@ -48,6 +49,23 @@ public final class AnnunciatorGridTests {
 
     private static PanelComponent box(HardwareStage s, int x, int y, int w, int h) {
         return s.place(ComponentTypes.ANNUNCIATOR_GRID, x, y, Footprint.of(w, h));
+    }
+
+    /**
+     * A tile is 3 x 2 cells, so a box is wider than the stage's one panel block (a 16x12 box is 48 x 24 cells): the stage's block becomes the
+     * top-left of a wall of {@code style} 3 blocks wide and 2 tall (columns run west on a board that faces north).
+     */
+    private static void wall(HardwareStage s, net.minecraft.world.level.block.Block style, int wide, int tall) {
+        for (int column = 0; column < wide; column++) {
+            for (int row = 0; row < tall; row++) {
+                s.level.setBlock(s.origin.relative(net.minecraft.core.Direction.WEST, column).below(row), style.defaultBlockState()
+                        .setValue(dev.bwr.mod.panel.PanelBlock.FACING, HardwareStage.FACING), 3);
+            }
+        }
+    }
+
+    private static void wall(HardwareStage s) {
+        wall(s, dev.bwr.mod.registry.BwrBlocks.CONTROL_PANEL_VERTICAL.get(), 3, 2); // the stage's own block is already this one and stays as it is
     }
 
     private static AnnunciatorData data(PanelComponent c) {
@@ -73,6 +91,7 @@ public final class AnnunciatorGridTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSixByFourBoxHasTwentyFourBlankTilesAndSavesAlmostNothing(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X, ORIGIN_Z, "ag-blank", s -> {
+            wall(s);
             helper.assertTrue(BwrItems.ANNUNCIATOR_BOX.get() instanceof dev.bwr.mod.panel.component.ComponentItem item
                     && item.type() == ComponentTypes.ANNUNCIATOR_GRID, "the Annunciator Box item places the box type");
             AnnunciatorType type = (AnnunciatorType) ComponentTypes.ANNUNCIATOR_GRID;
@@ -97,7 +116,7 @@ public final class AnnunciatorGridTests {
             ListTag inputs = c.save().getList("Inputs", Tag.TAG_COMPOUND);
             helper.assertTrue(inputs.isEmpty(), "and no input entries: " + inputs.size());
             // a 16x12 box has 192 tiles; a signal on a tile keeps the input list up to it only
-            PanelComponent big = box(s, 0, 4, 16, 12);
+            PanelComponent big = box(s, 0, 8, 16, 12); // under the 6x4 box, which is 8 cells tall
             helper.assertTrue(data(big).tileCount() == 192 && big.inputCount() == 192, "16x12 is 192 tiles");
             s.be().setInput(big, 5, 1.0);
             helper.assertTrue(state(big, 5, 0) == AnnunciatorLogic.State.ALARM, "an input with no wiring (as the tests make) drives the tile");
@@ -110,6 +129,7 @@ public final class AnnunciatorGridTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void everyTileAlarmsOnItsOwnWithTheHornAndBellRaisedOnce(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X + 64, ORIGIN_Z, "ag-alarm", s -> {
+            wall(s);
             PanelComponent module = s.place(ComponentTypes.ANNUNCIATOR_CONTROL, 0, 14, Footprint.of(4, 2));
             PanelComponent c = box(s, 0, 0, 6, 4);
             setUp(c, 1, 0, "LEVEL", 1);
@@ -231,6 +251,7 @@ public final class AnnunciatorGridTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void testLightsEveryTileAndSoundsTheToneWithoutTouchingAnyState(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X + 128, ORIGIN_Z, "ag-test", s -> {
+            wall(s);
             PanelComponent module = s.place(ComponentTypes.ANNUNCIATOR_CONTROL, 0, 14, Footprint.of(4, 2));
             PanelComponent c = box(s, 0, 0, 6, 4);
             setUp(c, 0, 0, "ONE", 1);
@@ -256,6 +277,7 @@ public final class AnnunciatorGridTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void tileDataSavesSparselyAndLoadsBackOnBothSides(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X + 192, ORIGIN_Z, "ag-save", s -> {
+            wall(s);
             PanelComponent c = box(s, 0, 0, 8, 6);
             setUp(c, 3, 1, "STEAM", 1);
             setUp(c, 7, 5, "LAST", 4);
@@ -346,6 +368,7 @@ public final class AnnunciatorGridTests {
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aTileIsSetUpBoundAndUnboundThroughTheOrdinaryEdits(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X + 320, ORIGIN_Z, "ag-bind", s -> {
+            wall(s);
             PanelComponent c = box(s, 0, 0, 6, 4);
             s.wrench();
             // settings of one tile: only that tile changes
@@ -407,6 +430,7 @@ public final class AnnunciatorGridTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aRayThroughEveryTileCentrePicksThatTileOnEverySize(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X + 384, ORIGIN_Z, "ag-pick", s -> {
+            wall(s);
             for (Footprint size : new Footprint[] {Footprint.of(6, 4), Footprint.of(3, 6), Footprint.of(8, 6), Footprint.of(16, 12)}) {
                 // one box at a time on the panel block: pick the last one up
                 s.wrench();
@@ -428,6 +452,160 @@ public final class AnnunciatorGridTests {
                 helper.assertTrue(wrong == 0, size + ": " + wrong + " tiles were not picked at their own centre");
                 // outside the box nothing is picked
                 helper.assertTrue(view.pickTile(2, 2) == null, size + ": nothing off the box");
+            }
+        });
+    }
+
+    // ---- alpha.66: tiles are 3 x 2 cells, and the editor marks the tile the model draws
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTileIsOneAndAHalfTimesAsWideAsTallAndTheBoxCoversThreeByTwoCellsATile(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X + 448, ORIGIN_Z, "ag-aspect", s -> {
+            wall(s);
+            AnnunciatorType type = (AnnunciatorType) ComponentTypes.ANNUNCIATOR_GRID;
+            for (Footprint size : type.footprints()) {
+                helper.assertTrue(type.cells(size).equals(Footprint.of(size.w() * 3, size.h() * 2)), size + " covers " + type.cells(size) + " cells");
+            }
+            helper.assertTrue(ComponentTypes.ANNUNCIATOR.cells(Footprint.of(12, 8)).equals(Footprint.of(12, 8)) && !ComponentTypes.ANNUNCIATOR.sizedInTiles()
+                    && type.sizedInTiles(), "the old window's size is its cells; the box's size counts tiles");
+            PanelComponent c = box(s, 0, 0, 6, 4);
+            AnnunciatorData d = data(c);
+            helper.assertTrue(c.w() == 18 && c.h() == 8 && d.cols() == 6 && d.rows() == 4 && d.tileCount() == 24,
+                    "a 6x4 box is 24 tiles on 18 x 8 cells: " + c.w() + "x" + c.h());
+            float[][] faces = new float[24][];
+            for (int tile = 0; tile < 24; tile++) {
+                float[] r = AnnunciatorBox.tileRect(tile % 6, tile / 6, 6, 4, c.w(), c.h());
+                faces[tile] = r;
+                float aspect = (r[2] - r[0]) / (r[3] - r[1]);
+                helper.assertTrue(aspect > 1.45f && aspect < 1.62f, "tile " + tile + " is about 1.5 : 1, wider than tall: " + aspect);
+                helper.assertTrue(Math.abs(r[2] - r[0] - (faces[0][2] - faces[0][0])) < 1.0e-4f && Math.abs(r[3] - r[1] - (faces[0][3] - faces[0][1])) < 1.0e-4f,
+                        "every tile is the same size");
+                helper.assertTrue(r[0] > 0 && r[1] > 0 && r[2] < c.w() && r[3] < c.h() && r[2] - r[0] > 2.5f && r[3] - r[1] > 1.5f,
+                        "tile " + tile + " lies inside the frame and fills most of its 3 x 2 cells");
+                helper.assertTrue(AnnunciatorBox.tileAt((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 6, 4, c.w(), c.h()) == tile, "tile " + tile + " is the tile at its own middle");
+            }
+            for (int a = 0; a < 24; a++) {
+                for (int b = a + 1; b < 24; b++) {
+                    boolean apart = faces[a][2] <= faces[b][0] || faces[b][2] <= faces[a][0] || faces[a][3] <= faces[b][1] || faces[b][3] <= faces[a][1];
+                    helper.assertTrue(apart, "tiles " + a + " and " + b + " do not overlap");
+                }
+            }
+            // the cells are really taken: a part may stand beside or under the box, never on it
+            helper.assertTrue(PanelOps.placeDirect(s.level, s.origin, 17, 0, ComponentTypes.LAMP, Footprint.of(2, 2)) == null
+                    && PanelOps.placeDirect(s.level, s.origin, 0, 7, ComponentTypes.LAMP, Footprint.of(2, 2)) == null, "the box's last column and row of cells are taken");
+            helper.assertTrue(PanelOps.placeDirect(s.level, s.origin.west(), 2, 0, ComponentTypes.LAMP, Footprint.of(2, 2)) != null // cell 18 is cell 2 of the next block
+                    && dev.bwr.mod.panel.PanelGroup.checkPlacement(s.level, s.origin, 0, 8, Footprint.of(2, 2)).ok(), "the cells just past it are free");
+            helper.assertTrue(PanelOps.placeDirect(s.level, s.origin, 16, 8, type, Footprint.of(16, 12)) == null, "a 16x12 box (48 x 24 cells) does not fit where the wall ends");
+            // picked up, the item is the same size again
+            var stack = PanelBlockEntity.stackFor(c);
+            helper.assertTrue(stack.is(BwrItems.ANNUNCIATOR_BOX.get())
+                    && dev.bwr.mod.panel.component.ComponentItem.footprint(stack).equals(Footprint.of(6, 4)), "the box's item is a 6x4 again");
+            // four lines get the width of a tile that is 3 cells wide: wider letters than the same lines on a square tile
+            String[] lines = {"REACTOR", "PRESSURE", "HIGH", "TRIP"};
+            int[] widths = new int[4];
+            for (int i = 0; i < 4; i++) {
+                widths[i] = dev.bwr.mod.panel.model.GaugeScale.textPixels(lines[i]);
+            }
+            float tw = faces[7][2] - faces[7][0];
+            float th = faces[7][3] - faces[7][1];
+            var fit = dev.bwr.mod.panel.model.AnnunciatorLayout.fit(tw, th, new float[4], widths, 1.0f);
+            var square = dev.bwr.mod.panel.model.AnnunciatorLayout.fit(th, th, new float[4], widths, 1.0f);
+            helper.assertTrue(fit.lines() == 4 && fit.scale() > square.scale(), "four lines are engraved larger on the wide tile than on a square one as tall: "
+                    + fit.scale() + " / " + square.scale());
+            for (int i = 0; i < 4; i++) {
+                helper.assertTrue(fit.x()[i] >= 0 && fit.x()[i] + widths[i] * fit.scale() <= tw + 1.0e-4f
+                        && fit.y()[i] >= 0 && fit.y()[i] + fit.lineHeight() <= th + 1.0e-4f, "line " + i + " is on the tile's face");
+            }
+            // a box saved while a tile was one cell still loads where it was, divided evenly: nothing moves onto its neighbours
+            CompoundTag saved = c.save();
+            saved.putInt("W", 6);
+            saved.putInt("H", 4);
+            PanelComponent old = PanelComponent.load(saved);
+            helper.assertTrue(old.w() == 6 && old.h() == 4 && data(old).cols() == 6 && data(old).tileCount() == 24, "a box saved at one cell a tile keeps its cells and its tiles");
+            float[] last = AnnunciatorBox.tileRect(5, 3, 6, 4, old.w(), old.h());
+            helper.assertTrue(last[0] > 5 && last[2] < 6 && last[1] > 3 && last[3] < 4, "and its tiles are drawn inside those cells");
+            PanelComponent big = box(s, 0, 8, 16, 12);
+            helper.assertTrue(big.w() == 48 && big.h() == 24 && data(big).tileCount() == 192, "a 16x12 box is 192 tiles on 48 x 24 cells");
+        });
+    }
+
+    /** The top faces the box model really emits for its tiles (the static mesh: every tile's resting body), row by row. */
+    private static List<float[]> drawnTiles(PanelComponent c) {
+        List<float[]> faces = new java.util.ArrayList<>();
+        dev.bwr.mod.panel.client.QuadSink sink = (x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, rgb, normal, emissive) -> {
+            if (normal == dev.bwr.mod.panel.client.QuadSink.NORMAL_FACE && z0 == AnnunciatorBox.TILE_Z) {
+                faces.add(new float[] {Math.min(x0, x2), Math.min(y0, y2), Math.max(x0, x2), Math.max(y0, y2)});
+            }
+        };
+        dev.bwr.mod.panel.client.ComponentModels.get(c.type().id()).buildStatic(sink, c);
+        return faces;
+    }
+
+    /**
+     * The owner's report: the white outline sat beside the tile. The outline and the pick must land on the face the model draws, also for the
+     * tiles far from the middle of the screen (seen at an angle, where a raised face shifts most) and on a sloped board.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theOutlineAndThePickLandOnTheTileFaceTheModelDraws(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X + 512, ORIGIN_Z, "ag-outline", s -> {
+            var styles = List.of(dev.bwr.mod.registry.BwrBlocks.CONTROL_PANEL_VERTICAL.get(), dev.bwr.mod.registry.BwrBlocks.CONTROL_PANEL_BENCHBOARD.get());
+            for (var style : styles) {
+                boolean vertical = style == styles.get(0);
+                for (Footprint size : vertical ? new Footprint[] {Footprint.of(6, 4), Footprint.of(16, 12)} : new Footprint[] {Footprint.of(6, 4)}) {
+                    s.wrench();
+                    if (s.level.getBlockEntity(s.origin) instanceof PanelBlockEntity before) {
+                        for (PanelComponent old : List.copyOf(before.owned())) {
+                            PanelOps.remove(s.player, s.origin, old.id());
+                        }
+                    }
+                    wall(s, style, 3, vertical ? 2 : 1);
+                    String what = style.getName().getString() + " " + size;
+                    PanelComponent c = s.place(ComponentTypes.ANNUNCIATOR_GRID, 0, 0, size);
+                    AnnunciatorData d = data(c);
+                    List<float[]> drawn = drawnTiles(c);
+                    helper.assertTrue(drawn.size() == d.tileCount(), what + ": the model draws one face per tile: " + drawn.size());
+                    for (int[] screen : new int[][] {{854, 480, 196}, {1920, 1080, 380}}) {
+                        EditorView view = EditorView.frame(s.level, s.origin, screen[0], screen[1], screen[2]);
+                        helper.assertTrue(view != null && view.windows.size() == 1, what + ": the view frames the box");
+                        EditorView.Window window = view.windows.get(0);
+                        BlockPos at = window.ownerPos();
+                        var frame = window.frame();
+                        double worst = 0;
+                        double widest = 0;
+                        for (int tile = 0; tile < d.tileCount(); tile++) {
+                            float[] face = drawn.get(tile);
+                            // where the game draws the four corners of this face: component cells to the world, the world to the screen
+                            double left = Double.MAX_VALUE, top = Double.MAX_VALUE, right = -Double.MAX_VALUE, bottom = -Double.MAX_VALUE;
+                            for (int corner = 0; corner < 4; corner++) {
+                                double cu = c.x() + face[(corner & 1) == 0 ? 0 : 2];
+                                double cv = c.y() + face[(corner & 2) == 0 ? 1 : 3];
+                                double z = AnnunciatorBox.TILE_Z;
+                                double[] p = view.project(new Vec3(at.getX() + frame.x(cu, cv, z), at.getY() + frame.y(cu, cv, z), at.getZ() + frame.z(cu, cv, z)));
+                                left = Math.min(left, p[0]);
+                                top = Math.min(top, p[1]);
+                                right = Math.max(right, p[0]);
+                                bottom = Math.max(bottom, p[1]);
+                            }
+                            double[] r = view.tileRect(window, tile, view.outlineLift(window));
+                            worst = Math.max(worst, Math.max(Math.max(Math.abs(r[0] - left), Math.abs(r[1] - top)), Math.max(Math.abs(r[2] - right), Math.abs(r[3] - bottom))));
+                            widest = Math.max(widest, right - left);
+                            if (vertical) {
+                                double aspect = (right - left) / (bottom - top);
+                                helper.assertTrue(aspect > 1.45 && aspect < 1.62, what + ": tile " + tile + " is drawn about 1.5 : 1 on the screen: " + aspect);
+                            }
+                            // the middle of the drawn face and a point just inside each of its corners pick this tile
+                            double[][] points = {{(left + right) / 2, (top + bottom) / 2}, {left + 0.6, top + 0.6}, {right - 0.6, top + 0.6},
+                                    {left + 0.6, bottom - 0.6}, {right - 0.6, bottom - 0.6}};
+                            for (double[] point : points) {
+                                EditorView.Pick pick = view.pickTile(point[0], point[1]);
+                                helper.assertTrue(pick != null && pick.window() == window && pick.tile() == tile, what + " at " + screen[0] + ": the point "
+                                        + point[0] + "," + point[1] + " on the drawn face of tile " + tile + " picks " + (pick == null ? "nothing" : "tile " + pick.tile()));
+                            }
+                        }
+                        helper.assertTrue(worst < 0.01, what + " at " + screen[0] + ": the outline is on the drawn face to a hundredth of a pixel: " + worst);
+                        helper.assertTrue(widest > 6, what + " at " + screen[0] + ": tiles are drawn big enough for the check to mean something: " + widest);
+                    }
+                }
             }
         });
     }

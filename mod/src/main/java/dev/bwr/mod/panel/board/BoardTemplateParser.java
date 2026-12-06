@@ -426,6 +426,7 @@ public final class BoardTemplateParser {
 
         /** Marks the cells and checks the component lies on the surface, within the span, and over nothing else. */
         boolean place(String where, Surface surface, ComponentType type, int x, int y, Footprint size, boolean[][] taken) {
+            size = type.cells(size); // an annunciator box's size counts tiles; the cells it covers are what must fit
             if (x < 0 || y < 0 || x + size.w() > surface.width() || y + size.h() > surface.height()) {
                 problem(where + ": " + type.id() + " " + size + " at " + x + "," + y + " is not inside " + surface.id()
                         + " (" + surface.width() + " x " + surface.height() + " cells)");

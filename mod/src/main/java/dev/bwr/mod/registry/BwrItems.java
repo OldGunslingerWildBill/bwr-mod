@@ -163,7 +163,7 @@ public final class BwrItems {
                     dev.bwr.mod.panel.component.ComponentTypes.THUMBWHEEL.id()));
     public static final DeferredItem<dev.bwr.mod.panel.component.ComponentItem> ANNUNCIATOR = ITEMS.register("annunciator", () -> new dev.bwr.mod.panel.component.ComponentItem(new Item.Properties(),
                     dev.bwr.mod.panel.component.ComponentTypes.ANNUNCIATOR.id()));
-    /** The annunciator box (alpha.66): a box of tiles, one per grid cell. The old window above is no longer in the creative tab. */
+    /** The annunciator box (alpha.66): a box of tiles, each 3 x 2 cells. The old window above is no longer in the creative tab. */
     public static final DeferredItem<dev.bwr.mod.panel.component.ComponentItem> ANNUNCIATOR_BOX = ITEMS.register("annunciator_box", () -> new dev.bwr.mod.panel.component.ComponentItem(new Item.Properties(),
                     dev.bwr.mod.panel.component.ComponentTypes.ANNUNCIATOR_GRID.id()));
     public static final DeferredItem<dev.bwr.mod.panel.component.ComponentItem> BAR_GRAPH = ITEMS.register("bar_graph", () -> new dev.bwr.mod.panel.component.ComponentItem(new Item.Properties(),
