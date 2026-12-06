@@ -445,4 +445,201 @@ public final class TurbineSoundTests {
             h.assertTrue(heard.of("turbine_fire_hydrogen").isEmpty(), "and the hiss stopped with it");
         });
     }
+
+    // ------------------------------------------------------------------------------------------------ the running hall: a dry bearing's wail, the roar
+
+    /** A Main Oil Tank bolted on the LP, full of oil and with no power: the train has an oil system and nothing pumps, so the bearings run dry. */
+    private static void unpoweredOilTank(TurbineMaintenanceTests.Hall f) {
+        BlockPos tankAt = f.root.relative(Direction.SOUTH, 4);
+        f.l.setBlock(tankAt, BwrBlocks.MAIN_OIL_TANK.get().defaultBlockState().setValue(TurbineAuxBlock.FACING, Direction.NORTH), 3);
+        TurbineAuxBlock.attach(f.l, tankAt);
+        ((TurbineAuxBlockEntity) f.l.getBlockEntity(tankAt)).addOil(5000);
+    }
+
+    private static Vec3 shaftOf(dev.bwr.mod.power.PowerModuleBlockEntity m) {
+        var p = m.getBlockPos();
+        return new Vec3(p.getX() + 0.5, p.getY() + 2.5, p.getZ() + 0.5);
+    }
+
+    /** The one wail heard at a section's shaft. */
+    private static Sound wailAt(GameTestHelper h, Heard heard, dev.bwr.mod.power.PowerModuleBlockEntity m, String what) {
+        var at = heard.of("turbine_bearing_wail").stream().filter(s -> s.at.distanceTo(shaftOf(m)) < 1e-6).toList();
+        h.assertTrue(at.size() == 1, what + ": one wail at the section's shaft, heard " + heard.of("turbine_bearing_wail"));
+        return at.get(0);
+    }
+
+    /** The next whole second of the train with these bearing temperatures and this shaft damage at this speed, and what was heard in it. */
+    private static void second(TurbineMaintenanceTests.Hall f, Heard heard, double bearingC, double damage, double rpm) {
+        toTheSecond(f);
+        for (var m : List.of(f.lp, f.gen)) {
+            f.edit(m, t -> {
+                t.putDouble("BearingC", bearingC);
+                t.putDouble("ShaftDamage", damage);
+                t.putDouble("RPM", rpm);
+            });
+        }
+        heard.clear();
+        f.tick(1);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void anOilStarvedBearingStartsToWailAndSmokeAndBothGrowWithTheDamage(GameTestHelper h) {
+        run(h, at(6), (f, heard) -> {
+            floor(f);
+            // a train with no oil system has no bearing model: nothing to wail about
+            second(f, heard, 200, 0.5, ShaftDynamics.RATED_RPM);
+            h.assertTrue(heard.of("turbine_bearing_wail").isEmpty() && f.lp.bearingSmoke() == 0, "no oil system, no bearing model, no wail: " + heard.all);
+            unpoweredOilTank(f);
+            second(f, heard, 20, 0, ShaftDynamics.RATED_RPM);
+            h.assertTrue(f.lp.aux().lubeGoverned && f.lp.aux().oilFilm < 0.01, "the oil system is there and nothing pumps: film " + f.lp.aux().oilFilm);
+            h.assertTrue(heard.of("turbine_bearing_wail").isEmpty() && f.lp.bearingSmoke() == 0 && f.gen.bearingSmoke() == 0, "cool bearings do not wail or smoke: " + heard.all);
+            // run it dry at rated speed: the bearings heat, pass the 115 C at which the babbitt wears, and the wail starts and grows
+            float lastVolume = 0, lastPitch = 0, firstVolume = 0;
+            int wailed = 0, quiet = 0, lastSmoke = 0;
+            double lastDamage = 0;
+            for (int s = 0; s < 42; s++) {
+                toTheSecond(f);
+                f.rpm(ShaftDynamics.RATED_RPM); // steam holds the speed
+                heard.clear();
+                f.tick(1);
+                if (f.lp.bearingC <= dev.bwr.core.turbine.TurbineAux.BEARING_DAMAGE_C) {
+                    h.assertTrue(heard.of("turbine_bearing_wail").isEmpty() && f.lp.bearingSmoke() == 0, "nothing below 115 C (" + f.lp.bearingC + "): " + heard.all);
+                    h.assertTrue(wailed == 0, "the bearing only heats");
+                    quiet++;
+                    continue;
+                }
+                h.assertTrue(heard.of("turbine_bearing_wail").size() == 2, "the LP's and the generator's bearings each wail, once a second: " + heard.of("turbine_bearing_wail"));
+                var w = wailAt(h, heard, f.lp, "second " + s);
+                wailAt(h, heard, f.gen, "the generator, second " + s);
+                h.assertTrue(w.source == SoundSource.BLOCKS && w.range == 16f * Math.max(1f, w.volume), "a block sound, vanilla range: " + w);
+                if (wailed == 0) {
+                    firstVolume = w.volume;
+                    h.assertTrue(w.volume < 0.5f, "it starts quietly: " + w);
+                } else {
+                    h.assertTrue(f.lp.shaftDamage() > lastDamage, "the bearing is being damaged: " + f.lp.shaftDamage());
+                    h.assertTrue(w.volume > lastVolume && w.pitch > lastPitch, "louder and a little higher as the damage builds: " + w + " after " + lastVolume + ", " + lastPitch);
+                }
+                h.assertTrue(f.lp.bearingSmoke() >= Math.max(1, lastSmoke), "and the bearings smoke, never less: " + f.lp.bearingSmoke() + " after " + lastSmoke);
+                lastVolume = w.volume;
+                lastPitch = w.pitch;
+                lastDamage = f.lp.shaftDamage();
+                lastSmoke = f.lp.bearingSmoke();
+                wailed++;
+            }
+            h.assertTrue(quiet >= 10 && wailed >= 15, "it took a while to start, then wailed every second: quiet " + quiet + ", wailing " + wailed);
+            h.assertTrue(lastVolume > 3 * firstVolume && lastVolume > 1f, "much louder by the end: " + firstVolume + " to " + lastVolume);
+            h.assertTrue(lastSmoke >= 4 && !f.lp.burning(), "thick smoke, and not yet on fire: " + lastSmoke);
+            // the smoke is what the clients are told, the generator's too
+            var registries = f.l.registryAccess();
+            h.assertTrue(f.lp.getUpdateTag(registries).getByte("BearingSmoke") == f.lp.bearingSmoke() && f.gen.getUpdateTag(registries).getByte("BearingSmoke") == f.gen.bearingSmoke()
+                    && f.gen.bearingSmoke() > 0 && f.gen.getUpdatePacket() != null, "the smoke is synced: " + f.lp.getUpdateTag(registries));
+            h.assertTrue(!f.lp.saveWithoutMetadata(registries).contains("BearingSmoke"), "and never saved");
+            // at one temperature, more accumulated shaft damage is a louder, higher wail and more smoke
+            second(f, heard, 150, 0.05, ShaftDynamics.RATED_RPM);
+            var light = wailAt(h, heard, f.lp, "a little damage");
+            int lightSmoke = f.lp.bearingSmoke();
+            second(f, heard, 150, 0.85, ShaftDynamics.RATED_RPM);
+            var heavy = wailAt(h, heard, f.lp, "heavy damage");
+            h.assertTrue(heavy.volume > 1.3f * light.volume && heavy.pitch > light.pitch && f.lp.bearingSmoke() > lightSmoke,
+                    "more damage, more wail and smoke: " + light + " / " + heavy + ", smoke " + lightSmoke + " to " + f.lp.bearingSmoke());
+            h.assertTrue(Math.abs(heavy.volume - TurbineSounds.wailVolume(TurbineSounds.wailIntensity(f.lp.bearingC, f.lp.shaftDamage(), f.lp.rpm))) < 1e-4f, "the law: " + heavy);
+            // and at one damage, a hotter bearing (a higher damage rate) is louder
+            second(f, heard, 280, 0.85, ShaftDynamics.RATED_RPM);
+            var hot = wailAt(h, heard, f.lp, "a hotter bearing");
+            h.assertTrue(hot.volume > heavy.volume, "a higher damage rate is louder: " + heavy + " / " + hot);
+            // the law's ends
+            h.assertTrue(TurbineSounds.wailIntensity(115, 1, ShaftDynamics.RATED_RPM) == 0 && Math.abs(TurbineSounds.wailIntensity(600, 1, ShaftDynamics.RATED_RPM) - 1) < 1e-9
+                    && Math.abs(TurbineSounds.wailVolume(1) - TurbineSounds.WAIL_MAX_VOLUME) < 1e-6f && TurbineSounds.wailVolume(0) == TurbineSounds.WAIL_MIN_VOLUME
+                    && TurbineSounds.smokeLevel(0) == 0 && TurbineSounds.smokeLevel(1e-6) == 1 && TurbineSounds.smokeLevel(1) == TurbineSounds.SMOKE_LEVELS, "the law's limits");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theWailStopsWhenTheBearingCoolsOrTheShaftStops(GameTestHelper h) {
+        run(h, at(7), (f, heard) -> {
+            floor(f);
+            unpoweredOilTank(f);
+            second(f, heard, 220, 0.3, ShaftDynamics.RATED_RPM);
+            float full = wailAt(h, heard, f.lp, "a dry bearing at rated speed").volume;
+            h.assertTrue(f.lp.bearingSmoke() > 0, "smoking");
+            f.tick(5);
+            h.assertTrue(heard.of("turbine_bearing_wail").size() == 2, "the wail is played once a second, not on every tick: " + heard.all);
+            // slower: quieter
+            second(f, heard, 220, 0.3, 0.25 * ShaftDynamics.RATED_RPM);
+            float slow = wailAt(h, heard, f.lp, "the same bearing on a slow shaft").volume;
+            h.assertTrue(slow < full, "quieter on a slow shaft: " + slow + " / " + full);
+            // the set stops turning: the wail stops, the hot bearings still smoke
+            second(f, heard, 220, 0.3, 0);
+            h.assertTrue(heard.of("turbine_bearing_wail").isEmpty(), "a shaft that does not turn does not wail: " + heard.all);
+            h.assertTrue(f.lp.bearingSmoke() > 0 && f.gen.bearingSmoke() > 0, "its hot bearings still smoke: " + f.lp.bearingSmoke());
+            f.tick(60);
+            h.assertTrue(heard.of("turbine_bearing_wail").isEmpty(), "and it stays silent while stopped: " + heard.all);
+            // turning again, hot: it wails again
+            second(f, heard, 220, 0.3, ShaftDynamics.RATED_RPM);
+            wailAt(h, heard, f.lp, "turning again");
+            // the bearing cooled under 115 C: silent and clear, whatever damage the shaft has taken
+            second(f, heard, 100, 0.9, ShaftDynamics.RATED_RPM);
+            h.assertTrue(heard.of("turbine_bearing_wail").isEmpty(), "a cooled bearing does not wail: " + heard.all);
+            h.assertTrue(f.lp.bearingSmoke() == 0 && f.gen.bearingSmoke() == 0 && !f.lp.getUpdateTag(f.l.registryAccess()).contains("BearingSmoke"), "or smoke: " + f.lp.bearingSmoke());
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theHallRoarFollowsTheLoadAndIsSilentAtStandstill(GameTestHelper h) {
+        run(h, at(8), (f, heard) -> {
+            // at standstill: silence
+            toTheSecond(f);
+            f.rpm(0);
+            heard.clear();
+            f.tick(1);
+            h.assertTrue(heard.of("turbine_hall_roar").isEmpty(), "a set that does not turn does not roar: " + heard.all);
+            f.tick(60);
+            h.assertTrue(heard.all.isEmpty(), "nothing at all from a standing set: " + heard.all);
+            // turning at rated speed with no steam: the machine alone, quiet, at the LP and not at the generator
+            toTheSecond(f);
+            f.rpm(ShaftDynamics.RATED_RPM);
+            heard.clear();
+            f.tick(1);
+            var idle = heard.of("turbine_hall_roar");
+            h.assertTrue(idle.size() == 1, "one roar, the LP's (the generator has no steam): " + heard.all);
+            near(h, shaftOf(f.lp), idle.get(0).at, "at the LP's shaft");
+            h.assertTrue(idle.get(0).source == SoundSource.BLOCKS && idle.get(0).range == 16f, "a block sound, short range when idle: " + idle.get(0));
+            float idleVolume = idle.get(0).volume;
+            h.assertTrue(idleVolume > 0.3f && idleVolume <= (float) (TurbineSounds.ROAR_IDLE_SHARE * TurbineSounds.ROAR_MAX_VOLUME) + 1e-4f, "quiet with no load: " + idleVolume);
+            f.tick(5);
+            h.assertTrue(heard.of("turbine_hall_roar").size() == 1, "the roar is played once a second, not on every tick");
+            // half speed, no steam: quieter and deeper
+            toTheSecond(f);
+            f.rpm(0.5 * ShaftDynamics.RATED_RPM);
+            heard.clear();
+            f.tick(1);
+            var half = heard.of("turbine_hall_roar");
+            h.assertTrue(half.size() == 1 && half.get(0).volume < idleVolume && half.get(0).pitch < idle.get(0).pitch, "quieter and deeper at half speed: " + heard.all);
+            // steam: the hall fixture has no steam supply, so the section is given a flow and the once-a-second step is called as PowerTrain calls it
+            f.rpm(ShaftDynamics.RATED_RPM);
+            double rated = f.lp.ratedSteamKgPerS();
+            h.assertTrue(rated > 0 && f.gen.ratedSteamKgPerS() == 0, "an LP has a full-load steam flow, a generator none: " + rated);
+            float last = idleVolume;
+            for (double load : new double[]{0.25, 0.5, 0.75, 1.0}) {
+                f.lp.flowKgPerS = load * rated;
+                heard.clear();
+                TurbineSounds.roar(f.l, List.of(f.lp, f.gen));
+                var r = heard.of("turbine_hall_roar");
+                h.assertTrue(r.size() == 1, "one roar at " + load + " load: " + heard.all);
+                h.assertTrue(r.get(0).volume > last + 0.2f, "louder with the load, " + load + ": " + r.get(0).volume + " after " + last);
+                h.assertTrue(Math.abs(r.get(0).volume - TurbineSounds.roarVolume(TurbineSounds.roarIntensity(load, f.lp.rpm))) < 1e-4f, "the law at " + load + ": " + r.get(0));
+                last = r.get(0).volume;
+            }
+            h.assertTrue(Math.abs(last - TurbineSounds.ROAR_MAX_VOLUME) < 1e-3f, "full at full load: " + last);
+            // steam on a shaft that does not turn: still silent
+            f.rpm(0);
+            f.lp.flowKgPerS = rated;
+            heard.clear();
+            TurbineSounds.roar(f.l, List.of(f.lp, f.gen));
+            h.assertTrue(heard.of("turbine_hall_roar").isEmpty(), "silent when it is not turning, steam or no steam: " + heard.all);
+            f.lp.flowKgPerS = 0;
+            h.assertTrue(TurbineSounds.roarIntensity(1, 0) == 0 && TurbineSounds.roarIntensity(0, ShaftDynamics.RATED_RPM) == TurbineSounds.ROAR_IDLE_SHARE
+                    && TurbineSounds.roarIntensity(5, 1e6) == 1 && TurbineSounds.roarPitch(0) == TurbineSounds.ROAR_MIN_PITCH && TurbineSounds.roarPitch(1e6) == TurbineSounds.ROAR_MAX_PITCH, "the law's limits");
+        });
+    }
 }

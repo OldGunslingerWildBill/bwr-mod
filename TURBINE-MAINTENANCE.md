@@ -310,6 +310,8 @@ Blender through Audaspace, the way the rumbles are (RUMBLE.md), **except the sha
 | `bwr:turbine_overspeed_whine` | `turbine_overspeed_whine.ogg`, 1.6 s | once a second for each LP turning at 98 % of rated speed or more | the LP's shaft | pitch = speed / rated speed (1.0 at 1,800 rpm, 1.1 at the 1,980 rpm overspeed limit, 1.5 at the 2,700 rpm disc burst; the game limits 0.5 to 2); volume 0.1 at rated speed rising to 2.5 at 150 % (16 to 40 blocks) |
 | `bwr:turbine_fire_oil` | `turbine_fire_oil_a.ogg`, `_b.ogg`, 1.6 s each | as an oil fire lights, then once a second while the section burns | at the section | vanilla, volume 2.5, 40 blocks |
 | `bwr:turbine_fire_hydrogen` | `turbine_fire_hydrogen_a.ogg`, `_b.ogg`, 1.6 s each | as a hydrogen fire lights, then once a second while it burns | at the generator | vanilla, volume 2, 32 blocks |
+| `bwr:turbine_bearing_wail` | `turbine_bearing_wail_a.ogg`, `_b.ogg`, 1.6 s each | once a second for each section (generator included) whose bearing metal is over 115 C while its shaft turns, on a train with an oil system | the section's shaft | volume 0.08 to 2.5 (16 to 40 blocks) and pitch 0.9 to 1.15 with the damage, see *A running hall* |
+| `bwr:turbine_hall_roar` | `turbine_hall_roar_a.ogg`, `_b.ogg`, `_c.ogg`, 1.6 s each | once a second for each HP and LP section whose shaft turns | the section's shaft | volume up to 2.0 (32 blocks) with the steam flow, pitch 0.85 to 1.0 with the speed, see *A running hall* |
 
 **The sounds.** *The bang* is a gunshot: a 0.6 ms broadband crack, a body and a low boom, then the ringing of a struck steel plate (ten
 inharmonic modes, each decaying over 0.06 to 0.5 s), three slapback echoes, a diffuse hall tail and a brief clatter of small pieces falling.
@@ -318,7 +320,51 @@ also holds a synthesised excursion, 9.6 s, as a fallback, `--synth-excursion`: a
 pulses once a turn as the rotor rolls and slows, heavy blows on what it knocks through, a final thud and settling debris; it is not shipped.)
 *The whine* is the last stage's blade-passing frequency (25 Hz x 60 blades = 1.5 kHz) with its harmonics, as narrow bands of noise round a weak
 pure tone. *The oil fire* is a deep roar (60 to 600 Hz, fluttering), slow whoomphs and a crackle; *the hydrogen fire* is a 700 to 7,000 Hz jet
-over a 80 to 300 Hz roar, almost no crackle.
+over a 80 to 300 Hz roar, almost no crackle. *The bearing wail* is a journal running dry, steel on steel: four inharmonic partials between
+2 and 5 kHz (2.9, 3.7, 4.6 and 2.2 kHz at pitch 1), each a narrow band of noise round a weak line, whose pitch is never still (a slow wander
+of 4 % and a 5 to 9 Hz waver), chopped by stick-slip chatter round 115 Hz, over a rough 0.5 to 2.4 kHz grind and a gritty scrape; it is not
+the whine, which is a clean tone at 1.5 kHz. *The hall roar* is steam and machinery: a steady 40 to 450 Hz body with a deeper 24 to 90 Hz
+layer, the 30, 60, 120 and 180 Hz of the shaft and generator as bands of noise (no pure tone for two copies to beat on), and a little 0.6 to
+4 kHz steam hiss; about 85 % of its energy is under 500 Hz.
+
+### A running hall: the roar, a dry bearing's wail, and its smoke
+
+Sound and smoke only: nothing here trips, protects or changes the plant, and the physics is what it was.
+
+**The roar.** Every HP and LP section whose shaft turns roars from the middle of its shaft, once a second (a pseudo-loop, see below), one of three
+variants picked at random so that the sections of one set never play the same samples. Its strength is
+`0.2 x (speed / rated)^2 + 0.8 x (steam flow / full-load flow)`, at most 1, where the full-load flow is the section's admission capacity
+(2,200 kg/s for an HP, 750 kg/s for an LP); the volume is `2.0 x strength` and nothing is played under 0.02. So a set turning at rated speed
+with no steam is a quiet 0.4 (heard within 16 blocks), half load is 1.2, full load 2.0 (32 blocks), and **a set that does not turn is silent**,
+steam or no steam. The pitch is 0.85 at standstill rising to 1.0 at rated speed. An LP whose shaft has left it does not roar. The generator
+has no roar of its own.
+
+*Balance.* The roar's files are 5 dB quieter than the oil fire's (RMS 0.115 against 0.23) and almost all under 500 Hz, so it is a bed: the
+blade-passing whine (1.5 kHz, volume 0.1 at rated speed, up to 2.5 at overspeed), the wail (2 to 5 kHz) and the fires sit above it and are
+not masked, and the shaking rumble (`rumble_turbine`, under 70 Hz, the Ambient category, RUMBLE.md) is below it. None of their levels changed.
+
+**The wail.** On a train with an oil system (the bearing temperature of any other is not modelled), a section whose bearing metal is over
+**115 C**, where the babbitt softens and the shaft starts to take bearing damage (TURBINE-AUX.md), screams while its shaft turns:
+
+```
+rate      = (bearing C - 115) / (300 - 115), 0 to 1      the damage rate as a share of its rate at 300 C, where the oil lights
+distress  = rate ^ 0.75 x (0.55 + 0.45 x shaft damage)   shaft damage 0 to 1: the turbine's one damage counter
+intensity = distress x sqrt(speed / rated speed)         nothing under 1 rpm
+volume    = 0.08 + 2.42 x intensity                      pitch = 0.9 + 0.25 x intensity
+```
+
+It starts barely audible as the bearing passes 115 C, grows as the bearing heats (the damage rate) and as the damage builds, and carries 40
+blocks from a ruined bearing about to light its oil. **It stops when the bearing cools under 115 C or the shaft stops turning.** Two variants,
+picked at random. Each section has its own bearings, so on a starved train the HP, every LP and the generator each wail.
+
+**The smoke.** The same distress, in eight steps, is the smoke of the section's two bearing housings (at the ends of its shaft): thin wisps at
+the first step, thick smoke from the third, a heavy plume from the fifth, about five times the first step's smoke at the last. A stopped shaft with hot bearings still smokes; the smoke clears
+when the bearing cools under 115 C. The server works the step out once a second and sends it to the clients only when it changes (the
+section's block-entity update tag, `BearingSmoke`; a generator sends an update for this and nothing else); the clients draw the particles
+(`BearingSmoke`), so the game's Particles option thins them. It is never saved. At 300 C the oil lights and the fire's own flames and smoke
+join it (*Fires*).
+
+All of these are ordinary block sounds: the game's **Blocks** slider and the subtitles apply; there is no separate option.
 
 ### The bang and the excursion: kilometres, muffled by walls (`BlastSounds`)
 
@@ -374,14 +420,18 @@ variants each so a second of roar is not the same every time. These and the impa
 ### Making them
 
 `py -3.13 tools-make-turbine-sounds.py --blender <blender.exe>` writes the synthesised files into `mod/src/main/resources/assets/bwr/sounds/`
-(the bang with its two variants, the impact, the whine and the fires; the variants are a zero-phase low-pass of the clear file, rescaled to
+(the bang with its two variants, the impact, the whine, the fires, the bearing wail and the hall roar; the variants are a zero-phase low-pass of the clear file, rescaled to
 85 % of its RMS; a file whose decoded peak would pass 0.98 is scaled and encoded again, since the codec overshoots a sharp attack).
 `--excursion-from <file>` converts a supplied recording (any file Audaspace reads) to `turbine_excursion.ogg` and its `_distant` and
 `_muffled` files: it mixes to mono, resamples to 48 kHz, strips silence from both ends (`--trim-db`, default -60), cuts to `--max-seconds` (12)
 with a fade-out, normalises the peak to -1 dBFS, makes the two low-passed variants and prints each one's length and peak (`--excursion-to` names
 the clear file; the others go beside it). The shipped excursion is the owner's `Turbine_pure_v2.mp3` through that step (4.837 s, peak 0.900;
 the original MP3 is not in the repository). `--synth-excursion` writes the synthesised fallback instead.
-`tools-audit-sounds.py --self-test` checks the definitions, subtitles, lengths and sizes.
+`tools-audit-sounds.py --self-test` checks the definitions, subtitles, lengths and sizes. (Audaspace gives each Ogg stream a random serial
+number, so a file made again is the same audio but not the same bytes: restore the files you did not mean to change, `git checkout`.)
+`py -3.13 tools-make-turbine-sound-previews.py --ffmpeg <ffmpeg.exe> --out <dir>` mixes the shipped files as the game plays them (one copy a
+second, the game's volume and pitch laws) into two listening previews: the wail from first damage to severe, and the roar from no load to
+full load with the whine and the rumble at their game levels.
 
 ## Saves and old worlds
 
