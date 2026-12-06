@@ -43,6 +43,12 @@ public final class ContainmentControllerBlockEntity extends BlockEntity {
                               int layers, double ratingPsig, boolean deep) {}
 
     private boolean sealed;
+    /**
+     * Where a planned breach has got to: 0 none, 1 planned (the wall has not been seen open since), 2 seen open by a survey.
+     * An overpressure failure may be cleared on relinking only if it is not 1: a breach job that was dropped, or a protected
+     * column, leaves the wall whole, and a whole wall is not a repair.
+     */
+    private int breachState;
     private boolean stale;
     private boolean dirty = true;
     private int freeVolume;
@@ -76,6 +82,10 @@ public final class ContainmentControllerBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state,
                                   ContainmentControllerBlockEntity controller) {
         if (!(level instanceof ServerLevel server)) return;
+        // A planned breach counts as opened once its wall cell is seen not to be a wall (the blast may drop its job, or the column be
+        // protected: the wall is then whole, and putting a relink on it is not a repair). A survey that finds the opening does as well.
+        if (controller.breachState == 1 && controller.leak != null && level.isLoaded(controller.leak)
+                && !ContainmentWall.isWall(level, controller.leak, level.getBlockState(controller.leak))) controller.breachState = 2;
         controller.sinceScan++;
         if (controller.sinceScan >= ContainmentConfig.REVALIDATE_TICKS.get()) controller.dirty = true;
         if (controller.scan == null && controller.dirty) {
@@ -120,6 +130,10 @@ public final class ContainmentControllerBlockEntity extends BlockEntity {
     }
 
     public boolean isSealed() { return sealed; }
+    /** Whether a structural failure may be cleared now: no breach was planned that no survey has since seen open. */
+    public boolean mayClearStructuralFailure() { return breachState != 1; }
+    /** The reactor has cleared its structural failure on this room's relinking. */
+    public void structuralFailureCleared() { if (breachState != 0) { breachState = 0; setChanged(); } }
     /** A forced dual-open personnel passage has a smaller gas aperture than a missing wall. */
     public boolean isForcedAirlockLeak() {
         if (sealed || stale || leak == null || level == null || !level.isLoaded(leak)) return false;
@@ -352,6 +366,7 @@ public final class ContainmentControllerBlockEntity extends BlockEntity {
     private void escaped(BlockPos at) {
         sealed = false;
         stale = false;
+        if (breachState == 1) breachState = 2;
         leak = at.immutable();
         scan = null;
         // Keep last surveyed membership while the room leaks. It is needed to
@@ -569,6 +584,7 @@ public final class ContainmentControllerBlockEntity extends BlockEntity {
             }
         }
         sealed = false;
+        breachState = 1;
         leak = weakest.position();
         strengthReady = false;
         markDirty();
@@ -599,6 +615,7 @@ public final class ContainmentControllerBlockEntity extends BlockEntity {
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putBoolean("Sealed", sealed);
+        if (breachState != 0) tag.putInt("BreachState", breachState);
         tag.putBoolean("Stale", stale);
         tag.putInt("FreeVolume", freeVolume);
         if (min != null) tag.putLong("InteriorMin", min.asLong());
@@ -624,6 +641,7 @@ public final class ContainmentControllerBlockEntity extends BlockEntity {
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         sealed = tag.getBoolean("Sealed");
+        breachState = Math.clamp(tag.getInt("BreachState"), 0, 2);
         stale = tag.getBoolean("Stale");
         freeVolume = Math.max(0, tag.getInt("FreeVolume"));
         min = tag.contains("InteriorMin", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("InteriorMin")) : null;

@@ -40,6 +40,7 @@ public final class CavityDrainPortBlockEntity extends BlockEntity {
         NO_WELL("no_well", "The reactor has no usable well (no cavity seal, or the wall opens below the flange)."),
         NOT_IN_WELL("not_in_well", "The wet face does not touch the well's water. Place it in the well wall or floor, flange out."),
         BELOW_SEAL("below_seal", "Below the cavity seal row: a drain must stand at or above it."),
+        HEAD_ON("head_on", "The vessel head is on and tight: the water over the flange is inside the head, not in the well."),
         NO_WATER("no_water", "No water over the flange."),
         AT_SILL("at_sill", "The water is down to the port's sill."),
         NO_RECEIVER("no_receiver", "The line does not reach a Condensate Storage Tank."),
@@ -153,6 +154,10 @@ public final class CavityDrainPortBlockEntity extends BlockEntity {
             return;
         }
         var vessel = reactor.core().getPressureVessel();
+        if (reactor.headSealed()) {
+            idle(State.HEAD_ON);
+            return;
+        }
         var profile = cavity.profile();
         double water = vessel.getWellWaterM3();
         double sill = Math.max(wet.getY() - envelope.min().getY(), profile.plateTop());

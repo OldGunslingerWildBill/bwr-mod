@@ -83,6 +83,18 @@ public final class WaterLineNetwork {
     }
 
     /**
+     * What a route that is {@code opening} open (0 to 1, the narrowest valve on it) lets through of {@code mb} offered in one tick.
+     * Whole millibuckets, rounded with a fixed per-tick dither so a valve at 1 % passes one percent on average, not all or none;
+     * the same inside one tick, so a simulated fill and the real one agree.
+     */
+    public static int throttled(Level level, int mb, double opening) {
+        if (mb <= 0 || !(opening > 0.0)) return 0;
+        if (opening >= 1.0) return mb;
+        double dither = (level.getGameTime() * 0.6180339887498949) % 1.0;
+        return Math.min(mb, (int) Math.floor(mb * opening + dither));
+    }
+
+    /**
      * A push-through inlet, not another inventory. Every accepted mB is immediately
      * stored in one actual tank. Only known suction receivers are fill destinations;
      * foreign handlers are never called recursively through another pipe network.
@@ -102,7 +114,7 @@ public final class WaterLineNetwork {
                 var graph=dev.bwr.mod.piping.PipeTopology.get(level,origin,null,false,false);
                 if(graph.truncated())return 0;
                 Set<IFluidHandler> unique=Collections.newSetFromMap(new IdentityHashMap<>());
-                record Sink(BlockPos pos, IFluidHandler handler) {}
+                record Sink(BlockPos pos, IFluidHandler handler, double opening) {}
                 List<Sink> sinks=new ArrayList<>();
                 for(var route:dev.bwr.mod.piping.PipeTopology.routes(level,graph)) {
                     var end=route.node();
@@ -126,11 +138,13 @@ public final class WaterLineNetwork {
                     // many chunks down the pipe must not be kept loaded by the fill that serves it.
                     var sink=Capabilities.FluidHandler.BLOCK.getCapability(level,p,state,dev.bwr.mod.world.LoadedWorld.blockEntity(level,p),face);
                     var identity=dev.bwr.mod.world.LiveCapabilities.fluidIdentity(sink);
-                    if(identity!=null&&unique.add(identity))sinks.add(new Sink(p.immutable(),sink));
+                    if(identity!=null&&unique.add(identity))sinks.add(new Sink(p.immutable(),sink,route.opening()));
                 }
                 int filled = 0;
                 for (Sink sink : sinks) {
-                    int accepted = sink.handler().fill(stack.copyWithAmount(stack.getAmount() - filled), action);
+                    int allowed = throttled(level, stack.getAmount() - filled, sink.opening());
+                    if (allowed <= 0) continue;
+                    int accepted = sink.handler().fill(stack.copyWithAmount(allowed), action);
                     if (action.execute()) delivered(level, sink.pos(), accepted);
                     filled += accepted;
                     if (filled == stack.getAmount()) break;

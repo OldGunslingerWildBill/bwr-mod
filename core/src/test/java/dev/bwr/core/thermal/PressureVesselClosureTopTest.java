@@ -223,4 +223,63 @@ public final class PressureVesselClosureTopTest {
         v.setClosureTop(225.0, 230.0);
         Check.exactly(250.0, v.getHeadTopLevelIn(), "nor lower than a dome's worth");
     }
+
+    public static void test13_liftingTheHeadWithWaterOverTheFlangeMovesItToTheWellAtOnce() {
+        PressureVessel v = cold();
+        v.setWell(well());
+        v.setCollapsedLevelIn(300.0); // head on: the water stands in the dome
+        Check.isTrue(v.isWaterInHead(), "water over the flange with the head on is in the head");
+        double mass = v.getLiquidMassKg();
+        v.setWellSpilling(true); // the head comes off
+        Check.isTrue(!v.isWaterInHead(), "with the head off it is in the well");
+        Check.exactly(mass, v.getLiquidMassKg(), "no water made or lost");
+        // the same water, put into a vessel that never had a head on: the same level
+        PressureVessel reference = cold();
+        reference.setWell(well());
+        reference.setWellSpilling(true);
+        reference.restoreLiquidMassKg(mass);
+        Check.absolute(reference.getCollapsedLevelIn(), v.getCollapsedLevelIn(), TOL, "the well mapping at once");
+        Check.isTrue(v.getCollapsedLevelIn() < 300.0 - 1.0, "a well is wider than the dome, so it stands lower: %s", v.getCollapsedLevelIn());
+        // more water follows the well, not the dome (which would peg at the head top)
+        v.step(0.0, 0.0, 0.0, 0.0, 0.0, 0.05);
+        v.restoreLiquidMassKg(mass * 1.2);
+        reference.restoreLiquidMassKg(mass * 1.2);
+        Check.absolute(reference.getCollapsedLevelIn(), v.getCollapsedLevelIn(), TOL, "and keeps following it");
+        // a reload takes the mapping from the head: the same level before and after
+        v.restoreLiquidMassKg(mass);
+        double before = v.getCollapsedLevelIn();
+        v.adoptHeadMapping();
+        Check.absolute(before, v.getCollapsedLevelIn(), TOL, "a reload with the head off reads the same");
+    }
+
+    public static void test14_headOnWaterInTheDomeSurvivesAReload() {
+        PressureVessel v = cold();
+        v.setWell(well());
+        v.setCollapsedLevelIn(300.0);
+        double mass = v.getLiquidMassKg();
+        double level = v.getCollapsedLevelIn();
+        PressureVessel loaded = cold();
+        loaded.setWell(well());
+        loaded.restoreLiquidMassKg(mass);
+        loaded.adoptHeadMapping();
+        Check.absolute(level, loaded.getCollapsedLevelIn(), TOL, "a reload with the head on reads the same");
+    }
+
+    public static void test15_aHeadSeatedOverAFloodedWellKeepsReadingTheWellAfterAReload() {
+        PressureVessel v = cold();
+        v.setWell(well());
+        v.setWellSpilling(true); // head off
+        v.setCollapsedLevelIn(225.0);
+        v.restoreLiquidMassKg(v.getLiquidMassKg() + 12.0 * v.getLiquidMassKg() / v.volumeAtFlangeM3());
+        double level = v.getCollapsedLevelIn();
+        double mass = v.getLiquidMassKg();
+        v.setWellSpilling(false); // the head goes on over the water
+        Check.isTrue(!v.isWaterInHead(), "the water stays where it is: in the well");
+        Check.absolute(level, v.getCollapsedLevelIn(), TOL, "and reads the same");
+        PressureVessel loaded = cold();
+        loaded.setWell(well());
+        loaded.restoreLiquidMassKg(mass);
+        loaded.adoptHeadMapping(false);
+        Check.absolute(level, loaded.getCollapsedLevelIn(), TOL, "a reload that is told the mapping reads the same level");
+    }
 }

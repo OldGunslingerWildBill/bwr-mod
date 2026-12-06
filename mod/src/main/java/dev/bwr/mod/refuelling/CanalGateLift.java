@@ -816,11 +816,13 @@ public final class CanalGateLift {
         }
         for (int i = 0; i < e.sizeY(); i++) {
             server.setBlock(home.above(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            dev.bwr.mod.containment.ContainmentControllerRegistry.changed(server, home.above(i));
         }
         why = e.settle(server, home, false);
         if (why != null) {
             for (int i = 0; i < before.size(); i++) {
                 server.setBlock(home.above(i), before.get(i), Block.UPDATE_ALL);
+                dev.bwr.mod.containment.ContainmentControllerRegistry.changed(server, home.above(i));
             }
         }
         return why;

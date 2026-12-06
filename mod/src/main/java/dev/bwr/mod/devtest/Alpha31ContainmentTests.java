@@ -403,4 +403,61 @@ public final class Alpha31ContainmentTests {
                 "reactor stayed sealed after containment controller removal");
         helper.succeed();
     }
+
+    /** Ticks the controller (never marking it dirty by hand) until its survey has settled, so only a registry notice can have started it. */
+    private static void settleSurvey(ServerLevel level, ContainmentControllerBlockEntity controller) {
+        for (int i = 0; i < 200; i++) {
+            ContainmentControllerBlockEntity.serverTick(level, controller.getBlockPos(),
+                    level.getBlockState(controller.getBlockPos()), controller);
+        }
+    }
+
+    /** A shield plug section in the roof of a sealed room: lifted with the crane the room is open to the air, set down it is sealed again. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void liftingAPlugSectionOpensContainmentAndSettingItDownReseals(GameTestHelper helper) throws Exception {
+        ServerLevel level = helper.getLevel();
+        // Near the build limit, like firstSurveyReportsLeakAtTheGap: a lifted plug opens the room to the sky, and the survey must reach the build
+        // limit (an escape) before it reaches a chunk that is not loaded (a stale survey that keeps the last sealed answer).
+        BlockPos min = new BlockPos(39000, 280, 39000);
+        for (int cx = (39000 - 64) >> 4; cx <= (39000 + 80) >> 4; cx++)
+            for (int cz = (39000 - 64) >> 4; cz <= (39000 + 80) >> 4; cz++) level.getChunk(cx, cz);
+        int width = 11, depth = 11, height = 8;
+        BlockPos lo = min.offset(-4, -4, -4), hi = min.offset(width + 3, height + 2, depth + 3);
+        hollow(level, lo, hi, Blocks.STONE);
+        ReactorControllerBlockEntity reactor = CompactCoreRegressionTests.build(level, min, width, depth, height, false);
+        helper.assertTrue(reactor.isFormed(), "reference vessel did not form");
+        var containment = place(level, min.offset(-3, 0, -3));
+        // a 2 x 1 x 2 plug section in the roof
+        BlockPos plugMin = new BlockPos(min.getX() + 1, hi.getY(), min.getZ() + 1);
+        java.util.List<BlockPos> blocks = new java.util.ArrayList<>();
+        for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) {
+            BlockPos p = plugMin.offset(x, 0, z);
+            level.setBlock(p, BwrBlocks.SHIELD_PLUG_CONCRETE.get().defaultBlockState(), 2);
+            blocks.add(p);
+        }
+        survey(level, containment);
+        helper.assertTrue(containment.isSealed(), "the room with the plug in its roof did not seal: " + containment.statusLines());
+        tickReactor(level, reactor);
+        var atmosphere = reactor.core().getContainment();
+        helper.assertTrue(atmosphere.getLeakArea() == 0.0, "sealed room is not contained");
+
+        var section = new dev.bwr.mod.refuelling.PlugSections.Section(plugMin, plugMin.offset(1, 0, 1), blocks,
+                java.util.List.of(), new int[] {1, 1, 1, 1}, 1.0);
+        var entity = dev.bwr.mod.refuelling.PlugSectionEntity.take(level, min, section,
+                new net.minecraft.world.phys.Vec3(plugMin.getX() + 1.0, plugMin.getY() + 3.0, plugMin.getZ() + 1.0));
+        helper.assertTrue(entity != null, "the section could not be taken");
+        helper.assertTrue(level.getBlockState(plugMin).isAir(), "the plug is still there");
+        settleSurvey(level, containment);
+        helper.assertTrue(!containment.isSealed(), "lifting the plug did not open the room: " + containment.statusLines());
+        tickReactor(level, reactor);
+        helper.assertTrue(atmosphere.getLeakArea() > 0.0, "the open room is still contained");
+
+        helper.assertTrue(entity.settle(level, plugMin, false) == null, "the section did not go back");
+        entity.discard();
+        settleSurvey(level, containment);
+        helper.assertTrue(containment.isSealed(), "setting the plug down did not reseal the room: " + containment.statusLines());
+        tickReactor(level, reactor);
+        helper.assertTrue(atmosphere.getLeakArea() == 0.0, "the resealed room is not contained");
+        helper.succeed();
+    }
 }

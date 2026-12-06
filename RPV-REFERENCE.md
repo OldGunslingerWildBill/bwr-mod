@@ -208,7 +208,7 @@ Parts that must keep working:
 - **Cavity seal and well water.** They use `rim`. If the drawn flange moves, `rim` must follow it. CavitySeal's
   flange row is gameplay, so this needs care and the cavity GameTests.
 
-**Decided (alpha 66, option a): the water mapping.** Physics puts the flange at instrument +60 in
+**Decided (alpha 66, option a): the water mapping.** (Done in a66-flood: the flange is now at +225 in and the stretch above is the head; the +60 in below is the history of the decision.) Physics put the flange at instrument +60 in
 (`PressureVessel.FLANGE_LEVEL_IN`). In a real vessel +60 is at the bottom of the dryer, and the flange is about
 +225. Two options:
 

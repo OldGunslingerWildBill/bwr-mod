@@ -231,4 +231,37 @@ public final class ContainmentSteamTest {
         Check.lessThan(unsprayed.getAirborneFraction(), sprayed.getAirborneFraction(),
                 "wetwell header washes its airborne activity");
     }
+
+    public static void test20_steamThatCondensesOnTheWallsIsReportedSoItCanRunDownToThePool() {
+        var room = new ContainmentAtmosphere();
+        room.setFailurePressurePsig(1000);
+        double supplied = 0, condensed = 0;
+        for (int i = 0; i < 400; i++) {
+            room.setSteamInputs(new ContainmentAtmosphere.SteamInputs(200, 2800, 0, 0, 0, 0));
+            room.step(0, 0, 0, .05);
+            supplied += 200 * .05;
+            condensed += room.getLastWallCondensedKgPerS() * .05;
+        }
+        Check.greaterThan(0, condensed, "the walls condense steam");
+        // every kg of steam supplied is steam still in the room or water reported as condensed: nothing is lost on the way
+        Check.absolute(supplied, condensed + room.getSteamKg(), 1.0e-6 * supplied,
+                "the steam balance closes");
+    }
+
+    public static void test21_theNitrogenPurgeIsNotDoneAtTheCombustionLimit() {
+        var room = new ContainmentAtmosphere();
+        room.setFailurePressurePsig(1000);
+        room.setLeakArea(0.0);
+        Check.isTrue(!room.isPurgedToTarget(), "air is not purged");
+        boolean sawInertedButNotPurged = false;
+        for (int i = 0; i < 4000 && !room.isPurgedToTarget(); i++) {
+            room.setInertingCommanded(true);
+            room.step(0, 0, 0, 5.0);
+            if (room.isInerted() && !room.isPurgedToTarget()) sawInertedButNotPurged = true;
+        }
+        Check.isTrue(sawInertedButNotPurged, "below 5% oxygen the room is inerted, but the purge goes on");
+        Check.isTrue(room.isPurgedToTarget(), "and it reaches the 2% target");
+        Check.lessThan(ContainmentAtmosphere.INERTED_OXYGEN_FRACTION + ContainmentAtmosphere.PURGE_COMPLETE_TOLERANCE + 1.0e-9,
+                room.oxygenFraction(), "oxygen at the target, not at the limit");
+    }
 }

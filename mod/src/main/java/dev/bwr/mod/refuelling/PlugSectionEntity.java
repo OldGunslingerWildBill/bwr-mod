@@ -105,6 +105,8 @@ public class PlugSectionEntity extends Entity implements IEntityWithComplexSpawn
         }
         for (BlockPos p : cells) {
             level.updateNeighborsAt(p, net.minecraft.world.level.block.Blocks.AIR);
+            // the registry hears only player edits: a plug in a containment wall opens the room when it is lifted
+            dev.bwr.mod.containment.ContainmentControllerRegistry.changed(level, p);
         }
         return e;
     }
@@ -191,6 +193,7 @@ public class PlugSectionEntity extends Entity implements IEntityWithComplexSpawn
         for (Cell c : cells) {
             BlockPos p = min.offset(c.x(), c.y(), c.z());
             level.updateNeighborsAt(p, c.state().getBlock());
+            dev.bwr.mod.containment.ContainmentControllerRegistry.changed(level, p); // and reseals it when it is set down
         }
         settled = true;
         return null;

@@ -278,7 +278,7 @@ Its valve exists so a player can isolate a line for maintenance or a leak test.
   suppression pool. It drives `setVentOpen` and needs an outlet to open air or
   a stack. It is powered, with redstone and CC control. Without one,
   `setContainmentVent` returns false.
-- Igniters and recombiners are optional and later.
+- Igniters are optional and later. Passive hydrogen recombiners exist (the Hydrogen Recombiner block).
 
 ## 7. Physics changes (core)
 

@@ -125,8 +125,12 @@ print(status.sprayHeaderKg, status.sprayFlowKgPerS, status.sprayCondensedKgPerS)
 
 Supply water uses its transported temperature; untagged external water enters
 at **13 C**. BWR water pipes preserve the supplied enthalpy. The spray
-calculation handles currently arriving steam escaping the bulk pool; there is
-no stored containment steam atmosphere or containment-pressure simulation yet.
+calculation handles currently arriving steam escaping the bulk pool. A formed
+containment room keeps its own steam atmosphere and pressure
+(`ContainmentSteamCoupling`): the wetwell's pressure sets the pool's saturation
+temperature, steam condenses on the pool surface and the walls, pool water
+evaporates, and the water that does not flash (break liquid, wall condensate,
+drywell spray) runs back to the pool.
 The physical closed RHR/exchanger circuit remains a separate heat-removal path;
 it does not count as externally supplied spray water.
 

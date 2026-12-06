@@ -73,7 +73,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         if (cavity == null || cavity.profile() == null || core == null) return 0;
         var vessel = core.getPressureVessel();
         double water = vessel.getWellWaterM3();
-        if (!(water > 0)) return 0;
+        if (!(water > 0) || vessel.isWaterInHead()) return 0; // water inside the closed head is not in the well
         return cavity.profile().surface(water,
                 (vessel.getCollapsedLevelIn() - vessel.getFlangeLevelIn()) * dev.bwr.core.thermal.PressureVessel.METRES_PER_INCH);
     }
@@ -168,6 +168,8 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     private CavitySeal.Survey cavitySurvey;
     /** Liquid inventory saved with water over the flange, applied once the well is surveyed so the level reads as it was. */
     private double pendingWellMassKg = -1;
+    /** Whether the water over the flange stood in the closed head (true) or in the well (false) when saved; null: not saved (an older save). */
+    private Boolean pendingWaterInHead;
     /** The inventory scale that mass was taken at; a save with no key predates the vessel's height setting its inventory: 1. */
     private double pendingWellScale = 1.0;
     private VesselAppearance.Envelope clientVesselEnvelope;
@@ -367,7 +369,11 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     private void applyContainmentInputs(Level level) {
         var containmentController = dev.bwr.mod.containment.ContainmentControllerRegistry
                 .linkedReactor(level, getBlockPos());
-        if (containmentController == null) {
+        if (containmentController == null
+                && dev.bwr.mod.containment.ContainmentControllerRegistry.linkUnavailable(level, getBlockPos())) {
+            // The room's controller is in an unloaded chunk (or has not registered yet): its state is unknown, not open.
+            // The containment keeps what the last tick gave it.
+        } else if (containmentController == null) {
             var airlock = dev.bwr.mod.containment.ContainmentControllerRegistry.forcedAirlockFor(level, getBlockPos());
             core.getContainment().setLeakArea(airlock == null ? 1.0 : 0.35);
             core.getContainment().setFailurePressurePsig(
@@ -377,7 +383,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         } else {
             // The boundary was open last tick and a sealed survey now links it:
             // the breach has been rebuilt. Melt-through stays failed.
-            if (core.getContainment().getLeakArea() > 0.0) core.getContainment().clearStructuralFailure();
+            if (core.getContainment().getLeakArea() > 0.0 && containmentController.mayClearStructuralFailure()) {
+                core.getContainment().clearStructuralFailure();
+                containmentController.structuralFailureCleared();
+            }
             core.getContainment().setLeakArea(0.0);
             core.getContainment().setFailurePressurePsig(containmentController.failurePressurePsig());
             if (core.getContainment().getVolumeM3() != containmentController.freeVolume())
@@ -730,10 +739,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             return;
         }
         // Preserve fuel and reject a shrink before changing any live core or port owner.
-        var allowed=new java.util.HashSet<Integer>();
-        for(int slot:found.fuelPositions()) allowed.add(slot);
+        var allowered=new java.util.HashSet<Integer>();
+        for(int slot:found.fuelPositions()) allowered.add(slot);
         var saved=core!=null ? writeCoreFuel() : savedFuelOrEmpty();
-        for(int i=0;i<saved.size();i++) if(!allowed.contains(saved.getCompound(i).getInt("Slot"))) {
+        for(int i=0;i<saved.size();i++) if(!allowered.contains(saved.getCompound(i).getInt("Slot"))) {
             result.fail(getBlockPos(), BwrText.tr(
                     "status.bwr.reactor_controller.fuel_occupies_positions_reserved_by_the_new_vessel",
                     "Fuel occupies positions reserved by the new vessel/RIP layout. Restore the previous layout and unload those bundles, or recover the fuel by removing the controller."));
@@ -785,6 +794,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
                 pendingRestore = core.toState();
                 pendingWellMassKg = core.getPressureVessel().getWellWaterM3() > 0 ? core.getPressureVessel().getLiquidMassKg() : -1;
                 pendingWellScale = core.getPressureVessel().getInventoryScale();
+                pendingWaterInHead = core.getPressureVessel().getWellWaterM3() > 0 ? core.getPressureVessel().isWaterInHead() : null;
                 pendingRatedCoreFlowKgPerS = core.getVoidModel().getRatedCoreFlowKgPerS();
                 pendingFuelRestore = writeCoreFuel();
                 pendingBoundaryRestore = BoundaryDamageNbt.write(core.getBoundaryStress());
@@ -836,7 +846,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             rodNetwork = new ControlRodDriveNetwork(core, found.controlRodCount());
             // An optional rod worth minimizer in the room may veto withdrawals; with none, the guard refuses nothing.
             var minimizerGuard = dev.bwr.mod.rods.RodWorthMinimizers.guardFor(this);
-            // A ruined reactor (the core has melted) never withdraws a rod again. Inserting is always allowed.
+            // A ruined reactor (the core has melted) never withdraws a rod again. Inserting is always allowered.
             rodNetwork.setWithdrawalGuard((rod, notches, target) -> isRuined() || minimizerGuard.refuses(rod, notches, target));
             if (pendingRestore != null) {
                 tryRestore(pendingRestore);
@@ -1055,7 +1065,9 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             pendingWellMassKg = -1;
             pendingWellScale = 1.0;
             syncHeadToVessel();
-            vessel.adoptHeadMapping();
+            // The mapping the water was read through when saved: a head seated over a flooded well keeps the well's, one flooded with the head on keeps the dome's.
+            if (pendingWaterInHead != null) vessel.adoptHeadMapping(pendingWaterInHead); else vessel.adoptHeadMapping();
+            pendingWaterInHead = null;
         }
     }
 
@@ -2137,8 +2149,10 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             // Absent (and so default) while the vessel holds nothing above its flange, as in every older save.
             if (pendingWellMassKg > 0) {
                 tag.putDouble("WellInventoryKg", pendingWellMassKg);
+                if (pendingWaterInHead != null) tag.putBoolean("WaterInHead", pendingWaterInHead);
                 if (pendingWellScale != 1.0) tag.putDouble("WellInventoryScale", pendingWellScale);
             } else if (core.getPressureVessel().getWellWaterM3() > 0) {
+                tag.putBoolean("WaterInHead", core.getPressureVessel().isWaterInHead());
                 tag.putDouble("WellInventoryKg", core.getPressureVessel().getLiquidMassKg());
                 if (core.getPressureVessel().getInventoryScale() != 1.0) tag.putDouble("WellInventoryScale", core.getPressureVessel().getInventoryScale());
             }
@@ -2161,6 +2175,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             if (pendingRestore != null) {
                 tag.put("Core", ReactorStateNbt.write(pendingRestore));
                 if (pendingWellMassKg > 0) {
+                    if (pendingWaterInHead != null) tag.putBoolean("WaterInHead", pendingWaterInHead);
                     tag.putDouble("WellInventoryKg", pendingWellMassKg);
                     if (pendingWellScale != 1.0) tag.putDouble("WellInventoryScale", pendingWellScale);
                 }
@@ -2257,6 +2272,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
                 : null;
         pendingRodDemand = tag.contains("RodDemand") ? tag.getIntArray("RodDemand") : null;
         pendingWellMassKg = tag.contains("WellInventoryKg") ? tag.getDouble("WellInventoryKg") : -1;
+        pendingWaterInHead = tag.contains("WaterInHead") ? tag.getBoolean("WaterInHead") : null;
         double savedWellScale = tag.contains("WellInventoryScale") ? tag.getDouble("WellInventoryScale") : 1.0;
         pendingWellScale = Double.isFinite(savedWellScale) && savedWellScale > 0.0 ? savedWellScale : 1.0;
         pendingSelectedRod = Math.max(0, tag.getInt("SelectedRod"));
