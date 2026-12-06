@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Annunciator window configuration (engraved text, tile colour, alarm
- * condition, group, reset mode) and its latched {@link AnnunciatorLogic} state,
+ * condition, group, reset mode, alarm behaviour {@link #mode}) and its latched {@link AnnunciatorLogic} state,
  * which is saved so an unacknowledged alarm survives a restart.
  *
  * <p>Two shapes share this class. An <em>old window</em> (type {@code bwr:annunciator}, still loaded and working but no longer
@@ -24,6 +24,13 @@ public final class AnnunciatorData extends ComponentData {
     public static final String RESET_AUTO = "auto";
     public static final String RESET_MANUAL = "manual";
     public static final List<String> RESET_MODES = List.of(RESET_AUTO, RESET_MANUAL);
+    /** The full sequence: fast flash and horn, steady at ACK, ring-back with the bell. The default, and what every window was before the setting. */
+    public static final String MODE_ALARM = "alarm";
+    /** The same flashing sequence, ACK and RESET, but this window never starts the horn or the ring-back bell. */
+    public static final String MODE_SILENT = "silent";
+    /** A plain ON/OFF indicator: steady while the condition is true, dark while it is false; no flash, no sound, nothing to acknowledge. */
+    public static final String MODE_INDICATOR = "indicator";
+    public static final List<String> MODES = List.of(MODE_ALARM, MODE_SILENT, MODE_INDICATOR);
     public static final List<String> CONDITIONS = List.of(AnnunciatorLogic.ABOVE, AnnunciatorLogic.BELOW, AnnunciatorLogic.EQUALS);
     public static final int DEFAULT_COLOR = 0xFFB000;
     public static final double LIMIT = 1.0e9;
@@ -40,6 +47,11 @@ public final class AnnunciatorData extends ComponentData {
     /** How far past the setpoint the input must come back before the alarm clears (0, the default, is none); stops a noisy signal re-alarming. */
     public double deadband;
     public String resetMode = RESET_AUTO;
+    /**
+     * The window's alarm behaviour, one of {@link #MODES}; saved only when it is not {@link #MODE_ALARM}, so an old save loads as ALARM.
+     * Change it with {@link #setMode}, which keeps {@link #logic} in step.
+     */
+    public String mode = MODE_ALARM;
     public final AnnunciatorLogic logic = new AnnunciatorLogic();
     /** Not saved: set when an input has just put this window into alarm; {@link AnnunciatorType#inputsChanged} takes it and sounds the group's horn. */
     public boolean alarmEdge;
@@ -133,6 +145,20 @@ public final class AnnunciatorData extends ComponentData {
         return ports;
     }
 
+    /** Sets {@link #mode} (anything unknown is {@link #MODE_ALARM}); returns whether it changed. A window made an indicator drops its latched state. */
+    public boolean setMode(String next) {
+        String clean = MODES.contains(next) ? next : MODE_ALARM;
+        boolean changed = !clean.equals(mode);
+        mode = clean;
+        logic.setIndicator(MODE_INDICATOR.equals(clean));
+        return changed;
+    }
+
+    /** Whether this window may sound the horn and the ring-back bell and counts as unacknowledged for them: only in {@link #MODE_ALARM}. */
+    public boolean sounds() {
+        return MODE_ALARM.equals(mode);
+    }
+
     /** Whether the tile has no text, so it draws as an empty window (a tile with a signal but no text still alarms). */
     public boolean blank() {
         return line1.isEmpty() && line2.isEmpty() && line3.isEmpty() && line4.isEmpty();
@@ -141,7 +167,7 @@ public final class AnnunciatorData extends ComponentData {
     /** Whether every setting of this tile is the blank default and it is at rest: it need not be saved. */
     private boolean isDefaultTile() {
         return blank() && color == DEFAULT_COLOR && condition.equals(AnnunciatorLogic.ABOVE) && setpoint == 0.5 && group == MIN_GROUP
-                && deadband == 0.0 && resetMode.equals(RESET_AUTO) && logic.stateId() == 0 && !logic.condition();
+                && deadband == 0.0 && resetMode.equals(RESET_AUTO) && mode.equals(MODE_ALARM) && logic.stateId() == 0 && !logic.condition();
     }
 
     /** The settings of tile {@code index} as a full tag (every key), for a config edit to merge into. */
@@ -263,6 +289,9 @@ public final class AnnunciatorData extends ComponentData {
         if (deadband > 0.0) {
             tag.putDouble("Deadband", deadband);
         }
+        if (!mode.equals(MODE_ALARM)) {
+            tag.putString("Mode", mode); // never written for ALARM: a save from before the setting is unchanged
+        }
         if (!sparse || logic.stateId() != 0) {
             tag.putInt("AlarmState", logic.stateId());
         }
@@ -307,6 +336,7 @@ public final class AnnunciatorData extends ComponentData {
         String savedReset = tag.getString("Reset");
         resetMode = RESET_MODES.contains(savedReset) ? savedReset : RESET_AUTO;
         logic.setManualReset(RESET_MANUAL.equals(resetMode));
+        setMode(tag.getString("Mode")); // before the state is restored: an indicator has none
         logic.restore(tag.getInt("AlarmState"), tag.getBoolean("AlarmCondition"));
     }
 }

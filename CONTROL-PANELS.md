@@ -236,6 +236,26 @@ showed before. TEST reaches the same connected panel blocks as ACK and RESET; th
 many TEST buttons are held. It changes no alarm, acknowledge or ring-back state and sends nothing to the plant (the client
 draws the flash from the synced output; the tone follows the horn's volume option).
 
+**Window mode** (alpha.66). Every window, each tile of a box and an old single window alike, has a **Mode**, set in the
+editor's settings column under the condition and the reset mode (hover it for the explanation) or from CC (`setTileMode`):
+
+| Mode | What the window does |
+| --- | --- |
+| **Alarm** (the default, and what every window was before) | The full ISA-18.1 sequence: fast flash and the horn on a new alarm, steady at ACK, ring-back (slow flash and the bell) when it clears, reset as its *Reset* says |
+| **Silent** | The same flashing sequence, ACK and RESET, but this window never starts the horn or the ring-back bell. For windows that are often lit |
+| **Indicator** | A plain ON/OFF light: steady while its condition is true, dark while it is false. No flashing, no horn, no bell and nothing to acknowledge: ACK, RESET and SILENCE do not touch it |
+
+A Silent window and an Indicator are left out of the horn and bell logic entirely (`AnnunciatorData.sounds`, `AnnunciatorGroups`):
+they never start, hold or restart either sound and do not count as unacknowledged, so the horn of a board stops at the ACK
+of its last *Alarm* window even while a Silent one still flashes. Setting a sounding window to Silent or Indicator lets go of
+the horn at once. An Indicator keeps no sequence state (its state is always `normal`; CC and the save carry only whether its
+condition holds). TEST lights an Indicator like every window with wording, and a tile with no wording stays dark in every
+mode. The mode is saved per window as `Mode`, and only when it is not Alarm, so saves from before the setting load unchanged
+as Alarm; it travels with the other per-window settings in the block's full-state sync, so client and server agree. The
+`alarmWindowFlash` option and its black corner marks belong to the alarm windows of the machine screens; panel windows never
+carry those marks, an Indicator included. An old single window is edited as its own tile 0: its Mode is in the editor's
+column and in CC, not in the wrench's settings screen.
+
 **Linking a module to an annunciator panel that does not touch** (alpha.66). A control module, or a pushbutton whose role is
 ACK or RESET, can be linked to an annunciator panel anywhere in the same dimension within the Networking Wrench's link range
 (`linkRange`, 64 blocks by default): hold the Networking Wrench, **sneak and right-click the annunciator panel** (anywhere on
@@ -316,6 +336,9 @@ Cap, lens and knob colours still work: a colour you set recolours the model, and
 model's own. The control switch's target flag shows the plant state when its lamp inputs are wired, otherwise
 the last operation: red after the turn to the right (the on action), green after the turn to the left. The colours
 are not a setting: red always means on (running, valve open, breaker closed) and green off. The big breaker-control switches read best at their larger 12x16 size.
+The `classic` control switch, the look with a red and a green lamp of its own, has each lens engraved in white, uppercase, like real
+plant lamp lenses: **CLOSE** on the red lamp and **OPEN** on the green one. That is fixed text, fitted to the lens and drawn close up only
+like all engraved text (within 24 blocks). The General Power and Westingapartment switches have no lamps: their one target flag turns red or green.
 
 ### The linker
 
@@ -1057,7 +1080,8 @@ wiring, which is identical for every type.
    joined board, with the same *Annunciator group* number as the window (both default to 1), or a pushbutton whose *Button role* is
    ACK. A new alarm flashes fast and the board's horn sounds; ACK makes the window steady and stops the horn; when the pressure
    falls back the window flashes slowly with a bell (ring-back) until you press ACK a second time, and then it goes out. With *Reset*
-   set to Manual it stays steady after the first ACK and RESET clears it. The window has no acknowledge input of its own. The
+   set to Manual it stays steady after the first ACK and RESET clears it. *Mode* Silent keeps the flashing but never sounds the horn
+   or the bell; *Mode* Indicator makes the tile a plain light (lit while the pressure is above 1050, nothing to acknowledge). The window has no acknowledge input of its own. The
    annunciator only displays; it never commands.
 6. **Scram pushbutton** under a `SCRAM` nameplate: *output*, mode *Plant*, command `scram` on the reactor
    controller. `scram` is a PULSE command, so it fires on press only.
@@ -1108,11 +1132,12 @@ server thread; a bad label or argument raises an error.
 | `getInputs()` | `{label = {port = value}}` | The current **output** of every control (switches, knobs, buttons): the "inputs" a program reads |
 | `set(label, value)` | boolean | Sets the first input of a component that is wired to **CC**. Errors if that input has another source or the value is not finite |
 | `setPort(label, port, value)` | boolean | Same, for the input named `port` (keys as in `get(label).inputs`) |
-| `getTile(label, row, column)` | table | One tile of an annunciator box (row and column from 1; an old window answers as row 1, column 1): its legend lines, state, condition, setpoint, group, reset mode and input |
+| `getTile(label, row, column)` | table | One tile of an annunciator box (row and column from 1; an old window answers as row 1, column 1): its legend lines, state, condition, setpoint, group, reset mode, `mode` (`alarm`, `silent`, `indicator`) and input |
 | `getTileByIndex(label, index)` | table | Same, by tile index from 1 (row by row) |
 | `getTiles(label)` | `{columns, rows, tiles = {index = tile}}` | Every tile that is wired, has text or is not normal |
 | `setTile(label, row, column, value)` | boolean | Sets the CC-wired input of one tile (like `setPort`; the tile must be wired to CC) |
 | `setTileText(label, row, column, lines)` | boolean (changed) | Sets up to four legend lines of one tile (each cut to 12 characters). Sent once per tick however many tiles change |
+| `setTileMode(label, row, column, mode)` | boolean (changed) | Sets the alarm behaviour of one tile: `"alarm"`, `"silent"` or `"indicator"` (anything else is an error) |
 | `setText(label, text)` | boolean (changed) | Text of a nameplate (line 1), a text display, or the caption of a core display or rod select matrix |
 | `setTextField(label, field, text)` | boolean (changed) | One named text field: a nameplate's `line1`..`line3`, `cornerLeft`, `cornerRight`, `tag`; a core display's or matrix's `caption`. An unknown field is an error that lists the component's fields |
 | `getSize(label)` | `width, height` | Pixels (graphic display) or characters and rows (character LCD) |
@@ -1123,11 +1148,12 @@ server thread; a bad label or argument raises an error.
 | `blit(label, rows)` | boolean | `rows` is a table of hex strings, one palette index per digit, from the top-left |
 | `setPalette(label, index, rgb)` | boolean | `rgb` as `0xRRGGBB` |
 | `write(label, row, column, text)` | boolean | Character LCD, 0-based |
-| `getTile(label, row, column)` | table | One tile of an annunciator box (row and column from 1; an old window is row 1 column 1): `row`, `column`, `index`, `port`, `lines`, `blank`, `color`, `condition`, `setpoint`, `deadband`, `group`, `reset`, `state` (`normal`, `alarm`, `acked`, `ringback`), `wired`, `input`. Read only |
+| `getTile(label, row, column)` | table | One tile of an annunciator box (row and column from 1; an old window is row 1 column 1): `row`, `column`, `index`, `port`, `lines`, `blank`, `color`, `condition`, `setpoint`, `deadband`, `group`, `reset`, `mode` (`alarm`, `silent`, `indicator`), `state` (`normal`, `alarm`, `acked`, `ringback`; an indicator is always `normal`), `wired`, `input`. Read only |
 | `getTileByIndex(label, index)` | table | The same tile by its number from 1, counted row by row |
 | `getTiles(label)` | `{columns, rows, tiles = {[index] = tile}}` | Every tile that is set up (text or a signal) or not at rest; a blank tile is left out |
 | `setTile(label, row, column, value)` | boolean | Value of the CC-wired input of one tile (port `r<row>c<col>`); the tile must be wired to CC in the binding screen |
 | `setTileText(label, row, column, lines)` | boolean (changed) | Legend of one tile: a table of up to four strings, each cut to 12 characters. Only the text; colour, condition and group are set in the editor |
+| `setTileMode(label, row, column, mode)` | boolean (changed) | Alarm behaviour of one tile: `"alarm"` (full sequence with horn and bell), `"silent"` (same flashing, ACK and RESET, never the horn or bell) or `"indicator"` (plain ON/OFF light, nothing to acknowledge). Anything else is an error. An old window is row 1, column 1 |
 
 The drawing calls work on components whose data implements `PanelDrawTarget`; on anything else they raise
 "is not a drawable display". Drawing is coalesced: however many calls arrive in a tick, each watching client

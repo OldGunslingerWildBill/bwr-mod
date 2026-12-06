@@ -44,6 +44,9 @@ public final class AnnunciatorType extends ComponentType {
             ConfigField.decimal("Deadband", "component.bwr.field.ann_deadband", 0.0, AnnunciatorData.LIMIT),
             ConfigField.integer("AnnGroup", "component.bwr.field.ann_group", AnnunciatorData.MIN_GROUP, AnnunciatorData.MAX_GROUP),
             ConfigField.choice("Reset", "component.bwr.field.reset_mode", AnnunciatorData.RESET_MODES));
+    /** The alarm behaviour of a window ({@link AnnunciatorData#mode}): the last setting of a tile. */
+    public static final ConfigField MODE_FIELD = ConfigField.choice("Mode", "component.bwr.field.ann_mode", AnnunciatorData.MODES);
+    private static final List<ConfigField> TILE_SCHEMA = java.util.stream.Stream.concat(SCHEMA.stream(), java.util.stream.Stream.of(MODE_FIELD)).toList();
     private static final List<PortSpec> INPUTS = List.of(PortSpec.of("input"));
     private final boolean grid;
 
@@ -58,9 +61,12 @@ public final class AnnunciatorType extends ComponentType {
         return grid;
     }
 
-    /** The settings of one tile (and of an old window): what the editor's settings column sends. */
+    /**
+     * The settings of one tile (and of an old window, which is its own tile 0): what the editor's settings column sends with the tile's
+     * number. The old window's own list ({@link #configSchema}) plus the alarm behaviour ({@link #MODE_FIELD}).
+     */
     public static List<ConfigField> tileSchema() {
-        return SCHEMA;
+        return TILE_SCHEMA;
     }
 
     @Override
@@ -212,9 +218,10 @@ public final class AnnunciatorType extends ComponentType {
         if (data.logic.update(data.alarming(input))) {
             root.latchedChanged();
             AnnunciatorLogic.State after = data.logic.state();
-            data.alarmEdge = after == AnnunciatorLogic.State.ALARM;
+            // A SILENT window or an indicator raises no edge at all: it never starts, holds or restarts the horn or the bell.
+            data.alarmEdge = data.sounds() && after == AnnunciatorLogic.State.ALARM;
             // into ring-back (the bell starts) or out of it by the condition coming back (the bell may stop)
-            data.ringEdge = after == AnnunciatorLogic.State.RINGBACK || before == AnnunciatorLogic.State.RINGBACK;
+            data.ringEdge = data.sounds() && (after == AnnunciatorLogic.State.RINGBACK || before == AnnunciatorLogic.State.RINGBACK);
             root.edgesPending |= data.alarmEdge || data.ringEdge;
         }
     }

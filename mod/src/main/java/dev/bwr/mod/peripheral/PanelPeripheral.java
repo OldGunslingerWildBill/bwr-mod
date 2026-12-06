@@ -351,6 +351,7 @@ public final class PanelPeripheral implements IPeripheral {
         info.put("deadband", tile.deadband);
         info.put("group", tile.group);
         info.put("reset", tile.resetMode);
+        info.put("mode", tile.mode);
         info.put("state", tile.logic.state().name().toLowerCase(java.util.Locale.ROOT));
         info.put("wired", t.found.component.source(t.index) != dev.bwr.mod.panel.component.InputSources.NONE);
         double value = t.found.component.input(t.index);
@@ -362,8 +363,9 @@ public final class PanelPeripheral implements IPeripheral {
 
     /**
      * One tile of an annunciator box by row and column (both from 1): {@code {row, column, index, port, lines, blank, color, condition,
-     * setpoint, deadband, group, reset, state, wired, input}}. {@code state} is normal, alarm, acked or ringback. An old window is one
-     * tile, row 1 column 1. Read only.
+     * setpoint, deadband, group, reset, mode, state, wired, input}}. {@code state} is normal, alarm, acked or ringback; {@code mode} is
+     * alarm, silent or indicator (an indicator's state is always normal: it is lit while its condition holds). An old window is one
+     * tile, row 1 column 1. Read only; {@code setTileText} and {@code setTileMode} change a tile.
      */
     @LuaFunction(mainThread = true)
     public Map<String, Object> getTile(String label, int row, int column) throws LuaException {
@@ -430,6 +432,30 @@ public final class PanelPeripheral implements IPeripheral {
         tile.line4 = next[3];
         t.box.latchedChanged();
         t.found.owner.displayChanged(t.found.component); // coalesced to one resend per tick, like every other drawing call
+        return true;
+    }
+
+    /**
+     * Sets the alarm behaviour of one tile: {@code "alarm"} (the full sequence with horn and bell, the default), {@code "silent"} (the same
+     * flashing, ACK and RESET, but it never starts the horn or the bell) or {@code "indicator"} (a plain ON/OFF light: steady while its
+     * condition holds, nothing to acknowledge). Anything else is an error. Returns whether it changed. An old window is row 1, column 1.
+     */
+    @LuaFunction(mainThread = true)
+    public boolean setTileMode(String label, int row, int column, String mode) throws LuaException {
+        Tile t = tileAt(label, row, column);
+        if (mode == null || !dev.bwr.mod.panel.component.AnnunciatorData.MODES.contains(mode)) {
+            throw new LuaException("mode must be one of " + String.join(", ", dev.bwr.mod.panel.component.AnnunciatorData.MODES));
+        }
+        if (!t.box.tile(t.index).setMode(mode)) {
+            return false;
+        }
+        t.box.latchedChanged();
+        t.found.component.type().onLoaded(t.found.component); // judged again under the new mode, never sounding the horn
+        t.found.owner.displayChanged(t.found.component);
+        if (t.found.owner.getLevel() instanceof net.minecraft.server.level.ServerLevel server) {
+            // a window that no longer sounds stops holding the horn and the bell
+            dev.bwr.mod.panel.component.AnnunciatorGroups.afterCleared(server, t.found.owner);
+        }
         return true;
     }
 

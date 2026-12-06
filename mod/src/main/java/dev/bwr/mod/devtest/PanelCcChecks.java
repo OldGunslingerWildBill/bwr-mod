@@ -129,6 +129,45 @@ final class PanelCcChecks {
         }
     }
 
+    /** The alarm behaviour of a tile through {@code bwr_panel}: {@code getTile} reports {@code mode}, {@code setTileMode} sets it, an unknown one is an error. */
+    static void tileModes(GameTestHelper helper, PanelBlockEntity block, PanelComponent box, PanelComponent oldWindow) {
+        try {
+            PanelPeripheral panel = new PanelPeripheral(block);
+            String label = box.label();
+            dev.bwr.mod.panel.component.AnnunciatorData data = (dev.bwr.mod.panel.component.AnnunciatorData) box.data();
+            int cols = data.cols();
+            check(helper, "alarm".equals(panel.getTile(label, 1, 1).get("mode")), "a new tile reports mode alarm: " + panel.getTile(label, 1, 1));
+            check(helper, panel.setTileMode(label, 2, 3, "silent") && data.tile(cols + 2).mode.equals("silent") && !data.tile(cols + 2).sounds(),
+                    "setTileMode sets SILENT on row 2, column 3");
+            check(helper, "silent".equals(panel.getTile(label, 2, 3).get("mode")) && "silent".equals(panel.getTileByIndex(label, cols + 3).get("mode")),
+                    "getTile and getTileByIndex read it back");
+            check(helper, !panel.setTileMode(label, 2, 3, "silent"), "the same mode reports no change");
+            check(helper, "alarm".equals(panel.getTile(label, 2, 2).get("mode")) && "alarm".equals(panel.getTile(label, 2, 4).get("mode")), "the tiles beside it are untouched");
+            check(helper, panel.setTileMode(label, 1, 1, "indicator") && data.tile(0).logic.indicator() && "indicator".equals(panel.getTile(label, 1, 1).get("mode")),
+                    "INDICATOR through CC");
+            block.setInput(box, 0, 1.0);
+            check(helper, "normal".equals(panel.getTile(label, 1, 1).get("state"))
+                    && data.tile(0).logic.display() == dev.bwr.mod.panel.component.AnnunciatorLogic.Display.STEADY, "a lit indicator reports state normal");
+            check(helper, panel.setTileMode(label, 1, 1, "alarm") && data.tile(0).sounds() && !data.tile(0).logic.indicator()
+                    && "alarm".equals(panel.getTile(label, 1, 1).get("mode")), "and back to ALARM");
+            check(helper, throwsLua(lua(() -> panel.setTileMode(label, 1, 2, "bogus"))) && throwsLua(lua(() -> panel.setTileMode(label, 1, 2, "ALARM")))
+                    && throwsLua(lua(() -> panel.setTileMode(label, 9, 1, "silent"))), "an unknown mode or tile is an error");
+            check(helper, data.tile(1).mode.equals("alarm"), "and changes nothing");
+            // the save carries what CC set
+            dev.bwr.mod.panel.component.AnnunciatorData loaded = dev.bwr.mod.panel.component.AnnunciatorData.grid(1, 1);
+            loaded.load(data.toTag());
+            check(helper, loaded.tile(cols + 2).mode.equals("silent") && loaded.tile(1).mode.equals("alarm"), "the mode CC set is saved and loads back");
+            // an old window is row 1, column 1
+            String oldLabel = oldWindow.label();
+            check(helper, "alarm".equals(panel.getTile(oldLabel, 1, 1).get("mode")) && panel.setTileMode(oldLabel, 1, 1, "indicator")
+                    && "indicator".equals(panel.getTile(oldLabel, 1, 1).get("mode"))
+                    && ((dev.bwr.mod.panel.component.AnnunciatorData) oldWindow.data()).logic.indicator(), "an old window's mode is read and set as row 1, column 1");
+            check(helper, throwsLua(lua(() -> panel.setTileMode(oldLabel, 1, 2, "silent"))), "an old window has no second tile");
+        } catch (LuaException e) {
+            helper.fail("unexpected LuaException: " + e.getMessage());
+        }
+    }
+
     static void run(GameTestHelper helper, ServerLevel level, PanelBlockEntity block, PanelComponent io, PanelComponent plate) {
         try {
             exercise(helper, level, block, io, plate);

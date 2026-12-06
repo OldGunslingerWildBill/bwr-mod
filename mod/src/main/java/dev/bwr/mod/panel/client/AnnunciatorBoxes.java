@@ -150,6 +150,7 @@ public final class AnnunciatorBoxes {
     /**
      * Whether a box tile is drawn lit in this frame: never when it has no wording (all four lines empty; it is just empty, in every state, even
      * wired and alarming, or under TEST), otherwise the lamp test's flash while testing, else its own display state at the frame's flash phases.
+     * An indicator ({@link AnnunciatorData#MODE_INDICATOR}) only ever shows steady or off, so it never flashes outside a lamp test.
      */
     public static boolean tileLit(AnnunciatorData tile, boolean testing, boolean testOn, boolean fast, boolean slow) {
         if (tile.blank()) {
@@ -158,7 +159,11 @@ public final class AnnunciatorBoxes {
         if (testing) {
             return testOn;
         }
-        AnnunciatorLogic.Display display = tile.logic.display();
+        return shown(tile.logic.display(), fast, slow);
+    }
+
+    /** Whether a window whose logic shows {@code display} is lit at the frame's flash phases: what an old window, which lights with or without wording, uses outside a lamp test. */
+    public static boolean shown(AnnunciatorLogic.Display display, boolean fast, boolean slow) {
         return display == AnnunciatorLogic.Display.STEADY || display == AnnunciatorLogic.Display.FLASH && fast
                 || display == AnnunciatorLogic.Display.RINGBACK && slow;
     }

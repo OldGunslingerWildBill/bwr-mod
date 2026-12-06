@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: annunciator window modes, engraved switch lamps
+
+- **Per-window Mode: Alarm, Silent or Indicator.** Every annunciator window (each tile of an Annunciator Box, and the old single window) has a Mode, chosen in the panel editor's settings column under the condition and the reset mode (hover it for the explanation). **Alarm** is the default and what every window did before: the full ISA-18.1 sequence, fast flash and horn, steady at ACK, ring-back with the bell. **Silent** keeps the same flashing, ACK and RESET but never starts the horn or the ring-back bell: for windows that are often lit. **Indicator** is a plain ON/OFF light: steady while its condition is true, dark when false, no flashing, no horn, no bell, nothing to acknowledge; ACK, RESET and SILENCE do not touch it. TEST still lights it like every window with wording (blank tiles stay dark).
+- **Horn and bell:** a Silent window and an Indicator are left out of the group's horn and bell logic entirely. They do not start, hold or restart either sound and do not count as unacknowledged, so a board's horn stops at the ACK of its last Alarm window even while a Silent one still flashes. Setting a sounding window to Silent or Indicator stops its horn at once.
+- **CC:** `getTile`, `getTileByIndex` and `getTiles` report `mode` (`alarm`, `silent`, `indicator`); new `setTileMode(label, row, column, mode)`. An indicator's `state` is always `normal`.
+- **Saves:** the mode is saved per window as `Mode`, only when it is not Alarm. Older saves load unchanged, every window as Alarm, and save back byte for byte the same. Client and server agree through the block's full-state sync, like the other per-window settings.
+- **Old single window:** the editor edits it as its own tile 0, which is where its Mode is; the wrench's settings screen still lists its ten settings without it.
+- **Control switch lamps engraved:** the classic control switch's own lamps carry fixed white engraving, uppercase like real plant lamp lenses: **CLOSE** on the red lamp (on / closed) and **OPEN** on the green lamp (off / open). Fitted to the lens at every size, glowing with a lit lamp, drawn close up only like all engraved text. Not a setting. The General Power and Westingapartment switch models have no lamps (one target flag that turns red or green) and are unchanged.
+- The editor's settings column gained a row; on a short window (GUI under 270 pixels tall) its rows sit a little closer so the new row clears the status line.
+- Tests: no existing assertion changed. New GameTest class `AnnunciatorModeTests` (5 tests): Silent flashes and acknowledges but never starts, holds or restarts the horn or bell; Indicator is steady, ignores ACK, RESET and SILENCE, starts no sound and lights on TEST; the mode round-trips through save, sync, the tile edit and CC; saves from before the setting load as Alarm.
+
 ## Unreleased: the heater cascade (MSR to the HP heaters, down the string, to the condenser)
 
 Confirmed with a plant operator: the moisture separator reheater does not drain to the condenser. Its outlets go to the high-pressure feedwater heaters, those cascade into the low-pressure heaters, and the flow reaches the condenser only after the last, coldest one.

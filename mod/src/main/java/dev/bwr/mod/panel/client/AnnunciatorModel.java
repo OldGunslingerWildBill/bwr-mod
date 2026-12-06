@@ -105,9 +105,8 @@ final class AnnunciatorModel implements ComponentModel {
         // A lamp test (a TEST button held on the connected boards) flashes every window together, whatever its state or group;
         // it is drawn here only and the window's own state is not touched, so it shows again the moment TEST is let go.
         boolean lit = AnnunciatorBoxes.testing(cache) ? context.blinkOn(AnnunciatorBoxes.TEST_FLASH_HZ)
-                : display == AnnunciatorLogic.Display.STEADY
-                || display == AnnunciatorLogic.Display.FLASH && context.blinkOn(4.0f)
-                || display == AnnunciatorLogic.Display.RINGBACK && context.blinkOn(0.5f); // ring-back: a slow flash, an eighth of the alarm's pace
+                // ring-back: a slow flash, an eighth of the alarm's pace; an indicator is only ever steady or off
+                : AnnunciatorBoxes.shown(display, context.blinkOn(4.0f), context.blinkOn(0.5f));
         if (lit) {
             context.box(in[0], in[1], w - in[0] - in[2], h - in[1] - in[3], TILE_Z, LIT_Z, data.color, true);
         }
