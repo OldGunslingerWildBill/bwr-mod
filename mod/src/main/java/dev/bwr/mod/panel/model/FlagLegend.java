@@ -1,9 +1,10 @@
 package dev.bwr.mod.panel.model;
 
 /**
- * The white engraving of a control switch's red and green indications (the owner's rule, 2026-12-06): red always
- * means on / closed and reads CLOSE, green always means off / open and reads OPEN. Fixed text, uppercase, white, never
- * a setting. The classic look engraves its two lamp lenses; the GE and Westinghouse models, which have one target
+ * The white engraving of a control switch's red and green indications (the owner's rule, 2026-12-06), by the switch's
+ * Device: on a BREAKER (or pump, the default) red means closed / on and reads CLOSE, green open / off and reads OPEN; on a
+ * VALVE red means the valve is open and reads OPEN, green closed and reads CLOSED (NSSS and water practice). Fixed text,
+ * uppercase, white; only the Device chooses it. The classic look engraves its two lamp lenses; the GE and Westinghouse models, which have one target
  * flag and no lamps, engrave the flag with the word of the colour it shows (nothing while it is the neutral dark).
  *
  * <p>{@link #box} fits the engraving into a model's flag: the largest box of the text's shape, centred across the
@@ -14,24 +15,37 @@ public final class FlagLegend {
     private FlagLegend() {
     }
 
-    /** The word on the red (on / closed) indication. */
+    /** The word on a breaker's red (on / closed) indication. */
     public static final String CLOSE = "CLOSE";
-    /** The word on the green (off / open) indication. */
+    /** The word on a breaker's green (off / open) indication, and on a valve's red (open) one. */
     public static final String OPEN = "OPEN";
+    /** The word on a valve's green (closed) indication. */
+    public static final String CLOSED = "CLOSED";
     /** White. */
     public static final int INK = 0xFFFFFF;
     /**
-     * The shape the box is made for, in font pixels: CLOSE, the longer word (five 5-pixel glyphs and their 1-pixel
-     * gaps, 29 wide), by the 8-pixel line. OPEN drawn in the same box comes out the same height.
+     * The shape the box is made for, in font pixels: CLOSED, the longest word (six 5-pixel glyphs and their 1-pixel
+     * gaps, 35 wide), by the 8-pixel line. The shorter words drawn in the same box come out the same height.
      */
-    public static final float TEXT_W = 29.0f;
+    public static final float TEXT_W = 35.0f;
     public static final float TEXT_H = 8.0f;
     /** The share of the largest box that fits that is kept on each side as a clear edge. */
     public static final float MARGIN = 0.08f;
 
-    /** The word a flag of colour {@code rgb} ({@link FlagState}) carries, or null for the neutral flag. */
+    /** The word a breaker's flag of colour {@code rgb} ({@link FlagState}) carries, or null for the neutral flag. */
     public static String text(int rgb) {
-        return rgb == FlagState.RED ? CLOSE : rgb == FlagState.GREEN ? OPEN : null;
+        return text(rgb, false);
+    }
+
+    /** The word the flag of colour {@code rgb} carries on a valve switch ({@code valve}) or a breaker one; null for the neutral flag. */
+    public static String text(int rgb, boolean valve) {
+        if (rgb == FlagState.RED) {
+            return valve ? OPEN : CLOSE;
+        }
+        if (rgb == FlagState.GREEN) {
+            return valve ? CLOSED : OPEN;
+        }
+        return null;
     }
 
     /**

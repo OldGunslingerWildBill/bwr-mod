@@ -34,6 +34,7 @@ public final class ControlSwitchType extends PanelInputType {
             Footprint.of(6, 9));
     private static final java.util.Set<Integer> RETIRED = Footprints.indices(FOOTPRINTS, Footprint.of(1, 2), Footprint.of(2, 3));
     private static final List<ConfigField> SCHEMA = PanelStyles.withLook(ControlSwitchData.TYPE, List.of(
+            ConfigField.choice("Device", "component.bwr.field.device", ControlSwitchData.DEVICES),
             ConfigField.bool("Spring", "component.bwr.field.spring"),
             ConfigField.text("CloseText", "component.bwr.field.close_text", ControlSwitchData.MAX_TEXT),
             ConfigField.text("NormalText", "component.bwr.field.normal_text", ControlSwitchData.MAX_TEXT),
@@ -86,6 +87,31 @@ public final class ControlSwitchType extends PanelInputType {
     @Override
     public List<PortSpec> inputPorts(ComponentData data) {
         return INPUTS;
+    }
+
+    /**
+     * The Device changed: a legend or caption that still reads the old device's default (and that this edit does not set
+     * itself) takes the new device's default, so a valve switch made from a new one reads OPEN / CLOSED on its lamps. Texts the
+     * player wrote are kept.
+     */
+    @Override
+    public void adjustConfig(PanelComponent component, net.minecraft.nbt.CompoundTag proposed) {
+        if (!(component.data() instanceof ControlSwitchData data) || !proposed.contains("Device")) {
+            return;
+        }
+        String next = ControlSwitchData.DEVICE_VALVE.equals(proposed.getString("Device")) ? ControlSwitchData.DEVICE_VALVE : ControlSwitchData.DEVICE_BREAKER;
+        if (next.equals(data.device)) {
+            return;
+        }
+        String[] before = ControlSwitchData.defaultTexts(data.device);
+        String[] after = ControlSwitchData.defaultTexts(next);
+        String[] keys = {"OpenText", "CloseText", "RedText", "GreenText"};
+        String[] now = {data.openText, data.closeText, data.redText, data.greenText};
+        for (int i = 0; i < keys.length; i++) {
+            if (now[i].equals(before[i]) && proposed.getString(keys[i]).equals(before[i])) {
+                proposed.putString(keys[i], after[i]);
+            }
+        }
     }
 
     @Override

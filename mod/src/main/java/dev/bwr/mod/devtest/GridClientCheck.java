@@ -59,7 +59,7 @@ public final class GridClientCheck {
     private static final int BIG_COL = 6;
     private static final String[] NAMES = {"annunciator-tile-rect-6x4", "annunciator-grid-alarms", "annunciator-grid-closeup", "annunciator-grid-editor",
             "annunciator-tile-outline-closeup", "annunciator-modes-editor", "switch-lamp-close-open",
-            "switch-flag-close-open-ge", "switch-flag-close-open-westinghouse"};
+            "switch-flag-close-open-ge", "switch-flag-close-open-westinghouse", "switch-valve-lamps", "switch-valve-flag-ge"};
     private static boolean started, built, requested;
     private static volatile Throwable buildFailure;
     private static int age, joined, stage, wait;
@@ -130,7 +130,7 @@ public final class GridClientCheck {
     private static void step() throws IOException {
         Minecraft mc = Minecraft.getInstance();
         if (buildFailure != null) throw new IllegalStateException("Grid showcase build failed", buildFailure);
-        if (++age > 5600) throw new IllegalStateException("Grid client check timed out at stage " + stage);
+        if (++age > 6000) throw new IllegalStateException("Grid client check timed out at stage " + stage);
         if (!started && mc.screen != null && mc.getOverlay() == null) {
             started = true;
             mc.options.pauseOnLostFocus = false;
@@ -340,13 +340,20 @@ public final class GridClientCheck {
             if (wait == 10) teleport(mc, blockAt(red).getX() + 1.0, 127.66 - 1.62, BOARD.getZ() + 0.75 - 0.8);
             if (wait < 80) return;
             shoot(mc, directory, stage == 14 ? 7 : 8);
-            if (stage == 14) {
-                stage = 15;
-                wait = 0;
-                return;
-            }
+            stage++;
+            wait = 0;
+        } else if (stage == 16) {    // a VALVE switch, classic: red lamp lit reads OPEN, green CLOSED
+            if (wait == 10) teleport(mc, blockAt(VALVE_COL).getX() + 0.5, 127.62 - 1.62, BOARD.getZ() + 0.75 - 0.95);
+            if (wait < 80) return;
+            shoot(mc, directory, 9);
+            stage = 17;
+            wait = 0;
+        } else if (stage == 17) {    // VALVE switches, GE: green flag CLOSED on the left, red flag OPEN on the right
+            if (wait == 10) teleport(mc, blockAt(VALVE_GE_RED_COL).getX() + 1.0, 127.66 - 1.62, BOARD.getZ() + 0.75 - 0.8);
+            if (wait < 80) return;
+            shoot(mc, directory, 10);
             LogUtils.getLogger().info("GRID CLIENT CHECK PASS: 192 and 24 tiles picked at their centres, the selected tile's outline is on its face ({}), a tile gone back to shows its text and keeps it, an edit typed before Esc is kept from 9 blocks away, the Mode button made a flashing tile SILENT and a lit one an INDICATOR, {} pictures", measured, NAMES.length);
-            stage = 16;
+            stage = 18;
             BatchCheck.stop(mc);
         }
     }
@@ -360,18 +367,31 @@ public final class GridClientCheck {
     /** The blocks of the target flag close ups: each style's red (CLOSE) switch, its green (OPEN) one the next block east, on the left. */
     private static final int GE_RED_COL = -5;
     private static final int W2_RED_COL = -8;
+    /** The classic VALVE switch of the valve lamp close up, and the GE valve pair (red on this block, green the next block east). */
+    private static final int VALVE_COL = -11;
+    private static final int VALVE_GE_RED_COL = -13;
 
     /** A breaker control switch of a baked look on block {@code col}, its red ({@code redLit}) or green lamp input lit, so its flag is that colour. */
     private static void flagSwitch(ServerLevel level, int col, String style, boolean redLit) {
+        flagSwitch(level, col, style, redLit, dev.bwr.mod.panel.component.ControlSwitchData.DEVICE_BREAKER);
+    }
+
+    private static void flagSwitch(ServerLevel level, int col, String style, boolean redLit, String device) {
         level.setBlock(blockAt(col), BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH), 3);
         PanelComponent sw = PanelOps.placeDirect(level, blockAt(col), 2, 0, ComponentTypes.CONTROL_SWITCH, Footprint.of(12, 16));
         if (sw == null) throw new IllegalStateException("the " + style + " control switch did not fit");
         var d = (dev.bwr.mod.panel.component.ControlSwitchData) sw.data();
         d.style = style;
         d.variant = "pistol";
+        d.device = device;
+        if (dev.bwr.mod.panel.component.ControlSwitchData.DEVICE_VALVE.equals(device)) {
+            d.redText = "OPEN";
+            d.greenText = "CLOSED";
+        }
+        boolean valve = dev.bwr.mod.panel.component.ControlSwitchData.DEVICE_VALVE.equals(device);
         d.openText = "CLOSE";
-        d.closeText = "TRIP";
-        sw.setLabel(redLit ? "BKR 52-1" : "BKR 52-2");
+        d.closeText = valve ? "OPEN" : "TRIP";
+        sw.setLabel(valve ? (redLit ? "MOV-F001" : "MOV-F002") : redLit ? "BKR 52-1" : "BKR 52-2");
         sw.setSource(redLit ? 0 : 1, dev.bwr.mod.panel.component.InputSources.constant(1));
         PanelBlockEntity be = (PanelBlockEntity) level.getBlockEntity(blockAt(col));
         be.resample(sw, true);
@@ -570,6 +590,9 @@ public final class GridClientCheck {
         flagSwitch(level, GE_RED_COL - 1, dev.bwr.mod.panel.component.PanelStyles.GE, false);
         flagSwitch(level, W2_RED_COL, dev.bwr.mod.panel.component.PanelStyles.WESTINGHOUSE, true);
         flagSwitch(level, W2_RED_COL - 1, dev.bwr.mod.panel.component.PanelStyles.WESTINGHOUSE, false);
+        flagSwitch(level, VALVE_COL, dev.bwr.mod.panel.component.PanelStyles.CLASSIC, true, dev.bwr.mod.panel.component.ControlSwitchData.DEVICE_VALVE);
+        flagSwitch(level, VALVE_GE_RED_COL, dev.bwr.mod.panel.component.PanelStyles.GE, true, dev.bwr.mod.panel.component.ControlSwitchData.DEVICE_VALVE);
+        flagSwitch(level, VALVE_GE_RED_COL - 1, dev.bwr.mod.panel.component.PanelStyles.GE, false, dev.bwr.mod.panel.component.ControlSwitchData.DEVICE_VALVE);
         for (int col = 0; col < 2; col++) ((PanelBlockEntity) level.getBlockEntity(blockAt(col))).syncFull();
         for (int col = BIG_COL; col < BIG_COL + 3; col++)
             for (int row = 0; row < 2; row++) ((PanelBlockEntity) level.getBlockEntity(blockAt(col).below(row))).syncFull();

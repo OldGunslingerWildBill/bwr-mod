@@ -439,6 +439,101 @@ public final class SwitchDirectionTests {
         helper.succeed();
     }
 
+    /**
+     * The owner's rule for the Device (2026-12-06): a BREAKER switch (the default) reads CLOSE on red and OPEN on green, a VALVE
+     * switch OPEN on red and CLOSED on green, on the classic lamps and on the target flag of every style; the words fit every
+     * model's flag; the outputs are the same for both (clockwise raises "close").
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aValveSwitchReadsOpenOnRedAndClosedOnGreenAndABreakerCloseAndOpenInEveryStyle(GameTestHelper helper) {
+        String breaker = ControlSwitchData.DEVICE_BREAKER;
+        String valve = ControlSwitchData.DEVICE_VALVE;
+        helper.assertTrue(new ControlSwitchData().device.equals(breaker), "a new switch is a breaker switch");
+        helper.assertTrue(ControlSwitchData.redEngraving(breaker).equals("CLOSE") && ControlSwitchData.greenEngraving(breaker).equals("OPEN"),
+                "breaker lamps: red CLOSE, green OPEN");
+        helper.assertTrue(ControlSwitchData.redEngraving(valve).equals("OPEN") && ControlSwitchData.greenEngraving(valve).equals("CLOSED"),
+                "valve lamps: red OPEN, green CLOSED");
+        helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.text(FlagState.RED, false).equals("CLOSE")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.GREEN, false).equals("OPEN")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.RED, true).equals("OPEN")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.GREEN, true).equals("CLOSED")
+                && dev.bwr.mod.panel.model.FlagLegend.text(FlagState.NEUTRAL, true) == null, "the flag: the same words by device, blank when neutral");
+        helper.assertTrue(java.util.Arrays.equals(ControlSwitchData.defaultTexts(breaker), new String[] {"CLOSE", "OPEN", "CLOSE", "OPEN"})
+                && java.util.Arrays.equals(ControlSwitchData.defaultTexts(valve), new String[] {"CLOSE", "OPEN", "OPEN", "CLOSED"}),
+                "default legends and captions: right CLOSE, left OPEN for both; captions red CLOSE / green OPEN on a breaker, red OPEN / green CLOSED on a valve");
+        // The flag's last-operation colour follows the valve's meaning: the left turn opens it (red, OPEN), the right turn closes it.
+        helper.assertTrue(FlagState.colour(false, false, ControlSwitchData.LEFT, true) == FlagState.RED
+                && FlagState.colour(false, false, ControlSwitchData.RIGHT, true) == FlagState.GREEN
+                && FlagState.colour(false, false, ControlSwitchData.RIGHT, false) == FlagState.RED
+                && FlagState.colour(true, false, ControlSwitchData.RIGHT, true) == FlagState.RED, "a valve's flag: red after opening, green after closing; a lit lamp wins");
+        // The flag's box is shaped for the longest word, CLOSED: every word fits it in every model.
+        helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.TEXT_W >= 35.0f, "the box is made for CLOSED (35 font pixels)");
+        for (PanelStyles.Entry row : switchRows()) {
+            BakedPanelModel model = HardwareStage.shipped(row.models().get(0));
+            helper.assertTrue(dev.bwr.mod.panel.model.FlagLegend.box(model.part("target"), Placement.fit(model, 8, 12), 1.0f) != null,
+                    row.models().get(0) + ": the flag has room for the words");
+        }
+        // The outputs do not depend on the device.
+        HardwareStage.run(helper, ORIGIN_X + 64, ORIGIN_Z, "switch-device", s -> {
+            PanelComponent sw = s.place(ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12));
+            ((ControlSwitchData) sw.data()).device = valve;
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, 1.0, 0);
+            helper.assertTrue(sw.output(1) == 0.0 && sw.output(2) == 1.0, "a valve switch turned right raises close");
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.PRESS, -1.0, 0);
+            helper.assertTrue(sw.output(1) == 1.0 && sw.output(2) == 0.0, "and turned left raises open");
+            PanelOps.operate(s.player, s.origin, sw.id(), OperateAction.RELEASE, 0.0, 0);
+        });
+    }
+
+    /** The Device is saved only for a valve, round-trips, an old save is a breaker, and the wrench edit moves only default captions. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theDeviceRoundTripsThroughSaveAndAnOldSaveIsABreaker(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X + 128, ORIGIN_Z, "switch-device-save", s -> {
+            ControlSwitchData fresh = new ControlSwitchData();
+            helper.assertTrue(!fresh.toTag().contains("Device"), "a breaker writes no Device key");
+            ControlSwitchData valve = new ControlSwitchData();
+            valve.device = ControlSwitchData.DEVICE_VALVE;
+            CompoundTag tag = valve.toTag();
+            helper.assertTrue(tag.getString("Device").equals("valve"), "a valve writes Device = valve");
+            ControlSwitchData loaded = new ControlSwitchData();
+            loaded.load(tag);
+            helper.assertTrue(loaded.device.equals(ControlSwitchData.DEVICE_VALVE) && loaded.toTag().equals(tag), "and loads back the same");
+            CompoundTag old = fresh.toTag();
+            old.remove("Device");
+            old.putString("RedText", "RUN");
+            ControlSwitchData oldLoaded = new ControlSwitchData();
+            oldLoaded.load(old);
+            helper.assertTrue(oldLoaded.device.equals(ControlSwitchData.DEVICE_BREAKER) && oldLoaded.redText.equals("RUN"), "a save with no Device is a breaker, its captions kept");
+            CompoundTag odd = old.copy();
+            odd.putString("Device", "pump");
+            ControlSwitchData unknown = new ControlSwitchData();
+            unknown.load(odd);
+            helper.assertTrue(unknown.device.equals(ControlSwitchData.DEVICE_BREAKER), "an unknown device is a breaker");
+            // The wrench screen: Device is a setting; made a valve, a new switch's captions follow, a player's own caption stays.
+            helper.assertTrue(ComponentTypes.CONTROL_SWITCH.configSchema().stream().anyMatch(f -> f.key().equals("Device")
+                    && f.options().equals(ControlSwitchData.DEVICES)), "Device is in the switch's settings, breaker and valve");
+            PanelComponent sw = s.place(ComponentTypes.CONTROL_SWITCH, 0, 0, Footprint.of(8, 12));
+            s.wrench();
+            CompoundTag config = new CompoundTag();
+            config.putString("Device", "valve");
+            CompoundTag edit = new CompoundTag();
+            edit.put("Config", config);
+            helper.assertTrue(PanelOps.configure(s.player, s.origin, sw.id(), edit), "the edit is taken");
+            ControlSwitchData data = (ControlSwitchData) sw.data();
+            helper.assertTrue(data.device.equals("valve") && data.redText.equals("OPEN") && data.greenText.equals("CLOSED")
+                    && data.openText.equals("CLOSE") && data.closeText.equals("OPEN"), "made a valve: red OPEN, green CLOSED: " + data.toTag());
+            config = new CompoundTag();
+            config.putString("Device", "breaker");
+            config.putString("GreenText", "SHUT");
+            edit = new CompoundTag();
+            edit.put("Config", config);
+            PanelOps.configure(s.player, s.origin, sw.id(), edit);
+            helper.assertTrue(data.device.equals("breaker") && data.redText.equals("CLOSE") && data.greenText.equals("SHUT"),
+                    "back to a breaker: the default red caption follows, the caption the player typed stays: " + data.toTag());
+        });
+    }
+
     /** The corners of the quads of colour {@code rgb}: {minX, minY, maxX, maxY}, or null when there are none. */
     private static float[] bounds(Recorder recorder, int rgb) {
         float[] b = null;

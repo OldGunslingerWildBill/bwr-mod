@@ -118,6 +118,8 @@ final class BakedComponentModel {
     private float poseDemand = Float.NaN;
     private boolean poseLit;
     private int poseFlagRgb = FlagState.NEUTRAL;
+    /** A control switch whose Device is a valve: its flag reads OPEN when red and CLOSED when green. */
+    private boolean poseValve;
 
     private BakedComponentModel(BakedPanelModel model, PanelStyles.Resolved resolved, PanelComponent component, Kind kind,
                                 String type, float rowAspect) {
@@ -318,7 +320,8 @@ final class BakedComponentModel {
                 angle = Poses.controlSwitchAngle((int) Math.round(component.output(0)));
                 boolean red = LampData.active(component.input(0));
                 boolean green = LampData.active(component.input(1));
-                flagRgb = FlagState.colour(red, green, data.lastOperated);
+                poseValve = ControlSwitchData.DEVICE_VALVE.equals(data.device);
+                flagRgb = FlagState.colour(red, green, data.lastOperated, poseValve);
                 lit = red || green;
             }
             case ROTARY_SELECTOR -> angle = detents[Math.max(0, Math.min(detents.length - 1, (int) component.output(0)))];
@@ -452,7 +455,7 @@ final class BakedComponentModel {
     /** The legends at the label anchors: full detail only, and never recorded (see the class comment). */
     void renderLegends(PanelRenderContext context) {
         if (context.lod() >= PanelRenderContext.LOD_FULL) {
-            String word = flagBox == null ? null : FlagLegend.text(poseFlagRgb);
+            String word = flagBox == null ? null : FlagLegend.text(poseFlagRgb, poseValve);
             drawLegends(context, poseLit, word != null ? underFlag : null);
             if (word != null) {
                 // The target flag's engraving, close up only like all engraved text: white CLOSE on red, OPEN on green.

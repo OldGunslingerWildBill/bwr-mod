@@ -197,9 +197,11 @@ palette colour while it is still the default; authored per-face shading is kept.
 variant's colour only when its dedicated model is missing. Lamp lenses are full-bright when lit (pushbutton:
 held, key switch: on, lamp: input, control switch: either lamp input) and dimmed to 22 percent when not. The
 target flag shows red when only the red lamp input is lit, green when only the green one is, else the last
-operation (red after the turn to the right, position +1, the on action; green after the turn to the left), else
-neutral dark. The colours are not a setting: red is always on / closed (running, breaker closed) and green off / open. The flag
-carries fixed white engraving, CLOSE while red and OPEN while green (`FlagLegend`), fitted inside the flag's face, full detail only.
+operation, else neutral dark. The colours are not a setting; their meaning is the switch's Device. Breaker / pump (the
+default): red is closed / on, green open / off, and the last operation shows red after the turn to the right (+1) and green
+after the left. Valve: red is the valve open, green closed, and the last operation shows red after the left turn (-1, which
+opens) and green after the right. The flag carries fixed white engraving (`FlagLegend`): CLOSE / OPEN on a breaker, OPEN /
+CLOSED on a valve, fitted inside the flag's face (the box is shaped for CLOSED, the longest word), full detail only.
 Glass is drawn last and translucent.
 
 **Legends.** Models mark where; the game supplies the words: `caption` the component label (`legend` too on a

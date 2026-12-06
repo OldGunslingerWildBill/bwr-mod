@@ -334,15 +334,22 @@ the **Pointer** (black, red). New components start as `ge` when the model ships 
 from before this feature load as `classic`. If a model file is missing the component simply draws `classic`.
 Cap, lens and knob colours still work: a colour you set recolours the model, and the default colour leaves the
 model's own. The control switch's target flag shows the plant state when its lamp inputs are wired, otherwise
-the last operation: red after the turn to the right (the on action), green after the turn to the left. The colours
-are not a setting: red always means on / closed (running, breaker closed) and green off / open. The big breaker-control switches read best at their larger 12x16 size.
-The `classic` control switch, the look with a red and a green lamp of its own, has each lens engraved in white, uppercase, like real
-plant lamp lenses: **CLOSE** on the red lamp and **OPEN** on the green one. That is fixed text, fitted to the lens and drawn close up only
-like all engraved text (within 24 blocks). The General Power and Westingapartment switches have no lamps: their one target flag turns red or green,
-and it carries the same white engraving, **CLOSE** while it is red and **OPEN** while it is green (nothing while it is the neutral dark), fitted
-inside the flag's own outline and drawn close up only. A new switch follows the same rule in its own wording: the right (on) legend reads
-**CLOSE** and the red lamp's caption **CLOSE**; the left (off) legend reads **OPEN** and the green lamp's caption **OPEN**. Switches placed
-before keep the legends and captions they were saved with.
+the last operation. The colours are not a setting; what they mean is the switch's **Device** (a wrench setting, the first row):
+
+| Device | Red lamp / flag | Green lamp / flag | Flag after the last turn | New switch's captions |
+| --- | --- | --- | --- | --- |
+| **Breaker / pump** (the default; a save from before is one) | **CLOSE**: breaker closed, on, running | **OPEN**: breaker open, off | red after the right turn, green after the left | red CLOSE, green OPEN |
+| **Valve** (NSSS and water practice) | **OPEN**: valve open | **CLOSED**: valve closed | red after the left turn (it opens), green after the right | red OPEN, green CLOSED |
+
+On every switch, whatever the Device, the right turn (clockwise, +1) CLOSES and raises the `close` output, and the left turn
+(counterclockwise, -1) OPENS and raises `open`; a new switch's legends read **CLOSE** on the right and **OPEN** on the left. The lamp inputs
+are the same for both: input 0 is the red lamp, input 1 the green one (on a valve switch wire red to "valve open" and green to "valve
+closed"). The words in the table are engraved in white, uppercase, fixed: on the `classic` look's own two lenses, fitted to each lens, and
+on the General Power and Westingapartment switches, which have no lamps, on their one target flag while it is red or green (nothing while
+it is the neutral dark), fitted inside the flag's own outline. Both are drawn close up only, like all engraved text (within 24 blocks).
+Changing the Device also changes a legend or lamp caption that still reads the old Device's default; captions you typed are kept, and
+switches placed before keep the legends and captions they were saved with. The Device is saved as `Device` only when it is `valve`.
+The big breaker-control switches read best at their larger 12x16 size.
 
 ### The linker
 

@@ -3,6 +3,8 @@ package dev.bwr.mod.panel.component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
+import java.util.List;
+
 /**
  * GE style pistol-grip control switch: handle labels, lamp captions, whether it
  * springs back to NORMAL, and the latched position (only meaningful without
@@ -31,7 +33,34 @@ public final class ControlSwitchData extends ComponentData {
     @Deprecated
     public static final int OPEN = RIGHT;
 
+    /** What the switch commands (the owner's rule, 2026-12-06): a breaker or pump, the default. */
+    public static final String DEVICE_BREAKER = "breaker";
+    /** A valve: red is OPEN (valve open), green CLOSED, NSSS and water practice. */
+    public static final String DEVICE_VALVE = "valve";
+    public static final List<String> DEVICES = List.of(DEVICE_BREAKER, DEVICE_VALVE);
+
+    /** The default legends and captions of a new switch for a device: {right (OpenText), left (CloseText), red, green}. */
+    public static String[] defaultTexts(String device) {
+        return DEVICE_VALVE.equals(device) ? new String[] {"CLOSE", "OPEN", "OPEN", "CLOSED"} : new String[] {"CLOSE", "OPEN", "CLOSE", "OPEN"};
+    }
+
+    /** The fixed white engraving of the red lamp / red flag for {@code device}: CLOSE on a breaker (closed = on), OPEN on a valve. */
+    public static String redEngraving(String device) {
+        return DEVICE_VALVE.equals(device) ? "OPEN" : "CLOSE";
+    }
+
+    /** The fixed white engraving of the green lamp / green flag: OPEN on a breaker, CLOSED on a valve. */
+    public static String greenEngraving(String device) {
+        return DEVICE_VALVE.equals(device) ? "CLOSED" : "OPEN";
+    }
+
     public boolean spring = true;
+    /**
+     * What the switch commands, one of {@link #DEVICES}: it sets the fixed engraving of the lamps and the target flag and the
+     * default captions; the outputs are the same for both (clockwise raises "close", counterclockwise "open"). Saved as
+     * {@code Device} only when it is a valve, so a save from before loads as a breaker.
+     */
+    public String device = DEVICE_BREAKER;
     /**
      * Legend of the LEFT position (-1, off): OPEN on a new switch (the owner's rule, 2026-12-06: left reads OPEN and lights the
      * green OPEN lamp); STOP on a pump, TRIP on a breaker. A save from before keeps its own legend.
@@ -70,6 +99,9 @@ public final class ControlSwitchData extends ComponentData {
         tag.putString("GreenText", greenText);
         tag.putInt("Position", position);
         tag.putInt("LastOperated", lastOperated);
+        if (DEVICE_VALVE.equals(device)) {
+            tag.putString("Device", device);
+        }
         PanelStyles.save(tag, style, variant);
     }
 
@@ -85,6 +117,7 @@ public final class ControlSwitchData extends ComponentData {
         greenText = text(tag, "GreenText", "CLOSED");
         position = spring ? NORMAL : Math.max(CLOSE, Math.min(OPEN, tag.getInt("Position")));
         lastOperated = Math.max(CLOSE, Math.min(OPEN, tag.getInt("LastOperated")));
+        device = DEVICE_VALVE.equals(tag.getString("Device")) ? DEVICE_VALVE : DEVICE_BREAKER;
         style = PanelStyles.loadStyle(TYPE, tag);
         variant = PanelStyles.loadVariant(TYPE, tag, style);
     }

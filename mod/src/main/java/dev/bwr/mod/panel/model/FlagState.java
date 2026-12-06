@@ -22,12 +22,21 @@ public final class FlagState {
      * @param lastOperated  -1 the left, off turn (CLOSE), 0 never operated, +1 the right, on turn (OPEN)
      */
     public static int colour(boolean redLit, boolean greenLit, int lastOperated) {
+        return colour(redLit, greenLit, lastOperated, false);
+    }
+
+    /**
+     * {@link #colour(boolean, boolean, int)} for a switch whose Device is a {@code valve}: there red means the valve is OPEN, so
+     * with no lamp to say otherwise the last turn to the left (-1, counterclockwise, which opens) shows red and the last turn to
+     * the right (+1, which closes) green. A breaker switch is as above.
+     */
+    public static int colour(boolean redLit, boolean greenLit, int lastOperated, boolean valve) {
         if (redLit != greenLit) {
             return redLit ? RED : GREEN;
         }
         if (lastOperated == 0) {
             return NEUTRAL;
         }
-        return lastOperated > 0 ? RED : GREEN;
+        return (lastOperated > 0) != valve ? RED : GREEN;
     }
 }
