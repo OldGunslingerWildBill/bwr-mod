@@ -57,7 +57,7 @@ The analysis of the reference clips is in [docs/ALARM-SOUNDS.md](docs/ALARM-SOUN
 the sound may not be sold or redistributed by itself as a sound file, and it is **not** under the repository's `LICENSE`.
 `art/sounds/panel_button_click_source.wav` is its 48 kHz mono conversion; `tools-make-alarm-sounds.py` cuts the click (0.28 s, press and
 release), fades 3 ms in and out, normalises the peak to that of `relay_click` and encodes it like the others. It plays when an annunciator
-button (ACK, RESET, SILENCE, TEST) is pressed. Since alpha.66 `alarm_acknowledge.ogg` is this click followed by the synthesised blip, so
+button (ACK, RESET, SILENCE, TEST) is pressed. Since 2026-12-06 `alarm_acknowledge.ogg` is this same click alone (no blip), so
 that file contains the recording too.
 
 **`control_switch_detent.ogg` (alpha.66) is a recording, not synthesised.** Switch sound by Marsh, from OpenLWR, used with the author's permission. Marsh made it as the switch
@@ -96,7 +96,7 @@ events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.jso
 | `bwr:annunciator_horn` | `annunciator_horn.ogg` (synthesised, alpha.64) | `subtitle.bwr.annunciator_horn` |
 | `bwr:alarm_acknowledge` | `alarm_acknowledge.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_acknowledge` |
 | `bwr:alarm_clear` | `alarm_clear.ogg` (synthesised, alpha.64) | `subtitle.bwr.alarm_clear` |
-| `bwr:annunciator_test_tone` | `annunciator_test_tone.ogg` (synthesised from code by the project, alpha.66: the ring-back bell itself, the same synthesised samples as `alarm_clear`, no recording; docs/ALARM-SOUNDS.md) | `subtitle.bwr.annunciator_test_tone` |
+| `bwr:annunciator_test_tone` | `annunciator_test_tone.ogg` (synthesised from code by the project, alpha.66, the alarm horn itself since 2026-12-06: the same synthesised samples as `annunciator_horn`, no recording; docs/ALARM-SOUNDS.md) | `subtitle.bwr.annunciator_test_tone` |
 | `bwr:relay_click` | `relay_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.relay_click` |
 | `bwr:panel_button_click` | `panel_button_click.ogg` (recording: Dragon Studio, Pixabay id 386171, Pixabay Content License; alpha.66) | `subtitle.bwr.panel_button_click` |
 | `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |

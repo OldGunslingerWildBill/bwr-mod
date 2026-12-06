@@ -58,7 +58,7 @@ from the numbers below. The alarm is plainly visible from 0 to 4.7 s as a **sawt
 | Timbre | nearly pure: 2nd harmonic **-13.3 dB** median, 3rd **-21.2 dB** (re the fundamental): a soft tone, not a buzzer |
 | Amplitude over a cycle | flat within about 5 dB (slightly lower near the middle) |
 | Level | the fundamental peaks near 0.013-0.02 (about -38 dBFS), 15-20 dB under the speech peaks (0.27); the horn is set to our own loudness scale (below) instead |
-| Acknowledge / clear sound | **none in the clip**: no tonal event other than the chirp and the voice, so `alarm_acknowledge` keeps its design (relay click and a falling blip) |
+| Acknowledge / clear sound | **none in the clip**: no tonal event other than the chirp and the voice, so `alarm_acknowledge` is just the button click (since 2026-12-06) |
 
 ## Timbre and envelope of the second clip (alpha.66, measurement only)
 
@@ -94,9 +94,9 @@ of the recording, but it is what the clip sounds like, so the horn gets a small 
 | Event | Length | What it is |
 | --- | --- | --- |
 | `annunciator_horn` | 2.56 s loop | **Synthesised from code, to the project owner's design** (their Audacity horn, `art/sounds/annunciator_horn_owner.wav`, set the pitch, timing and soft tone; none of its samples are used), moved towards the measured station alarm in alpha.66. A chirp: the fundamental rises linearly from 568 to 782 Hz in 0.612 s and glides back in 0.028 s with a 4.5 dB dip, a cycle of 0.640 s with no pause; harmonics 2, 3, 4, 5 and 7 at -14.5, -21.5, -25, -31 and -33.5 dB, shaped by a three-resonance horn body; RMS 0.082. Four identical cycles. See "The horn" below. |
-| `alarm_acknowledge` | 0.40 s | The annunciator button click (the recording of `panel_button_click`, see below), then 30 ms later a soft falling blip, 720 Hz down to 540 Hz (time constant 50 ms) with a 25 % second harmonic, decaying with 70 ms. The synthetic relay click it started with until alpha.66 is gone from it. |
+| `alarm_acknowledge` | 0.28 s | Just the annunciator button click: the same samples as `panel_button_click` (the recording, see below), from the same function (`alarm_acknowledge()` returns `panel_button_click()`). The falling blip it had until 2026-12-06 is gone (owner request). The event name is kept. |
 | `alarm_clear` | 1.50 s loop | The ring-back bell, **continuous since alpha.66**: a soft bell struck gently every 0.75 s whose tail rings on under the next dings, so the bell never falls silent (the level between dings stays within 22 dB of the ding's). Fundamental 1,180 Hz with inharmonic partials at 2.76x and 5.40x (amplitudes 1, 0.22, 0.05), exponential decays (the fundamental falls 60 dB in 2.4 s, the higher partials faster), an 18 ms raised-cosine attack (a soft strike, no click), everything under 8 kHz, peak 0.13 (RMS 0.034: 7.7 dB under the horn). The file holds two dings; every tail is wrapped round the end of the file, so the loop point is as smooth as any other sample. Constants `CLEAR_*` at the top of the script. Designed, not measured. |
-| `annunciator_test_tone` | 1.80 s loop | The annunciator TEST sound (alpha.66): **the ring-back bell itself**, at the owner's request ("test tone uses same alarm as alert"). The generator makes it with the same function as `alarm_clear` (`annunciator_test_tone()` returns `alarm_clear()`), so the two cannot drift: the same samples, and the two files decode to the same PCM (they differ only in the Ogg stream serial). The event and file name are kept, so code, subtitle and the one-tone-per-set logic are unchanged. (It was a two-tone warble, 850 and 1,062 Hz, until 2026-12-05.) |
+| `annunciator_test_tone` | 2.56 s loop | The annunciator TEST sound: **the alarm horn itself** (the alert tone), at the owner's request ("test tone uses same alarm as alert"; it was the ring-back bell from 2026-12-05 to 2026-12-06). The generator makes it with the same function as `annunciator_horn` (`annunciator_test_tone()` returns `annunciator_horn()`) and encodes it the same way (24 bit PCM in, `HORN_BITRATE`), so the two cannot drift and it loops seamlessly: the same samples, and the two files decode to the same PCM (they differ only in the Ogg stream serial). The event and file name are kept, so code, subtitle and the one-tone-per-set logic are unchanged. (It was a two-tone warble, 850 and 1,062 Hz, until 2026-12-05.) |
 | `panel_button_click` | 0.28 s | The annunciator buttons' click, press and release: **a recording**, not synthesised. See "The button click" below. |
 | `scram_buzzer` | 3.00 s | Twelve beeps at 4 Hz (125 ms on, 125 ms off) of a 1.1 kHz square wave (odd harmonics, 1/k), 4 ms attack, 6 ms release: faster, higher and drier than the horn, so a scram is never mistaken for an ordinary alarm. **Not in the reference; invented.** |
 | `relay_click` | 0.25 s | A small relay armature: 0.9 ms noise burst at 1.8-9 kHz, the frame ringing at 2.25, 3.1 and 4.7 kHz (decay 4-9 ms), a 260 to 140 Hz thud, and one bounce 1.9 ms later. |
@@ -184,7 +184,7 @@ above 8 kHz -86 dB re the strongest line; RMS 0.034, 7.7 dB under the horn.
 sound may not be sold or passed on by itself as a sound file). `art/sounds/panel_button_click_source.wav` is its 48 kHz mono conversion
 (ffmpeg, `-ac 1 -ar 48000`, metadata dropped). The script cuts 0.28 s out of it, from 6 ms before the press to after the release, removes
 the mean, fades 3 ms in and out (raised cosine) and normalises the peak to 0.80, the level of `relay_click`; it is encoded like the others.
-`alarm_acknowledge` is this click followed by the synthesised blip. `relay_click` is unchanged and still what relays play.
+`alarm_acknowledge` is this same click, nothing added. `relay_click` is unchanged and still what relays play.
 
 ## The control switch (alpha.66)
 
@@ -210,13 +210,13 @@ toggle switches are unchanged.
   unacknowledged alarm is still there). Loading a world, loading a chunk or re-reading a panel never starts a horn, even with an alarm saved in
   it: only a new alarm seen while the world runs does. Horns are not saved. At most 256 horns sound at once.
 * **Acknowledge sound.** Played at the machine or the panel block when an Acknowledge changes something: the reactor panel's and the turbine
-  screen's ACK button, a panel pushbutton with the ACK role, the annunciator control module's ACK. It is the button click and a blip.
+  screen's ACK button, a panel pushbutton with the ACK role, the annunciator control module's ACK. It is just the button click.
 * **Button click.** `panel_button_click`, played at the panel block when an **annunciator button** is pressed (not on release): ACK, RESET,
   SILENCE and TEST of the annunciator control module, and a pushbutton whose role is ACK or RESET. An Acknowledge that changes something
-  plays the acknowledge sound instead, which starts with the same click, so the click is never heard twice. Other pushbuttons and all
+  plays the acknowledge sound instead, which is the same click, so the click is never heard twice. Other pushbuttons and all
   switches keep their sounds (a plain pushbutton is silent, a control switch plays `control_switch_detent` and `control_switch_return`).
 * **Ring-back (alarm cleared).** The windows follow ISA-18.1 sequence R. When a window's condition clears, whether it was acknowledged or not, it does not go dark but **rings back**: it flashes slowly (0.5 Hz, against the 1.25 Hz of a new alarm) and a **ring-back bell**, the looped `alarm_clear` (a soft ding every 0.75 s, ringing on in between), sounds at the same place as the group's horn until a player presses Acknowledge, which takes every ring-back window dark and silences the bell. If the condition returns while ringing back it is a new alarm (fast flash, horn). Machines: reactor controller and turbine train windows (`AlarmSequence`: level code 3 of a window's bits is ring-back, saved in the same `AlarmWindows` value, only while a window is in or ringing back); panels: `AnnunciatorLogic` states `RINGBACK` (saved as state 3). One bell per machine or panel group like the horn (`AlarmHorns`, kind ring-back), sent to the players within 48 blocks when it starts and every second after, lapsing on the client when the repeats stop, never started by a world or chunk load, a panel re-read or a rebind, and played at the **`alarmHornVolume` option** (0 silences it). A horn and a bell can sound at once when a group has a new alarm and a cleared one. SILENCE on an annunciator control module silences both. With `alarmWindowFlash` off a ring-back window is steadily lit with a black mark in each *bottom* corner (an unacknowledged alarm's marks are at the top).
-* **TEST tone.** The looped `annunciator_test_tone` (the same soft bell as the ring-back bell, a ding every 0.75 s) sounds while a **TEST** button of an annunciator control module is held, at the same
+* **TEST tone.** The looped `annunciator_test_tone` (the same samples as the alarm horn, 2.56 s, four whole cycles) sounds while a **TEST** button of an annunciator control module is held, at the same
   place as the horn of that connected set of panel blocks (`AnnunciatorGroups.hornKey`). It is a third kind of loop in `AlarmHorns`
   (`TEST_TONE`, next to the horn and the bell), sent and repeated like a horn: one per connected set however many TEST buttons are
   held, started on the press and stopped when the last TEST is let go (released, slid to another button, or let go by the hold fail-safe
@@ -240,4 +240,4 @@ toggle switches are unchanged.
 
 `py -3.13 tools-make-alarm-sounds.py --blender "C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe"` rewrites the twelve files
 byte for byte (fixed seeds, fixed Ogg serial; the button click from `art/sounds/panel_button_click_source.wav`, the control switch from `art/sounds/control_switch_detent_source.wav`). `tools-audit-sounds.py` checks them (mono, 48 kHz, length, size floor that a silent placeholder
-cannot meet; the horn must be exactly 2.56 s, four whole cycles; the bell and the TEST tone, which is the same bell, 1.46 to 1.54 s).
+cannot meet; the horn must be exactly 2.56 s, four whole cycles; the bell 1.46 to 1.54 s; the TEST tone, which is the horn, exactly 2.56 s; the Acknowledge sound, which is the button click, 0.26 to 0.30 s).

@@ -248,6 +248,44 @@ public final class AnnunciatorGridTests {
         });
     }
 
+    /** A tile with no wording is just empty: wired and alarming, ringing back or under TEST it still draws dark, while its horn and ACK work. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBlankTileStaysDarkInAlarmRingBackAndTest(GameTestHelper helper) {
+        HardwareStage.run(helper, ORIGIN_X + 640, ORIGIN_Z, "ag-dark", s -> {
+            wall(s);
+            PanelComponent module = s.place(ComponentTypes.ANNUNCIATOR_CONTROL, 0, 14, Footprint.of(4, 2));
+            PanelComponent c = box(s, 0, 0, 6, 4);
+            setUp(c, 0, 0, "LIT", 1);
+            BlockPos key = AnnunciatorGroups.hornKey(s.be());
+            boolean[] phases = {false, true};
+            // tile 1 has no wording but a signal; tile 0 has text
+            s.be().setInput(c, index(c, 0, 0), 1.0);
+            s.be().setInput(c, index(c, 1, 0), 1.0);
+            helper.assertTrue(state(c, 1, 0) == AnnunciatorLogic.State.ALARM && AlarmHorns.sounding(s.level, key), "the blank wired tile alarms and the horn sounds");
+            helper.assertTrue(data(c).tile(1, 0).blank() && !data(c).tile(0, 0).blank(), "tile 1 is blank, tile 0 has text");
+            for (boolean fast : phases) {
+                for (boolean slow : phases) {
+                    helper.assertTrue(!AnnunciatorBoxes.tileLit(data(c).tile(1, 0), false, true, fast, slow), "a blank tile in alarm is never lit");
+                }
+            }
+            helper.assertTrue(AnnunciatorBoxes.tileLit(data(c).tile(0, 0), false, false, true, false), "a tile with text flashes in alarm");
+            helper.assertTrue(PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.ACK), "ACK pressed");
+            PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
+            helper.assertTrue(data(c).tile(1, 0).logic.display() == AnnunciatorLogic.Display.STEADY && !AlarmHorns.sounding(s.level, key), "ACK still works on the blank tile");
+            helper.assertTrue(!AnnunciatorBoxes.tileLit(data(c).tile(1, 0), false, true, true, true), "a blank acknowledged tile is dark");
+            helper.assertTrue(AnnunciatorBoxes.tileLit(data(c).tile(0, 0), false, false, false, false), "a tile with text is steady once acknowledged");
+            s.be().setInput(c, index(c, 1, 0), 0.0);
+            s.be().setInput(c, index(c, 0, 0), 0.0);
+            helper.assertTrue(data(c).tile(1, 0).logic.display() == AnnunciatorLogic.Display.RINGBACK, "the blank tile rings back");
+            helper.assertTrue(!AnnunciatorBoxes.tileLit(data(c).tile(1, 0), false, true, true, true), "a blank ring-back tile is dark");
+            helper.assertTrue(AnnunciatorBoxes.tileLit(data(c).tile(0, 0), false, false, false, true), "a tile with text flashes slowly in ring-back");
+            // TEST: the tile with text flashes, the blank ones do not
+            helper.assertTrue(!AnnunciatorBoxes.tileLit(data(c).tile(5, 3), true, true, true, true), "a blank tile stays dark during TEST");
+            helper.assertTrue(AnnunciatorBoxes.tileLit(data(c).tile(0, 0), true, true, false, false) && !AnnunciatorBoxes.tileLit(data(c).tile(0, 0), true, false, true, true),
+                    "a tile with text follows the TEST flash");
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void testLightsEveryTileAndSoundsTheToneWithoutTouchingAnyState(GameTestHelper helper) {
         HardwareStage.run(helper, ORIGIN_X + 128, ORIGIN_Z, "ag-test", s -> {

@@ -21,7 +21,7 @@ import java.util.function.ToIntFunction;
  * <p>Cost: the frame and the resting bodies of all the tiles are one static mesh (drawn from the block's vertex buffer); a frame
  * runs one cheap loop over the tiles and draws only the lit ones. The engraved text is captured once into the block's text
  * buffer ({@link #legendsCached}) and drawn with one call, in full detail only (the panel LOD: within 24 blocks); beyond that,
- * and out to 64 blocks, the tiles are colour only, and a blank tile is never drawn lit unless TEST is held.
+ * and out to 64 blocks, the tiles are colour only, and a blank tile (no wording at all) is never drawn lit, in any state: not on an alarm, not on ring-back, not under TEST.
  */
 final class AnnunciatorGridModel implements ComponentModel {
     private static final float BASE_Z = AnnunciatorBox.BASE_Z;
@@ -55,8 +55,7 @@ final class AnnunciatorGridModel implements ComponentModel {
             for (int col = 0; col < cols; col++) {
                 AnnunciatorData tile = data.tile(col, row);
                 float[] r = tileRect(component, data, col, row);
-                int body = tile.blank() && component.source(row * cols + col) == dev.bwr.mod.panel.component.InputSources.NONE
-                        ? BLANK_BODY : AnnunciatorLayout.offBody(tile.color);
+                int body = tile.blank() ? BLANK_BODY : AnnunciatorLayout.offBody(tile.color);
                 sink.box(r[0], r[1], r[2] - r[0], r[3] - r[1], BASE_Z, TILE_Z, body, false);
             }
         }
@@ -94,9 +93,8 @@ final class AnnunciatorGridModel implements ComponentModel {
         float py = AnnunciatorBox.tilePitch(component.h(), rows, frame, gap);
         for (int i = 0; i < count; i++) {
             AnnunciatorData tile = data.tile(i);
-            AnnunciatorLogic.Display display = tile.logic.display();
-            boolean lit = testing ? testOn : display == AnnunciatorLogic.Display.STEADY
-                    || display == AnnunciatorLogic.Display.FLASH && fast || display == AnnunciatorLogic.Display.RINGBACK && slow;
+            // a tile with no wording is just empty: it never lights or flashes (its server logic, horn and ACK still work)
+            boolean lit = AnnunciatorBoxes.tileLit(tile, testing, testOn, fast, slow);
             boolean flag = full && !tile.blank() && Double.isNaN(component.input(i));
             if (!lit && !flag) {
                 continue;
