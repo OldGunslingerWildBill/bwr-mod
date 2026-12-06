@@ -32,12 +32,12 @@ public class CondenserBlockEntity extends BlockEntity {
     private double drainKgTick,drainKJTick,drainKgLast,drainKJLast;
     /** Client only: how far inside each face of this cell the shell is (the length of a drain nozzle's neck), NaN until measured. */
     public final float[] drainNozzleDepth={Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN,Float.NaN};
-    /** Heater drain water arriving through the heater drain inlets and the make-up flanges, kg/s, and its temperature, degC. */
+    /** What the heater cascade delivers through the cascade inlets (and an old water drain line to a make-up flange), kg/s, and its temperature as water, degC. */
     public double heaterDrainKgPerS(){return drainKgLast*20;}
     public double heaterDrainC(){return drainKgLast>0?dev.bwr.core.feedwater.FeedwaterHeaterString.liquidTemperatureC(drainKJLast/drainKgLast):0;}
     /** A feedwater heater or the MSR has just put {@code kg} of drain water of enthalpy {@code h} into the hotwell. */
     public void noteHeaterDrain(double kg,double h){if(kg>0&&Double.isFinite(h)){drainKgTick+=kg;drainKJTick+=kg*h;}}
-    /** Heater drain inlets on this condenser: faces of its shell cells that a water pipe stands against. */
+    /** Heater cascade inlets on this condenser: faces of its shell cells that a steam line ends on. */
     public int drainInletCount(){
         if(level==null||plant==null)return 0;
         int n=0;var layout=layout();var facing=getBlockState().getValue(CondenserBlock.FACING);
