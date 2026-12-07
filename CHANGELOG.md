@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
+
+Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
 ### performance: quick wins from the a66 profile (behaviour unchanged)
 
@@ -21,10 +23,6 @@
 - **Old saves.** A valve saved open loads at step 11, one saved shut at step 0. No save key was renamed or added.
 - Code: `LubeOilValveBlock` (`position` 0 to 11 beside the old `open`), `LubeOilValveBlockEntity`, `LubeOilValveRenderer` and `LubeOilValveWheel` (client), `PanelPayloads.HandwheelTurn`, `OilLineNetwork.Survey.opening`, `OilCircuit`. Model: `art/models/lube_oil_valve` (Blender), references in TURBINE-AUX.md.
 - Tests: no existing GameTest assertion changed. Five new GameTests in `OilPipingTests` (twelve steps by the scroll packet with the stops at 0 and 11; a scroll from out of reach, from a spectator or with a panel tool refused; the flow at every step, and the tighter of two valves; an old open or shut state loads as step 11 or 0 and is rewritten; the CC `setPosition`/`getStep` round trip) and one in `RftOilTests` (a throttled supply valve gives the feed pump turbine that share). A new client check, `OilValveShots` (`-PbwrOilValveShots`): the handwheel scrolled through the real mouse handler with and without the wheel key, the stem drawn between steps, the pictures. One assertion of the `pipes` client check was changed with the owner's approval (`PipeShots.verifyOil`: it required the open and shut block models to differ; the indicator is now drawn by the renderer, so it requires the three moving part models to be baked, the valve's renderer to be `LubeOilValveRenderer`, and the open valve to be drawn at step 11 and a shut one at step 0).
-
-## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
-
-Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
 ### the Generator Cooling Skid at full size (5 x 3 x 2)
 
