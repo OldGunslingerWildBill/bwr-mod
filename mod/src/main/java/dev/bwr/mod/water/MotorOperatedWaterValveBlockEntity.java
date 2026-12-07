@@ -287,6 +287,11 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
         shownKnown = true;
     }
 
+    /** An update of a placed valve arrives here: NeoForge's own handler would load it as a save (and skip an empty one), so hand it to {@link #handleUpdateTag}. */
+    @Override public void onDataPacket(net.minecraft.network.Connection connection, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
+        handleUpdateTag(packet.getTag(), registries);
+    }
+
     // ---- flow metering (the water that passed the valve on the line that last used it)
 
     /** Records water that passed this tick, kg. */
