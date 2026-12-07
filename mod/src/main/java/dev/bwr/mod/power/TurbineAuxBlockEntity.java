@@ -399,8 +399,7 @@ public final class TurbineAuxBlockEntity extends BlockEntity {
         for (var e : OilLineNetwork.survey(level, worldPosition, block.oilOutFace(getBlockState())).topo) {
             if (e.role() == OilLineNetwork.Role.TANK_RETURN && LoadedWorld.blockEntity(level, e.pos()) instanceof TurbineAuxBlockEntity t && !t.isRemoved()) return t;
         }
-        for (Direction d : Direction.values()) {
-            var p = worldPosition.relative(d);
+        for (var p : block.touching(worldPosition, getBlockState())) {
             if (TurbineAuxBlock.tankAt(level, p) && LoadedWorld.blockEntity(level, p) instanceof TurbineAuxBlockEntity t && !t.isRemoved()) return t;
         }
         return null;
@@ -430,7 +429,7 @@ public final class TurbineAuxBlockEntity extends BlockEntity {
             var p = worldPosition.relative(d);
             var s = LoadedWorld.state(level, p);
             if (s == null || !(s.getBlock() instanceof TurbineAuxBlock b) || b.kind() != TurbineAuxBlock.Kind.OIL_FILTER) continue;
-            if (LoadedWorld.blockEntity(level, p) instanceof TurbineAuxBlockEntity h && !h.isRemoved() && h.tank() == this) return h;
+            if (TurbineAuxBlock.housingAt(level, p) instanceof TurbineAuxBlockEntity h && h.tank() == this) return h;
         }
         var face = ((TurbineAuxBlock) getBlockState().getBlock()).oilFaceOf(getBlockState(), OilLineNetwork.Role.TANK_RETURN);
         if (face == null) return null;
@@ -458,7 +457,7 @@ public final class TurbineAuxBlockEntity extends BlockEntity {
             var p = worldPosition.relative(d);
             var st = LoadedWorld.state(level, p);
             if (st == null || !(st.getBlock() instanceof TurbineAuxBlock b) || b.kind() != TurbineAuxBlock.Kind.OIL_FILTER) continue;
-            if (LoadedWorld.blockEntity(level, p) instanceof TurbineAuxBlockEntity h && !h.isRemoved() && h.tank() == this) { bolted = h; break; }
+            if (TurbineAuxBlock.housingAt(level, p) instanceof TurbineAuxBlockEntity h && h.tank() == this) { bolted = h; break; }
         }
         OilLineNetwork.FilterGraph graph = OilLineNetwork.FilterGraph.NONE;
         var face = ((TurbineAuxBlock) getBlockState().getBlock()).oilFaceOf(getBlockState(), OilLineNetwork.Role.TANK_RETURN);

@@ -18,6 +18,11 @@ public final class TurbineAuxCapabilities {
                 (be, side) -> be.kind() == TurbineStandBlock.Kind.BLADES ? be.items() : null);
         // The Oil Filter Housing takes a cartridge into an empty slot from hoppers and pipes on any face and gives none back (TURBINE-AUX.md).
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BwrBlockEntities.TURBINE_AUX.get(), (be, side) -> be.cartridgeAutomation());
+        // A full-size housing takes it on any of its cells (only the controller cell has the block entity).
+        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, be, side) -> {
+            var housing = be == null ? TurbineAuxBlock.housingAt(level, pos) : null;
+            return housing == null ? null : housing.cartridgeAutomation();
+        }, dev.bwr.mod.registry.BwrBlocks.OIL_FILTER_HOUSING.get());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BwrBlockEntities.TURBINE_AUX.get(), (be, side) -> {
             if (side == null) return null;
             var state = be.getBlockState();

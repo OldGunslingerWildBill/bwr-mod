@@ -38,7 +38,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * free (the item is not used up). The controller block entity ticks and holds all the state; any cell forwards a click, a capability and a
  * peripheral lookup to it. Breaking any cell removes the whole machine and drops one item.
  */
-public abstract class BigMachineBlock extends BaseEntityBlock implements AirPort {
+public abstract class BigMachineBlock extends BaseEntityBlock implements AirPort, BigMachine {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
     private static final ThreadLocal<Boolean> REMOVING = ThreadLocal.withInitial(() -> false);
@@ -60,8 +60,8 @@ public abstract class BigMachineBlock extends BaseEntityBlock implements AirPort
 
     /** The controller cell's state for a full-size machine facing {@code facing} (what placing the item sets). */
     public final BlockState controllerState(Direction facing) { return formedState(defaultBlockState(), facing, layout().controllerOrdinal()); }
-    public final BigLayout layoutOf() { return layout(); }
-    public final BlockPos layoutSize() { return layout().size; }
+    @Override public final BigLayout layoutOf() { return layout(); }
+    @Override public final BlockPos layoutSize() { return layout().size; }
 
     public final boolean isController(BlockState s) {
         return s.getValue(FORMED) && s.getValue(cellProperty()) == layout().controllerOrdinal();
@@ -155,7 +155,7 @@ public abstract class BigMachineBlock extends BaseEntityBlock implements AirPort
                 ? formedState(defaultBlockState(), facing, layout().controllerOrdinal()) : null;
     }
 
-    public boolean canPlaceAt(Level level, Player player, BlockPos root, Direction facing) {
+    @Override public boolean canPlaceAt(Level level, Player player, BlockPos root, Direction facing) {
         if (!level.isUnobstructed(null, Shapes.block().move(root.getX(), root.getY(), root.getZ()))) return false;
         var layout = layout();
         for (var cell : layout.cells) {

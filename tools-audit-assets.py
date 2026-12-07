@@ -106,6 +106,11 @@ for m in re.finditer(r'BLOCKS\.register\(\s*"([a-z0-9_]+)",\s*\(\)\s*->\s*(?:[^;
     pr = {}
     for pm in re.finditer(r'BooleanProperty\s+([A-Z_]+)\s*=\s*(?:\w+\.)*BooleanProperty\.create\("([a-z_]+)"\)', body):
         pr[pm.group(2)] = ["false", "true"]
+    # A property that is another block class's own (public static final BooleanProperty FORMED = BigMachineBlock.FORMED).
+    for pm in re.finditer(r'BooleanProperty\s+[A-Z_]+\s*=\s*(\w+)\.([A-Z_]+);', body):
+        am = re.search(r'BooleanProperty\s+' + pm.group(2) + r'\s*=\s*(?:\w+\.)*BooleanProperty\.create\("([a-z_]+)"\)', javafile(pm.group(1)))
+        if am:
+            pr[am.group(1)] = ["false", "true"]
     for pm in re.finditer(r'EnumProperty<(\w+)>\s+([A-Z_]+)\s*=\s*EnumProperty\.create\("([a-z_]+)",\s*(\w+)\.class\)', body):
         ename, pname = pm.group(1), pm.group(3)
         em = re.search(r'enum\s+' + ename + r'\s*implements[^{]*\{(.*?)\;', body, re.S) \
