@@ -299,9 +299,24 @@ public final class FeedwaterHeatingTests {
                 if (reactor != null) bus().reportFeedwater(pump, t, feedwaterKgPerS, 32.0, 0, false);
                 for (var h : heaters) h.serverTick(l, h.getBlockPos(), h.getBlockState());
                 if (msr != null) msr.serverTick(l, msr.getBlockPos(), msr.getBlockState());
+                long probe = dev.bwr.mod.TickProbe.ENABLED ? System.nanoTime() : 0L;
+                long probeBytes = dev.bwr.mod.TickProbe.ENABLED ? threadBytes() : 0L;
                 PowerTrain.tick(gen);
+                if (dev.bwr.mod.TickProbe.ENABLED) { perfNanos += System.nanoTime() - probe; perfBytes += threadBytes() - probeBytes; perfTicks++; }
                 gen.energy.extractEnergy(Integer.MAX_VALUE, false);
                 if (reactor != null) bus().applyTo(core, t);
+            }
+        }
+
+        /** Under -PbwrTickProbe only: what PowerTrain.tick cost per tick over this plant's ticks (the plant ticks itself, outside the server tick). */
+        private long perfNanos, perfBytes, perfTicks;
+        private static long threadBytes() {
+            return ((com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean()).getThreadAllocatedBytes(Thread.currentThread().getId());
+        }
+        void perfReport(String what) {
+            if (dev.bwr.mod.TickProbe.ENABLED && perfTicks > 0) {
+                System.out.printf(java.util.Locale.ROOT, "PERF FWHEAT %s n=%d modules=%d: PowerTrain.tick %.1f us %.1f KB per tick%n",
+                        what, perfTicks, 5, perfNanos / perfTicks / 1000.0, perfBytes / (double) perfTicks / 1024.0);
             }
         }
 
@@ -362,6 +377,7 @@ public final class FeedwaterHeatingTests {
 
             p[0] = new Plant(h.getLevel(), false);
             p[0].tick(120);
+            p[0].perfReport("no heaters");
             double expectedMw = STEAM_PER_TICK * 850.0 * 20 / 1000;
             h.assertTrue(Math.abs(p[0].work() - expectedMw) < 0.005 * expectedMw, "turbine work with no heaters is not the old arithmetic: " + p[0].work() + " vs " + expectedMw);
             h.assertTrue(p[0].hp.extractionRequests() == 0, "something asked the HP turbine for extraction steam");
@@ -497,6 +513,7 @@ public final class FeedwaterHeatingTests {
             var plant = p[0] = new Plant(h.getLevel(), true, "LP", "LP", "LP", "HP", "HP");
             plant.steamPerTick = 97.0;
             plant.tick(250);
+            plant.perfReport("5 heaters");
             double full = plant.feedwaterC();
             var top = plant.heaters.get(4);
             top.setInService(false);

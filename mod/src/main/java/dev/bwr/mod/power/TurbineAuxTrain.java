@@ -112,7 +112,8 @@ public final class TurbineAuxTrain {
         var plan = OilCircuit.plan(train, lube, shaft);
         boolean lubeGov = required || !plan.tanks.isEmpty() || !plan.shafts.isEmpty();
         boolean bowGov = required || gearOn;
-        boolean genGov = required || train.stream().anyMatch(m -> m.block().generator() && !m.genCoolingSkids().isEmpty());
+        boolean genGov = required;
+        if (!genGov) for (var m : train) if (m.block().generator() && !m.genCoolingSkids().isEmpty()) { genGov = true; break; }
 
         if (!lubeGov && !bowGov && !genGov) {
             // No auxiliaries to report it, but a grid driving the shaft up shakes it all the same (PowerTrain's motorShake).

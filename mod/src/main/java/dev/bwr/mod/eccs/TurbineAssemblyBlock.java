@@ -124,6 +124,11 @@ public final class TurbineAssemblyBlock extends EccsPumpBlock implements SteamLi
     }
     @Override public boolean acceptsSteamLineOn(BlockState state, Direction face) { var port = portAt(state, face); return port != null && port.isSteam(); }
     public boolean complete(Level level, BlockPos root, BlockState state) {
+        Boolean memo = AssemblyMemo.get(level, root, state);
+        if (memo != null) return memo;
+        return AssemblyMemo.put(level, root, state, completeUncached(level, root, state));
+    }
+    private boolean completeUncached(Level level, BlockPos root, BlockState state) {
         for (int i = 0; i < cellCount(state); i++) {
             BlockPos p = root.offset(turn(cellOffset(state,i), state.getValue(FACING)));
             if (!level.isLoaded(p)) return false;
@@ -172,6 +177,7 @@ public final class TurbineAssemblyBlock extends EccsPumpBlock implements SteamLi
     }
     @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
+        AssemblyMemo.changed(level);
         if (!level.isClientSide()) level.scheduleTick(pos, this, 20);
     }
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
@@ -197,6 +203,7 @@ public final class TurbineAssemblyBlock extends EccsPumpBlock implements SteamLi
     }
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         super.onRemove(state, level, pos, replacement, moving);
+        AssemblyMemo.changed(level);
         if(!level.isClientSide() && !state.equals(replacement)) level.invalidateCapabilities(pos);
         if (replacement.is(this) || level.isClientSide() || REMOVING.get()) return;
         REMOVING.set(true);

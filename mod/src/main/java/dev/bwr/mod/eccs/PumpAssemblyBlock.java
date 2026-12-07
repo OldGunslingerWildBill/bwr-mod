@@ -171,6 +171,11 @@ public class PumpAssemblyBlock extends BaseEntityBlock implements SteamLinePort,
     @Override public boolean acceptsSteamLineOn(BlockState s,Direction d) { var port=portAt(s,d); return port!=null && port.isSteam(); }
     @Override public boolean complete(Level level,BlockPos root,BlockState s) {
         if(!isFull(s)) return true;
+        Boolean memo=AssemblyMemo.get(level,root,s);
+        if(memo!=null) return memo;
+        return AssemblyMemo.put(level,root,s,completeUncached(level,root,s));
+    }
+    private boolean completeUncached(Level level,BlockPos root,BlockState s) {
         // The answer is the same as asking every cell, one position at a time, whether it is loaded and ours. It is
         // asked of the cells' chunks instead (a footprint is in one to four of them) and their states are read from
         // those chunks directly, with offsets turned once per layout and facing instead of per cell and per call.
@@ -271,6 +276,7 @@ public class PumpAssemblyBlock extends BaseEntityBlock implements SteamLinePort,
     private void refuse(Level level,BlockPos root,LivingEntity placer,ItemStack stack) { dev.bwr.mod.world.AssemblyAccess.refusePlacement(level,root,placer,stack); }
     @Override protected void onPlace(BlockState s,Level level,BlockPos pos,BlockState old,boolean moving) {
         super.onPlace(s,level,pos,old,moving);
+        AssemblyMemo.changed(level);
         if(!level.isClientSide() && isFull(s)) level.scheduleTick(pos,this,20);
     }
     @Override protected void tick(BlockState s,ServerLevel level,BlockPos pos,RandomSource random) {
@@ -296,6 +302,7 @@ public class PumpAssemblyBlock extends BaseEntityBlock implements SteamLinePort,
     }
     @Override protected void onRemove(BlockState s,Level level,BlockPos pos,BlockState replacement,boolean moving) {
         super.onRemove(s,level,pos,replacement,moving);
+        AssemblyMemo.changed(level);
         // Child cells have no block entity, so NeoForge cannot invalidate their forwarded capabilities for us.
         if(!level.isClientSide() && !s.equals(replacement)) level.invalidateCapabilities(pos);
         if(replacement.is(this) || level.isClientSide() || !isFull(s) || REMOVING.get()) return;
