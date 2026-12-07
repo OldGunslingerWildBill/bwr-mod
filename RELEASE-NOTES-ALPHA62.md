@@ -69,7 +69,7 @@ Read **Upgrade notes / behaviour changes** (near the end) before you load a worl
 
 - **The Oil Filter Housing is a real duplex filter, 3 x 3 x 1:** two vessels, a six-port transfer valve showing which is in service, equalising line, vents, drains and a differential pressure gauge. It works in both placements (back on a Main Oil Tank, or in-line on a Lube Oil Pipe return line).
 - **The auxiliary oil pump is a real pump set, two blocks wide:** a three-screw pump coupled to a 15 kW motor on a baseplate. Place it by aiming at the pump end; the motor takes the block on the left.
-- **The Lube Oil Valve is a gear-operated hand valve with 12 positions.** A side handwheel on a worm gearbox, a 0 / 50 / 100 % pointer and an OPEN / SHUT dome on its switch box, all animated. Hold the wheel key and scroll to move it one step at a time; the oil it passes follows its opening (the tighter of two valves governs). Right-click still opens or shuts it fully. CC `setPosition(0..11)` and `getStep()`, and a `step` panel signal and command.
+- **The Lube Oil Valve is a gear-operated hand valve with 12 positions.** A side handwheel on a worm gearbox and, on top, a valve limit switch box: a black housing with a dome over a drum that turns from SHUT (green) to OPEN (red) as the valve moves. There is no percentage scale; part open, the drum stands part turned. Hold the wheel key and scroll to move it one step at a time; the oil it passes follows its opening (the tighter of two valves governs). Right-click still opens or shuts it fully. CC `setPosition(0..11)` and `getStep()`, and a `step` panel signal and command.
 
 ## Generator cooling
 

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
+
+Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
 ### the Lube Oil Valve is remodelled: a valve limit switch box on top, no percentage scale
 
@@ -9,10 +11,6 @@
 - **The 0 / 50 / 100 % scale and its pointer are gone.** Nothing on the valve shows a percentage any more. The action bar still gives the step when you turn the wheel, and panels, signals and computers read the position as before.
 - **The handwheel** has a round rim, four spokes and a spinner knob, and turns as before (hold the wheel key and scroll; right-click runs it fully open or shut).
 - Tests: with the owner's approval the removed pointer part was taken out of the two client checks' part lists (`OilValveShots.verifyModels` and `PipeShots.verifyOil` now list the wheel and the dome). No other existing assertion changed.
-
-## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
-
-Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
 ### Lube Oil Pipe Monitor
 
@@ -32,6 +30,8 @@ Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" wh
 - Tests: no existing assertion changed. New: `FuelVarietyTest.test07` (memoised end of cycle and burnup against fresh values over every kind of change) and `DeferredNodalRefreshTest.test04` (reused work copy and worker seed equal the plain solve bit for bit).
 
 ### the Lube Oil Valve is a gear-operated hand valve with 12 positions
+
+*The model described here was remade before release (see "the Lube Oil Valve is remodelled" above): the 0 / 50 / 100 % scale and its pointer did not ship. The 12 positions, the throttling and the controls are as described.*
 
 - **A new valve in the same block.** The Lube Oil Valve (`bwr:lube_oil_valve`) is now a gear-operated hand valve: a worm gearbox bolted on the valve body with a large red handwheel on its side, a position scale on the gearbox (0 / 50 / 100 % and a red pointer) and, on top, a limit switch box with a dome indicator that reads SHUT (green) or OPEN (red). It was a quarter-turn ball valve with a limit switch box, open or shut. Its two flanges are where they were, so every pipe run still connects.
 - **12 positions, and it throttles.** Step 0 is shut, step 11 is wide open, and the valve passes step / 11 of the oil. A section, a shaft-driven pump's suction or a feed pump turbine behind a throttled valve gets that share of the flow (the tightest valve of the loop counts), and its oil pressure, film and bearing temperature follow by the existing laws. Wide open nothing changes; shut it starves what is behind it exactly as before. Nothing closes it for you.
