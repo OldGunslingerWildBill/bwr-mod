@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
+
+Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
 ### Lube Oil Pipe Monitor
 
@@ -10,10 +12,6 @@
 - **Computers and wiring.** CC:Tweaked peripheral `bwr_oil_pipe_monitor` (`getTemperatureC/F`, `getPressure`, `getFlow`, `getFluid`, `getAlarms`, setpoint getters and setters, `getStatus`) and Networking Wrench signals `temperature`, `pressure`, `flow`, `high_temperature`, `low_pressure`, `temperature_setpoint`, `pressure_setpoint` (the two setpoints are commands). The water monitor is unchanged.
 - Recipe: comparator, two glass panes, a lube oil pipe, two iron ingots and a copper ingot (steel, bronze and an advanced circuit with Mekanism). Model built from the water monitor's source on the oil pipe's bore and flanges.
 - Tests: no existing assertion changed. New `LubeOilPipeMonitorTests` (passes oil like a plain pipe in every axis, reads follow the oil line, flags at the setpoints with hysteresis, setpoints saved, signals, CC) and two new stages in the `pipemon` client check (the monitor in an oil line, and its screen).
-
-## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
-
-Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
 ### performance: quick wins from the a66 profile (behaviour unchanged)
 
