@@ -1,0 +1,3 @@
+quick run  C:\Users\14238\Downloads\bwr-mod-handoff\bwr-a67-modeswitch  2026-12-07T15:14:25
+15:16:28 STEP quick-gt exit 1 121s
+15:16:36 FAIL gametests (selected 138 of 1561; 4 required tests failed: ccseesthemodeswitchandcannotturnit, everycomponenttypeischeckedorexemptwithareason, modeswitchsavespositionlockandstoredkey, modeswitchoutputsfollowtheposition)  log C:\Users\14238\Downloads\bwr-mod-handoff\bwr-a67-modeswitch\logs-quick1\quick-gt.log

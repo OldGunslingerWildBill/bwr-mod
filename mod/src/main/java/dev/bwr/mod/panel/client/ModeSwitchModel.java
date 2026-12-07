@@ -45,7 +45,7 @@ final class ModeSwitchModel implements ComponentModel {
             context.box(cx - key, cy - key, 2 * key, 2 * key, 3.3f, 3.8f, 0xD8D8D8, false);
         }
         if (context.lod() == PanelRenderContext.LOD_FULL) {
-            ModelDraw.centreText(context, data.nameAt(position), 0.4f, dial + 0.1f, w - 0.8f, band - 0.3f, 1.3f,
+            ModelDraw.centreText(context, data.nameAt(position).replace('|', ' '), 0.4f, dial + 0.1f, w - 0.8f, band - 0.3f, 1.3f,
                     ModelDraw.ENGRAVED, false);
         }
     }

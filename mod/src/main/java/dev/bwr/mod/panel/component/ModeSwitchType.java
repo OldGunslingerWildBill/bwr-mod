@@ -100,6 +100,12 @@ public final class ModeSwitchType extends PanelInputType {
         storeAll(component, data.position);
     }
 
+    /** SHUTDOWN is on from the start: its output is 1 where every other type's outputs start at 0. */
+    @Override
+    public void onPlaced(PanelComponent component) {
+        onLoaded(component);
+    }
+
     private static void storeAll(PanelComponent component, int position) {
         component.storeOutput(0, position);
         for (int i = 0; i < ModeSwitchData.POSITIONS; i++) {

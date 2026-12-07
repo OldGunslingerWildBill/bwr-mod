@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 public final class ModeSwitchData extends ComponentData implements KeyLockData {
     public static final String TYPE = "reactor_mode_switch";
     public static final int POSITIONS = 4;
-    public static final String DEFAULT_NAMES = "SHUTDOWN,REFUEL,STARTUP,RUN";
+    public static final String DEFAULT_NAMES = "SHUTDOWN,REFUEL,START &|HOT STBY,RUN";
     public static final int MAX_NAMES = 60;
     /** Which positions the key may be taken out in by default: SHUTDOWN and REFUEL (bit 0 and bit 1). */
     public static final int DEFAULT_REMOVABLE = 0b0011;
@@ -26,7 +26,7 @@ public final class ModeSwitchData extends ComponentData implements KeyLockData {
 
     public boolean requireKey = true;
     public long lockCode;
-    /** Comma separated legends, one per position; a blank one reads as the default name. */
+    /** Comma separated legends, one per position; a blank one reads as the default name. A bar in a legend breaks it into two rows. */
     public String names = DEFAULT_NAMES;
     /** Bit i set: the key can be taken out while the handle is at position i. */
     public int removable = DEFAULT_REMOVABLE;

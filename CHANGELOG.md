@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### the Reactor Mode Switch, keys cut on a Key Machine, and locked Key Switches
+
+- **Reactor Mode Switch** (`bwr:reactor_mode_switch`): a keyed four position selector, SHUTDOWN / REFUEL / STARTUP / RUN, with outputs `position`, `shutdown`, `refuel`, `startup` and `run`. It only reports its position; nothing in the mod acts on the plant because of it. The key can be left in the switch (it then turns for anyone) and taken out only at the positions marked key removable, SHUTDOWN and REFUEL by default. A key left in drops when the switch is removed. Computers can read it and cannot turn it.
+- **Key Machine** (`bwr:key_machine`) and **Key Blank** (`bwr:key_blank`): a blank becomes a Panel Key with a hidden random bitting code (`bwr:key_cut` data component; the tooltip shows a short key number and an optional tag name); with an original key in the machine the output is a duplicate with the same code.
+- **Locks:** a Key Switch or Mode Switch keyed with a cut key takes only keys with that bitting, so only the players holding a key cut for it can operate it (for example to start SLC through a Key Switch wired to the pump's `run`). Key it by sneak-clicking with a cut key; re-key with the current key in the other hand. Old Key Switches with a text `KeyCode` and anvil-named keys work exactly as before; no saves are migrated. A new wrench box forgets a lock's key.
+- Not stopped: creative mode, panel edit rights, a key handed to someone, a duplicate.
+- Tests: no existing assertion changed. New `ModeSwitchTests`.
+
 ## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.

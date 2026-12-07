@@ -186,7 +186,7 @@ public final class ModeSwitchTests {
             ModeSwitchData data = (ModeSwitchData) sw.data();
             check(helper, sw.type() == ComponentTypes.REACTOR_MODE_SWITCH && data.requireKey && data.lockCode == 0 && sw.output(0) == 0.0,
                     "a new switch is at SHUTDOWN, key required, not keyed");
-            check(helper, data.nameAt(0).equals("SHUTDOWN") && data.nameAt(1).equals("REFUEL") && data.nameAt(2).equals("STARTUP")
+            check(helper, data.nameAt(0).equals("SHUTDOWN") && data.nameAt(1).equals("REFUEL") && data.nameAt(2).equals("START &|HOT STBY")
                     && data.nameAt(3).equals("RUN"), "default legends");
             s.hands(ItemStack.EMPTY, ItemStack.EMPTY);
             check(helper, !s.operate(sw, OperateAction.PRESS, 1) && !s.operate(sw, OperateAction.TURN, 1)
@@ -297,6 +297,7 @@ public final class ModeSwitchTests {
             s.operate(sw, OperateAction.SET, 2);
             s.configure(sw, config("KeyOut2", true));
             PanelComponent back = PanelComponent.load(sw.save());
+            back.type().onLoaded(back); // what the block entity does for every component it loads
             ModeSwitchData loaded = (ModeSwitchData) back.data();
             check(helper, loaded.position == 2 && loaded.lockCode == CODE_A && loaded.keyIn && loaded.keyBitting == CODE_A
                     && loaded.keyTag.equals("OPS") && loaded.removableAt(2) && loaded.requireKey, "the data round trips");
@@ -305,7 +306,7 @@ public final class ModeSwitchTests {
             ModeSwitchData fresh = new ModeSwitchData();
             fresh.load(new CompoundTag());
             check(helper, fresh.position == 0 && !fresh.keyIn && fresh.lockCode == 0 && fresh.requireKey && fresh.removableAt(1)
-                    && fresh.nameAt(2).equals("STARTUP"), "an empty tag loads the defaults");
+                    && fresh.nameAt(2).equals("START &|HOT STBY"), "an empty tag loads the defaults");
             ItemStack key = loaded.keyStack();
             check(helper, PanelKeyItem.bitting(key) == CODE_A && PanelKeyItem.cut(key).tag().equals("OPS"), "the stored key is rebuilt whole");
         });
