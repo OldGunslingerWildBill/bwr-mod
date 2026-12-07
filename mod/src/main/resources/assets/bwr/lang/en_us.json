@@ -944,7 +944,7 @@
   "status.bwr.core_spray_sparger.sparger_segment_set_to_which_belongs_block_s": "Sparger segment set to %s, which belongs %s block(s) above the top of active fuel",
   "status.bwr.rpv_water_injection_port.port_disconnected_use_a_formed_vessel_wall_outward": "Port disconnected: use a formed vessel wall, outward flange, and the required elevation.",
   "status.bwr.rpv_water_injection_port.water_port_connected_to_reactor_at": "Water port connected to reactor at %s",
-  "status.bwr.rhr_heat_exchanger.up_to_27_1_mw_requires_both_water": "Up to 27.1 MW; requires both water circuits.",
+  "status.bwr.rhr_heat_exchanger.up_to_27_1_mw_requires_both_water": "Heat moved follows the water flowing through both sides (about 27 MW at 10,000 / 4,000 gpm); requires both circuits.",
   "status.bwr.rhr_heat_exchanger.cooling_water_blue_in_cyan_out_separate_circuit": "Shell side (river cooling water): blue IN / cyan OUT. Separate circuit.",
   "status.bwr.rhr_heat_exchanger.pool_water_red_in_amber_out_use_an": "Tube side (RHR pool water): red IN / amber OUT. Use an RHR pump.",
   "status.bwr.rhr_heat_exchanger.full_size_footprint": "Places a full-size vertical unit, 3 wide x 8 high x 3 deep, centred on the clicked block. Leave it all clear.",

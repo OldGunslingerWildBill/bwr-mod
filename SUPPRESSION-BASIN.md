@@ -321,8 +321,8 @@ These documents were read online; the geometry is original game work, and the na
 
 ## Current thermal model
 
-- Maximum exchanger duty: **27.1 MW** (both forms), limited by actual primary flow, pool
-  temperature and secondary-water availability.
+- Exchanger duty: counterflow effectiveness-NTU from the actual tube and shell flows and inlet temperatures (K = 503 kW/K
+  at 10,000 / 4,000 gpm, the Browns Ferry 265 Btu/s-F); about **27 MW** at 90 C pool water and 35 C service water, no fixed cap.
 - Separate cold and hot buffers: **12,000 kg each**; secondary flow up to
   **2,400 kg/s**. These are gameplay ratings, not a vendor-certified design.
 - Secondary inlet uses the actual water temperature. Heat gain is bounded by

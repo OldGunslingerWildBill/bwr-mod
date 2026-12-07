@@ -13,6 +13,7 @@ public final class HeatExchangerPeripheral implements IPeripheral {
         m.put("coldWaterKg",p.cold());m.put("hotWaterKg",p.hot());m.put("heatRejectedMW",p.heatMW());m.put("hotWaterC",p.hotTemperatureC());m.put("coldWaterC",p.coldTemperatureC());m.put("primaryFlowKgPerS",p.primaryFlow());m.put("secondaryFlowKgPerS",p.secondaryFlow());m.put("primaryOutletC",p.primaryOutC());
         // Shell-and-tube names: the tube side is the RHR water, the shell side is the cooling water.
         m.put("primaryInletC",p.primaryInC());m.put("secondaryInletC",p.secondaryInC());m.put("secondaryOutletC",p.secondaryOutC());
-        m.put("dutyMW",p.heatMW());m.put("shellOutletBackedUp",p.hotFill()>=.95);return m;
+        m.put("dutyMW",p.heatMW());
+        m.put("primaryFlowGpm",p.primaryFlow()/dev.bwr.core.pool.RhrHeatExchanger.GPM_KG_S);m.put("secondaryFlowGpm",p.secondaryFlow()/dev.bwr.core.pool.RhrHeatExchanger.GPM_KG_S);m.put("shellOutletBackedUp",p.hotFill()>=.95);return m;
     }
 }

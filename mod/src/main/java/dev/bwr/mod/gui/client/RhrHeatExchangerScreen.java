@@ -33,13 +33,15 @@ public class RhrHeatExchangerScreen extends BwrScreen<RhrHeatExchangerMenu> {
                         .tip("The tube-side ports on the block are the red one and the amber one."),
                 Layout.row("Inlet temperature", () -> menu.primaryFlow > 0 ? num(menu.primaryIn, 1) : "No flow", () -> menu.primaryFlow > 0 ? "\u00B0C" : ""),
                 Layout.row("Outlet temperature", () -> menu.primaryFlow > 0 ? num(menu.primaryOut, 1) : "No flow", () -> menu.primaryFlow > 0 ? "\u00B0C" : ""),
-                Layout.row("Flow", () -> num(menu.primaryFlow, 1), "kg/s"));
+                Layout.row("Flow", () -> num(menu.primaryFlow, 1) + " kg/s", () -> "= " + grouped(menu.primaryFlow / dev.bwr.core.pool.RhrHeatExchanger.GPM_KG_S, 0) + " gpm")
+                        .tip("Design 10,000 gpm through the tubes. Less flow on either side moves less heat."));
         var shell = Layout.card("Shell side: river water",
                 Layout.legend(() -> "Ports", () -> "blue, cyan", t -> t < 0.5 ? SHELL_IN : SHELL_OUT)
                         .tip("The shell-side ports on the block are the blue one and the cyan one, from the intake pump to the outlet chute."),
                 Layout.row("Inlet temperature", () -> num(menu.coldTemperature, 1), "\u00B0C"),
                 Layout.row("Outlet temperature", () -> menu.secondaryFlow > 0 ? num(menu.hotTemperature, 1) : "No flow", () -> menu.secondaryFlow > 0 ? "\u00B0C" : ""),
-                Layout.row("Flow", () -> num(menu.secondaryFlow, 1), "kg/s"));
+                Layout.row("Flow", () -> num(menu.secondaryFlow, 1) + " kg/s", () -> "= " + grouped(menu.secondaryFlow / dev.bwr.core.pool.RhrHeatExchanger.GPM_KG_S, 0) + " gpm")
+                        .tip("Design 4,000 gpm through the shell, 10,000 gpm at most. The heat moved follows this flow."));
         var duty = Layout.card("Duty",
                 Layout.row("Heat transferred", () -> num(menu.heat, 2), "MW"),
                 Layout.row("Water held, cold / heated", () -> big(menu.cold) + " / " + big(menu.hot), "kg"));
