@@ -5,15 +5,14 @@ Realistic BWR 0.1.0-alpha.62 — Control panels, annunciator boxes and the feedw
 • New Redstone Converter: link a panel switch or button to vanilla/other-mod redstone machinery. Old converter links need relinking.
 • Alarm sounds: TEST is the horn, ACK is a plain click, cleared alarms ring back with a soft continuous bell.
 • Vessel level: shutdown, upset and fuel-zone ranges, the real flange height, flood-up into the head, and a solid, hollow, swimmable vessel.
-• Containment: Mekanism nitrogen, hydrogen recombiners, ring suppression pool, dry casks (sealed out of the pool), and shield plugs lifted by the crane now open and reseal the room.
+• Containment: Mekanism nitrogen, H2 recombiners, ring suppression pool, dry casks sealed out of the pool, crane-lifted shield plugs open/reseal the room.
 • Feedwater heaters and MSR with the real drain cascade on steam lines, condenser inlets anywhere on the shell, and a cascade valve whose bypass goes to the condenser.
 • Feed pump turbine: lube oil from the main system with a new auxiliary oil pump, a reheat steam inlet, exhaust into the heater cascade.
 • Oil Filter Housing is now a real 3x3x1 duplex filter; the aux oil pump is a two-block set. Old ones are kept as legacy.
-• Lube Oil Valve is now a gear-operated hand valve with 12 positions (scroll to turn it), an animated 0-50-100 % pointer and OPEN/SHUT dome.
-• Generator Cooling Skid at full size (5x3x2): stator cooling water unit plus hydrogen gas station.
-• Heat exchangers (RHR, fuel pool, RWCU) move heat by the water flowing through them, no fixed MW caps; gpm readouts.
-• New Pipe Process Monitor for water lines: temperature, flow and radiation, alarms, CC and panel signals.
-• Performance: lighter server ticks (big-machine checks, turbine train, reactor checks) and client renderer fixes.
+• Lube Oil Valve: gear-operated hand valve, 12 positions (scroll), animated pointer and OPEN/SHUT dome. Generator Cooling Skid at full size (5x3x2).
+• RHR, fuel pool and RWCU heat exchangers: heat follows the water flow, no fixed MW caps.
+• New Pipe Process Monitor: water temperature, flow, radiation and alarms.
+• Performance: lighter server ticks and renderer fixes.
 • Turbine hall roar, dry-bearing wail and bearing smoke.
-• Lots of bug-hunt fixes (physics, annunciators, CC, dropped items) and faster test tools.
+• Lots of bug-hunt fixes.
 • Back up your worlds first. Full notes: RELEASE-NOTES-ALPHA62.md and CHANGELOG.md.
