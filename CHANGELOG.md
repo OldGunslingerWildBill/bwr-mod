@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased: the Oil Filter Housing at full size (3 x 3 x 1)
+## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
+
+Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
+
+### the Oil Filter Housing at full size (3 x 3 x 1)
 
 - **A real-size duplex filter.** The Oil Filter Housing is now three blocks wide, three high and one deep: two 30 inch vertical filter vessels with hinged, swing-bolted covers, a six-port transfer valve between them, a pressure-equalising line with its valve, a vent and a drain valve on each vessel, a differential pressure gauge, inlet and outlet flanges, all on a skid. Modelled in Blender to the proportions of real turbine lube oil duplex filters (TURBINE-AUX.md lists the references and the dimensions matched); nothing copied.
 - **It shows its state.** The transfer valve's red lever points at the vessel in service, which has a green band and lamp (amber on the other), and the cover of the vessel out of service stands open when its slot is empty.
@@ -9,7 +13,7 @@
 - **Old saves.** A one-block housing from an older world loads and works exactly as before, with its cartridges, their loads and the side in service; it can no longer be placed. Right-click it with an Oil Filter Housing item to rebuild it at full size in place (same cartridges and transfer valve, item not used up) when the block on each side and the two rows above are free; otherwise it says so and stays as it is. Nothing converts by itself. Block state: `formed` and `cell` added (`formed=false`, the default, is the old housing); no NBT key added or renamed.
 - Recipes unchanged. The item is now a full-size machine item (size and placement lines in its tooltip).
 - Tests: no existing assertion changed. Three new GameTests in `OilFilterTests` (bolted on a tank it filters; an old one-block save loads, keeps its cartridges and rebuilds in place; breaking any cell drops the block and the cartridges) and one in `OilPipingTests` (in-line on the return line). The turbine auxiliaries client check has two more pictures and checks the full-size housing on the client.
-## Unreleased: the auxiliary oil pump at its real size
+### the auxiliary oil pump at its real size
 
 - **The Feed Pump Turbine Auxiliary Oil Pump is now a real-size pump set, two blocks wide** (2 x 1 x 1 m): a three-screw pump with inline DN 100 nozzles and a built-in relief valve, a coupling under its guard and a 15 kW TEFC motor in IEC frame 160L (fins, fan cowl, terminal box, lifting eyes) on a channel baseplate on a concrete plinth, with gauges, a discharge check valve and a start/stop station. Modelled in Blender from manufacturers' dimension sheets (ABB M2AA 160 L-4, Leistritz L3NG size 70); sizes and sources are in TURBINE-DRIVEN-PUMPS.md, *The auxiliary oil pump set*. 4,908 to 6,808 source triangles.
 - **Placing:** aim at the block where the pump end goes; the motor takes the block on the left as you look at the front. If that block is taken, nothing is placed.
@@ -18,7 +22,7 @@
 - Code: `RftAuxOilPumpBlock` (a `TurbineAuxBlock` with a `cell` property; the full-size machines' contract of one controller, every cell answering for it and break-one-break-all, without extending `BigMachineBlock`).
 - Tests: no existing assertion changed (the existing `RftOilTests` place the pump cell alone, so they now cover old saves). One new GameTest in `RftOilTests`: the two cells, the motor set on first use of an old pump, FE and redstone through the motor cell, either cell resolving to the pump, break-one-break-all, and placement refused without room. The turbine pump shots gained a picture of the piped set (`rfpt-aux-oil-pump.png`).
 
-## Unreleased: the feed pump turbine's lube oil, steam sources and exhaust
+### the feed pump turbine's lube oil, steam sources and exhaust
 
 - **Lube oil from the main turbine oil system.** A Turbine-Driven Reactor Feed Pump (current model) has two Lube Oil Pipe connections on its console: **supply** (blue) and **drain** (brown). Pipe a Main Oil Tank's suction outlet to the new **Feed Pump Turbine Auxiliary Oil Pump** (`rft_aux_oil_pump`: AC, 15 kW, switched by its screen, redstone, a panel or CC `bwr_rft_aux_oil_pump`), the pump to the supply connection, and the drain into the main turbine's return line upstream of the filter housings.
 - **The turbine's own shaft-driven oil pump.** It delivers with the square of speed (all of it from 90 % speed) and carries the bearings alone from 86 % speed. Start on the AC pump, then stop it yourself once the turbine is up to speed. Nothing changes over for you.
@@ -30,7 +34,7 @@
 - **Model:** the feed pump turbine gained the low-pressure inlet (with its LP stop valve) and the two oil flanges (16,342 to 19,094 source triangles; the four existing flanges did not move). New one-block model for the auxiliary oil pump (4,908 triangles).
 - Tests: no existing assertion changed. Core `RftLubeTest` (4). GameTests `RftOilTests` (7, namespace `bwroil`) and one in `FeedwaterHeatingTests` (a feed pump turbine on a tee from the MSR outlet runs on reheat steam and the LP turbines' steam drops by what it takes). The turbine pump shots pipe the new inlet and the oil loop and save a tenth picture.
 
-## Unreleased: turbine hall sounds (the roar, a dry bearing's wail and its smoke)
+### turbine hall sounds (the roar, a dry bearing's wail and its smoke)
 
 - **A running turbine hall roars.** Every HP and LP section whose shaft turns makes a deep, steady roar of steam and machinery (mostly under 500 Hz, a little steam hiss). It follows the load: quiet for a set turning with no steam (volume 0.4, heard within 16 blocks), 1.2 at half load, 2.0 at full load (32 blocks). A set that does not turn is silent.
 - **A bearing run dry of oil wails.** When a section's bearing metal passes 115 C (where the shaft starts to take bearing damage) and its shaft turns, the bearing screams: a high, unsteady, grinding metal-on-metal wail (2 to 5 kHz), nothing like the clean overspeed whine. It starts barely audible and gets louder and a little higher as the bearing heats and the damage builds, up to 40 blocks' range just before the oil lights at 300 C. It stops when the bearing cools under 115 C or the shaft stops. Only on a train with an oil system (the others have no bearing model).
@@ -40,7 +44,7 @@
 - Saves and network: nothing new is saved. A section's update tag gains `BearingSmoke` (0 to 8, only when not 0); a generator, which sent no block-entity updates, sends one when its bearings start or stop smoking. Power modules now have a client ticker, which does nothing unless the bearings smoke.
 - Tests: no existing assertion changed. Three new GameTests in `TurbineSoundTests`: an oil-starved set starts to wail and smoke past 115 C and both grow with the damage; the wail stops when the bearing cools or the shaft stops (the hot bearings still smoke); the roar follows the load and is silent at standstill. The turbine hall client check has a thirteenth picture, `bearing-smoke`, and decodes the five new files with the game's decoder (length, level, band).
 
-## Unreleased: a steam valve in the heater cascade
+### a steam valve in the heater cascade
 
 - **A steam valve throttles a cascade line.** Put a Turbine Steam Control Valve in any steam line of the heater cascade (MSR outlet to HP 1, heater to heater, last heater to the condenser). The line passes the valve's opening (0 to 1) of what it carries. Closed: the whole cascade below the valve gets nothing from above. Half open: half.
 - **What the valve holds back is not lost.** It goes straight to the condenser as the heater's alternate path, with its enthalpy, to the condenser that line ends at (or the one the heaters below it cascade to). The heaters below count only the heat that arrives, so they draw more extraction steam. With no condenser reachable the mass is lost as before (readout NOT CONNECTED) and also counted (`valveBypassLostKg`). Before, a closed valve in a cascade line lost the mass.
@@ -50,7 +54,7 @@
 - **Developer tools:** `-PbwrGameTests=<classes or methods>` runs only the GameTests whose class or method name starts with an entry (any namespace; it prints how many it selected and stops if none), and `gates\quick.ps1` runs those plus a few client checks without the rest of the gate (TESTING.md, "Quick runs").
 - Tests: no existing assertion changed. `HeaterDrainCascadeTest` test09 (the throttled line at 1, 0.5, 0 and an invalid fraction); GameTest `aSteamValveInTheCascadeLineThrottlesItAndTheRestGoesToTheCondenser` (a valve in the HP 2 to LP 3 line: the split, no mass lost, extraction rising as it closes).
 
-## Unreleased: annunciator window modes, engraved switch lamps
+### annunciator window modes, engraved switch lamps
 
 - **Per-window Mode: Alarm, Silent or Indicator.** Every annunciator window (each tile of an Annunciator Box, and the old single window) has a Mode, chosen in the panel editor's settings column under the condition and the reset mode (hover it for the explanation). **Alarm** is the default and what every window did before: the full ISA-18.1 sequence, fast flash and horn, steady at ACK, ring-back with the bell. **Silent** keeps the same flashing, ACK and RESET but never starts the horn or the ring-back bell: for windows that are often lit. **Indicator** is a plain ON/OFF light: steady while its condition is true, dark when false, no flashing, no horn, no bell, nothing to acknowledge; ACK, RESET and SILENCE do not touch it. TEST still lights it like every window with wording (blank tiles stay dark).
 - **Horn and bell:** a Silent window and an Indicator are left out of the group's horn and bell logic entirely. They do not start, hold or restart either sound and do not count as unacknowledged, so a board's horn stops at the ACK of its last Alarm window even while a Silent one still flashes. Setting a sounding window to Silent or Indicator stops its horn at once.
@@ -67,7 +71,7 @@
 - The editor's settings column gained a row; on a short window (GUI under 270 pixels tall) its rows sit a little closer so the new row clears the status line.
 - Tests for the window modes and the engraving: no existing assertion changed. New GameTest class `AnnunciatorModeTests` (5 tests): Silent flashes and acknowledges but never starts, holds or restarts the horn or bell; Indicator is steady, ignores ACK, RESET and SILENCE, starts no sound and lights on TEST; the mode round-trips through save, sync, the tile edit and CC; saves from before the setting load as Alarm. New GameTest in `SwitchDirectionTests`: the red lens reads CLOSE and the green OPEN, white, uppercase, no setting, the engraving inside its own lens at every size. The `anngrid` client check (`GridClientCheck`) now also presses the editor's Mode button (a flashing tile made Silent keeps flashing, a steady one made an Indicator is a plain steady light) and takes `annunciator-modes-editor.png` and the switch lamp close up `switch-lamp-close-open.png`, then the target flag close ups `switch-flag-close-open-ge.png` and `switch-flag-close-open-westinghouse.png`. New GameTest in `SwitchDirectionTests`: the target flag reads CLOSE when red and OPEN when green, blank when neutral, the engraving inside the flag's face of every model at every size and row aspect.
 
-## Unreleased: the heater cascade (MSR to the HP heaters, down the string, to the condenser)
+### the heater cascade (MSR to the HP heaters, down the string, to the condenser)
 
 - **Water beside the vessel no longer rebuilds it.** Water or lava lying in an empty corner cell of the vessel shell was counted as a connection: it drew a nozzle spool and, as it flowed, changed the vessel's drawn shape at the next five-second sweep, so its mesh was built and uploaded again while nothing moved (the building crane client check's "meshes were uploaded again while standing still"). Fluids are no longer ports.
 
@@ -82,14 +86,14 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **Older builds and saves.** Saves load: new NBT keys only (`DrainHoldKJ`, `ReheaterHoldKg`, `ReheaterHoldKJ`, all defaulted), and six new condenser block state flags that default to off. A drain that was water-piped to a condenser make-up flange keeps working: the water pipe no longer joins the flange, but one still standing on it is followed to the make-up flange. An MSR drain now reaches the hotwell with its real enthalpy (it was a fixed 100 C). An unpiped heater drain still cascades by string order.
 - Tests: no existing assertion changed. New core class `HeaterDrainCascadeTest` (8 tests). New GameTest `theMsrDrainsCascadeThroughTheHeatersToTheCondenserAndSaveExtraction`. The condenser client check has a twelfth picture, `drain-inlet`.
 
-## Unreleased: alarm sounds and blank annunciator tiles
+### alarm sounds and blank annunciator tiles
 
 - **TEST tone is the alarm horn:** the annunciator TEST sound (`annunciator_test_tone`) is now the same samples as the alarm horn, encoded the same way, so it loops seamlessly. It was the ring-back bell. The event and file name are unchanged.
 - **Acknowledge sound is just the button click:** `alarm_acknowledge` is the plain panel button click; the falling blip is gone. The event name is unchanged.
 - **Blank annunciator box tiles stay dark:** a tile with no wording (all four lines empty) never lights or flashes, not on an alarm, not on ring-back and not during TEST. If such a tile is wired, the horn and ACK still work. Old single windows are unchanged. Guide and docs updated.
 - Tools: the sound audit's length windows for the two sounds follow (0.26 to 0.30 s and exactly 2.56 s); the stale bell timing in the horn instance's javadoc is fixed. New GameTest: a blank tile stays dark in alarm, ring-back and TEST.
 
-## Unreleased: a66 fix batch (fuel cycle, CC API, power and data)
+### a66 fix batch (fuel cycle, CC API, power and data)
 
 - **Dry cask:** a loaded, unsealed cask may now be lifted out of the pool onto a dry pad and sealed there (lift, drain, dry, weld); unsealing still happens in the pool. A cask goes onto a transporter only when sealed. Cask screen, guide and DRY-CASK-STORAGE.md say so.
 - **Nothing is lost when a machine is broken:** a HIC broken on a non-controller cell keeps its waste; the drum compactor, HIC station and filter skid drop their contents; the turbine aux machine drops whole oil drums and hydrogen cylinders; the RWCU demineralizer drops spent resin as spent resin; a broken rack reaches its pool through the registry.
@@ -100,7 +104,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - Tests: no existing assertion changed. New core test for the off-gas stack release.
 
 
-## Unreleased: panel, annunciator and converter fixes (a66 hunt)
+### panel, annunciator and converter fixes (a66 hunt)
 
 - **Annunciator, manual reset:** a Reset = Manual tile that was acknowledged after its condition cleared now stays steady until RESET. It used to fall back to slow flash and the ring-back bell as soon as any other tile of the box changed (every tile was re-judged for every input).
 - **Annunciator box, cost:** only the tile whose input changed is judged; the horn and bell edges of a whole sample are acted on once per block instead of walking the connected board for every tile; a re-bind or edit of one tile only reads that tile quietly, so another tile's real alarm in that moment still sounds; a silenced bell no longer restarts when another tile of the box goes back into alarm.
@@ -112,7 +116,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **Checks:** the panel client check no longer prints PASS when a switch input sequence failed, or when its stage filter matched nothing; the save check has a short "removed on purpose" list (owner-approved, only `FlagRed`); new tests for the above and a CC test of the box calls.
 - **Docs:** the changelog type id (`bwr:annunciator_box`), the box in CONTROL-PANELS.md, a converter section in SIGNALS.md, the control switch legend sentence in PANEL-MODELS-SPEC.md, the recipe tool and desk docs name `annunciator_box`.
 
-## Unreleased: annunciator tiles are wider than tall, and the editor's outline sits on the tile
+### annunciator tiles are wider than tall, and the editor's outline sits on the tile
 
 - **Tiles are now rectangles, about 1.5 : 1, like the windows of a real box (the owner's reference, ANN PANEL P603-A7).** A tile takes 3 panel cells across and 2 down (it was 1 x 1). The size of a box still counts tiles, and the seven sizes are the same: 16x12 (192 tiles), 12x8, 8x8, 8x6, 6x4 (24 tiles), 4x6 and 3x6. What changed is the room a box takes on the board: 3 cells a column and 2 a row, so a 6x4 box covers 18 x 8 cells and a 16x12 box 48 x 24 (3 blocks wide, 1.5 tall). Placement, the green/red ghost, overlap checks and the item you get back all use those cells. Every tile of a box is the same size; the frame runs round the outside.
 - **The engraving is bigger.** Four lines are fitted to the tile's own face, which is now both taller and wider, so the same text is cut about twice as large and a line holds more letters before it shrinks.
@@ -123,7 +127,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **Saves.** The old single window (`bwr:annunciator`) is untouched. A box placed by a test build before this change (one cell a tile) keeps the cells it had: it loads where it was with its tiles and settings, drawn square in those cells, and moves onto nothing. Pick it up and place it again to get the new shape.
 - Tests: `AnnunciatorGridTests` has two new tests (9 in all): a 6x4 box is 24 equal tiles about 1.5 : 1 on 18 x 8 cells, the cells are really taken, the item comes back the same size, a one-cell-a-tile save loads unchanged; and the outline and the pick land on the faces the box model really emits (every tile, two box sizes, two screen sizes, a vertical and a sloped board, to a hundredth of a pixel). No assertion of an existing test changed; the fixtures of six of them did, because a box no longer fits one panel block: each now builds a wall 3 blocks by 2 first, and the 16x12 box of the first test stands at row 8, under the taller 6x4 box, not at row 4. The client check `anngrid` now uses two boards, reads the frame it drew to measure the selected tile against its outline, and goes back to an edited tile and leaves with an unsent edit from 9 blocks away.
 
-## Unreleased: a66 hunt fixes, vessel level, thermal and flow, safety systems
+### a66 hunt fixes, vessel level, thermal and flow, safety systems
 
 - **Lifting the head over water above the flange now moves that water to the well mapping at once** (H3-2). Before, water that stood in the head's dome kept the dome's level curve after the head came off (or a stud was backed off): with a usable well the level jumped to the head top and stayed there while the well took hundreds of cubic metres, and a reload changed the level. Now `setWellSpilling(true)` drops to the well mapping immediately. The reverse (seating the head, or tensioning the studs, over a flooded well) is kept and saved: the water over the flange is saved with the mapping it was read through (`WaterInHead`, absent in older saves) and a reload gives it back, so the level is the same after a reload either way. New `PressureVessel.isWaterInHead()`.
 - **Water inside the closed head is no longer drawn as well water, and a cavity drain port refuses while the head is sealed** (H3-1). New port state "head on".
@@ -137,7 +141,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - Not done: H3-4 (shutdown range above +400 on tall vessels), H3-5 (steam space never shrinks when water-solid), H3-9, H4-7, H4-8, see the fix report.
 - Tests: `PressureVesselClosureTopTest` 13 and 14 (head lifted over dome water, reload), `ContainmentSteamTest` 20 and 21 (wall condensate balance, purge to 2%), `SuppressionPoolTest` (no overheating past saturation).
 
-## Unreleased: control switches turn right for on, red is on
+### control switches turn right for on, red is on
 
 - **Every control switch now follows US plant practice** (the owner's rule, 2026-12-05): turning the handle to the **right** is the on action (START a pump, OPEN a valve, CLOSE a breaker) and turning it to the **left** the off action (STOP, TRIP, CLOSE a valve). **Red means on and green means off**, always.
 - **What was wrong.** Clicking, scrolling, the outputs and the classic look already agreed: the right third of the switch is position +1, the "open" output. The General Power and Westingapartment pistol-grip models did not: they turned the grip clockwise for position -1 and printed the left position's legend on the right, so a click on the right swung the handle to the left legend. Now position +1 turns the grip clockwise, its top (the pointer) points at the right legend, and the right legend is the on legend in every style. The grip's long tail swings the other way, as on the real switch.
@@ -148,7 +152,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **Two switch sounds.** Marsh's recording holds two events: the handle turned into its position and the handle returning to the middle. `bwr:control_switch_detent` (the first, unchanged) now plays only when the handle is turned to the left or right position, and the new `bwr:control_switch_return` ("Control switch returns", 0.15 s, the second event, same fades and peak; Switch sound by Marsh, from OpenLWR, used with the author's permission) plays when it goes back to the middle, by the spring or by hand. `tools-make-alarm-sounds.py` cuts both; every other sound file is byte for byte the same. Credited in SOUND-CREDITS.md, THIRD-PARTY-NOTICES.md and docs/ALARM-SOUNDS.md.
 - Tests: new `SwitchDirectionTests` (5): the on legend is on the right in every style and size, the grip's pointer points at the legend of its position in every style, red is the on lamp, the right side is the on action and an old saved switch sends what it always sent, the turn and return sounds. Existing assertions changed with the owner's approval, all in the 3D reading of the switch: PanelModelTests handle angles (+1 is now +45 clockwise), the handle's tail direction, the legend sides (OPEN right, CLOSE left; START right, TRIP left), the target flag (red after +1) and the flag setting test (now "the flag colour is not a setting"); PanelSwitchInputCheck's expected flag colour.
 
-## Unreleased: the Redstone Converter
+### the Redstone Converter
 
 - **New block, the Redstone Converter (`bwr:redstone_converter`).** A small adaptor that lets a panel switch or button run redstone machinery (vanilla and other mods). Place it against the machine, or a block that leads to it; it gives that block redstone strength 15 while ON and nothing while OFF, strong power, from the face it was placed against only (the other five sides stay quiet, so it cannot switch what it was not put against). It latches like a breaker and saves its state (`On`, written only when on).
 - **Link:** right-click the converter with the Networking Wrench (it is a signal device: `on`, `off`, and the commands `turn_on`, `turn_off`, `toggle`, `follow`), then right-click a switch or button on a panel. Same link range, permission and Unlink (the converter's Networking screen) as every other link; a missing converter shows broken as usual.
@@ -159,7 +163,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - Art: a simple textured box with a front contact plate and a lamp on the back (`tools-make-converter-assets.py`); no Blender model.
 - Tests: `RedstoneConverterTests` (15). One existing assertion changed with the owner's approval: `FabricationDeskTests` counts 45 desk recipes, not 44, and lists `redstone_converter` in the switches tab.
 
-## Unreleased: the annunciator box (a grid of tiles)
+### the annunciator box (a grid of tiles)
 
 - **A new part, the Annunciator Box, replaces the single annunciator window.** A box of `W x H` cells is `W` columns by `H` rows of tiles, one tile per cell, in a black frame with thin dark gaps, like the real ANN PANEL P800-C5. A 6x4 box has 24 tiles; a 16x12 has 192. The seven sizes are 16x12 (a new item starts here), 12x8, 8x8, 8x6, 6x4, 4x6 and 3x6. Every tile starts blank and dark, with no text and no signal, and never alarms. Each tile is set up on its own: four lines of text, colour, alarm condition, setpoint, deadband, group and reset mode, and its own input.
 - **Every tile is a full window.** Each has its own ISA-18.1 sequence: a tile alarms, flashes, is acknowledged, rings back and resets by itself. A new alarm on any tile sounds the board's horn once however many tiles alarm; the ring-back bell likewise. ACK, RESET and SILENCE (the control module or a pushbutton with the role) act on the tiles of their group number, across every box of the connected boards. TEST flashes every tile of every connected box, blank ones too, with the tone, and changes no state. Nothing here acts on the plant.
@@ -170,11 +174,11 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **CC:Tweaked.** `bwr_panel` gains `getTile(label, row, column)`, `getTileByIndex(label, index)`, `getTiles(label)`, `setTile(label, row, column, value)` (a CC-wired tile's value, like `setPort`) and `setTileText(label, row, column, lines)`. Rows, columns and indexes count from 1. A tile's input port is named `r<row>c<column>`, so `get(label).inputs` and `setPort(label, "r2c3", value)` work too. An old window keeps its `input` port and answers the tile calls as row 1, column 1.
 - Tests: `AnnunciatorGridTests` (24 blank tiles, each tile alarms alone, horn and bell edges, ACK / RESET by group, TEST, sparse save and load, full sync, an old window loading unchanged, setting up and binding a tile, a ray through every tile centre on four sizes). One existing test changed with the owner's approval: `FabricationDeskTests` PARTS entry `annunciator` is now `annunciator_box` (the desk recipe moved). Client checks: `editor` with pictures `annunciator-grid-*.png`.
 
-## Unreleased: the control switch sound
+### the control switch sound
 
 - **Control switches sound real.** `bwr:control_switch_detent` is now a recording: Switch sound by Marsh, from OpenLWR, used with the author's permission (2026-12-05; credited in SOUND-CREDITS.md and THIRD-PARTY-NOTICES.md). `tools-make-alarm-sounds.py` cuts one turn (0.20 s) from `art/sounds/control_switch_detent_source.wav`, fades it and matches its peak to the other clicks. It plays when a turn-handle control switch steps into a position, as before; push-turn, key and toggle switches, pushbuttons and relays are unchanged. Every other sound file is byte for byte the same.
 
-## Unreleased: the real flange and flood-up to the head
+### the real flange and flood-up to the head
 
 - **The vessel's flange is now at its real height, +225 in on Columbia's proportions** (it was +60 in, the top of the narrow range). The number comes from the drawn vessel: the profile's flange face mapped back to inches, so the physics, the drawn water and the cavity seal's lip agree exactly on every build, and the water is drawn true to the drawn vessel's scale all the way up to the lip (it used to be stretched from +30 in).
 - **Flood-up with the head on:** the vessel holds water from +60 up through the separator and dryer region, past the flange and into the head (a dome of the real 251 in inside diameter, then the 2 in vent line) up to the top tap of the shutdown range. The shutdown range follows the whole way (0 to +400 in on Columbia). The narrow and wide ranges peg at +60 and the upset range at +180. Past the top of the head the level stays there and the water is still counted. The steam volume is the calibrated pressure constant and does not shrink with the water, so it stays positive and the pressure model is unchanged.
@@ -184,7 +188,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - Old saves load: the water is kept in kilograms and nothing is made or lost. Water that stood in the old +60 well now stands in the vessel body below the real flange (or higher in the well if there was a lot of it), and nothing spills. No new saved data.
 - Tests: `PressureVesselClosureTopTest` (12), `theFlangeTheDrawnLipAndTheHeadAgreeOnEveryBuild`, `aClosedVesselFloodsToTheHeadAndTheRangesReadAsTheyShould`, `theShutdownRangeHasNoSignalWithTheHeadOff`. One existing assertion changed with the owner's approval: VesselInternalsTests "+60 in reaches the lip" is now "the flange level reaches the lip". Tests that set the level to the flange now ask the vessel for its flange.
 
-## Unreleased: the annunciator panel editor
+### the annunciator panel editor
 
 - **A zoomed view of an annunciator panel.** Plain right-click a panel that holds annunciator windows with the Panel Wrench (or the Networking Wrench with no machine selected). The camera comes up to frame the whole joined panel, with room on the left for a settings column. The camera is client only and detached: you do not move, and Esc brings the view back. It frames windows of every size (8x6, 8x8, 12x8, 16x12, 6x4, 3x6, 4x6 and the retired 1x1 and 2x2).
 - **Hover and select.** The window under the cursor gets a white outline; a click selects it (outlined too). The pick is a ray from the mouse through the framed camera onto the panel's 16-cells-to-a-block face grid.
@@ -195,7 +199,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **Gestures fixed.** With an annunciator panel selected on the Networking Wrench (for linking a control module), a plain click on any part used to try the module link and fail. Now only a control module or ACK / RESET button links; any other part opens its binding screen, which says no machine is selected. Final table: plain click on an annunciator window or bare spot opens the zoom view; with a machine selected it adds the machine; sneak-click selects the panel for a module link (as before); plain click on a module with a panel selected links; sneak-click a module lists its links; every other part keeps its screen; the Panel Linker and the CC window are untouched.
 - Tests: `PanelEditorTests` (namespace `bwreditor`, five tests), and the client check `editor` (`EditorClientCheck`) with pictures `annunciator-editor-*.png`. New lang keys; guide chapter "Control room", page "Annunciators: setting up" rewritten within its limit.
 
-## Unreleased: TEST flashes every connected board, with a test tone
+### TEST flashes every connected board, with a test tone
 
 - **Holding TEST on an annunciator control module now flashes every annunciator window on every connected board**, whatever its group number (it used to light the windows of the module's own group steady). All windows flash together, twice a second, over the same connected panel blocks that ACK and RESET reach; a board that does not touch is not tested. When TEST is let go each window shows what it showed before.
 - **The ring-back bell sounds while TEST is held.** New looping sound event `bwr:annunciator_test_tone` ("Annunciator test tone sounds"): at the owner's request it is the same soft bell as the ring-back bell `alarm_clear`, a ding every 0.75 s, made by the same function of `tools-make-alarm-sounds.py` so the two cannot drift (it was first a two-tone warble). One per connected set of boards however many TEST buttons are held; it stops when the last one is let go, when the module or its panel is broken, on chunk unload and on logout. It follows the `alarmHornVolume` option and the Blocks slider.
@@ -203,7 +207,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - `tools-audit-sounds.py` knows the new file (the bell's bounds: 1.46 to 1.54 s, 4.6 to 24 kB). `AlarmHornPayload` carries a kind (horn, bell, test tone) instead of the bell flag. No new saved data.
 - Tests: `testHeldSoundsOneToneForTheConnectedSetAndChangesNoWindow`, `aTestButtonNobodyHoldsLetsGoAndItsToneStops` (PanelInputTests), `testHeldOnTheDeskPutsEveryGroupOfAConnectedHeaderStripUnderTest` (AnnunciatorBoxTests). One existing assertion changed with the owner's approval: AnnunciatorBoxTests "TEST held: group 1 is lit, group 2 is not" now reads "TEST held: every group is under test, whatever the module's group".
 
-## Unreleased: a control module linked to an annunciator panel
+### a control module linked to an annunciator panel
 
 - **An Annunciator Control Module, or a pushbutton with the ACK or RESET role, can be linked to an annunciator panel that does not touch its own board.** Hold the Networking Wrench, sneak and right-click the annunciator panel (anywhere on the block: a header, a header canopy or any panel block, on a part or on the bare face), then right-click the module or button. The action bar says "Connected: control module → annunciator panel (N alarm windows)".
 - Once linked, the module's ACK, RESET, SILENCE and TEST reach that panel and the panel blocks touching it, as if they touched the module's board: ACK and RESET for the module's group number, TEST flashes every window (any size), and the module's board and its linked boards share one horn, one bell and one test tone; SILENCE quiets it. Boards that touch work exactly as before.
@@ -213,14 +217,14 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - Saved on the module or button as `AnnPanels`, only when there is a link, and sent to clients with its data. Old saves load unchanged. Display and alarm sequence only: a link changes nothing in the plant.
 - Tests: four in PanelInputTests (`aLinkedAnnunciatorPanelGetsAckResetOneHornAndSilenceAndAnUnlinkedOneDoesNot`, `windowsOfEverySizeOnALinkedAnnunciatorPanelAnswerTheModule`, `anAnnunciatorPanelLinkIsSavedSyncedRemovedAndDropsOutWhenThePanelIsBroken`, `anAnnunciatorPanelBeyondTheLinkRangeIsRefused`) and `testHeldOnAModuleFlashesTheAnnunciatorPanelItIsLinkedTo` in AnnunciatorBoxTests.
 
-## Unreleased: three more annunciator window sizes
+### three more annunciator window sizes
 
 - **Annunciator Window: new sizes 6x4, 3x6 and 4x6** (cells, width x height), next to 8x6, 8x8, 12x8 and 16x12. The 1x1 and 2x2 stay retired. The new sizes are appended to the list, so saved parts and item stacks keep their size.
 - **A new Annunciator Window item now starts at 16x12** (it was 8x6). Items that already hold a size keep it.
 - The legend's four lines shrink together to fit the lit tile in the narrow sizes, as in every other size; lamp, flash and TEST draw the same.
 - Tests: `theSmallWindowSizesPlaceSaveLoadAndKeepAFourLineLegendInsideTheTile` (AnnunciatorBoxTests). Four existing test lines that pinned the old list and the 8x6 default were changed with the owner's approval: IndicatorSizeTableTests (the annunciator row) and RealScaleTests (the table default, the default-index rule, the default-size row, and the Annunciator Window taken out of the dense row of bare parts on one block face, where a 16x12 part no longer fits; the new test places the bare window instead).
 
-## Unreleased: the vessel level reads over the flange
+### the vessel level reads over the flange
 
 - **New reactor level readings**, from the same differential-pressure cell maths as the existing level, for panels (`level_shutdown`, `level_upset`, `level_fuel_zone`, `level_fuel_zone_uncompensated`) and for CC (`getShutdownRangeLevel()`, `getUpsetRangeLevel()`, `getFuelZoneLevel()`, `getFuelZoneLevelUncompensated()`). Columbia FSAR Am. 67, 7.5.1.1.1 and 14.2.12.3.16.
   - **Shutdown range, 0 to +400 in on Columbia's proportions.** Calibrated cold (atmospheric pressure, about 100 degC), so it is true when the vessel is cold and reads low when it is hot and pressurised. With the head off it keeps reading as the water rises over the flange (+60 in) and up the well. **Its top follows the build:** it reaches the top of the head, so a vessel drawn at Columbia's proportions reads 0 to 400, a taller one more (0 to 600 at 57 high for a 17 wide vessel), a shorter one less, in steps of 50 in. Inches are real inches on every vessel: the other ranges do not move.
@@ -229,13 +233,13 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **Bar Gauge presets** for the shutdown range, the upset range (0 to 180 in, red from the high level trip at +54.5 in) and the fuel zone (-310 to -110 in, the top of the fuel marked by a thin yellow band). Link the gauge and its range fits to the reactor's own shutdown range top.
 - The flood checklist, and the control room and refuelling guide pages, mention the shutdown range gauge.
 
-## Unreleased: suppression pool on the computer from any block
+### suppression pool on the computer from any block
 
 - **Any block of a formed suppression pool gives the `bwr_suppression_pool` peripheral** to a modem or computer touching it (wall, floor and roof panels, a ring pool's inner wall, quenchers; ports and the controller already did). It reaches that pool's controller. Box tank and ring pool alike. An unformed or stray panel or quencher offers nothing; nothing loads a chunk.
 - **The Networking Wrench and panel links resolve any pool block to the pool**, so a link can be made from the wall as well as the controller.
 - No new blocks. No effect without CC:Tweaked.
 
-## Unreleased: linking screens (linking fix round, screens)
+### linking screens (linking fix round, screens)
 
 - **The Interlock Relay has its own settings screen** (Panel Wrench): "Channels in use", how many must agree, what happens after a trip, then only the channels in use, each with what it reads (in plain words), its live value with unit and what the channel is doing (clear, condition present, timing, blocked), next to its direction, setpoint, deadband, delay and lamp name. The reset and bypass inputs and what the trip output sends are listed below. Same settings and the same `Configure` edit as before.
 - **Relay face:** the status word sits in the middle of its window; lamp names are larger; a lamp shows its channel (dim amber: condition present, flashing amber: delay running, grey bar: blocked, amber outline: wired but above "Channels in use"); a line under the status word says RESET READY / CONDITION IN / TIMING / BLOCKED; a trip made with TEST reads TEST TRIP.
@@ -249,13 +253,13 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **Outlines:** the selection, hover and link outlines box the whole machine (every cell of a big machine or assembly). A link whose machine is gone draws in pink with a cross, and its line in pink.
 - The lamp TEST of an annunciator control module lights the windows of its group on every connected panel block, as ACK and RESET reach them.
 
-## Unreleased: alarm horn nearer the station's, a continuous ring-back bell, a button click
+### alarm horn nearer the station's, a continuous ring-back bell, a button click
 
 - **Annunciator horn moved towards the Columbia control-room alarm.** The reference clip was measured again for tone and level (measurement only; nothing of the clip is in the horn or the repository): harmonics 2, 3, 4, 5 and 7 at -12.7, -21.7, -25.0, -30.7 and -33.2 dB, the even ones leading; the level swelling near 610 Hz and dipping near 645 Hz in every sweep; a 20 to 30 ms drop with a 3.5 to 6.6 dB dip; a 563 to 786 Hz rise. The horn's constants follow: 568 to 782 Hz (was 574 to 773), a 28 ms glide with a 4.5 dB dip (was 40 ms, no dip), harmonics 2 to 7 (was 2 and 3 at -16 and -22 dB), a three-resonance body. The owner's 0.64 s cycle, 2.56 s loop and RMS 0.082 are kept; the loop is still sample-exact. Match against the clip, before to after: harmonic levels 3.4 to 0.4 dB (2nd and 3rd), fundamental level over a sweep 3.0 to 1.8 dB, pitch contour 7.3 to 3.9 Hz. The horn is encoded at 112 kbit/s (was 192) to stay under the audit's 20 kB. Numbers and method in [docs/ALARM-SOUNDS.md](docs/ALARM-SOUNDS.md).
 - **The ring-back bell is continuous, and soft.** `alarm_clear` rang for 1.2 s and was silent to 1.8 s; now a gently struck ding every 0.75 s rings on (60 dB in 2.0 s) under the next dings; the file is two periods, 1.5 s, the tails wrapped round the end of the file, so the loop is seamless and never silent (level within 22 dB between dings). Same pitch and partial ratios as before (1,180 Hz, 2.76x, 5.40x). A 0.72 s bell with a harder strike was tried first; the owner found it too fast and too aggressive, so the attack is 18 ms (was 5), the upper partials 0.22 and 0.05 of the fundamental (were 0.35 and 0.12) and the peak 0.13 (was 0.16); RMS 0.034, 7.7 dB under the horn; still all under 8 kHz. The audit's length bound for it is 1.75-1.85 s (it was 1.40-1.48 s for the 0.72 s bell; the owner chose 0.9 s).
 - **A click for the annunciator buttons.** New sound `bwr:panel_button_click` ("Button clicks"): a royalty-free recording (Dragon Studio, Pixabay id 386171, Pixabay Content License; credited in SOUND-CREDITS.md and THIRD-PARTY-NOTICES.md), cut to 0.28 s, faded and peak-matched to `relay_click`. It plays when ACK, RESET, SILENCE or TEST of the annunciator control module is pressed, and for a pushbutton with the ACK or RESET role. `alarm_acknowledge` is now this click and the old falling blip (its synthetic relay click is gone), and an Acknowledge that changes something plays only that, so the click is never doubled. Other pushbuttons, switches and relays sound as before; `relay_click` is unchanged. `tools-audit-sounds.py`, `PhaseLSoundTests` and `SoundClientCheck` know the new file as a real sound. New GameTest `annunciatorButtonsClickAndAPlainPushbuttonDoesNot`.
 
-## Unreleased: the vessel is solid, hollow and swimmable
+### the vessel is solid, hollow and swimmable
 
 - **Blocks go right against the formed vessel.** Shell cells of the construction box now collide and outline only where the round vessel and its dished heads are drawn (`VesselSolid`, `ReactorVesselBlock.getShape`). Before, every cell of the rectangular box was a full cube, which left invisible walls at the corners and round the heads. A shell cell the vessel never touches is empty and a block can be placed straight into it; the vessel block pops out as an item and the reactor stays formed (`ShellHint` NBT, written only then). Old vessels form by the unchanged rule and save nothing new.
 - **Collision inside the open vessel.** Dryer, separators and standpipes, shroud head, top guide and fuel tops, shroud, support plate, jet pumps and lower plenum carry the player. Dropping in no longer ends on the bottom head. The cavity seal plate is the well's floor.
@@ -264,11 +268,11 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **The suppression pool is swimmable as well.** The metered water of a formed concrete pool, enclosed tank or ring pool is water to the game under its drawn surface (`VesselSolid.pool`, fed by the pool controller's own tick). Empty pools are air, the ring's pit is dry, the inventory is only read, and a water source placed inside still adds nothing.
 - First use of mixins in the mod (`bwr.mixins.json`, four small ones). Details and limits: [VESSEL-SOLID.md](VESSEL-SOLID.md). Tests: `VesselSolidTests` (`bwrsolid`).
 
-## Unreleased: loss of feedwater heating towards the real range
+### loss of feedwater heating towards the real range
 
 - **`VoidModel.FEEDWATER_DEPARTURE_EFFECTIVENESS` = 0.55**: only that share of a feedwater temperature departure from the design value reaches the core inlet as subcooling (zero at the design temperature, so rated operation and every transient that leaves the feedwater temperature alone are unchanged; void, Doppler and the transit lags are untouched). A 55 K loss of feedwater heating now gives +20 % power (was +37 %), one heater (36.7 K) +13 % (was +24 %), with rods fixed and pressure held; the FSAR chapter 15 analyses show +15 to +25 % for the 100 F case. The 183 K of a plant with no heater now reads 1.6 of rated at 60 s with pressure held, no longer an escape to 3.65 and 1787 psig. Details and the table: [FEEDWATER-HEATING.md](FEEDWATER-HEATING.md).
 
-## Unreleased: feedwater heaters and moisture separator reheaters
+### feedwater heaters and moisture separator reheaters
 
 - **Three real-size machines** (`bwr:lp_feedwater_heater`, `bwr:hp_feedwater_heater`, `bwr:moisture_separator_reheater`) on the `BigMachineBlock` framework, with the models agent's real layouts and ports: LP heater 3 x 12 x 4, HP heater 3 x 11 x 4, MSR 5 x 20 x 6; feedwater, extraction or heating steam, drain and cascade-drain flanges ([FEEDWATER-HEATING.md](FEEDWATER-HEATING.md)). Recipes in both tiers (iron and copper; steel and bronze with Mekanism), lang, loot, tags, creative tab, a guide chapter ("Feedwater heating"), SIGNALS.md entries and CC peripherals (`getStatus`, `setInService`).
 - **Upgrade note: new worlds use realistic feedwater heating; existing worlds keep the simplified model unless you switch it.** Each world has a `REALISTIC` or `SIMPLIFIED` setting in its saved data. A world with no setting yet is told by its age on first load: no ticks played = new = REALISTIC, any other = existing = SIMPLIFIED, written at once and never changed by itself. Switch it with `/bwr feedwaterheating realistic|simplified` (operators) or force every world with the server option `feedwaterHeatingModel` (`WORLD` default, `REALISTIC`, `SIMPLIFIED`). Under REALISTIC a plant with no heater block gets feedwater at the condensate temperature (32 C) and a reactor fed it cannot be held at rated power (an unprotected overpower and pressurisation excursion in the tests); a plant with no MSR gets the HP exhaust wet at the LP (13.5 % water, about 7 % less output, blade erosion). **A world you switch to REALISTIC loses power until it has a heater string (three LP and two HP heaters on the feedwater line, steam from the cold reheat line) and an MSR.** SIMPLIFIED is today's implicit feedwater heating and dry LP steam exactly. A heater or MSR that is built is real under either setting.
@@ -278,7 +282,7 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - Water and steam walks pass through the heaters and the MSR (`HeatingPlumbing`); `AssemblyPlumbing.trace` and `PowerSteamNetwork.sources` continue from the far flange, and only when one is in the line. New NBT only when not default (`OutOfService`).
 - New core tests `FeedwaterHeaterStringTest` (11), new GameTest namespace `bwrfwheat` (`FeedwaterHeatingTests`: no heaters changes nothing, a heater string, a heater out of service, the MSR, drains cascade, save/load).
 
-## Unreleased: radwaste system
+### radwaste system
 
 Nothing here acts on the plant, and a plant that builds none of it behaves as before ([docs/A65-RADWASTE-DESIGN.md](docs/A65-RADWASTE-DESIGN.md) has the numbers and sources).
 
@@ -287,7 +291,7 @@ Nothing here acts on the plant, and a plant that builds none of it behaves as be
 - **Activity** is a mixed inventory of eight nuclides (I-131 to Cs-137) with their own half-lives, gamma energies and discharge limits; it decays from a stored game-time stamp without any ticker (one game day is one day) and a drum, HIC, tank or resin bed is a gamma source in the radiation field, drums and HICs also in a player's pack.
 - Six machines on the `BigMachineBlock` framework with provisional layouts (to be replaced by the models agent's), one readout screen with named buttons, CC peripherals `bwr_radwaste_*`, signals (SIGNALS.md), recipes in both tiers (new items `ion_exchange_resin` and `radwaste_prefilter_cartridge`, which becomes dry active waste carrying its load once used), five guide pages in the Reactor water cleanup chapter. Core unit tests `A65RadwasteTest`, GameTests `bwrradwaste`.
 
-## Unreleased: a65 models (feedwater heaters, moisture separator reheater, radwaste)
+### a65 models (feedwater heaters, moisture separator reheater, radwaste)
 
 - **Real-size models for the a65 round**, built headless in Blender and documented with sizes, sources and every port in
   [docs/A65-MODELS-SPEC.md](docs/A65-MODELS-SPEC.md): Low-Pressure Feedwater Heater (3 x 12 x 4), High-Pressure Feedwater Heater (3 x 11 x 4),
@@ -303,7 +307,7 @@ Nothing here acts on the plant, and a plant that builds none of it behaves as be
 - New client check `a65models` (`A65ModelsCheck`): places every model, checks every cell and every pipe flange, saves 26 pictures
   (`art/a65-models/`).
 
-## Unreleased: control-room alarm sounds
+### control-room alarm sounds
 
 - **Real alarm sounds.** The eight formerly silent sounds are synthesised from code ([docs/ALARM-SOUNDS.md](docs/ALARM-SOUNDS.md), `tools-make-alarm-sounds.py`): `annunciator_horn` (synthesised from code to the project owner's design, see below), `alarm_acknowledge`, `scram_buzzer` (twelve 4 Hz beeps at 1.1 kHz) and the clicks `relay_click`, `contactor_click`, `control_switch_detent`, `breaker_close`, `breaker_trip`. Nothing of the reference clip of the Columbia control room is in the repository or the jar; the horn follows a second, cleaner clip; the buzzer and clicks are design choices (the numbers and their confidence are in the doc).
 - **A studio-clean horn, from code only.** `annunciator_horn` is no longer the owner's Audacity file but a new synthesis to its design (the owner's file set the pitch, timing and tone and stays in `art/sounds` as the reference; none of its samples are used, so the horn is wholly the project's own). A phase-continuous sine sweep, 574 to 773 Hz in 0.60 s, a 0.04 s raised-cosine glide back, no pause; 2nd and 3rd harmonics at -16 and -22 dB locked to the fundamental; no noise; RMS 0.082 as before. Four identical 0.64 s cycles of exactly 30,720 samples and 431 turns, so it loops sample-exactly. Before encoding, everything that is not one of the three harmonics is 127 dB under the fundamental. The horn alone is encoded at 192 kbit/s Vorbis (the others stay at 96; -48.7 dB of codec residue instead of -39.8, 15.8 kB). The other seven sounds are byte for byte unchanged. `tools-audit-sounds.py` now requires the horn to be exactly 2.56 s. Numbers in [docs/ALARM-SOUNDS.md](docs/ALARM-SOUNDS.md), "The horn".
@@ -314,7 +318,7 @@ Nothing here acts on the plant, and a plant that builds none of it behaves as be
 - Network version 28 (one new server-to-client payload). `AlarmSequence.unacknowledgedMask` helper. `tools-audit-sounds.py` now audits the eight as synthesised sounds (size floor above a silent placeholder's 3,981 bytes) and `tools-generate-sound-placeholders.py` no longer lists them. New GameTests: `AlarmHornTests` (`bwrgui`), a train horn test in `TurbineAuxTests` (`bwraux`) and a panel horn test in `PanelInputTests` (`bwr`).
 - `SoundClientCheck` (opt-in) now expects the eight real sounds to decode to finite, non-silent audio with a peak under 1.0, and the other eight placeholders to stay exactly silent.
 
-## Unreleased: 60 Hz turbine, frequency and the GridSource API
+### 60 Hz turbine, frequency and the GridSource API
 
 - **The turbine is a 60 Hz machine.** Rated speed is **1,800 rpm** (it was 1,500, a 50 Hz machine) and the overspeed limit **1,980 rpm** (110 %). Everything that keyed on them follows: the shaft speed gauge (scale 0 to 2,400 rpm, rated index at 1,800, green band 1,770 to 1,830, red band from 1,980), the turbine screens, the synchroniser (slip is `rpm/30 - 60` Hz, the 10 degree and 0.067 Hz window is unchanged), the LP disc burst at **2,700 rpm** (150 %), the shaft excursion at **3,240 rpm** (180 %), the missile energies (a blade carries 5.4 MJ at rated speed instead of 3.75), the whine, the lube oil pump and bearing laws, the rumble, the CC docs, the guide and SIGNALS.md. The rotor stores the same energy at rated speed as before (five seconds of the base power): its inertia is smaller.
 - **Old worlds.** A turbine module's save now records the rated speed its shaft speed is relative to (`RatedRpm`). A save without it (every earlier world) is read as 1,500-based: the shaft speed, and an armed destruct speed, are scaled by 1,800/1,500 on load, so a unit that was at synchronous speed is still at synchronous speed (and at the same kinetic energy), and an overspeeding one is still the same percentage over. The key is written on every save, so nothing is scaled twice.
@@ -323,29 +327,29 @@ Nothing here acts on the plant, and a plant that builds none of it behaves as be
 - **GridSource API for add-ons** (`dev.bwr.api.grid`, the block capability `bwr:grid_source` on the generator's terminal, see [docs/GRID-SOURCE-API.md](docs/GRID-SOURCE-API.md)): `online()`, `frequencyHz()`, `ratedPowerW()`, `availablePowerW()` and `reportLoadW(watts)`. While a consumer reports its load the generator is islanded: the reported watts replace the Grid Tie's demand, the FE output is off (nothing is delivered twice), the shaft is not held at synchronous speed (steam work minus the load moves it, so an overload drags the frequency down), and about four ticks after the last report the unit returns to the Grid Tie and FE. `availablePowerW()` is 0 when the breaker is open.
 - **The shaft is locked at 1,800 rpm while the breaker is closed on the Grid Tie** (an infinite bus): excess steam becomes more electrical output up to the generator's limit, a steam deficit is motored as reverse power instead of slowing the shaft, and the turbine cannot overspeed while on line. Opening the breaker unlocks it (steam still flowing: overspeed as before). An islanded generator (a GridSource consumer reporting load) is not locked.
 - New pure-Java `ExternalLoad` (core) with unit tests (`ExternalLoadTest`) and the GameTest namespace `bwrgrid` (`GridSourceTests`).
-## Unreleased: interlock relay
+### interlock relay
 
 - **Interlock Relay** (`bwr:interlock_relay`), a panel part that lets players build "if A happens, B happens" without Lua: up to four trip channels (each any input source with a comparison above / below / true / false, a setpoint, a reset deadband and a delay in seconds), tripping when K of the N channels in use agree (1 of N is OR, N of N is AND, 2 of 3, 2 of 4), sealing in until reset, with a bypass input, a TEST button, first-out lamps and a RESET button on its face (NORMAL / TRIPPED / BYPASSED). Outputs: `state` and `tripped1` to `tripped4`, wired to the existing sinks (momentary plant command, redstone, CC event) and to other relays, so a reactor protection system (one out of two taken twice) and "turbine overspeed closes the MSIVs" are built by wiring (CONTROL-PANELS.md 6.7, two pages in the guide's Safety systems chapter).
 - **The one change to the panel rule:** a relay's own trip transition fires its sinks once (today a sink fires only when a player operates a control). The relay is hardware with no setpoint, delay, channel or plant knowledge of its own; loading a world, re-reading inputs, binding or editing never trips, resets or fires it (a condition already true at such a moment must clear once before it counts). It runs from panel sampling and pushed inputs only (a delay is one entry in the panel timer list); a relay with no plant or redstone input costs nothing. New `ComponentType.inputsChanged` hook (server).
 - **The reactor's manual scram channels are now signal commands:** `scram_channel_a` and `scram_channel_b` (PULSE, the same call as the SCRAM A / SCRAM B buttons) and signals of the same names (1 while that channel is tripped), so a panel, a relay or a computer can build the two-channel RPS. `scram` and `reset_scram` are unchanged.
 - CC: `relayInfo(label)` (state, first-out, settings) and `relayReset(label)` on `bwr_panel`; `get` and `getInputs` show the outputs. Recipe (iron, redstone, comparator; with Mekanism steel and an advanced circuit), lang, wrench-screen tooltips on every control (the `gui` check now opens the relay's wrench screen). GameTests in the new namespace `bwrrelay`.
 
-## Unreleased: full-size RWCU pump
+### full-size RWCU pump
 
 - **The RWCU Pump is now a real-size pump package, 2 x 5 x 2 m**, modelled in Blender: 160 hp class totally enclosed motor with fan cowl, yellow coupling guard, bearing frame, seal housing with the mechanical seal gland, volute casing (split joint, RWCU teal band), motor-operated suction and discharge isolation valves and a swing check valve, the seal-water cooler with its pot and seal legs, casing drain and vent, a local stand with running and stopped lamps (they follow the pump), all on one baseplate with a drip deck. The model's sizes and sources (ABWR DCD Table 5.4-6, the GE technology manual) are in `docs/RWCU-PUMP-MODEL.md`.
 - **Placing.** The same item: aim at the floor, the pump fills its space around the block you aim at and faces you (green outline, red when blocked). The suction flange is on the back face at shaft height, the discharge flange on the front face one block higher, both on real nozzles where the water pipes meet them. FE, redstone, the screen, the computer and the signal layer work from any block; breaking any block removes the whole pump and drops one item. The RWCU circuit, its pipe rules and every test of it are unchanged.
 - **Old worlds.** A pump placed before this is the old compact one-block pump and works exactly as before. Right-click it with the pump item to rebuild it at full size in place (the item is not used up; speed, run state, control mode and energy are kept) when the space is free.
 
-## Unreleased: real-size condenser vacuum machines
+### real-size condenser vacuum machines
 
 - **The Steam Jet Air Ejector, the CAR Pump, the Off-Gas Holdup Bed and the Fission Gas Recovery Station are now plant-size multiblocks**, modelled in Blender (steel-grey, plant blue and green, safety yellow only on rails and guards). SJAE: a two-stage twin-element skid 4 x 10 x 4 m (inter-condenser, after-condenser, four ejector elements, steam header, platform and ladder); CAR pump: a two-stage liquid-ring package 3 x 5 x 3 m (motor, pump, separator, seal-water cooler; a pilot lamp shows running); off-gas bed: four 7.7 m charcoal vessels with recombiner skid, rack, catwalk and ladder, 8 x 6 x 9 m; recovery station: a shielded cell with a fuel transfer sleeve and a gas skid, 7 x 5 x 4 m. Sizes and sources are in `docs/A63-FUEL-OFFGAS-DESIGN.md` section 8.
 - **Placing.** The same items: aim at the floor, the machine fills its space around the block you aim at and faces you (a green outline shows the space while you hold the item, red when blocked). The air line, steam line and FE connect to flanges that are on the model: SJAE suction (back), discharge (front), steam (top); CAR suction (back), discharge (front); bed inlet (back). The collision follows the real shape. Any block of a machine answers a click, power, items, gas and a computer; breaking any block removes it all and drops one item.
 - **Old worlds.** A machine placed before this is the old compact one-block unit and works exactly as before (old model, old faces). Right-click it with its own item to rebuild it at full size in place (same contents; the item is not used up) when there is room.
-## Unreleased: a melted core ruins the reactor
+### a melted core ruins the reactor
 
 - **A reactor whose core has melted is ruined for good.** Once more than 0.01% of the core has melted (the same point as the "core melt in progress" notice) the controller, the panel summary and the computer's `getCoreDamage()` (`ruined`) say so. A ruined reactor refuses every rod withdrawal (inserting still works) and takes no new fuel, and re-forming the vessel does not heal it. Nothing else changes for a reactor that never melted. The state is saved on the reactor (`CoreRuined`, written only when set).
 - **Breaking a ruined vessel leaves the melt as corium in the bottom of the vessel.** Breaking the controller, or a shell block so the vessel un-forms (only when the whole shell is loaded), puts corium blocks on the lowest interior level, filling from the bottom centre outwards and then up. How many: melted fraction still inside the vessel x loaded fuel mass (UO2) / 8 t per m3, one block per m3, rounded up, at least one, never more than the interior. Melt that already left through a failed lower head is the floor pool's and is not counted again. Frozen slag when the reactor is shut down (all rods in, fission power no more than decay heat); still molten, and burning, if it was not. Melted bundles that became blocks no longer also drop as corium items; unmelted bundles come out as before. Air, fluids and replaceable blocks give way; other blocks, block entities, unbreakable blocks and `bwr:` blocks are left alone, and no chunk is loaded. Once per vessel (`VesselCoriumSpawned`). Molten corium cools by itself: its decay heat falls (Way-Wigner, per-volume surface loss, 1 real day per block scaled 1200x), so a pile freezes after 72 s for one block, about 24 min for six, at most 30 min; tracked in saved level data, no block ticks, unloaded chunks cool when next seen.
-## Unreleased: dry cask storage
+### dry cask storage
 
 - **Dry Storage Cask** (`bwr:cask`): a 3.0 m x 5.6 m ventilated concrete overpack round a welded canister of 68 assemblies, a 3 x 3 x 6 block multiblock with a round collision shape (players and mobs stand against and on the real cylinder, 1.5 m radius body, 1.3 m lid), harder than obsidian (hardness 150, blast resistance 3.6 million), immune to explosions and the accident blasts; breaking any block drops the whole cask as one item with its fuel, seal and temperatures. Blender model, headless (`art/models/cask`).
 - **Cask Pad** (`bwr:cask_pad`): a 3 x 3 m, 1 m thick slab laid by one item. In the spent fuel pool (which now accepts pads and casks in its interior) it marks where a cask goes; on dry ground it is the storage pad.
@@ -358,13 +362,13 @@ Nothing here acts on the plant, and a plant that builds none of it behaves as be
 - The transporter is a Blender-authored crawler (tracks, deck, engine bay, cab, four lattice towers with a hoist frame and winches); the cask has louvred vent grilles, a bolted lid, lifting lugs and trunnions. A cask standing under the pool's water now adds its decay heat to the pool's heat balance (`SpentFuelPool.step(dt, slots, externalCoveredW)`). Fixed: the crane did not travel to cask pads or transporters (they were missing from its column table).
 - `bwr_dry_cask` computer peripheral. Recipes in both tiers (iron block / steel block with gray concrete and obsidian). See [DRY-CASK-STORAGE.md](DRY-CASK-STORAGE.md) and [docs/A64-DRY-CASK-DESIGN.md](docs/A64-DRY-CASK-DESIGN.md).
 
-## Unreleased: containment nitrogen gas, hydrogen recombiners, ring-shaped suppression pool
+### containment nitrogen gas, hydrogen recombiners, ring-shaped suppression pool
 
 - **Mekanism nitrogen for inerting.** The Containment Nitrogen Supply takes nitrogen **gas** piped in from Mekanism (any chemical whose id path is `nitrogen`, from any addon, or one in the `c:nitrogen` chemical tag). 1 mB runs the supply for 4 ticks, so a canister (72,000 ticks) equals 18,000 mB; the supply keeps an 8,000 mB buffer, burns gas before canisters, and a pipe can fill it but never drain it. The gas level shows in the peripheral status (`nitrogenGasMB`, `nitrogenGasCapacityMB`) and as the `nitrogen_gas_mb` signal. Saved only when non-zero. Base Mekanism has no nitrogen gas; the gas comes from **Mekanism: Elements** (mod id `mekanismelements`, chemical `mekanismelements:nitrogen`, made from compressed air in its Adsorption Separator; the id path is `nitrogen`, so the rule accepts it). With both mods a Chemical Injection Chamber fills a canister from one steel ingot and 18,000 mB of that nitrogen (90 mB a tick for the chamber's 200 ticks; the chamber's own tank holds only 200 mB, so the amount cannot be taken at once). The recipe (`nitrogen_canister_from_elements_gas`) is gated on both mods. Without Elements, the Mekanism-tier canister recipe (steel and blue ice) still works.
 - **Passive Hydrogen Recombiner** (new containment block). Needs no power and no command. Inside a formed containment room (with a clear block above it) it starts above 2 vol% hydrogen and removes 1-5 kg/h of hydrogen each, rising with concentration and pressure, into steam and reaction heat; it needs oxygen, so in an inerted room (2% O2) it does about a tenth of that. Recipe pair (iron/steel, gold/osmium catalyst). No venting is involved.
 - **Ring-shaped suppression pool.** The concrete basin can be a hollow rectangle: an outer wall, an inner wall loop round a dry pit, water in the ring, floor under the ring, optional roof over the ring. Outer size up to 33 x 33 for a ring (solid boxes stay 5-25). Volume, surface and cooling areas are the ring's. Ports may face outward on the outer wall or into the pit from the inner wall. A gap in the inner wall is reported with its position. The controller's survey radius is now 32 (was 24). Solid boxes behave exactly as before.
 
-## Unreleased: control panels
+### control panels
 
 - **The header strip and the header canopy no longer carry the decorative box of alarm windows** (owner: they do
   nothing). Both are now a plain painted board, in the same paint (and finish) as the vertical boards under them, leaning
@@ -376,7 +380,7 @@ Nothing here acts on the plant, and a plant that builds none of it behaves as be
   `art/models/control_panel_trim/build_trim.py` (only `header_strip.obj` and `header_canopy.obj` change). Same blocks,
   ids, shapes, recipes and saves.
 
-## Unreleased: GUI makeover (phase 3)
+### GUI makeover (phase 3)
 
 - **Alarm windows flash until acknowledged** (item 14's optional part; `AlarmSequence`, `Tiles.acknowledge`). On the
   reactor panel and on a turbine section's AUXILIARIES tab a window whose alarm comes in **flashes** (a little over once
@@ -415,14 +419,14 @@ Nothing here acts on the plant, and a plant that builds none of it behaves as be
 - Sheets: `docs/gui-makeover/after/sheets/14-alarm-windows-acknowledge.png`, `31-terry-turbine.png`,
   `33-reprocessing-plant.png`, `33-isotope-separator.png`, `37-turbine-valve.png`, `00-phase3-smallest-window.png`
   (built by `docs/gui-makeover/tools/phase3.py`).
-## Unreleased: fission gas recovery, damage leaks, rescaled off-gas (alpha.63)
+### fission gas recovery, damage leaks, rescaled off-gas (alpha.63)
 
 - **Damage leaks.** Bundles damaged by the severe accident model (failed cladding, melt) now become leaking too, hottest first, not only through the wear draw.
 - **Plenum Valve Kit and Fission Gas Recovery Station.** Fit a valve to any fuel assembly (kit in one hand, assembly in the other); once spent, a valved bundle can be put in the station (hopper-able, 50 kW, 30 s) which draws its plenum gas into krypton and xenon for Mekanism tanks and marks the bundle degassed. A leaking bundle yields 5 %. New item keys `valved`, `degassed`, `gas_released`, written only when set. Both Mekanism recipe tiers.
 - **One krypton/xenon scale:** 20,000 mB per mole everywhere. A 60 GWd/tU bundle is about 8 buckets; a leaker's off-gas at the bed is about a millibucket an hour (the rods are the source, the off-gas a trickle).
 - New models for the SJAE (two ejector stages on inter- and after-condenser shells), CAR pump (liquid-ring pump and motor), off-gas bed (tall charcoal vessels) and the station, with original painted textures (`tools-make-vacuum-assets.py`).
 
-## Unreleased: fuel wear, condenser vacuum and off-gas (alpha.63)
+### fuel wear, condenser vacuum and off-gas (alpha.63)
 
 Design note: `docs/A63-FUEL-OFFGAS-DESIGN.md`. Nothing here acts on the plant: a low vacuum is a readout and a screen line, never a trip.
 
@@ -432,7 +436,7 @@ Design note: `docs/A63-FUEL-OFFGAS-DESIGN.md`. Nothing here acts on the plant: a
 - **Mekanism (only when loaded):** `bwr:krypton` and `bwr:xenon` chemicals, plus Mekanism's hydrogen and oxygen, are pushed from the bed into adjacent tanks and can be pulled by pipes. Without Mekanism the gas is held and counted.
 - Tests: `A63FuelOffGasTest` (core), GameTests `VacuumGameTests` (namespace `bwrvacuum`).
 
-## Unreleased: faster release gates (test harness only, no change to the mod)
+### faster release gates (test harness only, no change to the mod)
 
 - **`:core:acceptance` runs in parallel JVMs.** `AcceptanceTests --jobs N` (Gradle default 4, `-PacceptanceJobs=1` for the old single-JVM run) runs every registered test method exactly once, one child JVM per method (a class that keeps mutable static state runs whole in one child), and prints the same transcript in registration order. Serial 21 min, parallel about 6 min (the floor is the longest single test, 288 s). Scheduling hints are in `core/src/test/resources/acceptance-weights.txt`; they only set the order.
 - **Client checks run several to a game launch** (`dev.bwr.mod.devtest.BatchCheck`, `-PbwrCheckBatch=id1,id2,...`). Each check still runs from the title screen in its own world with its own assertions, verdict line and pictures; where it used to stop the game it now calls `BatchCheck.stop`, which stops the game when run alone (unchanged) and moves to the next check in a batch. The game launch (about 1 minute) is paid once per batch.
@@ -440,7 +444,7 @@ Design note: `docs/A63-FUEL-OFFGAS-DESIGN.md`. Nothing here acts on the plant: a
 - **Breaker spring check no longer fails under load** (test harness): the script waited in client ticks, and on a loaded machine the client runs its ticks back to back while the integrated server is still behind, so the spring had not had its time. A step now ends when the server has run as many ticks as the step lasts. The assertions are unchanged.
 - **`gates\` scripts** (`lane-a..d.ps1`, `run-all.ps1`, `run-check.ps1`) run the release gates; see TESTING.md, "Release gates".
 
-## Unreleased: alpha.62 fixes
+### alpha.62 fixes
 
 Fixes from the alpha.61 review (physics, panels and clients, server gameplay). Each has a regression test.
 
@@ -458,12 +462,12 @@ Fixes from the alpha.61 review (physics, panels and clients, server gameplay). E
 - **Zirconium-steam reaction**: the cladding reaction now runs at the real Baker-Just rate, 5.4 times faster than before. An uncovered core makes hydrogen and heat sooner and in larger amounts: the reaction is already 12 MW at 1000 C and about 140 MW at 1200 C.
 - **Steam tanks**: when steam of a different pressure is added to a steam tank, the tank's pressure is now the mass-weighted mean of the old and new steam instead of the lower of the two, so a small low-pressure addition no longer drags a full tank down.
 
-## Unreleased: samarium, spatial xenon, rod worth minimizer, N-16
+### samarium, spatial xenon, rod worth minimizer, N-16
 
 - **Xenon is kept per nodal cell, and there is samarium-149** (XENON-AND-SAMARIUM.md). I-135/Xe-135 now run in every poison cell (an assembly position times 4 axial zones, single precision) at that cell's own power (same backward Euler, same constants, same -2.8 % equilibrium worth at rated power), so xenon sits where the flux was: the post-trip peak (2.4 times full power at 9.1 h, -6.8 % dk/k), the burnout on restart and axial oscillations can appear, and a rod pattern leaves a xenon shadow. The flux solve sees each cell's xenon and samarium deviation from the equilibrium at the present power as a zero-mean, quarter-strength shape effect (zero at any equilibrium, so existing shapes do not move). The fuel excess carries the equilibrium samarium (`+0.0070`), so a core at samarium equilibrium keeps its old rod positions (the 51 h load-following test passes). New Nd-149/Pm-149 (53.1 h)/Sm-149 chain: about -0.70 % dk/k at power whatever the flux, +0.3 % more after a shutdown, never decays, burns out at power. `ReactivityBalance` has an eighth component, `samarium` (appended after `boron`). Saved in `ReactorState.poisonState` / NBT `poisons` (the cells as float bits, about 60 KB a reactor, plus a small header; written only when present); old saves seed the cells from the average xenon and iodine and get samarium by what the core is (documented). Shown on the INFO tab, in CC `getReactivity().samarium` and the new `getPoisons()` (with the axial xenon profile), and as signals. `ReactorState` gained one component, so the four test call sites that construct it positionally (`CriticalDefectRegressionTest`, `ReactorStateRoundTripTest`) and `CoreDriveRemap` pass it through; no assertion changed. A snapshot no longer integrates the poisons and a restore resumes the nodal refresh on the saved phase, so a restored core is bit-identical to the original. Tests: `NodalPoisonsTest`.
 - **Optional rod worth minimizer** (ROD-WORTH-MINIMIZER.md). A control room block that, below the low power setpoint (10 % by default), refuses rod withdrawals that break a simple BPWS-style checkerboard sequence (groups A1, A2, B1, B2), lights ROD BLOCK and says why. Never moves a rod; insertion and scram are never refused. Switch (sneak-click), keylock bypass (a panel key), setpoint; signals `rod_block`, `message`, `enforcing`, ...; CC `bwr_rod_worth_minimizer`; recipe (with a Mekanism twin), model with four lamp states, guide page. Without one nothing changes: `ControlRodDriveNetwork` has an optional `WithdrawalGuard`, and the CC `setRodPosition` returns false when refused. Tests: `RodSequenceTest`, `RodWorthMinimizerTests`, `RodWorthMinimizerCcTests`.
 - **N-16 and O-19 in the steam** (RADIATION.md). The main steam lines and the turbines are a radiation area at power (about 0.6 Sv/h at 1 m from an unshielded line at rated power) and clean, under 1 %, a minute after a trip. Strength follows fission power, carried with the steam, decaying with the transit time (7.13 s and 26.9 s half-lives); shielded as every other source. Tests: `NitrogenSixteenTest`, `SteamActivationTests`.
-## Unreleased: GUI makeover (phase 1)
+### GUI makeover (phase 1)
 
 The machine screens now look like a piece of the plant's control board instead of a flat dashboard: a dark green-grey
 steel plate ("gunmetal", palette A of `docs/gui-makeover/PROPOSAL.md`) with instruments let into it. Every screen is
@@ -517,7 +521,7 @@ Pictures of every screen: `docs/gui-makeover/after/`; before and after, side by 
   `docs/gui-makeover/tools/GaugePreview.java` draws the dial outside the game.
 
 
-## Unreleased: GUI makeover (phase 2)
+### GUI makeover (phase 2)
 
 The new instruments of `docs/gui-makeover/PROPOSAL.md` (items 12, 13, 14, 17, 20, 21, 24) and the three flagship screens
 built from them (28, 30, 32). Same look and widget kit as phase 1. No gameplay, menu, packet, slot or save format

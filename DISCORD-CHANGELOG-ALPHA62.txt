@@ -1,0 +1,14 @@
+Realistic BWR 0.1.0-alpha.62 — Control panels, annunciator boxes and the feedwater heater cascade
+
+• Annunciator Box: a grid of tiles (up to 16x12) like a real ANN PANEL, each tile a full ISA-18.1 window. New panel editor, window modes (Alarm, Silent, Indicator), TEST flashes every connected board, control modules can link to panels they don't touch.
+• Control switches: clockwise now CLOSES and counterclockwise OPENS, red = on/closed, green = off/open. New Device setting (Breaker/pump or Valve), CLOSE/OPEN engraving, and a real switch sound (by Marsh, from OpenLWR, used with permission). Builds wired to "open" now act on the left turn.
+• New Redstone Converter: link a panel switch or button to vanilla/other-mod redstone machinery. Old converter links need relinking.
+• Alarm sounds: TEST is the horn, ACK is a plain click, cleared alarms ring back with a soft continuous bell.
+• Vessel level: shutdown, upset and fuel-zone ranges, the real flange height, flood-up into the head, and a solid, hollow, swimmable vessel.
+• Containment: Mekanism nitrogen, hydrogen recombiners, ring suppression pool, dry casks (sealed out of the pool), and shield plugs lifted by the crane now open and reseal the room.
+• Feedwater heaters and MSR with the real drain cascade on steam lines, condenser inlets anywhere on the shell, and a cascade valve whose bypass goes to the condenser.
+• Feed pump turbine: lube oil from the main system with a new auxiliary oil pump, a reheat steam inlet, exhaust into the heater cascade.
+• Oil Filter Housing is now a real 3x3x1 duplex filter; the aux oil pump is a two-block set. Old ones are kept as legacy.
+• Turbine hall roar, dry-bearing wail and bearing smoke.
+• Lots of bug-hunt fixes (physics, annunciators, CC, dropped items) and faster test tools.
+• Back up your worlds first. Full notes: RELEASE-NOTES-ALPHA62.md and CHANGELOG.md.
