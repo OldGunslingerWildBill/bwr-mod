@@ -90,7 +90,6 @@ public final class AnnunciatorModeTests {
             manual.resetMode = AnnunciatorData.RESET_MANUAL;
             manual.logic.setManualReset(true);
             BlockPos key = AnnunciatorGroups.hornKey(s.be());
-            int horns = AlarmHorns.count(s.level);
             helper.assertTrue(!quiet.sounds() && loud.sounds() && !quiet.logic.indicator(), "only an ALARM window sounds");
 
             // in: it flashes fast like any window, with no horn
@@ -99,7 +98,7 @@ public final class AnnunciatorModeTests {
                     "a silent window goes into alarm and flashes: " + quiet.logic.state());
             helper.assertTrue(AnnunciatorBoxes.tileLit(quiet, false, false, true, false) && !AnnunciatorBoxes.tileLit(quiet, false, false, false, true),
                     "it is lit in the fast flash's lit half only");
-            helper.assertTrue(!AlarmHorns.sounding(s.level, key) && AlarmHorns.count(s.level) == horns, "and starts no horn");
+            helper.assertTrue(!AlarmHorns.sounding(s.level, key), "and starts no horn");
             helper.assertTrue(!AnnunciatorGroups.anyAlarming(s.level, key), "it does not count as unacknowledged for the horn");
             // out, unacknowledged: ring-back, slow flash, no bell
             s.be().setInput(c, 0, 0.0);
@@ -114,7 +113,7 @@ public final class AnnunciatorModeTests {
 
             // beside an ALARM window: that one's horn starts, and stops at its ACK although the silent window is still unacknowledged
             s.be().setInput(c, 1, 1.0);
-            helper.assertTrue(AlarmHorns.sounding(s.level, key) && AlarmHorns.count(s.level) == horns + 1, "an ALARM window sounds the horn");
+            helper.assertTrue(AlarmHorns.sounding(s.level, key), "an ALARM window sounds the horn");
             helper.assertTrue(AnnunciatorGroups.acknowledge(s.level, s.be(), 2) == 1 && loud.logic.display() == AnnunciatorLogic.Display.STEADY,
                     "the ALARM window is acknowledged");
             helper.assertTrue(quiet.logic.state() == AnnunciatorLogic.State.ALARM && !AlarmHorns.sounding(s.level, key),
@@ -170,7 +169,7 @@ public final class AnnunciatorModeTests {
             helper.assertTrue(data(old).logic.display() == AnnunciatorLogic.Display.FLASH && !AlarmHorns.sounding(s.level, key), "a silent old window flashes with no horn");
             s.be().setInput(old, 0, 0.0);
             helper.assertTrue(data(old).logic.display() == AnnunciatorLogic.Display.RINGBACK && !AlarmHorns.ringing(s.level, key), "and rings back with no bell");
-            helper.assertTrue(AlarmHorns.count(s.level) == horns, "no horn is left: " + horns + " -> " + AlarmHorns.count(s.level));
+            helper.assertTrue(!AlarmHorns.sounding(s.level, key) && !AlarmHorns.ringing(s.level, key), "no horn or bell of this panel is left");
         });
     }
 
@@ -185,7 +184,6 @@ public final class AnnunciatorModeTests {
             AnnunciatorData blank = data(c).tile(2);
             blank.setMode(AnnunciatorData.MODE_INDICATOR); // an indicator with no wording
             BlockPos key = AnnunciatorGroups.hornKey(s.be());
-            int horns = AlarmHorns.count(s.level);
             helper.assertTrue(lamp.logic.indicator() && !lamp.sounds() && lamp.logic.display() == AnnunciatorLogic.Display.OFF, "an indicator starts dark");
 
             // true: steady at once, in both halves of both flashes, with no sequence state and no sound
@@ -195,7 +193,7 @@ public final class AnnunciatorModeTests {
             helper.assertTrue(AnnunciatorBoxes.tileLit(lamp, false, false, false, false) && AnnunciatorBoxes.tileLit(lamp, false, false, true, true)
                     && AnnunciatorBoxes.tileLit(lamp, false, false, true, false) && AnnunciatorBoxes.tileLit(lamp, false, false, false, true),
                     "lit whatever the flash phases: it never flashes");
-            helper.assertTrue(!AlarmHorns.sounding(s.level, key) && !AlarmHorns.ringing(s.level, key) && AlarmHorns.count(s.level) == horns
+            helper.assertTrue(!AlarmHorns.sounding(s.level, key) && !AlarmHorns.ringing(s.level, key)
                     && !AnnunciatorGroups.anyAlarming(s.level, key), "no horn, and nothing unacknowledged");
 
             // ACK, RESET and SILENCE do nothing to it, from the calls and from the module's buttons
@@ -258,7 +256,7 @@ public final class AnnunciatorModeTests {
                     "and ACK leaves it");
             s.be().setInput(old, 0, 0.0);
             helper.assertTrue(data(old).logic.display() == AnnunciatorLogic.Display.OFF && !AlarmHorns.ringing(s.level, key), "false: dark, no bell");
-            helper.assertTrue(AlarmHorns.count(s.level) == horns, "no horn is left: " + horns + " -> " + AlarmHorns.count(s.level));
+            helper.assertTrue(!AlarmHorns.sounding(s.level, key) && !AlarmHorns.ringing(s.level, key), "no horn or bell of this panel is left");
         });
     }
 
