@@ -683,7 +683,7 @@ public final class BwrBlocks {
             BLOCKS.register("lube_oil_conditioner", () -> new dev.bwr.mod.power.TurbineAuxBlock(machine(), dev.bwr.mod.power.TurbineAuxBlock.Kind.CONDITIONER));
     /** The feed pump turbine's AC auxiliary oil pump: oil from a Main Oil Tank to the turbine's bearings (TURBINE-DRIVEN-PUMPS.md). */
     public static final DeferredBlock<dev.bwr.mod.power.TurbineAuxBlock> RFT_AUX_OIL_PUMP =
-            BLOCKS.register("rft_aux_oil_pump", () -> new dev.bwr.mod.power.TurbineAuxBlock(machine(), dev.bwr.mod.power.TurbineAuxBlock.Kind.RFT_OIL_PUMP));
+            BLOCKS.register("rft_aux_oil_pump", () -> new dev.bwr.mod.power.RftAuxOilPumpBlock(machine()));
     /** The turbine hall (TURBINE-MAINTENANCE.md): a rack for spare and damaged LP blade sections, and the cradle an LP hood is set on. */
     public static final DeferredBlock<dev.bwr.mod.power.TurbineStandBlock> LP_BLADE_STAND =
             BLOCKS.register("lp_blade_stand", () -> new dev.bwr.mod.power.TurbineStandBlock(machine().noOcclusion(), dev.bwr.mod.power.TurbineStandBlock.Kind.BLADES));

@@ -228,7 +228,7 @@ public class TurbineAuxBlock extends BaseEntityBlock {
         if (kind == Kind.OIL_FILTER && !level.isClientSide() && !old.is(this) && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
             be.transferRedstone(level.getBestNeighborSignal(pos) > 0);
         if (kind == Kind.RFT_OIL_PUMP && !level.isClientSide() && !old.is(this) && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
-            be.rftPumpRedstone(level.hasNeighborSignal(pos));
+            be.rftPumpRedstone(rftPowered(level, pos, state));
     }
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
@@ -241,6 +241,9 @@ public class TurbineAuxBlock extends BaseEntityBlock {
         if (!replacement.is(this)) dev.bwr.mod.piping.OilLineNetwork.changed(level, pos);
     }
 
+    /** Whether redstone powers the auxiliary oil pump at {@code pos} (its two-block set asks both of its cells). */
+    protected boolean rftPowered(Level level, BlockPos pos, BlockState state) { return level.hasNeighborSignal(pos); }
+
     /** A train section placed against a skid that was waiting for one picks it up. */
     @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos changed, boolean moving) {
         super.neighborChanged(state, level, pos, neighbor, changed, moving);
@@ -250,7 +253,7 @@ public class TurbineAuxBlock extends BaseEntityBlock {
             be.transferRedstone(level.getBestNeighborSignal(pos) > 0);
         // The auxiliary oil pump by redstone: power starts it, losing the power stops it; only a change of the power is a command.
         if (kind == Kind.RFT_OIL_PUMP && !level.isClientSide() && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
-            be.rftPumpRedstone(level.hasNeighborSignal(pos));
+            be.rftPumpRedstone(rftPowered(level, pos, state));
     }
 
     // ---- use
@@ -318,8 +321,8 @@ public class TurbineAuxBlock extends BaseEntityBlock {
                 lines.add(BwrText.tr("tooltip.bwr.oil_filter_housing.3", "Or in-line in a Lube Oil Pipe run on a tank's discharge: inlet on its back, outlet on its front. The transfer valve is the A/B switch on its screen: the other side can be changed while the plant runs."));
             }
             case RFT_OIL_PUMP -> {
-                lines.add(BwrText.tr("tooltip.bwr.rft_aux_oil_pump.1", "The feed pump turbine's AC auxiliary oil pump. Lube Oil Pipe: suction on its back from a Main Oil Tank's suction outlet, discharge on its front to the turbine's oil supply connection (blue)."));
-                lines.add(BwrText.tr("tooltip.bwr.rft_aux_oil_pump.2", "Runs on FE (any face but its two flanges) when you start it: screen, redstone, panel or computer. Stop it once the turbine's own shaft-driven pump carries the bearings."));
+                lines.add(BwrText.tr("tooltip.bwr.rft_aux_oil_pump.1", "The feed pump turbine's AC auxiliary oil pump, a real-size pump set two blocks wide: the pump where you aim, its motor on the left of the front. Lube Oil Pipe on the pump: suction on its back from a Main Oil Tank's suction outlet, discharge on its front to the turbine's oil supply connection (blue)."));
+                lines.add(BwrText.tr("tooltip.bwr.rft_aux_oil_pump.2", "Runs on FE (the motor, or any face of the pump but its two flanges) when you start it: screen, redstone, panel or computer, on either block. Stop it once the turbine's own shaft-driven pump carries the bearings."));
             }
             case SHAFT_PUMP -> {
                 lines.add(BwrText.tr("tooltip.bwr.shaft_oil_pump", "Bolts on the free shaft end of the generator, coupling toward it. Pumps oil in proportion to shaft speed."));

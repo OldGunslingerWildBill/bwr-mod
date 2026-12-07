@@ -539,6 +539,75 @@ public final class RftOilTests {
         });
     }
 
+    /**
+     * The auxiliary oil pump set at its real size: two blocks, one machine (TURBINE-DRIVEN-PUMPS.md, "The auxiliary oil pump set"). The
+     * other tests place the pump cell alone, as a save from before the two-block model holds it, so they keep covering old saves.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwroil", batch = "rftoil8", timeoutTicks = 200)
+    public static void theAuxiliaryPumpSetIsTwoBlocksAndEitherCellAnswersForIt(GameTestHelper h) {
+        run(h, 4320, f -> {
+            var set = (dev.bwr.mod.power.RftAuxOilPumpBlock) BwrBlocks.RFT_AUX_OIL_PUMP.get();
+            var pos = f.at(0, 0, 4);
+            var motor = pos.east();
+            h.assertTrue(dev.bwr.mod.power.RftAuxOilPumpBlock.motorPos(pos, Direction.NORTH).equals(motor)
+                    && dev.bwr.mod.power.RftAuxOilPumpBlock.motorPos(pos, Direction.EAST).equals(pos.south())
+                    && dev.bwr.mod.power.RftAuxOilPumpBlock.motorPos(pos, Direction.SOUTH).equals(pos.west())
+                    && dev.bwr.mod.power.RftAuxOilPumpBlock.motorPos(pos, Direction.WEST).equals(pos.north()), "the motor cell is where the model's motor is, for every facing");
+            // An old one-block pump, piped: it works alone, and using it sets its motor in the free cell beside it.
+            f.loop(10_000);
+            h.assertTrue(f.l.getBlockState(motor).isAir() && f.pump != null, "the pump cell alone, as an old save has it");
+            var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(f.l);
+            f.l.getBlockState(pos).useWithoutItem(f.l, player, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), Direction.UP, pos, false));
+            player.closeContainer();
+            var ms = f.l.getBlockState(motor);
+            h.assertTrue(ms.is(set) && dev.bwr.mod.power.RftAuxOilPumpBlock.isMotor(ms) && ms.getValue(TurbineAuxBlock.FACING) == Direction.NORTH, "the motor is set beside it: " + ms);
+            h.assertTrue(f.l.getBlockEntity(motor) == null && f.l.getBlockEntity(pos) == f.pump, "one block entity, in the pump cell");
+            h.assertTrue(dev.bwr.mod.signal.DeviceResolver.resolve(f.l, motor) == f.pump && dev.bwr.mod.signal.DeviceResolver.resolve(f.l, pos) == f.pump, "either cell is the pump to a panel or a computer");
+            // The oil flanges stay the pump cell's; the motor cell has none and no Lube Oil Pipe joins it.
+            for (var d : Direction.values()) h.assertTrue(set.oilPortAt(ms, d) == null && OilLineNetwork.roleAt(ms, d) == null, "no oil port on the motor cell: " + d);
+            h.assertTrue(set.oilPortAt(f.l.getBlockState(pos), Direction.SOUTH) == Role.RFT_PUMP_SUCTION && set.oilPortAt(f.l.getBlockState(pos), Direction.NORTH) == Role.RFT_PUMP_DISCHARGE, "suction back, discharge front, on the pump cell");
+            // FE on the motor cell (the terminal box): any face but the coupling's, into the pump's one bus.
+            var cap = net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK;
+            h.assertTrue(f.l.getCapability(cap, motor, Direction.WEST) == null, "no FE through the coupling face");
+            for (var d : new Direction[] {Direction.UP, Direction.DOWN, Direction.EAST, Direction.NORTH, Direction.SOUTH})
+                h.assertTrue(f.l.getCapability(cap, motor, d) == f.pump.acEnergy, "FE on the motor cell's " + d + " face is the pump's bus");
+            h.assertTrue(f.l.getCapability(cap, pos, Direction.UP) == f.pump.acEnergy && f.l.getCapability(cap, pos, Direction.NORTH) == null, "the pump cell as before");
+            double before = f.pump.acFe();
+            int took = f.l.getCapability(cap, motor, Direction.UP).receiveEnergy(5000, false);
+            h.assertTrue(took > 0 && Math.abs(f.pump.acFe() - before - took) < 1e-9, "FE given to the motor cell is in the pump: " + took);
+            // Redstone on the motor cell starts and stops the pump; it runs the turbine's bearings as the one-block pump did.
+            h.assertTrue(!f.pump.rftPumpOn(), "off");
+            f.l.setBlock(motor.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            h.assertTrue(f.pump.rftPumpOn(), "power on the motor cell starts it");
+            f.feed();
+            f.run(0.3, 20);
+            h.assertTrue(f.pump.rftPumpRunning() && f.rft.isAuxOilPumpRunning() && f.rft.getOilFilm() == 1.0 && f.rft.getOilPressurePsig() >= TurbineAux.OIL_PSIG_NOMINAL, "it carries the bearings: " + f.rft.getOilPressurePsig());
+            f.l.setBlock(motor.above(), Blocks.AIR.defaultBlockState(), 3);
+            h.assertTrue(!f.pump.rftPumpOn(), "losing the power stops it");
+            // Breaking either cell takes the whole set.
+            f.l.removeBlock(motor, false);
+            h.assertTrue(f.l.getBlockState(pos).isAir() && f.l.getBlockState(motor).isAir(), "the motor cell broken: the pump goes with it");
+            dev.bwr.mod.power.RftAuxOilPumpBlock.place(f.l, pos, Direction.NORTH);
+            h.assertTrue(f.l.getBlockState(pos).is(set) && f.l.getBlockState(motor).is(set) && f.l.getBlockEntity(pos) instanceof TurbineAuxBlockEntity, "a new set");
+            f.l.removeBlock(pos, false);
+            h.assertTrue(f.l.getBlockState(pos).isAir() && f.l.getBlockState(motor).isAir(), "the pump cell broken: the motor goes with it");
+            // A set is refused where the motor cell is taken: the item places nothing.
+            f.l.setBlock(motor, Blocks.STONE.defaultBlockState(), 3);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos.below()), Direction.UP, pos.below(), false);
+            f.l.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+            player.setPos(pos.getX() + .5, pos.getY(), pos.getZ() - 2.5);
+            player.setYRot(0);   // looking south: the set faces north, its motor to the east
+            var ctx = new net.minecraft.world.item.context.BlockPlaceContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(set), hit);
+            h.assertTrue(set.getStateForPlacement(ctx) == null, "no room for the motor: not placed");
+            f.l.setBlock(motor, Blocks.AIR.defaultBlockState(), 3);
+            var placed = set.getStateForPlacement(ctx);
+            h.assertTrue(placed != null && placed.getValue(TurbineAuxBlock.FACING) == Direction.NORTH && !dev.bwr.mod.power.RftAuxOilPumpBlock.isMotor(placed), "with room it is placed, the pump cell where you aim: " + placed);
+            f.l.setBlock(pos, placed, 3);
+            set.setPlacedBy(f.l, pos, placed, player, new ItemStack(set));
+            h.assertTrue(f.l.getBlockState(motor).is(set) && dev.bwr.mod.power.RftAuxOilPumpBlock.isMotor(f.l.getBlockState(motor)), "placing the item sets both cells");
+        });
+    }
+
     private static void steam(ServerLevel l, BlockPos a, BlockPos b) {
         for (var p : BlockPos.betweenClosed(a, b)) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().defaultBlockState(), 3);
     }

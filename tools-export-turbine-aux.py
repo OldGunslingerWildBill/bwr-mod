@@ -1,5 +1,5 @@
 """Export the Blender turbine auxiliary meshes (main oil tank, generator cooling skid, shaft oil pump, the duplex oil filter housing in four
-states, the lube oil conditioner); --check verifies without writes.
+states, the lube oil conditioner, the feed pump turbine auxiliary oil pump set in its two cells); --check verifies without writes.
 
 Blender side:  blender --background --python art/models/turbine_aux/build_models.py
 This tool turns the exported meshes into the OBJ models, blockstates, item models, loot tables and recipes.
@@ -98,6 +98,55 @@ def duplex_housing(recipe):
 
 
 
+def pump_set():
+    """The Feed Pump Turbine Auxiliary Oil Pump, a pump set two blocks wide (TURBINE-DRIVEN-PUMPS.md): the pump cell's model (body, the
+    controller: cell=0), the motor cell's (motor: cell=1, the objects the Blender script names 'M|...', moved one block so that the model
+    is the cell's own) and a small copy of the whole set for the item. One block id; the blockstate picks the model by cell and facing."""
+    id = 'rft_aux_oil_pump'
+    s = m.read(id + '.json')
+    assert s['size'] == [2, 1, 1] and s['controller'] == [0, 0, 0], (s['size'], s['controller'])
+    folder = m.RES / f'assets/bwr/models/block/turbine_aux/{id}'
+    mats = m.materials(s, folder)
+
+    def moved(faces, f):
+        out = []
+        for face in faces:
+            vs = [list(f(p[:3])) + list(p[3:]) for p in face['vertices']]
+            out.append(dict(face, vertices=vs, normal=m.normal(vs)))
+        return out
+
+    pump = [f for f in s['faces'] if not f['part'].startswith('M|')]
+    motor = moved([f for f in s['faces'] if f['part'].startswith('M|')], lambda p: (p[0] - 1, p[1], p[2]))
+    # Each cell's model stays within a quarter block of its own cell (the motor's drive end reaches over the joint to the coupling).
+    for name, faces in (('body', pump), ('motor', motor)):
+        b = m.bounds([p for f in faces for p in f['vertices']])
+        assert all(b[a] >= -.25 and b[a + 3] <= 1.25 for a in range(3)), (name, b)
+        m.put(folder / f'{name}.obj', m.obj(faces, mats))
+        m.put(folder / f'{name}.json', m.model(f'bwr:models/block/turbine_aux/{id}/{name}.obj'))
+    # the oil nozzles: the face flanges end exactly on the pump cell's back and front faces, centred on the pipe (0.5, 0.5)
+    for z in (0, 1):
+        ring = [p for f in pump if 'face gasket' in f['part'] for p in f['vertices'] if abs(p[2] - z) < 1e-6]
+        b = m.bounds(ring)
+        assert ring and abs(b[0] + b[3] - 1) < 1e-6 and abs(b[1] + b[4] - 1) < 1e-6, (z, b)
+    b = m.bounds([p for f in s['faces'] for p in f['vertices']])
+    assert b[0] >= 0 and b[3] <= 2 and b[1] >= 0 and b[4] <= 1 and b[2] >= 0 and b[5] <= 1, b
+    k = .56
+    whole = moved(s['faces'], lambda p: (.5 + (p[0] - .96) * k, .22 + p[1] * k, .5 + (p[2] - .5) * k))
+    m.put(folder / 'whole.obj', m.obj(whole, mats))
+    m.put(folder / 'whole.json', m.model(f'bwr:models/block/turbine_aux/{id}/whole.obj'))
+    variants = {}
+    for d, a in zip(('north', 'east', 'south', 'west'), (0, 90, 180, 270)):
+        for cell, name in ((0, 'body'), (1, 'motor')):
+            variants[f'facing={d},cell={cell}'] = {'model': f'bwr:block/turbine_aux/{id}/{name}', 'y': a}
+    m.put(m.RES / f'assets/bwr/blockstates/{id}.json', {'variants': variants})
+    m.put(m.RES / f'assets/bwr/models/item/{id}.json',
+          {'parent': f'bwr:block/turbine_aux/{id}/whole', 'display': {'gui': {'rotation': [25, 225, 0], 'scale': [.85, .85, .85]}}})
+    # One item whichever cell is broken: the other cell is removed without a drop (RftAuxOilPumpBlock).
+    m.put(m.RES / f'data/bwr/loot_table/blocks/{id}.json',
+          {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'bwr:' + id}],
+                                                  'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+
+
 def shaped(pattern, key):
     return {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': pattern,
             'key': {k: {'item': v} for k, v in key.items()}}
@@ -111,7 +160,7 @@ block('generator_cooling_skid', dict(HORIZONTAL_VARIANTS),
 duplex_housing(shaped(['ILI', 'BPB', 'III'], {'I': IRON, 'L': 'minecraft:lever', 'B': 'minecraft:bucket', 'P': 'bwr:high_pressure_water_pipe'}))
 conditioner()
 # The feed pump turbine's AC auxiliary oil pump (TURBINE-DRIVEN-PUMPS.md); its recipes are the recipe tools' (plain and Mekanism).
-block('rft_aux_oil_pump', dict(HORIZONTAL_VARIANTS), None)
+pump_set()
 block('shaft_oil_pump', dict(HORIZONTAL_VARIANTS),
       shaped(['ICI', 'RPR', 'III'], {'I': IRON, 'C': COPPER, 'R': 'minecraft:redstone', 'P': 'minecraft:piston'}))
 

@@ -62,7 +62,8 @@ public final class TurbinePumpShots {
         }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || ++joined < 40) return;
         // After the nine pictures, one more of the feed pump turbine's oil piping (TURBINE-DRIVEN-PUMPS.md, Lube oil).
-        boolean oilShot = stage == MACHINES.length * VIEWS.length;
+        // ...and one close on the auxiliary oil pump set, piped between the tank and the turbine.
+        boolean oilShot = stage >= MACHINES.length * VIEWS.length, pumpShot = stage == MACHINES.length * VIEWS.length + 1;
         int machine = oilShot ? 0 : stage / VIEWS.length, view = oilShot ? 1 : stage % VIEWS.length;
         Vec3 centre = switch (machine) {
             case 0 -> new Vec3(TFP.getX() + .5, TFP.getY() + 1.4, TFP.getZ() + .5);
@@ -76,6 +77,7 @@ public final class TurbinePumpShots {
             default -> new Vec3(.25, .2, -1.0);
         };
         if (oilShot) { centre = new Vec3(TFP.getX() + .5, TFP.getY() + .9, TFP.getZ() + 5.5); dir = new Vec3(.8, .75, 1.0); span = 8.5; }
+        if (pumpShot) { centre = new Vec3(TFP.getX() + 1.0, TFP.getY() + .5, TFP.getZ() + 4.5); dir = new Vec3(1.0, .75, .6); span = 3.0; }
         Vec3 camera = centre.add(dir.normalize().scale(span * 1.25));
         var delta = centre.subtract(camera);
         float yaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
@@ -127,11 +129,11 @@ public final class TurbinePumpShots {
         if (++shown < (stage == 0 ? 200 : 110)) return;
         var dir0 = mc.gameDirectory.toPath().resolve("turbine-pump-shots").resolve(label());
         java.nio.file.Files.createDirectories(dir0);
-        var file = dir0.resolve(oilShot ? "rfpt-oil-piping.png" : MACHINES[machine] + "-" + VIEWS[view] + ".png");
+        var file = dir0.resolve(pumpShot ? "rfpt-aux-oil-pump.png" : oilShot ? "rfpt-oil-piping.png" : MACHINES[machine] + "-" + VIEWS[view] + ".png");
         CheckShots.save(mc, file);
         LogUtils.getLogger().info("TURBINE PUMP SHOT: {}", file.toAbsolutePath());
         requested = false;
-        if (++stage == MACHINES.length * VIEWS.length + 1) {
+        if (++stage == MACHINES.length * VIEWS.length + 2) {
             LogUtils.getLogger().info("TURBINE PUMP SHOTS PASS: {} pictures, every port's first pipe joined to its flange, the feed pump turbine's oil piped to the main oil tank and back", stage);
             mc.options.hideGui = false;
             mc.stop();
@@ -147,7 +149,7 @@ public final class TurbinePumpShots {
         var oil = BwrBlocks.LUBE_OIL_PIPE.get();
         java.util.function.BiConsumer<BlockPos, BlockPos> run = (a, b) -> { for (var p : BlockPos.betweenClosed(a, b)) l.setBlock(p, oil.defaultBlockState(), 3); };
         var aux = dev.bwr.mod.power.TurbineAuxBlock.FACING;
-        l.setBlock(TFP.offset(0, 0, 4), BwrBlocks.RFT_AUX_OIL_PUMP.get().defaultBlockState().setValue(aux, Direction.NORTH), 3);
+        dev.bwr.mod.power.RftAuxOilPumpBlock.place(l, TFP.offset(0, 0, 4), Direction.NORTH);   // the pump cell, its motor one block east
         l.setBlock(TFP.offset(0, 1, 8), BwrBlocks.MAIN_OIL_TANK.get().defaultBlockState().setValue(aux, Direction.EAST), 3);
         l.setBlock(TFP.offset(-2, 1, 8), BwrBlocks.OIL_FILTER_HOUSING.get().defaultBlockState().setValue(aux, Direction.EAST), 3);
         run.accept(TFP.offset(0, 0, 2), TFP.offset(0, 0, 3));                       // pump discharge to the supply connection
