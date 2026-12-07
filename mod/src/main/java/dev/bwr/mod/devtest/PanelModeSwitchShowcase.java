@@ -95,7 +95,7 @@ final class PanelModeSwitchShowcase {
         for (int i = 0; i < 8; i++) {
             BlockPos pos = panel(i);
             level.setBlock(pos, BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH), 3);
-            PanelComponent sw = PanelOps.placeDirect(level, pos, 2, 2, ComponentTypes.REACTOR_MODE_SWITCH, Footprint.of(11, 11));
+            PanelComponent sw = PanelOps.placeDirect(level, pos, 3, 3, ComponentTypes.REACTOR_MODE_SWITCH, ComponentTypes.REACTOR_MODE_SWITCH.realDefaultFootprint());
             ModeSwitchData data = (ModeSwitchData) sw.data();
             data.position = i % 4;
             if (i >= 4) {

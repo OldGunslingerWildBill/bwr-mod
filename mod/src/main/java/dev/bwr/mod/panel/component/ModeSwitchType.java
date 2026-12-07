@@ -27,14 +27,16 @@ public final class ModeSwitchType extends PanelInputType {
             Footprint.of(2, 3), Footprint.of(3, 4), Footprint.of(4, 6),
             // an intermediate size, then the 4.8 x 4.8 in lever plate at the scale of the standard selectors (11 x 11, the default) and a 12 x 12
             Footprint.of(6, 8), Footprint.of(11, 11), Footprint.of(12, 12),
-            // the square sizes: the lever plate is square, so it fills these from a quarter of a block to a whole one
+            // the square sizes: the lever plate is square, so it fills these
             Footprint.of(4, 4), Footprint.of(6, 6), Footprint.of(8, 8), Footprint.of(10, 10), Footprint.of(14, 14), Footprint.of(16, 16));
+    /** The sizes on offer, the owner's choice (2026-12-07) from all the square sizes side by side: 8 x 8, 10 x 10 and 14 x 14. */
+    private static final List<Footprint> OFFERED = List.of(Footprint.of(8, 8), Footprint.of(10, 10), Footprint.of(14, 14));
     /**
-     * The sizes that are taller than they are wide. The plate is square, so each of them drew the switch of the square size of
-     * its width with empty panel above and below it (12 x 14 looked exactly like 12 x 12). They still place and load.
+     * Every other size is retired: it still places from a stack that holds it and a placed switch keeps it. The sizes taller
+     * than wide drew the switch of the square size of their width with empty panel above and below it.
      */
-    private static final java.util.Set<Integer> RETIRED = Footprints.indices(FOOTPRINTS, Footprint.of(8, 10), Footprint.of(12, 14),
-            Footprint.of(2, 3), Footprint.of(3, 4), Footprint.of(4, 6), Footprint.of(6, 8));
+    private static final java.util.Set<Integer> RETIRED = Footprints.indices(FOOTPRINTS,
+            FOOTPRINTS.stream().filter(size -> !OFFERED.contains(size)).toArray(Footprint[]::new));
     private static final List<ConfigField> SCHEMA = List.of(
             ConfigField.text("Names", "component.bwr.field.names", ModeSwitchData.MAX_NAMES),
             ConfigField.bool("RequireKey", "component.bwr.field.require_key"),
@@ -55,10 +57,10 @@ public final class ModeSwitchType extends PanelInputType {
         return 3;
     }
 
-    /** A new item starts at 11 x 11: the lever plate at the same scale as the standard selectors in their 8 x 10. */
+    /** A new item starts at 10 x 10, the middle one of the three sizes on offer. */
     @Override
     public Footprint realDefaultFootprint() {
-        return Footprint.of(11, 11);
+        return Footprint.of(10, 10);
     }
 
     @Override

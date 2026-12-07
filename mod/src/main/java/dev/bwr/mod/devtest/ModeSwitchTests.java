@@ -582,7 +582,7 @@ public final class ModeSwitchTests {
         return Footprint.of(side, side);
     }
 
-    /** The plate is square, so the sizes on offer are squares; the taller sizes of the first list still place from an old stack. */
+    /** The three sizes the owner chose are on offer (8, 10 and 14 cells square); the sizes of the first list still place from an old stack. */
     @GameTest(template = "empty")
     public static void modeSwitchOffersSquareSizesAndKeepsTheOldOnes(GameTestHelper helper) {
         ComponentType type = ComponentTypes.REACTOR_MODE_SWITCH;
@@ -591,9 +591,9 @@ public final class ModeSwitchTests {
                 Footprint.of(4, 6), Footprint.of(6, 8), sq(11), sq(12));
         check(helper, list.subList(0, first.size()).equals(first), "the first sizes kept their indices: " + list);
         List<Footprint> offered = java.util.Arrays.stream(Footprints.offered(type)).mapToObj(list::get).toList();
-        check(helper, offered.equals(List.of(sq(4), sq(6), sq(8), sq(10), sq(11), sq(12), sq(14), sq(16))), "offered sizes: " + offered);
+        check(helper, offered.equals(List.of(sq(8), sq(10), sq(14))), "offered sizes: " + offered);
         ItemStack bare = new ItemStack(BwrItems.REACTOR_MODE_SWITCH.get());
-        check(helper, ComponentItem.footprint(bare).equals(sq(11)), "a new item starts at 11 x 11, not " + ComponentItem.footprint(bare));
+        check(helper, ComponentItem.footprint(bare).equals(sq(10)), "a new item starts at 10 x 10, not " + ComponentItem.footprint(bare));
         FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.nameUUIDFromBytes("mode-sizes".getBytes()), "mode-sizes"));
         java.util.Set<Footprint> seen = new java.util.HashSet<>();
         for (int i = 0; i < offered.size(); i++) {
