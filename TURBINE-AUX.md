@@ -5,7 +5,7 @@ shutdown or it bows, and a 1,500 MW generator must have its winding cooled. Thes
 numbers are game calibration, not a manufacturer's curves. The physics is `dev.bwr.core.turbine.TurbineAux` (pure functions,
 `TurbineAuxTest`); the train step is `dev.bwr.mod.power.TurbineAuxTrain`.
 
-Since alpha.59 the oil can also be **piped**: a brown Lube Oil Pipe, a Lube Oil Valve (a hand valve with a post indicator, 12 positions), and oil ports on the
+Since alpha.59 the oil can also be **piped**: a brown Lube Oil Pipe, a Lube Oil Valve (a gear-operated hand valve, 12 positions), and oil ports on the
 tank, the shaft-driven pump, the filter housing and every turbine and generator section (see *Lube oil piping* below). Everything
 described before that section is still true for a train with no oil pipe on it.
 
@@ -23,7 +23,7 @@ annunciators and your computer. Skids have no ticker; the shaft train steps them
 | **Turning gear** | Built into the generator: a switch, no block | See below |
 | **Oil Filter Housing** (`oil_filter_housing`) | **3 blocks wide, 3 high, 1 deep** (see *The full-size housing* below; the block you aim at is its bottom middle). **Directly against a Main Oil Tank** (see Oil filtration below): its back on the tank, on any side of the tank; **or in-line in a Lube Oil Pipe run on a tank's return line** (between the sections' bearing drains and the tank's return port; on a supply run it passes the oil and filters nothing) | A **duplex** full-flow lube oil filter: **sides A and B**, one Oil Filter Cartridge each, and a **transfer valve** that picks the side in service so the other can be changed while the plant runs (below). It filters the tank's oil. It is not on the shaft train and needs no power |
 | **Lube Oil Pipe** (`lube_oil_pipe`) | Between the oil ports of the equipment (see Lube oil piping below) | A brown, small-bore pipe: a network of its own that never joins a water or steam pipe. Crafted from iron nuggets and brown dye (6 pipes); **with Mekanism** steel nuggets (MEKANISM-RECIPES.md) |
-| **Lube Oil Valve** (`lube_oil_valve`) | In-line in a Lube Oil Pipe run | A hand-operated globe valve with a handwheel and a **post indicator** that shows SHUT or OPEN; 12 positions, so it throttles. Crafted from 4 iron, a lever, redstone and 2 Lube Oil Pipes; **with Mekanism** steel, a basic circuit in place of the redstone |
+| **Lube Oil Valve** (`lube_oil_valve`) | In-line in a Lube Oil Pipe run | A gear-operated hand valve: a side handwheel, a 0 to 100 % scale and a **dome indicator** that shows SHUT or OPEN; 12 positions, so it throttles. Crafted from 4 iron, a lever, redstone and 2 Lube Oil Pipes; **with Mekanism** steel, a basic circuit in place of the redstone |
 | **Lube Oil Conditioner** (`lube_oil_conditioner`) | Bolted against a Main Oil Tank, or piped to its suction outlet and fill connection (see Oil cleanup below) | A side-stream **centrifuge and vacuum dehydrator** on FE. Running, it cuts the oil's degradation to 30 %; with a clean filter cartridge too, a 20,000 L tank lasts about one refuelling cycle (8.5 days). Crafted from iron, glass, 2 Lube Oil Pipes, a hopper and redstone; **with Mekanism** steel and a basic circuit |
 | **Feed Pump Turbine Auxiliary Oil Pump** (`rft_aux_oil_pump`) | Piped between a Main Oil Tank's suction outlet and a feed pump turbine's oil supply connection (see *The feed pump turbine on the main oil system* below) | The AC oil pump of a Turbine-Driven Reactor Feed Pump, a real-size pump set two blocks wide (pump cell and motor cell, TURBINE-DRIVEN-PUMPS.md, *The auxiliary oil pump set*): 15 kW of FE on the motor cell or on any face of the pump cell but its two flanges, started and stopped by you. Not on the shaft train |
 | **Oil Filter Cartridge** (item) | The housing's slot: by hand, a hopper or a pipe, or in its screen | The filter element. Crafted from four iron ingots, four paper and white wool; **with Mekanism** four steel ingots, four paper and an HDPE sheet |
@@ -552,14 +552,17 @@ A Turbine-Driven Reactor Feed Pump takes its lube oil from the same tanks (TURBI
 
 ### The Lube Oil Valve
 
-A **hand-operated, rising-stem globe valve** with a red **handwheel** and, on its bonnet, a **post indicator**: a post with a window in
-each side in which a target reads **SHUT** or **OPEN**. Until alpha.62 this block was a quarter-turn ball valve with a limit switch
-box, open or shut; it is the same block (`bwr:lube_oil_valve`) with its two flanges where they were, so every pipe run still connects.
+A **gear-operated hand valve**: a quarter-turn valve body with a **worm gear operator** bolted on it, a large red **handwheel on the
+side** of the gearbox (its shaft lies across the pipe), a **position scale** on the gearbox (0 / 50 / 100 % and a red pointer) and, on
+top, a **limit switch box** with a **dome indicator** that reads **SHUT** or **OPEN**. Until alpha.62 this block was a bare quarter-turn
+ball valve with a limit switch box, open or shut; it is the same block (`bwr:lube_oil_valve`) with its two flanges where they were, so
+every pipe run still connects. The whole model stays inside its one block: nothing overhangs.
 
-- **Why a globe valve.** The valve both isolates and **throttles**. A gate valve is for full open or full shut: left part open, the
-  flow wire-draws its seat and the wedge chatters. A ball valve throttles badly for the same reason and has no stroke to show. A globe
-  valve's plug is made to sit anywhere in its lift, and its flow follows the lift closely enough to be taken as proportional, which is
-  why a bypass or a throttle in an oil system is usually one. Its price is some pressure drop wide open, which the mod does not charge.
+- **Why a gear operator.** The valve both isolates and **throttles**. A worm gear is self-locking: the valve stays at whatever
+  part-open position the wheel leaves it in, where the flow would push a lever-operated quarter-turn valve round, and many turns of
+  the wheel make the stem's one quarter turn, which is the fine movement throttling needs. It is how a hand valve of any size is
+  made to hold a position in a plant, and its indicators (the pointer on the gearbox, the dome on the switch box) are what an
+  operator reads. The valve's trim is taken as linear, and the mod charges no pressure drop wide open.
 - **Twelve positions.** Step **0 is shut, step 11 is wide open**, and the valve passes **step / 11** of the flow (below).
 - **The handwheel is turned with the mouse wheel**, the way a panel knob is: **hold the wheel key** (Options > Controls > Realistic
   BWR, the middle mouse button by default), look at the valve and **scroll: up opens one step, down shuts one step**. Without the key
@@ -568,15 +571,17 @@ box, open or shut; it is the same block (`bwr:lube_oil_valve`) with its two flan
   allowed at the block, no panel tool in hand) and moves at most one step a packet.
 - **A right-click runs the wheel right round**: shut from any open position, wide open from shut (what the click always did), and
   says the position the same way. Use the wheel for anything between.
-- **The post indicator.** The target hangs on the stem behind the two windows (they face across the pipe). It carries **SHUT, white
-  on green, above OPEN, white on red** (the mod's valve colours: red is open, green is shut). Shut, SHUT fills the window; wide open,
-  OPEN does; between, the target shows part of each, so the more red, the more open. The handwheel turns (135 degrees a step,
-  counter-clockwise from above to open) and rises with the stem, and a white mark on its rim shows the turn.
-- **It is animated.** The stem and the target are drawn by a block entity renderer (`LubeOilValveRenderer`), eased from where they
-  were to the new step (4 ticks a step, at most 24 ticks for a whole stroke), so the wheel is seen to turn and the target to slide
-  instead of jumping. Twelve baked models would have snapped from one picture to the next; the price of the renderer is that the
-  moving parts are drawn out to 96 blocks only (the body, the post and the flanges are the block's own model and are drawn as far
-  as any block).
+- **The indicators.** The **scale** is on the side of the gearbox opposite the handwheel: a quarter arc with a tick for every step,
+  marked 0, 50 and 100 %, and a red pointer that sweeps it. The **dome** on the limit switch box is a four-faced drum on the valve's
+  stem: two opposite faces read **SHUT, white on green**, the other two **OPEN, white on red** (the mod's valve colours: red is open,
+  green is shut; a yellow dome with black letters was considered and not needed, the two words are told apart by colour from across
+  a room). Shut, the faces seen from the sides of the pipe read SHUT; wide open they read OPEN; between, the drum stands part
+  turned and shows some of each. A dark bar on the drum's top lies across the pipe when shut and along it when open.
+- **It is animated.** The handwheel, the pointer and the dome are drawn by a block entity renderer (`LubeOilValveRenderer`), eased
+  from where they were to the new step (4 ticks a step, at most 24 ticks for a whole stroke): the wheel turns 135 degrees a step
+  about its shaft, the pointer and the dome a quarter turn over the stroke. Twelve baked models would have snapped from one picture
+  to the next; the price of the renderer is that the moving parts are drawn out to 96 blocks only (the body, the gearbox with its
+  scale plate, the switch box and the flanges are the block's own model and are drawn as far as any block).
 - **Redstone** is as it was: power **opens it fully**, losing the power **shuts it fully**, and only a *change* of the power is a
   command, so a valve placed new is open and a valve set by hand stays where it was put until the power changes. (Signal strength is
   not a position: every world that holds a valve open with a redstone block or a lever keeps working, and a panel or a computer sets
@@ -601,20 +606,23 @@ box, open or shut; it is the same block (`bwr:lube_oil_valve`) with its two flan
   loads as step 11 and one saved shut as step 0; the block entity saves what it did (`Powered`, only while powered) and nothing new.
   A saved state has no `position`, which loads as 11: open, that is right; shut, it reads as step 0 at once and the state is rewritten
   as `position=0` a moment after the chunk loads. Setting `open` alone (a command, a structure) still opens or shuts the valve fully.
-- **References** (looked at for the shapes and the way the parts work; no model, drawing or texture is copied, the legends are drawn
-  for the mod):
-  - globe against gate valves, and why a globe valve is the throttling valve: <https://www.powermag.com/proper-valve-selection-reduces-downtime-increases-process-efficiency>,
-    <https://blog.projectmaterials.com/quick-answers/valves/globe-vs-gate-valve/>, <https://tameson.com/pages/globe-valve-vs-gate-valve>,
-    <https://en.wikipedia.org/wiki/Globe_valve>;
-  - the flanged, bolted-bonnet, rising-stem globe valve with a handwheel: <https://blog.projectmaterials.com/valves/api-bs-globe-valves>,
-    <https://spiraxsarco.com/learn-about-steam/pipeline-ancillaries/isolation-valves---linear-movement>,
-    <https://control.com/textbook/control-valves/sliding-stem-valves/>;
-  - globe valves in lube oil service: <https://d1-live.emerson.com/documents/automation/white-papers-controlling-pressures-in-lubrication-oil-service-white-paper-fisher-en-en-5993096.pdf>;
-  - post indicator valves, the window and the OPEN and SHUT targets on a carrier that the operating stem moves: the indicator post
-    manual at <https://cdn.shopify.com/s/files/1/0381/1373/8883/files/IOM_Indicator_Post.pdf> (targets set so that OPEN is centred
-    in the window with the valve open and SHUT with it shut), US patents 4,297,966 *Valve indicator post*
-    (<https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4297966>) and 4,448,148 *Post indicating valve assembly
-    indicator* (<https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4448148>).
+- **References** (looked at for the type, the shapes and the way the parts work; no model, drawing or texture is copied, and the
+  legends and the scale are drawn for the mod):
+  - quarter-turn worm gear operators with a handwheel and a mechanical pointer: AUMA GS part-turn gearboxes
+    (<https://www.auma.com/en_GB/product/gearboxes/part-turn-gearboxes>, the GS 50.3 to 250.3 manual at
+    <https://manualmachine.com/auma/gs5032503/1456327-user-manual>: "pointer cover" for continuous position indication), the Rotork
+    ABLX gearbox with indicator and limit switches (<https://directindustry.com/prod/rotork/product-31135-1867488.html>), and the
+    worm gear actuator with an exterior position indicator of US patent 4,084,447
+    (<https://patentimages.storage.googleapis.com/ec/2c/90/0a396d19cbbe3b/US4084447.pdf>);
+  - limit switch boxes with a rotating dome ("beacon") indicator: the TopWorx valve monitors
+    (<https://d1-auth.emerson.com/documents/automation/brochure-discrete-valve-controllers-topworx-en-82560.pdf>, 90 degree dome
+    display), the Bray Series 5A switch box (<https://www.bray.com/valves-actuators-controls/control-accessories/switch-boxes/series-5a-switch-box>)
+    and US patents 5,957,158 *Visual position indicator* (<https://patents.google.com/patent/US5957158>) and 9,927,259 *Rotary
+    position indicator for actuator* (<https://patents.google.com/patent/US9927259>);
+  - why a hand valve that throttles needs more than an on/off valve: <https://www.powermag.com/proper-valve-selection-reduces-downtime-increases-process-efficiency>,
+    <https://blog.projectmaterials.com/quick-answers/valves/globe-vs-gate-valve/>; lube oil service:
+    <https://d1-live.emerson.com/documents/automation/white-papers-controlling-pressures-in-lubrication-oil-service-white-paper-fisher-en-en-5993096.pdf>.
+  The owner's reference pictures (a gear-operated valve in a Roblox game) set the type only; nothing of that model is used.
 
 ### How it is kept cheap and safe
 
@@ -753,8 +761,8 @@ and the one-block oil filter housing of old saves (the full-size one is describe
 chest that runs between the canisters and is collared to both; the changeover valve's red bonnet standing on the chest with its
 bolted bonnet flange, quadrant and lever; a pressure-drop gauge beside the outlet; and on each of the inlet and outlet faces a
 flange the size of the pipe's own joint flanges, its four studs lined up with the pipe's machine flange, a gasket ring and a brown
-band. Until the alpha.59 review the pipework was thin, 2 px stubs and a 1.5 px cross connection, and the flanges smaller than the pipe), in `art/models/turbine_aux/` (`build_models.py`, `turbine_aux.blend`, the previews). The **Lube Oil Valve** (498 polygons for the body, which is the block's model: globe chest, bonnet, indicator post with its two windows, flanges at both ends; 133 for the stem and handwheel and 2 for the target, the two parts the renderer moves; the target's SHUT and OPEN legends are a 64 px texture drawn by the same script) is `art/models/lube_oil_valve/build_models.py`
-(headless Blender; the `.blend` holds one scene whose stem and target are keyed from frame 0, shut, to frame 11, wide open) and `python tools-export-lube-oil-valve.py` (`--check` verifies); the **Lube Oil Pipe** models are the `oil` set of
+band. Until the alpha.59 review the pipework was thin, 2 px stubs and a 1.5 px cross connection, and the flanges smaller than the pipe), in `art/models/turbine_aux/` (`build_models.py`, `turbine_aux.blend`, the previews). The **Lube Oil Valve** (524 polygons for the body, which is the block's model: valve chest, worm gearbox with its scale plate, limit switch box, flanges at both ends; 133 for the handwheel, 20 for the pointer and 27 for the dome, the three parts the renderer turns; the dome's SHUT and OPEN legends and the scale are two small textures drawn by the same script) is `art/models/lube_oil_valve/build_models.py`
+(headless Blender; the `.blend` holds one scene whose handwheel, pointer and dome are keyed from frame 0, shut, to frame 11, wide open) and `python tools-export-lube-oil-valve.py` (`--check` verifies); the **Lube Oil Pipe** models are the `oil` set of
 `art/models/pipes/build_pipes.py` (PIPES.md). `python tools-export-turbine-aux.py`
 bakes them (`--check` verifies); `python tools-make-turbine-aux-assets.py` makes the item textures (the cartridge's too).
 

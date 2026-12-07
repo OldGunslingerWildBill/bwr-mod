@@ -42,15 +42,15 @@ import org.lwjgl.glfw.GLFW;
 import java.nio.file.Path;
 
 /**
- * The Lube Oil Valve on a real client (TURBINE-AUX.md): its handwheel turned by the mouse wheel the way a player does it, the post
- * indicator's animation, and the pictures. {@code -PbwrOilValveShots} (or {@code -PbwrCheckBatch=oilvalve}); it writes
+ * The Lube Oil Valve on a real client (TURBINE-AUX.md): its handwheel turned by the mouse wheel the way a player does it, the
+ * animation of the handwheel, the scale's pointer and the dome indicator, and the pictures. {@code -PbwrOilValveShots} (or {@code -PbwrCheckBatch=oilvalve}); it writes
  * {@code run/turbineModelCheck/oil-valve-shots/}: {@code oil-valve-positions.png} (five valves at steps 0, 3, 6, 9 and 11),
  * {@code oil-valve-post-indicator.png} (the one at step 6, close up) and {@code frames/frame-NNN.png}, one a tick while a valve is
  * scrolled from shut to wide open (an mp4 is made of them outside the game).
  *
- * <p>What it requires: the body, stem, target and item models are baked and the renderer is the valve's; a scroll with no wheel
+ * <p>What it requires: the body, wheel, pointer, dome and item models are baked and the renderer is the valve's; a scroll with no wheel
  * key held leaves the valve alone and is the hotbar's; with the key held each notch up is one step on the server, the event is
- * taken (the hotbar stays), and the client's block state follows; while a step is under way the drawn stem is between the two
+ * taken (the hotbar stays), and the client's block state follows; while a step is under way the drawn position is between the two
  * steps (the animation); a twelfth notch at step 11 moves nothing; a notch down shuts one step; the wheel key's press on the
  * valve is not a Pick Block.
  */
@@ -58,7 +58,7 @@ import java.nio.file.Path;
 public final class OilValveShots {
     private static final int FY = 120;
     private static final int[] STEPS = {0, 3, 6, 9, 11};
-    /** The row of five, flange to flange (x 206 to 210), and the one that is scrolled, all facing east: the pipe runs along X, the windows look north and south. */
+    /** The row of five, flange to flange (x 206 to 210), and the one that is scrolled, all facing west: the pipe runs along X, the scale looks south (at the camera) and the handwheel is on the north side. */
     private static final BlockPos ROW = new BlockPos(206, FY, 200), SCROLLED = new BlockPos(220, FY, 200);
     private static final InputConstants.Key MIDDLE = InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
     private static final int TICKS_PER_NOTCH = 8;
@@ -68,8 +68,8 @@ public final class OilValveShots {
     }
 
     private static final View POSITIONS = new View(new Vec3(208.5, FY + .6, 200.5), new Vec3(0, .3, 1), 3.3);
-    private static final View CLOSE_UP = new View(new Vec3(208.5, FY + .74, 200.5), new Vec3(.3, .36, 1), 1.15);
-    private static final View SCROLL = new View(new Vec3(220.5, FY + .72, 200.5), new Vec3(.3, .38, 1), 1.6);
+    private static final View CLOSE_UP = new View(new Vec3(208.5, FY + .8, 200.5), new Vec3(.45, .5, 1), 1.2);
+    private static final View SCROLL = new View(new Vec3(220.5, FY + .72, 200.5), new Vec3(.5, .55, 1), 1.6);
 
     private static boolean started, built;
     private static int age, joined, phase, t, notch, frame, slotBefore;
@@ -90,7 +90,7 @@ public final class OilValveShots {
         for (var p : BlockPos.betweenClosed(new BlockPos(198, FY, 194), new BlockPos(226, FY + 4, 206))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         // A light wall behind the valves so the handwheels stand out.
         for (var p : BlockPos.betweenClosed(new BlockPos(198, FY, 197), new BlockPos(226, FY + 3, 197))) l.setBlock(p, Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(), 3);
-        var valve = BwrBlocks.LUBE_OIL_VALVE.get().defaultBlockState().setValue(LubeOilValveBlock.FACING, Direction.EAST);
+        var valve = BwrBlocks.LUBE_OIL_VALVE.get().defaultBlockState().setValue(LubeOilValveBlock.FACING, Direction.WEST);
         for (int i = 0; i < STEPS.length; i++) l.setBlock(ROW.east(i), LubeOilValveBlock.withStep(valve, STEPS[i]), 3);
         l.setBlock(SCROLLED, LubeOilValveBlock.withStep(valve, 0), 3);
         for (int x : new int[] {ROW.getX() - 2, ROW.getX() - 1, ROW.getX() + 5, ROW.getX() + 6, SCROLLED.getX() - 2, SCROLLED.getX() - 1, SCROLLED.getX() + 1, SCROLLED.getX() + 2}) l.setBlock(new BlockPos(x, FY, 200), BwrBlocks.LUBE_OIL_PIPE.get().defaultBlockState(), 3);
@@ -164,12 +164,13 @@ public final class OilValveShots {
         require(BwrKeys.WHEEL_TURN.getKey().equals(MIDDLE), "the wheel key is not on the middle button by default");
         var missing = mc.getModelManager().getMissingModel();
         var random = RandomSource.create(0);
-        for (var id : new net.minecraft.client.resources.model.ModelResourceLocation[] {LubeOilValveRenderer.STEM, LubeOilValveRenderer.TARGET}) {
+        for (var id : new net.minecraft.client.resources.model.ModelResourceLocation[] {LubeOilValveRenderer.WHEEL, LubeOilValveRenderer.POINTER, LubeOilValveRenderer.DOME}) {
             var model = mc.getModelManager().getModel(id);
             require(model != missing && !model.getQuads(null, null, random, ModelData.EMPTY, null).isEmpty(), "the moving part " + id + " is not baked");
         }
-        var sprite = mc.getModelManager().getModel(LubeOilValveRenderer.TARGET).getQuads(null, null, random, ModelData.EMPTY, null).get(0).getSprite();
-        require(sprite.contents().name().getPath().equals("block/lube_oil_valve/target"), "the target does not carry its SHUT/OPEN texture: " + sprite.contents().name());
+        boolean legends = mc.getModelManager().getModel(LubeOilValveRenderer.DOME).getQuads(null, null, random, ModelData.EMPTY, null).stream()
+                .anyMatch(q -> q.getSprite().contents().name().getPath().equals("block/lube_oil_valve/dome"));
+        require(legends, "the dome does not carry its SHUT/OPEN texture");
         require(mc.getBlockEntityRenderDispatcher().getRenderer(valve(mc, SCROLLED)) instanceof LubeOilValveRenderer, "the valve's block entity has no LubeOilValveRenderer");
         for (int i = 0; i < STEPS.length; i++) {
             var pos = ROW.east(i);
@@ -271,12 +272,12 @@ public final class OilValveShots {
                 float shown = be.shownStep(0.5f);
                 int state = LubeOilValveBlock.step(mc.level.getBlockState(SCROLLED));
                 if (be.moving() && shown > state - 1 + 1e-3f && shown < state - 1e-3f) sawBetween = true;
-                require(shown >= -1e-3f && shown <= state + 1e-3f, "the drawn stem is ahead of the valve: " + shown + " at step " + state);
+                require(shown >= -1e-3f && shown <= state + 1e-3f, "the drawn position is ahead of the valve: " + shown + " at step " + state);
                 if (notch > LubeOilValveBlock.MAX_STEP && since == TICKS_PER_NOTCH - 1)
                     require(state == LubeOilValveBlock.MAX_STEP, "the client's valve did not reach step 11: " + state);
                 CheckShots.save(mc, dir(mc).resolve("frames").resolve(String.format("frame-%03d.png", frame++)));
                 if (notch <= LubeOilValveBlock.MAX_STEP || since < TICKS_PER_NOTCH - 1) return;
-                require(sawBetween, "the drawn stem was never between two steps while the valve was scrolled: no animation");
+                require(sawBetween, "the drawn position was never between two steps while the valve was scrolled: no animation");
                 require(be.shownStep(0) == LubeOilValveBlock.MAX_STEP, "at rest wide open the stem is drawn at 11: " + be.shownStep(0));
                 next();
             }
@@ -291,7 +292,7 @@ public final class OilValveShots {
                 require(serverStep(mc, SCROLLED) == 10 && LubeOilValveBlock.step(mc.level.getBlockState(SCROLLED)) == 10,
                         "a notch down from 11 should give 10: server " + serverStep(mc, SCROLLED) + ", client " + mc.level.getBlockState(SCROLLED));
                 LogUtils.getLogger().info("OIL VALVE SHOTS: {}", dir(mc).toAbsolutePath());
-                LogUtils.getLogger().info("OIL VALVE CLIENT CHECK PASS: models baked, no key = hotbar, key held = one step a notch 0 to 11 with the stem drawn between steps, stops at 11, down shuts, no pick block; {} frames", frame);
+                LogUtils.getLogger().info("OIL VALVE CLIENT CHECK PASS: models baked, no key = hotbar, key held = one step a notch 0 to 11 with the parts drawn between steps, stops at 11, down shuts, no pick block; {} frames", frame);
                 mc.options.hideGui = false;
                 phase = 99;
                 BatchCheck.stop(mc);

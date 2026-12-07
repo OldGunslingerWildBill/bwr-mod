@@ -12,8 +12,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * What a Lube Oil Valve keeps besides its position (which is the block state, {@link LubeOilValveBlock#step}): whether its last redstone
  * reading was powered, so that only a change of the power is a command. No ticker. It is the valve's handle for computers and panels,
- * and on the client it remembers where the stem was when the state last changed, so the renderer can run the handwheel and the
- * indicator target from there to the new position instead of jumping.
+ * and on the client it remembers where the stem was when the state last changed, so the renderer can run the handwheel, the pointer and the dome
+ * indicator from there to the new position instead of jumping.
  */
 public final class LubeOilValveBlockEntity extends BlockEntity {
     /** How long the drawn stem takes over one step, in ticks; a longer stroke takes proportionally longer, up to {@link #STROKE_TICKS_MAX}. */

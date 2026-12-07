@@ -34,12 +34,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 
 /**
- * The Lube Oil Valve (TURBINE-AUX.md): a hand-operated, rising-stem <b>globe valve</b> in a lube oil line, with a handwheel and, on top
- * of its yoke, a <b>post indicator</b>: a post with a window in which a target moves with the stem and reads SHUT or OPEN. A globe valve
- * because the valve both isolates and throttles: a gate valve must not be left part open (the flow wire-draws the seat and the wedge
- * chatters), a globe valve's plug is made to sit anywhere in its lift and its flow is near enough proportional to the lift.
+ * The Lube Oil Valve (TURBINE-AUX.md): a <b>gear-operated quarter-turn valve</b> in a lube oil line. A worm gear operator is bolted on
+ * the valve body, with a handwheel on its side (its shaft across the pipe), a position scale on the gearbox (0 / 50 / 100 % and a
+ * pointer) and, on top, a limit switch box with a dome indicator that turns with the stem and reads SHUT or OPEN. A worm gear because
+ * it is what lets a hand valve throttle: the gear is self-locking, so the valve stays at whatever part-open position it is left in
+ * (a lever-operated ball valve would be pushed round by the flow), and it gives the fine movement a throttling valve needs.
  *
- * <p>Two opposed flanges (the facing axis) take Lube Oil Pipe; the yoke, the handwheel and the post are not ports. The valve has twelve
+ * <p>Two opposed flanges (the facing axis) take Lube Oil Pipe; the gearbox, the handwheel and the switch box are not ports. The valve has twelve
  * positions, {@link #POSITION} 0 (shut) to {@value #MAX_STEP} (wide open); the oil it passes is the step over {@value #MAX_STEP}
  * ({@link dev.bwr.mod.piping.OilLineNetwork}). {@link #OPEN} is the block state of the valve this replaced (a quarter-turn ball valve,
  * open or shut) and is kept so that every saved valve loads: it is true whenever oil passes (step 1 or more). A state saved before the
@@ -83,7 +84,7 @@ public class LubeOilValveBlock extends BaseEntityBlock {
         return state.setValue(OPEN, s > 0).setValue(POSITION, s);
     }
 
-    /** The share of the full flow a state passes: the step over {@value #MAX_STEP} (a globe valve's flow follows its lift). */
+    /** The share of the full flow a state passes: the step over {@value #MAX_STEP} (the valve's trim is taken as linear). */
     public static double opening(BlockState state) { return step(state) / (double) MAX_STEP; }
 
     /** The action bar line for a step, e.g. "Lube oil valve: 7/11 (64 % open)". */
@@ -97,7 +98,7 @@ public class LubeOilValveBlock extends BaseEntityBlock {
         return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite());
     }
 
-    /** The two flanges are the oil ports; the sides, the yoke and the post are not. */
+    /** The two flanges are the oil ports; the sides, the gear operator and the switch box are not. */
     public boolean acceptsOilLineOn(BlockState state, Direction face) {
         return face != null && face.getAxis() == state.getValue(FACING).getAxis();
     }
@@ -160,7 +161,7 @@ public class LubeOilValveBlock extends BaseEntityBlock {
     }
 
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.1", "A hand-operated globe valve for a Lube Oil Pipe run, 12 positions from shut to wide open: it throttles the oil. The post indicator on top shows SHUT or OPEN."));
+        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.1", "A gear-operated hand valve for a Lube Oil Pipe run, 12 positions from shut to wide open: it throttles the oil. The scale on the gearbox reads 0 to 100 percent and the dome on the switch box reads SHUT or OPEN."));
         lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.2", "Hold the wheel key and scroll to turn the handwheel one step; right-click runs it fully open or shut. Redstone power opens it and losing the power shuts it; also a panel, the Networking Wrench or a computer."));
         super.appendHoverText(stack, context, lines, flag);
     }

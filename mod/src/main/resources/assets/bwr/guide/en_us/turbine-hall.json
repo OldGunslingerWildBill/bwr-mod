@@ -126,7 +126,7 @@
       "text": [
         "A Main Oil Tank bolted against the train feeds every bearing through the machine's own header. To put it in another room, run brown Lube Oil Pipe from its front (discharge) to each section's west flank (supply: the cobalt blue flange), and from its east flank (drain: the brown flange) back to the tank's back (return).",
         "",
-        "A piped pump feeds only the sections its header reaches. The Lube Oil Valve throttles a run: hold the wheel key and scroll, 0 shut to 11 open; a click runs it full. Its post shows SHUT or OPEN. Pipe the shaft pump's suction to the tank's underside."
+        "A piped pump feeds only the sections its header reaches. The Lube Oil Valve throttles a run: hold the wheel key and scroll, 0 shut to 11 open; a click runs it full. Its dome shows SHUT or OPEN. Pipe the shaft pump's suction to the tank's underside."
       ],
       "icons": [
         "bwr:lube_oil_pipe",

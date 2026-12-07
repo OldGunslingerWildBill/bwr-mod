@@ -1,11 +1,12 @@
-"""Export the Blender Lube Oil Valve meshes (a globe valve with a handwheel and a post indicator); --check verifies without writes.
+"""Export the Blender Lube Oil Valve meshes (a gear-operated valve: side handwheel, position scale, dome indicator); --check verifies without writes.
 
 Blender side:  blender --background --factory-startup --python art/models/lube_oil_valve/build_models.py
-This tool turns the three mesh snapshots into OBJ models that share one materials.mtl: block/lube_oil_valve/body (the block's
-own model, every state), stem and target (the two moving parts LubeOilValveRenderer draws, authored at step 0) and item (all
-three in one, wide open, for the item in the hand and the inventory). It also writes the blockstate (facing; the position is
-drawn by the renderer), the item model, the target's texture (art/models/lube_oil_valve/target.png, copied) and the loot table.
-Recipes, lang and Java are not here. Standard library only (it loads tools-export-modern.py for the shared OBJ/MTL writers).
+This tool turns the four mesh snapshots into OBJ models that share one materials.mtl: block/lube_oil_valve/body (the block's
+own model, every state), wheel, pointer and dome (the three moving parts LubeOilValveRenderer draws, authored at step 0) and
+item (all four in one, wide open, for the item in the hand and the inventory). It also writes the blockstate (facing; the
+position is drawn by the renderer), the item model, the two textures (dome.png and scale.png from art/models/lube_oil_valve,
+copied) and the loot table. Recipes, lang and Java are not here. Standard library only (it loads tools-export-modern.py for the
+shared OBJ/MTL writers).
 """
 import importlib.util
 import sys
@@ -19,7 +20,7 @@ m.SOURCE = ROOT / 'art/models/lube_oil_valve'
 
 ID = 'lube_oil_valve'
 FOLDER = m.RES / f'assets/bwr/models/block/{ID}'
-PARTS = ('body', 'stem', 'target')
+PARTS = ('body', 'wheel', 'pointer', 'dome')
 
 import math
 
@@ -31,17 +32,21 @@ mats = m.materials(snapshots['body'], FOLDER)
 
 
 def moved(part, vertices, step):
-    """A moving part's vertices at a step: the pose LubeOilValveRenderer applies (the stem rises and turns, the target slides)."""
+    """A moving part's vertices at a step: the pose LubeOilValveRenderer applies (a turn about its pivot, about X or about Y)."""
+    spec = motion['parts'].get(part)
+    if spec is None:
+        return [list(v) for v in vertices]
+    a = math.radians(step * spec['degrees'])
+    c, s = math.cos(a), math.sin(a)
+    px, py, pz = [v / 16 for v in spec['pivot']]
     out = []
     for x, y, z, u, v in vertices:
-        if part == 'target':
-            y += step * motion['pitch'] / motion['steps'] / 16
-        elif part == 'stem':
-            a = math.radians(step * motion['turn'])
-            dx, dz = x - .5, z - .5
-            x, z = .5 + dx * math.cos(a) + dz * math.sin(a), .5 - dx * math.sin(a) + dz * math.cos(a)
-            y += step * motion['lift'] / motion['steps'] / 16
-        out.append([x, y, z, u, v])
+        x, y, z = x - px, y - py, z - pz
+        if spec['axis'] == 'y':   # east goes to north
+            x, z = x * c + z * s, -x * s + z * c
+        else:                     # about X: up goes to south
+            y, z = y * c - z * s, y * s + z * c
+        out.append([px + x, py + y, pz + z, u, v])
     return out
 
 
@@ -53,11 +58,11 @@ def write(name, faces):
 
 
 for part, s in snapshots.items():
-    for step in (0, motion['steps']):   # nothing leaves the block, shut or wide open
+    for step in range(motion['steps'] + 1):   # nothing leaves the block at any step
         b = m.bounds([p for f in s['faces'] for p in moved(part, f['vertices'], step)])
         assert all(b[a] >= -1e-6 and b[a + 3] <= 1.000001 for a in range(3)), (part, step, b)
     write(part, s['faces'])
-# The item: the three parts in one mesh, wide open (as a valve placed new is).
+# The item: the four parts in one mesh, wide open (as a valve placed new is).
 whole = []
 for part, s in snapshots.items():
     for f in s['faces']:
@@ -77,7 +82,8 @@ for d, y in HORIZONTAL:
 m.put(m.RES / f'assets/bwr/blockstates/{ID}.json', {'variants': variants})
 m.put(m.RES / f'assets/bwr/models/item/{ID}.json',
       {'parent': f'bwr:block/{ID}/item', 'display': {'gui': {'rotation': [25, 225, 0], 'scale': [.85, .85, .85]}}})
-m.put(m.RES / f'assets/bwr/textures/block/{ID}/target.png', (m.SOURCE / 'target.png').read_bytes())
+for texture in ('dome', 'scale'):
+    m.put(m.RES / f'assets/bwr/textures/block/{ID}/{texture}.png', (m.SOURCE / f'{texture}.png').read_bytes())
 m.put(m.RES / f'data/bwr/loot_table/blocks/{ID}.json',
       {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'bwr:' + ID}],
                                               'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
