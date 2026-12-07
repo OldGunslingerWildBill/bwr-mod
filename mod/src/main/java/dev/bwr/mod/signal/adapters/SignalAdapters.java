@@ -58,6 +58,7 @@ public final class SignalAdapters {
         SignalProviders.register(ContainmentEquipmentBlockEntity.class, ContainmentEquipmentSignals::of);
         SignalProviders.register(dev.bwr.mod.eccs.AdsControllerBlockEntity.class, AdsSignals.CONTROLLER::bind);
         SignalProviders.register(dev.bwr.mod.radiation.AreaRadiationMonitorBlockEntity.class, RadiationSignals.MONITOR::bind);
+        SignalProviders.register(dev.bwr.mod.water.PipeProcessMonitorBlockEntity.class, RadiationSignals.PIPE_MONITOR::bind);
         SignalProviders.register(dev.bwr.mod.rods.RodWorthMinimizerBlockEntity.class, RwmSignals.RWM::bind);
         SignalProviders.register(dev.bwr.mod.heating.FeedwaterHeaterBlockEntity.class, HeatingSignals.HEATER::bind);
         SignalProviders.register(dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity.class, HeatingSignals.MSR::bind);

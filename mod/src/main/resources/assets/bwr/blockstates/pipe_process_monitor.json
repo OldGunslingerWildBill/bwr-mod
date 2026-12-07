@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "alarm=false,axis=z": {
+      "model": "bwr:block/pipe_monitor/pipe_process_monitor/body"
+    },
+    "alarm=false,axis=x": {
+      "y": 90,
+      "model": "bwr:block/pipe_monitor/pipe_process_monitor/body"
+    },
+    "alarm=false,axis=y": {
+      "x": 90,
+      "model": "bwr:block/pipe_monitor/pipe_process_monitor/body"
+    },
+    "alarm=true,axis=z": {
+      "model": "bwr:block/pipe_monitor/pipe_process_monitor_alarm/body"
+    },
+    "alarm=true,axis=x": {
+      "y": 90,
+      "model": "bwr:block/pipe_monitor/pipe_process_monitor_alarm/body"
+    },
+    "alarm=true,axis=y": {
+      "x": 90,
+      "model": "bwr:block/pipe_monitor/pipe_process_monitor_alarm/body"
+    }
+  }
+}

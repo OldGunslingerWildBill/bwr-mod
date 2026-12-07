@@ -708,6 +708,6 @@ public final class AccidentBlast {
      */
     private static boolean isPipe(BlockState state) {
         return state.is(BwrBlocks.HIGH_PRESSURE_WATER_PIPE.get()) || state.is(BwrBlocks.PRESSURISED_TUBE.get())
-                || state.is(BwrBlocks.MOTOR_OPERATED_WATER_VALVE.get());
+                || state.is(BwrBlocks.MOTOR_OPERATED_WATER_VALVE.get()) || state.is(BwrBlocks.PIPE_PROCESS_MONITOR.get());
     }
 }

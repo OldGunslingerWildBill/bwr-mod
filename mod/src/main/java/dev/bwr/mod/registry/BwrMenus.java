@@ -42,6 +42,11 @@ public final class BwrMenus {
             MENUS.register("recirculation_pump",
                     () -> IMenuTypeExtension.create(RecirculationPumpMenu::new));
 
+    /** Pipe process monitor: line temperature, flow and radiation, two setpoints, two flags. */
+    public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.PipeProcessMonitorMenu>> PIPE_PROCESS_MONITOR =
+            MENUS.register("pipe_process_monitor",
+                    () -> IMenuTypeExtension.create(dev.bwr.mod.gui.PipeProcessMonitorMenu::new));
+
     /** Pool temperature, subcooling, condensation, remaining capacity, RHR duty. */
     public static final DeferredHolder<MenuType<?>, MenuType<SuppressionPoolMenu>> SUPPRESSION_POOL =
             MENUS.register("suppression_pool",

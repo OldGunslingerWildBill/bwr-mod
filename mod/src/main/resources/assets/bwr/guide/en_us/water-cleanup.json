@@ -81,6 +81,19 @@
       ]
     },
     {
+      "title": "The pipe process monitor",
+      "text": [
+        "A Pipe Process Monitor is a flanged spool you put in a water line, with a strap-on detector and a small instrument box. Place it against a pipe end to continue the line; water passes through unchanged.",
+        "",
+        "Right-click it: water temperature (C and F), flow, and radiation at the pipe (reactor coolant activity plus the local field). Set a high radiation (water in the line) and a high temperature setpoint; they raise two flags for lamps, panels and computers (Networking Wrench, CC bwr_pipe_monitor). It acts on nothing."
+      ],
+      "icons": [
+        "bwr:pipe_process_monitor",
+        "bwr:high_pressure_water_pipe",
+        "bwr:area_radiation_monitor"
+      ]
+    },
+    {
       "title": "Radioactive waste",
       "text": [
         "The plant makes waste: contaminated drain water, spent resin and used filters. The radwaste blocks give it somewhere to go. None of it works until you build it, and none of it acts on its own.",

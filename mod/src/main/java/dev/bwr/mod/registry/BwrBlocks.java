@@ -660,6 +660,9 @@ public final class BwrBlocks {
     public static final DeferredBlock<TurbineValveBlock> BYPASS_STEAM_VALVE =
             BLOCKS.register("bypass_steam_valve", () -> new TurbineValveBlock(machine()));
     /** A motor-operated valve for BWR water lines; it throttles the line and counts as an isolation point. */
+    public static final DeferredBlock<dev.bwr.mod.water.PipeProcessMonitorBlock> PIPE_PROCESS_MONITOR =
+            BLOCKS.register("pipe_process_monitor", () -> new dev.bwr.mod.water.PipeProcessMonitorBlock(machine()
+                    .lightLevel(state -> state.getValue(dev.bwr.mod.water.PipeProcessMonitorBlock.ALARM) ? 4 : 0)));
     public static final DeferredBlock<dev.bwr.mod.water.MotorOperatedWaterValveBlock> MOTOR_OPERATED_WATER_VALVE =
             BLOCKS.register("motor_operated_water_valve", () -> new dev.bwr.mod.water.MotorOperatedWaterValveBlock(machine()));
     /** A drain through the wall or floor of the reactor well, piped to the Condensate Storage Tank through a valve. */

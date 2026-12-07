@@ -82,6 +82,7 @@ public final class BatchCheck {
         put("containment", "bwr.containmentClientCheck");
         put("drycask", "bwr.caskClientCheck");
         put("a65models", "bwr.a65ModelsCheck");
+        put("pipemon", "bwr.pipeMonitorCheck");
     }
 
     private static void put(String id, String... props) {
