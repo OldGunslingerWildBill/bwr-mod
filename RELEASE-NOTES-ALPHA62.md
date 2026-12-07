@@ -24,6 +24,15 @@ Read **Upgrade notes / behaviour changes** (near the end) before you load a worl
 - **A switch sound that sounds like a switch.** The turn is a recording and a second, softer sound plays when the handle returns to the middle. Switch sound by Marsh, from OpenLWR, used with the author's permission.
 - **Redstone Converter.** A new small block that lets a panel switch or button run redstone machinery (vanilla or other mods). Place it against the machine, link it with the Networking Wrench, then link a switch or button. A switch turned right switches it on and left off; toggles and keys are followed; a pushbutton has a role. It never powers this mod's own blocks. Made at the fabrication desk; CC peripheral `bwr_redstone_converter`.
 
+## Reactor Mode Switch and keys
+
+- **Reactor Mode Switch.** A keyed four-position panel switch with a bronze lever handle: S/D, REFUEL, START & HOT STBY, RUN (legends editable). Outputs `position` (0 to 3) and one on/off output each: `shutdown`, `refuel`, `startup`, `run`. It only reports its position; nothing in the mod acts on the plant because of it, so wire it into your own logic. Default size 11 x 11 cells.
+- **The key stays in the switch.** Click with the fitting key to put it in; the switch then turns for anyone. Sneak-click takes it out, only at positions marked key removable (S/D and REFUEL by default, a setting per position; real-plant practice not confirmed). A key left in drops when the switch or its panel block is removed.
+- **Key Machine and Key Blanks.** A blank in the Key Machine becomes a Panel Key with a hidden random cut; the tooltip shows a short key number and an optional tag you type. With an original key in the machine the output is a duplicate with the same cut, and the original is kept.
+- **Locks.** A Key Switch or Mode Switch keyed with a cut key takes only keys with that cut, so only players holding one can operate it. Example: put SLC behind a Key Switch by wiring its `state` to the SLC pump's `run`. Key a Key Switch by sneak-clicking it with a cut key; re-key with the current key in the other hand; a new wrench box forgets a lock's key (panel edit rights). The first cut key used on a new Mode Switch keys it.
+- **What it does not stop:** creative mode, a player with panel edit rights, a key handed over, or a duplicate cut from one.
+- **Computers** can read the Mode Switch (`list`, `get`, `getInputs`, `bwr_panel_input`) and cannot turn it.
+
 ## Alarm sounds
 
 - **TEST horn.** The annunciator TEST tone is now the alarm horn itself and loops cleanly (it used to be the bell).
@@ -127,6 +136,7 @@ Test harness only, no change to the mod: the core acceptance suite and the clien
 - **Zirconium-steam reaction is faster** (real rate), so an uncovered core makes hydrogen and heat sooner.
 - **Vessel flange moved to +225 in.** Old saves load with their water kept in kilograms; nothing is made or lost.
 - **Control switch target flag** is no longer a setting; the old "Target red after" value in a save is ignored.
+- **Key Switches and old keys are unchanged.** A Key Switch with a text key code still takes its anvil-named Panel Key exactly as before. Only locks keyed with a cut key from the Key Machine are restricted to that cut.
 
 ## Credits
 

@@ -1,7 +1,8 @@
 Realistic BWR 0.1.0-alpha.62 — Control panels, annunciator boxes and the feedwater heater cascade
 
-• Annunciator Box: a grid of tiles (up to 16x12) like a real ANN PANEL, each tile a full ISA-18.1 window. New panel editor, window modes (Alarm, Silent, Indicator), TEST flashes every connected board, control modules can link to panels they don't touch.
-• Control switches: clockwise now CLOSES and counterclockwise OPENS, red = on/closed, green = off/open. New Device setting (Breaker/pump or Valve), CLOSE/OPEN engraving, and a real switch sound (by Marsh, from OpenLWR, used with permission). Builds wired to "open" now act on the left turn.
+• Annunciator Box: a grid of tiles (up to 16x12) like a real ANN PANEL, each tile a full ISA-18.1 window. New panel editor, window modes, TEST flashes every connected board.
+• Control switches: clockwise now CLOSES and counterclockwise OPENS, red = on/closed, green = off/open. New Device setting, CLOSE/OPEN engraving, and a real switch sound (by Marsh, from OpenLWR, used with permission). Builds wired to "open" now act on the left turn.
+• New keyed Reactor Mode Switch (S/D, REFUEL, START & HOT STBY, RUN) and Key Machine: only holders of a cut key can operate it or a keyed Key Switch (e.g. SLC).
 • New Redstone Converter: link a panel switch or button to vanilla/other-mod redstone machinery. Old converter links need relinking.
 • Alarm sounds: TEST is the horn, ACK a plain click, soft ring-back bell.
 • Vessel level: shutdown, upset and fuel-zone ranges, real flange height, a solid, swimmable vessel.

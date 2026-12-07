@@ -10,7 +10,7 @@ Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" wh
 - **Key Machine** (`bwr:key_machine`) and **Key Blank** (`bwr:key_blank`): a blank becomes a Panel Key with a hidden random bitting code (`bwr:key_cut` data component; the tooltip shows a short key number and an optional tag name); with an original key in the machine the output is a duplicate with the same code.
 - **Locks:** a Key Switch or Mode Switch keyed with a cut key takes only keys with that bitting, so only the players holding a key cut for it can operate it (for example to start SLC through a Key Switch wired to the pump's `run`). Key it by sneak-clicking with a cut key; re-key with the current key in the other hand. Old Key Switches with a text `KeyCode` and anvil-named keys work exactly as before; no saves are migrated. A new wrench box forgets a lock's key.
 - Not stopped: creative mode, panel edit rights, a key handed to someone, a duplicate.
-- Tests: new `ModeSwitchTests` and a mode switch stage set in the `panel` client check. One existing list needs an owner-approved line: `GaugeScaleGuardTests.NOT_GAUGES` must name `reactor_mode_switch`.
+- Tests: new `ModeSwitchTests` and a mode switch stage set in the `panel` client check. With the owner's approval one line was added to an existing list: `GaugeScaleGuardTests.NOT_GAUGES` now names `reactor_mode_switch` (a control, not a gauge).
 
 ### tests: a computer holding a control panel peripheral follows later changes to the panel
 
