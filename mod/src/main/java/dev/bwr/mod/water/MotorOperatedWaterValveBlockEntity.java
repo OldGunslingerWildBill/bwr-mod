@@ -6,6 +6,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -18,10 +22,11 @@ import java.util.Locale;
  * The motor of a Motor-Operated Water Valve: a demanded opening (0 to 1), the stroke towards it, the FE it draws, and the
  * player's chosen fail position.
  *
- * <p>No ticker. Like the containment penetration's actuator, time is advanced only when the valve is asked something (its
- * position is read by a pipe route, a panel or a computer, or it is commanded or fed), from the game ticks that passed since it
- * was last asked, one tick at a time. A valve nobody asks about does not need to move, and one in an unloaded chunk neither
- * moves nor draws power.
+ * <p>Like the containment penetration's actuator, time is advanced when the valve is asked something (its position is read by a
+ * pipe route, a panel or a computer, or it is commanded or fed), from the game ticks that passed since it was last asked, one
+ * tick at a time. One in an unloaded chunk neither moves nor draws power. Its only ticker ({@link #serverTick}) asks it once a
+ * tick for the sake of the players looking at it: the indicator drum of its valve limit switch box shows the real position, so
+ * the clients are told it as it changes (see "what the clients see" below). That ticker changes nothing the valve does.
  *
  * <h2>Hardware</h2>
  * <ul>
@@ -92,6 +97,12 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
     private long observedTick = -1;
     private long flowTick = Long.MIN_VALUE;
     private double flowKg;
+    /** Server: the position the clients were last told (NaN: not since it was loaded), and the position at the last tick (unchanged since then: at rest). */
+    private double toldClients;
+    private double positionLastTick;
+    /** Client: the position as the drum is drawn, run evenly from one told value to the next; whether a first value came yet. */
+    private final ShownPosition shown = new ShownPosition(STROKE_TICKS, SHOWN_RUN_TICKS_MAX);
+    private boolean shownKnown;
 
     private final IEnergyStorage energy = new IEnergyStorage() {
         @Override public int receiveEnergy(int amount, boolean simulate) {
@@ -213,6 +224,74 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
         return Math.abs(next - to) < 1.0e-9 ? to : next;
     }
 
+    // ---- what the clients see: the drum of the valve limit switch box, which turns with the real position
+
+    /**
+     * How far the position moves before the clients are told again, as a fraction of the stroke: 2.5 %, so a full stroke is 40
+     * small packets (one every half second) and not 400. A valve that has stopped tells its exact position once.
+     */
+    public static final double SHOWN_STEP = 1.0 / 40.0;
+    /** The longest the drawn drum takes to reach a value it was told, in ticks (a value told in steps takes the stroke's own time). */
+    public static final double SHOWN_RUN_TICKS_MAX = 20.0;
+
+    /**
+     * Once a server tick: brings the stroke up to date and, when the position has moved a {@link #SHOWN_STEP} since the clients
+     * were last told, or has stopped somewhere they were not told, tells them. Nothing is sent for a valve at rest. A valve
+     * that was just loaded (a chunk, or saved data put into a placed valve) tells once, whatever it is doing.
+     */
+    public void serverTick() {
+        advance();
+        boolean atRest = position == positionLastTick;
+        positionLastTick = position;
+        if (position == toldClients) return;
+        if (Double.isNaN(toldClients) || atRest || Math.abs(position - toldClients) >= SHOWN_STEP - 1.0e-9) tellClients();
+    }
+
+    private void tellClients() {
+        toldClients = position;
+        if (level != null && !level.isClientSide()) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /** Server: the position the clients were last told (what their drums are on the way to); NaN from a load until the next tick. */
+    public double toldClients() { return toldClients; }
+
+    /** Client: the position to draw, 0 shut to 1 wide open, run evenly between the values the server told. */
+    public float shownPosition(float partialTick) {
+        return (float) shown.at(level == null ? 0 : level.getGameTime(), partialTick);
+    }
+
+    /** Client: whether the drawn drum is still on its way to the last value told. */
+    public boolean shownMoving() {
+        return level != null && shown.moving(level.getGameTime());
+    }
+
+    /**
+     * What a client is sent: the position and nothing else. Always written, shut too (the save leaves a default out): an empty
+     * tag is not delivered, and the client must hear that a valve is shut.
+     */
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putDouble("Position", position);
+        return tag;
+    }
+
+    @Override public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** Client: the first value is drawn at once (the chunk arrived), a later one is run to. Nothing else of the valve is a client's business. */
+    @Override public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        position = finite(tag.getDouble("Position"));
+        if (shownKnown && level != null) shown.moveTo(position, level.getGameTime());
+        else shown.set(position);
+        shownKnown = true;
+    }
+
+    /** An update of a placed valve arrives here: NeoForge's own handler would load it as a save (and skip an empty one), so hand it to {@link #handleUpdateTag}. */
+    @Override public void onDataPacket(net.minecraft.network.Connection connection, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
+        handleUpdateTag(packet.getTag(), registries);
+    }
+
     // ---- flow metering (the water that passed the valve on the line that last used it)
 
     /** Records water that passed this tick, kg. */
@@ -280,6 +359,9 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
         FailMode mode = FailMode.byKey(tag.getString("FailMode"));
         failMode = mode == null ? FailMode.AS_IS : mode;
         redstone = Math.clamp(tag.getInt("Redstone"), 0, 15);
+        // Not told yet: the next tick tells the clients whatever was loaded (a chunk sent later carries it anyway, getUpdateTag).
+        toldClients = Double.NaN;
+        positionLastTick = position;
         observedTick = -1;
         flowTick = Long.MIN_VALUE;
         flowKg = 0;

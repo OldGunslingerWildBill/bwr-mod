@@ -89,6 +89,19 @@ Water Pipe. Creative tab: Realistic BWR.
 | New valves | Closed, FAIL AS-IS, no stored energy |
 | Rating | The pipe's: the tooltip, the right-click text, the status and the signals carry the same nameplate as the High-Pressure Water Pipe (2,500 psi (simulation)) and the wear threshold below |
 
+**What it looks like.** A flanged valve in the water pipe's own light blue: a body with a wider chest between two flanges of the pipe's port flange size, so a pipe laid
+against it makes a bolted flange pair (a flange with nothing on it shows its open bore). On the body sits the electric actuator, in the blue of the mod's other valve
+operators: the worm wheel housing over the stem, the worm's tube across the pipe, a spur gear case with a finned grey **motor** lying along the pipe on one side, and a
+small red **declutch handwheel** with its lever on the other (a detail only: the motor drives this valve, the handwheel does not turn). Which side the motor is on follows
+the way you face when you place it.
+
+On a bracket over the stem is a **valve limit switch box**, the same one as on the Lube Oil Valve: a black cast housing, a cover with four corner screws, a conduit
+boss with a cable gland, and a clear dome. Under the dome a drum turns with the valve's **real position**, a quarter turn from shut to open, smoothly over the 20 s of a
+stroke: it reads **SHUT** (white on green) when the valve is shut and **OPEN** (white on red) when it is wide open, and stands part turned on a throttled valve, where a
+window shows some of each word. The dome has two windows, towards the two sides of the pipe (its other two quarters are blacked out, so a window never shows the wrong
+word), and the drum's top carries the same colours, so the state reads from either side and from above. There is no percentage scale or pointer on the valve; panels,
+signals, computers and the right-click text give the number.
+
 **Control (the latest command wins).**
 
 * **Redstone, proportional:** signal strength 0 demands closed, 15 fully open, in between `strength / 15` (7 is 47 %). Only a change of the strength is a
@@ -119,9 +132,17 @@ open starts the leak, shutting it isolates it again, and the line's accumulated 
 by `BoundaryStress` (stress accumulates above 1,250 psig and the line can fail once worn out). When the line fails the pipe whip takes the block at the break (a valve there goes like the pipe it
 replaced) and spares the rest of the line, a valve beside the break included, like the other pipe blocks of the line. The valve has no wear of its own.
 
-Models: `art/models/water_valves/build_models.py` (headless Blender), exported by `python tools-export-water-valves.py [--check]`.
+Models: `art/models/water_valves/build_models.py` (headless Blender: `blender --background --factory-startup --python art/models/water_valves/build_models.py`; it
+writes `water_valves.blend`, the mesh snapshots, the two limit switch textures and the previews; the first model is kept as `water_valves_v1.blend`), exported by
+`python tools-export-water-valves.py [--check]`. The valve's body is the block's model; the drum is a second model that `MotorOperatedWaterValveRenderer` turns. The
+server tells the clients the position every 2.5 % of the stroke and exactly where the valve stops (about two small updates a second while it moves, none at rest),
+and the client runs the drum evenly between them. Nothing of this is saved. The inventory icon is `art/models/inventory/render_icons.py`'s, as the others are.
 
-![The motor-operated water valve on a water line](art/cavity-drain/valve-on-water-line.png)
+![The motor-operated water valve: shut, half open and open in a water line](art/models/water_valves/ingame_in_a_water_line.png)
+
+![Its valve limit switch box, shut](art/models/water_valves/ingame_close_up_shut.png)
+
+(`art/cavity-drain/valve-on-water-line.png` shows the first model.)
 
 ## Pipe compatibility
 

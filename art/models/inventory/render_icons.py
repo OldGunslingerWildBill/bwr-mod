@@ -2,6 +2,8 @@
 
 Run: blender --background --python art/models/inventory/render_icons.py
 Only GUI models are replaced; held items and placed machines retain their mesh.
+Materials are drawn in their plain MTL colour, as the icons always were, except for the items in TEXTURED, whose own (bwr)
+textures are multiplied in with their UVs: a model whose legend, clear dome or bare steel is a texture is not readable without.
 """
 import bpy, json, math, sys
 from pathlib import Path
@@ -9,6 +11,8 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[3]
 ASSETS = ROOT / 'mod/src/main/resources/assets/bwr'
+# Items rendered with their textures (see above). The Motor-Operated Water Valve: the SHUT/OPEN drum under a clear dome, steel flanges.
+TEXTURED = ('motor_operated_water_valve',)
 
 def resolve(model):
     if model.get('loader') == 'neoforge:obj':
@@ -20,21 +24,27 @@ def resolve(model):
 def render(item, obj):
     scene = bpy.data.scenes.new('Inventory | ' + item)
     verts, faces, indices, colors = [], [], [], {}
+    uvs, face_uvs, textures = [], [], {}
     active = None
     for line in (obj.parent / 'materials.mtl').read_text().splitlines():
         words = line.split()
         if not words: continue
         if words[0] == 'newmtl': active = words[1]
         elif words[0] == 'Kd': colors[active] = list(map(float, words[1:4]))
+        elif words[0] == 'map_Kd' and item in TEXTURED and words[1].startswith('bwr:'):
+            png = ASSETS / 'textures' / (words[1][4:] + '.png')
+            if png.exists(): textures[active] = png
     matids = {name: i for i, name in enumerate(colors)}
     for line in obj.read_text().splitlines():
         words = line.split()
         if not words: continue
         if words[0] == 'v':
             x, y, z = map(float, words[1:4]); verts.append((x, -z, y))
+        elif words[0] == 'vt': uvs.append((float(words[1]), float(words[2])))
         elif words[0] == 'usemtl': active = words[1]
         elif words[0] == 'f':
             faces.append([int(v.split('/')[0])-1 for v in words[1:]])
+            face_uvs.append([int(v.split('/')[1])-1 for v in words[1:]] if textures else None)
             indices.append(matids[active])
     mesh = bpy.data.meshes.new(item); mesh.from_pydata(verts, [], faces); mesh.update()
     model = bpy.data.objects.new(item, mesh); scene.collection.objects.link(model)
@@ -43,8 +53,21 @@ def render(item, obj):
         node = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
         node.inputs['Base Color'].default_value = (*color, 1)
         node.inputs['Roughness'].default_value = .5
+        if name in textures:
+            # The game's look: the texture (nearest texel; its alpha is a cutout) multiplied by the material's colour.
+            image = bpy.data.images.load(str(textures[name]), check_existing=True)
+            tex = mat.node_tree.nodes.new('ShaderNodeTexImage'); tex.image = image; tex.interpolation = 'Closest'
+            mix = mat.node_tree.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+            mix.inputs[0].default_value = 1; mix.inputs[7].default_value = (*color, 1)
+            mat.node_tree.links.new(tex.outputs['Color'], mix.inputs[6])
+            mat.node_tree.links.new(mix.outputs[2], node.inputs['Base Color'])
+            mat.node_tree.links.new(tex.outputs['Alpha'], node.inputs['Alpha'])
         mesh.materials.append(mat)
     for poly, index in zip(mesh.polygons, indices): poly.material_index = index
+    if textures:
+        layer = mesh.uv_layers.new(name='UVMap')
+        for poly, corners in zip(mesh.polygons, face_uvs):
+            for loop, corner in zip(poly.loop_indices, corners): layer.data[loop].uv = uvs[corner]
     low = Vector([min(v[a] for v in verts) for a in range(3)])
     high = Vector([max(v[a] for v in verts) for a in range(3)])
     center = (low + high)/2; span = max(high-low)

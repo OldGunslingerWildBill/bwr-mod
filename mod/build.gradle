@@ -52,7 +52,7 @@ neoForge {
             // 'bwrinternals' holds the steam dryer and separator tests (VesselInternalsTests); -PbwrGameTestNamespaces=bwrinternals runs just those.
             // 'bwrheight' holds the vessel height tests (VesselHeightTests); -PbwrGameTestNamespaces=bwrheight runs just those.
             // 'bwraux' holds the turbine auxiliary tests (TurbineAuxTests); -PbwrGameTestNamespaces=bwraux runs just those.
-            // 'bwrcavity' holds the cavity seal and reactor well tests (CavitySealTests, CavityDrainTests, WaterValveTests); -PbwrOnlyCavity runs just those.
+            // 'bwrcavity' holds the cavity seal and reactor well tests (CavitySealTests, CavityDrainTests, WaterValveTests, WaterValveSyncTests); -PbwrOnlyCavity runs just those.
             // 'bwrshell' holds the shell-and-tube exchanger and outlet chute tests (ShellExchangerTests); -PbwrGameTestNamespaces=bwrshell runs just those.
             // 'bwrhx' holds the full-size multiblock RHR heat exchanger tests (HxMultiblockTests); -PbwrGameTestNamespaces=bwrhx runs just those.
             // 'bwrcrane' holds the reactor building crane, stud tensioner and head stand tests (BuildingCraneTests); -PbwrOnlyCrane runs just those.
