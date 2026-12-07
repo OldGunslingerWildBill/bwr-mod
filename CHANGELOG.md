@@ -4,6 +4,10 @@
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
+### fixed: a cached energy port did not reconnect to a reloaded turbine-generator
+
+- The per-tick "is this pump or turbine assembly whole" memo (alpha.62 performance work) could keep a "not whole" answer from the moment the controller's chunk was unloaded and give it again after the controller reloaded in the same tick, so a neighbour's cached energy port stayed disconnected for the rest of that tick. Only "whole" answers are remembered now, and a chunk load or unload, or a power-module block entity loading or being removed, drops the remembered answers. The turbine train, steam source and condenser caches already re-read removed or unloaded parts and are unchanged.
+
 ### the Lube Oil Valve is remodelled: a valve limit switch box on top, no percentage scale
 
 - **New model, same block.** The Lube Oil Valve (`bwr:lube_oil_valve`) was remade in Blender. It is still a gear-operated hand valve with a red handwheel on the side of a worm gearbox, and its two flanges are where they were, so every pipe run still connects. Old worlds load unchanged: the positions 0 to 11, the block id and the saved data are the same.

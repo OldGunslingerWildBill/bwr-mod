@@ -648,10 +648,10 @@ public class PowerModuleBlockEntity extends BlockEntity {
             if(n>0){energyFe-=n;recordDelivery(n);}return n;
         } finally {reservedFE-=offered;}
     }
-    @Override public void onLoad() { super.onLoad(); dev.bwr.mod.advancement.PlantMilestones.loaded(this); rememberLp(); }
-    @Override public void setLevel(Level level) { super.setLevel(level); rememberLp(); }
-    @Override public void setRemoved() { forgetLp(); dev.bwr.mod.advancement.PlantMilestones.unloaded(this); super.setRemoved(); }
-    @Override public void onChunkUnloaded() { forgetLp(); dev.bwr.mod.advancement.PlantMilestones.unloaded(this); super.onChunkUnloaded(); }
+    @Override public void onLoad() { super.onLoad(); dev.bwr.mod.eccs.AssemblyMemo.changed(level); dev.bwr.mod.advancement.PlantMilestones.loaded(this); rememberLp(); }
+    @Override public void setLevel(Level level) { super.setLevel(level); dev.bwr.mod.eccs.AssemblyMemo.changed(level); rememberLp(); }
+    @Override public void setRemoved() { dev.bwr.mod.eccs.AssemblyMemo.changed(level);forgetLp(); dev.bwr.mod.advancement.PlantMilestones.unloaded(this); super.setRemoved(); }
+    @Override public void onChunkUnloaded() { dev.bwr.mod.eccs.AssemblyMemo.changed(level);forgetLp(); dev.bwr.mod.advancement.PlantMilestones.unloaded(this); super.onChunkUnloaded(); }
     // ---- client sync: only what the open casing's drawing needs (the cover, which sections are in, their condition)
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries){
         var t=new CompoundTag();if(lp()){if(coverOff)t.putBoolean("CoverOff",true);if(bladesOut!=0)t.putByte("BladesOut",(byte)bladesOut);
