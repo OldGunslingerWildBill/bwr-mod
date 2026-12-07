@@ -310,7 +310,7 @@ public final class TurbineAssemblyRuntimeCheck {
             BlockState state = place();
             Port[] specs = specifications();
             for (AssemblyPort role : AssemblyPort.values()) {
-                boolean expected = true;
+                boolean expected = role != AssemblyPort.STEAM_INLET_LP; // RCIC/HPCI have no low-pressure inlet
                 check(block.hasPort(role) == expected, "hasPort " + role);
             }
             for (Port port : specs) {
