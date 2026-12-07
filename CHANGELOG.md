@@ -1,8 +1,12 @@
-# Changelog
+﻿# Changelog
 
 ## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
+
+### tests: a computer holding a control panel peripheral follows later changes to the panel
+
+- New `PanelCcLiveChangeTests` (CC:Tweaked present only; without it they just succeed). A peripheral obtained once through the modem capability and kept is checked after: a component mounted, removed, and re-mounted under the same label; a panel block placed next to the group, and removed again; a block of another facing or panel type beside it (does not join); the block the peripheral was obtained on being broken (calls fail with a Lua error, no capability); and a member whose chunk unloads and reloads. Tests only; no mod code or existing test changed.
 
 ### the Motor-Operated Water Valve is remodelled: an electric actuator and a valve limit switch box
 
