@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### fixed: a cached energy port did not reconnect to a reloaded turbine-generator
+
+- The per-tick "is this pump or turbine assembly whole" memo (alpha.62 performance work) could keep a "not whole" answer from the moment the controller's chunk was unloaded and give it again after the controller reloaded in the same tick, so a neighbour's cached energy port stayed disconnected for the rest of that tick. Only "whole" answers are remembered now, and a chunk load or unload, or a power-module block entity loading or being removed, drops the remembered answers. The turbine train, steam source and condenser caches already re-read removed or unloaded parts and are unchanged.
+
 ## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
