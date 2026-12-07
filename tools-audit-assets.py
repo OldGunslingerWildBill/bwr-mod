@@ -131,6 +131,8 @@ for m in re.finditer(r'BLOCKS\.register\(\s*"([a-z0-9_]+)",\s*\(\)\s*->\s*(?:[^;
         pr["facing"] = ["north", "east", "south", "west"]
     if "BlockStateProperties.HORIZONTAL_AXIS" in body:
         pr["axis"] = ["x", "z"]
+    if re.search(r"BlockStateProperties\.AXIS\b", body):
+        pr["axis"] = ["x", "y", "z"]
     if re.search(r"BlockStateProperties\.FACING\b", body):
         pr["facing"] = ["north", "east", "south", "west", "up", "down"]
     if "extends PipeBlock" in body:

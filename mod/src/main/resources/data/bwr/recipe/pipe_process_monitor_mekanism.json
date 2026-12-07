@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ],
+  "category": "redstone",
+  "key": {
+    "R": {
+      "tag": "c:circuits/advanced"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "P": {
+      "item": "bwr:high_pressure_water_pipe"
+    },
+    "I": {
+      "tag": "c:ingots/steel"
+    },
+    "C": {
+      "tag": "c:ingots/bronze"
+    }
+  },
+  "pattern": [
+    " R ",
+    "GPG",
+    "ICI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bwr:pipe_process_monitor"
+  }
+}

@@ -88,7 +88,7 @@ public final class PipeTopology {
                 boolean penetration=s.getBlock() instanceof dev.bwr.mod.containment.ContainmentPenetrationBlock b
                         && (key.steam ? b.service()==dev.bwr.mod.containment.ContainmentPenetrationBlock.Service.STEAM
                                       : b.service()==dev.bwr.mod.containment.ContainmentPenetrationBlock.Service.WATER);
-                boolean motorValve=!key.steam&&s.getBlock() instanceof dev.bwr.mod.water.MotorOperatedWaterValveBlock;
+                boolean motorValve=!key.steam&&(s.getBlock() instanceof dev.bwr.mod.water.MotorOperatedWaterValveBlock||s.getBlock() instanceof dev.bwr.mod.water.PipeProcessMonitorBlock); // the monitor is a valve node that is always open
                 boolean valve=penetration || motorValve || key.steam&&(s.is(BwrBlocks.MSIV.get())
                         ||s.getBlock() instanceof dev.bwr.mod.steam.SafetyReliefValveBlock
                         ||s.getBlock() instanceof TurbineValveBlock);

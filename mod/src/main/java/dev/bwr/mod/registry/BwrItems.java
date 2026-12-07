@@ -412,6 +412,7 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> STEAM_STOP_VALVE = ITEMS.registerSimpleBlockItem(BwrBlocks.STEAM_STOP_VALVE);
     public static final DeferredItem<BlockItem> TURBINE_CONTROL_VALVE = ITEMS.registerSimpleBlockItem(BwrBlocks.TURBINE_CONTROL_VALVE);
     public static final DeferredItem<BlockItem> BYPASS_STEAM_VALVE = ITEMS.registerSimpleBlockItem(BwrBlocks.BYPASS_STEAM_VALVE);
+    public static final DeferredItem<BlockItem> PIPE_PROCESS_MONITOR = ITEMS.registerSimpleBlockItem(BwrBlocks.PIPE_PROCESS_MONITOR);
     public static final DeferredItem<BlockItem> MOTOR_OPERATED_WATER_VALVE = ITEMS.registerSimpleBlockItem(BwrBlocks.MOTOR_OPERATED_WATER_VALVE);
     public static final DeferredItem<BlockItem> MAIN_OIL_TANK = ITEMS.registerSimpleBlockItem(BwrBlocks.MAIN_OIL_TANK);
     public static final DeferredItem<BlockItem> SHAFT_OIL_PUMP = ITEMS.registerSimpleBlockItem(BwrBlocks.SHAFT_OIL_PUMP);
@@ -733,6 +734,7 @@ public final class BwrItems {
                         output.accept(TURBINE_CONTROL_VALVE.get());
                         output.accept(BYPASS_STEAM_VALVE.get());
                         output.accept(MOTOR_OPERATED_WATER_VALVE.get());
+                        output.accept(PIPE_PROCESS_MONITOR.get());
                         output.accept(CAVITY_DRAIN_PORT.get());
                         output.accept(CAVITY_FILL_PORT.get());
                         output.accept(MAIN_OIL_TANK.get());

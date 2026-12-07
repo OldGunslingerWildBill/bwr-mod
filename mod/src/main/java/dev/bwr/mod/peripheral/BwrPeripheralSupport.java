@@ -85,6 +85,7 @@ public final class BwrPeripheralSupport {
         if(be instanceof dev.bwr.mod.power.TurbineAuxBlockEntity b)return new TurbineAuxPeripheral(b);
         if(be instanceof dev.bwr.mod.grid.FeMeterBlockEntity b)return new FeMeterPeripheral(b);
         if(be instanceof dev.bwr.mod.radiation.AreaRadiationMonitorBlockEntity b)return new AreaRadiationMonitorPeripheral(b);
+        if(be instanceof dev.bwr.mod.water.PipeProcessMonitorBlockEntity b)return new PipeProcessMonitorPeripheral(b);
         if(be instanceof dev.bwr.mod.rods.RodWorthMinimizerBlockEntity b)return new RodWorthMinimizerPeripheral(b);
         // The beam lamps (xenon floodlight, xenon high-bay, HPS flat panel): redstone switches them; a computer reads them all and aims the floodlight.
         if(be instanceof dev.bwr.mod.floodlight.BeamLampBlockEntity b)return new BeamLampPeripheral(b);
