@@ -154,7 +154,8 @@ def export_scene(scene, filename, meta):
             if key not in mats:
                 bsdf = next((n for n in m.node_tree.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled'), None) if m.node_tree else None
                 rgb = list(bsdf.inputs['Base Color'].default_value[:3]) if bsdf else list(m.diffuse_color[:3])
-                mats[key] = {'color': [srgb(x) for x in rgb], 'texture': TEXTURES.get(key.split(' | ')[-1], 'minecraft:block/white_concrete'), 'tint': -1}
+                textured = key.split(' | ')[-1] in TEXTURES   # the textured paint and steel colours are already the sRGB values the pipe and valve use
+                mats[key] = {'color': list(rgb) if textured else [srgb(x) for x in rgb], 'texture': TEXTURES.get(key.split(' | ')[-1], 'minecraft:block/white_concrete'), 'tint': -1}
             vs = [list(points[i]) + list(uv.data[loop].uv if uv else (.5, .5)) for i, loop in zip(t.vertices, t.loops)]
             if (Vector(vs[1][:3]) - Vector(vs[0][:3])).cross(Vector(vs[2][:3]) - Vector(vs[0][:3])).length > 1e-10:
                 faces.append({'vertices': vs, 'material': key, 'part': o.name})

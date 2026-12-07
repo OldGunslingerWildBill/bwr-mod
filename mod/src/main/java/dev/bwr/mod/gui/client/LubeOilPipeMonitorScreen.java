@@ -74,7 +74,7 @@ public class LubeOilPipeMonitorScreen extends BwrScreen<LubeOilPipeMonitorMenu> 
                         .tip("Inferred, not measured in the pipe: the bearing supply header pressure of the sections and tank discharges this line reaches, the highest of them. A pipe has no pressure drop in this plant. A return, suction or fill line has no pressure reading."),
                 Layout.row("Flow", this::flowText, "")
                         .tip("Inferred: the oil the pumps deliver to the supply this line reaches, as a share of the flow the bearings need at rated speed (the highest of the supplies reached)."),
-                Layout.row("Reaches", () -> menu.present ? menu.tanks + " oil tank(s), " + menu.sections + " section(s) with oil" : "-", "").dense());
+                Layout.row("Reaches", () -> menu.present ? menu.tanks + " tank, " + menu.sections + " section" : "-", "").dense());
         var flags = Layout.card("Alarm flags",
                 Layout.statusLine(() -> menu.highTemperature ? Status.ALARM : Status.NORMAL, () -> menu.highTemperature ? "HIGH OIL TEMPERATURE" : "Oil temperature normal", null),
                 Layout.statusLine(() -> menu.lowPressure ? Status.ALARM : Status.NORMAL,

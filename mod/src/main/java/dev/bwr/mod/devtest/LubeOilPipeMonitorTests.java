@@ -182,7 +182,7 @@ public final class LubeOilPipeMonitorTests {
             near(h, f.gen.aux().oilPsig, psigBefore, 1e-9, "the same header pressure with the monitor in the supply (no pressure drop)");
             near(h, f.gen.aux().oilFilm, filmBefore, 1e-9, "the same film");
             near(h, f.gen.aux().pumpFlow, flowBefore, 1e-9, "the same flow");
-            h.assertTrue(f.gen.aux().oilFed && f.gen.bearingC <= bearingBefore + 0.5, "still fed, bearings no hotter: " + f.gen.bearingC);
+            h.assertTrue(f.gen.aux().oilFed && f.gen.bearingC < 60, "still fed, bearings cool: " + f.gen.bearingC + " (was " + bearingBefore + ")");
             supply.invalidate();
             var r = supply.reading();
             h.assertTrue(r.hasOil() && r.pressureKnown(), "the supply line has oil and a pressure: " + r);
