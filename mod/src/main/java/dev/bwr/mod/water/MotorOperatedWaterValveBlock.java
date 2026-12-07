@@ -15,6 +15,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -30,6 +32,11 @@ import java.util.List;
  * flanges take High-Pressure Water Pipe; the actuator on top is not a port. It is a <i>valve</i> in the pipe survey: a
  * route through it is open to the extent the valve is, and a closed one isolates what is behind it, the line-break code
  * included. Nothing moves it but the player (redstone, a panel, a computer, or sneak-clicking its fail position).
+ *
+ * <p>The look (WATER-PLUMBING.md; art/models/water_valves): a flanged body in the water pipe's blue, the electric actuator on it
+ * (worm gear case, the motor lying along the pipe, a small declutch handwheel) and, over the stem, a valve limit switch box whose
+ * drum reads SHUT or OPEN under a clear dome. The body is the block's model; the drum is drawn by
+ * {@code MotorOperatedWaterValveRenderer} at the position the block entity tells the clients.
  */
 public class MotorOperatedWaterValveBlock extends BaseEntityBlock {
     public static final MapCodec<MotorOperatedWaterValveBlock> CODEC = simpleCodec(MotorOperatedWaterValveBlock::new);
@@ -57,12 +64,21 @@ public class MotorOperatedWaterValveBlock extends BaseEntityBlock {
     }
 
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
+    /** As wide as the flanges, the motor on one side and the handwheel on the other (13 of 16; it was 10 for the first, narrower model). */
+    private static final VoxelShape ALONG_Z = box(1.5, 0, 0, 14.5, 16, 16), ALONG_X = box(0, 0, 1.5, 16, 16, 14.5);
+
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
-        return s.getValue(FACING).getAxis() == Direction.Axis.Z ? box(3, 0, 0, 13, 16, 16) : box(0, 0, 3, 16, 16, 13);
+        return s.getValue(FACING).getAxis() == Direction.Axis.Z ? ALONG_Z : ALONG_X;
     }
     @Override protected BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
     @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new MotorOperatedWaterValveBlockEntity(p, s); }
+
+    /** Server only: it keeps the clients' picture of the position (the limit switch box's drum) up to date; see {@link MotorOperatedWaterValveBlockEntity#serverTick}. */
+    @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide() ? null
+                : createTickerHelper(type, dev.bwr.mod.registry.BwrBlockEntities.MOTOR_OPERATED_WATER_VALVE.get(), (l, p, s, valve) -> valve.serverTick());
+    }
 
     @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
