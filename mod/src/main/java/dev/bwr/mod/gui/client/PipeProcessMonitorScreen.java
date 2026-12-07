@@ -40,7 +40,7 @@ public class PipeProcessMonitorScreen extends BwrScreen<PipeProcessMonitorMenu> 
 
     private String temperatureText() {
         if (!menu.present || !menu.hasWater || !Double.isFinite(menu.temperatureC)) return "No water";
-        return num(menu.temperatureC, 1) + " °C  /  " + num(menu.temperatureC * 9.0 / 5.0 + 32.0, 1) + " °F";
+        return num(menu.temperatureC, 1) + "°C " + num(menu.temperatureC * 9.0 / 5.0 + 32.0, 0) + "°F";
     }
 
     @Override
@@ -64,7 +64,7 @@ public class PipeProcessMonitorScreen extends BwrScreen<PipeProcessMonitorMenu> 
                         .tip("Inferred from water leaving the machines on one side of the line and arriving on the other."),
                 Layout.row("Direction", () -> menu.flowing && !menu.towards.isEmpty() ? "towards " + menu.towards : "-", "").dense());
         var rad = Layout.card("Radiation at the pipe",
-                Layout.row("Water in the line", () -> menu.reactorLine ? DoseModel.formatRate(menu.lineDose) : "Clean line (no activity)", "")
+                Layout.row("Water in the line", () -> menu.reactorLine ? DoseModel.formatRate(menu.lineDose) : "Clean line", "")
                         .tip("The gamma of the activated crud in reactor coolant, where this line is joined to the reactor and the water is not flowing into it. Other water carries no activity in this plant."),
                 Layout.row("Local field", () -> DoseModel.formatRate(menu.fieldDose), "")
                         .tip("The dose rate at the monitor from everything else: steam lines, the vessel, spills, nearby sources, through the blocks between."),

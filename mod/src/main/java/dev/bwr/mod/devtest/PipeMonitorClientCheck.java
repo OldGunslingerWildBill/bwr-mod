@@ -74,7 +74,9 @@ public final class PipeMonitorClientCheck {
                 p.onUpdateAbilities();
                 if (selected == 0) {
                     l.setChunkForced(8, 8, true);
+                    l.setChunkForced(9, 8, true);
                     l.getChunk(8, 8);
+                    l.getChunk(9, 8);
                     for (var at : BlockPos.betweenClosed(A.offset(-4, -1, -6), A.offset(12, -1, 6))) l.setBlock(at, Blocks.SMOOTH_STONE.defaultBlockState(), 3);
                     l.setBlock(A, BwrBlocks.CONDENSATE_STORAGE_TANK.get().defaultBlockState(), 3);
                     for (int i = 1; i <= 7; i++) {
@@ -92,8 +94,8 @@ public final class PipeMonitorClientCheck {
                 }
                 l.setDayTime(6000);
                 l.setWeatherParameters(6000, 0, false, false);
-                Vec3 stand = selected == 0 ? new Vec3(146.0, 213.0, 136.0) : new Vec3(146.5, 212.6, 138.0);
-                Vec3 target = Vec3.atCenterOf(AT).add(0, 0.2, 0);
+                Vec3 stand = selected == 0 ? new Vec3(145.4, 211.2, 137.0) : new Vec3(146.5, 212.6, 138.0);
+                Vec3 target = Vec3.atCenterOf(AT).add(0, 0.35, 0);
                 Vec3 d = target.subtract(stand.add(0, p.getEyeHeight(), 0));
                 float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
                 p.connection.teleport(stand.x, stand.y, stand.z, yaw, pitch);

@@ -158,6 +158,8 @@ public final class PipeProcessMonitorBlockEntity extends BlockEntity {
     public String fluid() { return reading().hasWater() ? "water" : "none"; }
 
     public void invalidate() { sampledAt = Long.MIN_VALUE; }
+    /** What the flow inference remembers, for test messages. */
+    public String debugState() { return "previousMass=" + previousMass + " previousAt=" + previousAt + " sampledAt=" + sampledAt + " lastFlow=" + lastFlow + " lastFlowAt=" + lastFlowAt; }
 
     public void serverTick() {
         if (level == null) return;

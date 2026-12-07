@@ -55,6 +55,8 @@ public final class PipeProcessMonitorTests {
         static Line build(GameTestHelper h, int z) {
             var l = h.getLevel();
             var a = new BlockPos(X + 400, 200, X + z);
+            // the chunks the line stands in stay loaded while the test waits (the blocks are far from the test structure)
+            for (int dx : new int[] {0, 8, 14}) l.setChunkForced((a.getX() + dx) >> 4, a.getZ() >> 4, true);
             clear(l, a.offset(-2, -2, -2), a.offset(14, 3, 2));
             l.setBlock(a, BwrBlocks.CONDENSATE_STORAGE_TANK.get().defaultBlockState(), 3);
             pipes(l, a.east(1), a.east(3));
@@ -67,7 +69,10 @@ public final class PipeProcessMonitorTests {
                     (dev.bwr.mod.eccs.CondensateStorageTankBlockEntity) l.getBlockEntity(b));
         }
 
-        void remove() { clear(l, a, b); }
+        void remove() {
+            clear(l, a, b);
+            for (int dx : new int[] {0, 8, 14}) l.setChunkForced((a.getX() + dx) >> 4, a.getZ() >> 4, false);
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------- in the line
@@ -154,7 +159,7 @@ public final class PipeProcessMonitorTests {
         });
         h.runAfterDelay(14, () -> {
             var r = m.reading();
-            h.assertTrue(r.flowing() && r.towards() == Direction.EAST, "water went from the west tank to the east tank: " + r);
+            h.assertTrue(r.flowing() && r.towards() == Direction.EAST, "water went from the west tank to the east tank: " + r + " A=" + a.getFluidAmount() + " B=" + b.getFluidAmount() + " " + m.debugState());
             near(h, r.temperatureC(), 80.0, 1.0, "the passing water is the hot water that left the west tank");
             near(h, r.temperatureF(), 176.0, 2.0, "in Fahrenheit");
             h.assertTrue(r.flowKgPerS() > 100 && Math.abs(r.flowGpm() - r.flowKgPerS() * 15.850323) < 1e-6, "a flow in kg/s and gpm: " + r.flowKgPerS());
