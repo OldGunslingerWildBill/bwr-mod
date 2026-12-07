@@ -7,14 +7,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Reactor Mode Switch: four labelled positions (SHUTDOWN, REFUEL, STARTUP, RUN), the lock, and the key that may be left in it.
+ * Reactor Mode Switch: four labelled positions (legends S/D, REFUEL, START & HOT STBY, RUN; outputs shutdown, refuel, startup, run), the lock, and the key that may be left in it.
  * The lock is a {@link KeyLockData}: a bitting code once a cut key has keyed it. Unlike the Key Switch it has no old
  * text code, so while it is unkeyed only a cut key does anything (it keys the switch).
  */
 public final class ModeSwitchData extends ComponentData implements KeyLockData {
     public static final String TYPE = "reactor_mode_switch";
     public static final int POSITIONS = 4;
-    public static final String DEFAULT_NAMES = "SHUTDOWN,REFUEL,START &|HOT STBY,RUN";
+    public static final String DEFAULT_NAMES = "S/D,REFUEL,START &|HOT STBY,RUN";
     public static final int MAX_NAMES = 60;
     /** Which positions the key may be taken out in by default: SHUTDOWN and REFUEL (bit 0 and bit 1). */
     public static final int DEFAULT_REMOVABLE = 0b0011;

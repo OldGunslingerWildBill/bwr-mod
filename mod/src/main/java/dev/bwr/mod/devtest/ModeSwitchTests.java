@@ -186,7 +186,7 @@ public final class ModeSwitchTests {
             ModeSwitchData data = (ModeSwitchData) sw.data();
             check(helper, sw.type() == ComponentTypes.REACTOR_MODE_SWITCH && data.requireKey && data.lockCode == 0 && sw.output(0) == 0.0,
                     "a new switch is at SHUTDOWN, key required, not keyed");
-            check(helper, data.nameAt(0).equals("SHUTDOWN") && data.nameAt(1).equals("REFUEL") && data.nameAt(2).equals("START &|HOT STBY")
+            check(helper, data.nameAt(0).equals("S/D") && data.nameAt(1).equals("REFUEL") && data.nameAt(2).equals("START &|HOT STBY")
                     && data.nameAt(3).equals("RUN"), "default legends");
             s.hands(ItemStack.EMPTY, ItemStack.EMPTY);
             check(helper, !s.operate(sw, OperateAction.PRESS, 1) && !s.operate(sw, OperateAction.TURN, 1)

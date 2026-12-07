@@ -25,8 +25,8 @@ public final class ModeSwitchType extends PanelInputType {
     public static final List<Footprint> FOOTPRINTS = List.of(Footprint.of(8, 10), Footprint.of(12, 14),
             // real size: a four position selector escutcheon, about 7.5 x 11 cm, and twice that
             Footprint.of(2, 3), Footprint.of(3, 4), Footprint.of(4, 6),
-            // an intermediate size
-            Footprint.of(6, 8));
+            // an intermediate size, then the 4.8 x 4.8 in lever plate at the scale of the standard selectors (11 x 11, the default) and a 12 x 12
+            Footprint.of(6, 8), Footprint.of(11, 11), Footprint.of(12, 12));
     private static final List<ConfigField> SCHEMA = List.of(
             ConfigField.text("Names", "component.bwr.field.names", ModeSwitchData.MAX_NAMES),
             ConfigField.bool("RequireKey", "component.bwr.field.require_key"),
@@ -47,10 +47,10 @@ public final class ModeSwitchType extends PanelInputType {
         return 3;
     }
 
-    /** A new item starts at 4 x 6, twice the real size, like the rotary selector. */
+    /** A new item starts at 11 x 11: the lever plate at the same scale as the standard selectors in their 8 x 10. */
     @Override
     public Footprint realDefaultFootprint() {
-        return Footprint.of(4, 6);
+        return Footprint.of(11, 11);
     }
 
     @Override
@@ -60,7 +60,7 @@ public final class ModeSwitchType extends PanelInputType {
 
     @Override
     public int appendedSizes() {
-        return 1;
+        return 3;
     }
 
     @Override

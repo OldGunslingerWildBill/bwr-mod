@@ -507,22 +507,16 @@ final class BakedComponentModel {
                 continue; // printed where the flag's own word is now
             }
             Legends.Item item = items[i];
+            float width = itemWidth[i];
+            float dx = switch (item.align()) {
+                case LEFT -> 0.0f;
+                case CENTER -> -width / 2.0f;
+                case RIGHT -> -width;
+            };
             // A legend printed on a lamp lens reads dark against the lit lens and light against the dim one.
             int ink = item.onLamp() ? Legends.lampInk(legendCapRgb >= 0 ? legendCapRgb : item.surfaceRgb(), lit) : item.ink();
-            // A bar in a legend breaks it into rows (the mode switch's "START &|HOT STBY"), centred on the anchor row.
-            String[] rows = item.text().indexOf('|') < 0 ? null : item.text().split(java.util.regex.Pattern.quote("|"), -1);
-            for (int r = 0; r < (rows == null ? 1 : rows.length); r++) {
-                String text = rows == null ? item.text() : rows[r];
-                float width = rows == null ? itemWidth[i] : context.font().width(text);
-                float dx = switch (item.align()) {
-                    case LEFT -> 0.0f;
-                    case CENTER -> -width / 2.0f;
-                    case RIGHT -> -width;
-                };
-                float dy = -Legends.CAP_PIXELS / 2.0f + (rows == null ? 0.0f : (r - (rows.length - 1) / 2.0f) * Legends.CAP_PIXELS * 1.5f);
-                context.textRotated(text, item.x(), item.y(), item.capCells() / Legends.CAP_PIXELS, item.rotation(),
-                        item.tilt(), item.z() + TEXT_LIFT, ink, item.onLamp(), dx, dy);
-            }
+            context.textRotated(item.text(), item.x(), item.y(), item.capCells() / Legends.CAP_PIXELS, item.rotation(),
+                    item.tilt(), item.z() + TEXT_LIFT, ink, item.onLamp(), dx, -Legends.CAP_PIXELS / 2.0f);
         }
     }
 }

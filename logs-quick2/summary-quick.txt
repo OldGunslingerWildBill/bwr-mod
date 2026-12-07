@@ -1,0 +1,14 @@
+quick run  C:\Users\14238\Downloads\bwr-mod-handoff\bwr-a67-modeswitch  2026-12-07T15:18:42
+15:20:36 STEP quick-gt exit 0 112s
+15:20:43 PASS gametests (selected 138 of 1561; 138 required tests passed)
+15:52:55 STEP quick-panel-launch1 exit 0 1930s (1 checks)
+15:52:55 VERDICT panel PASS : PANEL CLIENT CHECK PASS: 37 component types, 166 captures
+15:52:55 VERDICT bake : INVENTORY MODEL CHECK PASS: 41 two-quad icons, held meshes preserved
+15:52:55 VERDICT bake : WATER/STEAM MODEL CHECK PASS: 6722 block states and twelve inventory models
+15:52:55 VERDICT bake : CONDENSER MODEL CHECK PASS: 18492 quads, four rendered rotations, bounds and inventory
+15:52:55 VERDICT bake : COOLING MODEL CHECK PASS: 93198 body quads, five inventory models, 6 fan instances and all rotations
+15:52:55 VERDICT bake : CONDENSATE TANK MODEL CHECK PASS: 7716 component quads; min/mid/max scaling, material RGB and bounds
+15:52:55 VERDICT bake : CONTAINMENT MODEL CHECK PASS: vault, airlock, their latch dogs, wheels and lenses, and five Blender sleeves with all facings
+15:52:55 VERDICT bake : PUMP MODEL CHECK PASS: 7032 occupied cell states, 13 inventory and compact models
+15:52:55 VERDICT bake : TURBINE MODEL CHECK PASS: 1412 cell states and both inventory models
+15:53:05 PASS checks (panel)
