@@ -406,7 +406,7 @@ public final class TurbineAuxTrain {
         var from = plan.suctionTanks(shaft);
         if (from.isEmpty()) return 0;
         double suction = 0;
-        for (var t : from) suction += t.suction();
+        for (var t : from) suction += t.suction() * plan.suctionOpening(shaft, t);   // a throttled suction valve gives that share
         return TurbineAux.shaftPumpFlow(rpm) * suction / from.size();
     }
 
@@ -426,7 +426,8 @@ public final class TurbineAuxTrain {
             var st = new OilState();
             double flow = 0;
             if (f != null) {
-                for (var p : f.pumps) flow += p.kind() == TurbineAuxBlock.Kind.LUBE_OIL ? p.pumpFlow() : shaftFlow(plan, p, rpm);
+                // Each pump's delivery, through the valves of its loop to this section (1 with none, or all wide open).
+                for (var p : f.pumps) flow += f.opening(p) * (p.kind() == TurbineAuxBlock.Kind.LUBE_OIL ? p.pumpFlow() : shaftFlow(plan, p, rpm));
                 // What the return lines of the tanks the section's oil comes from can pass back (housings that cannot back the oil up).
                 var back = tanksOf(plan, f);
                 double cap = returnCapacity(back);

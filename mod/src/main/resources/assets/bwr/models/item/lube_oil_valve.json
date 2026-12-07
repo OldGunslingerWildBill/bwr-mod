@@ -1,5 +1,5 @@
 {
-  "parent": "bwr:block/lube_oil_valve/open",
+  "parent": "bwr:block/lube_oil_valve/item",
   "display": {
     "gui": {
       "rotation": [

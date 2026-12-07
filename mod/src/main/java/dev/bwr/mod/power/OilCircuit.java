@@ -35,6 +35,11 @@ import java.util.Set;
  * <p>The Shaft-Driven Pump takes its <i>suction</i> the same way: piped to the suction outlet of a tank, it draws from the tanks that run
  * reaches (through open valves, and nothing if the valve is shut); not piped, from the Main Oil Tanks bolted on its train, as it always did.
  * With neither it delivers nothing.
+ *
+ * <p><b>Throttled valves.</b> A Lube Oil Valve part open passes its step over 11 of the flow. What a piped pump delivers to a section
+ * is multiplied by the opening of its loop ({@link Feed#opening}): the tightest valve of the supply run from the pump and of the drain
+ * run back to its tank ({@link OilLineNetwork.Survey#opening}); a shaft pump's suction is the same through its suction run
+ * ({@link Plan#suctionOpening}). With every valve wide open, and on the integral header, every opening is 1.
  */
 final class OilCircuit {
     private OilCircuit() {}
@@ -47,7 +52,11 @@ final class OilCircuit {
         boolean supplyPiped, drainPiped;
         /** Something bolted on the train feeds it through the integral header. */
         boolean integral;
+        /** For a piped pump, the opening of its loop to this section (the tightest valve, supply and drain), above 0; absent: 1. */
+        final Map<TurbineAuxBlockEntity, Double> openings = new IdentityHashMap<>();
         boolean fed() { return !pumps.isEmpty(); }
+        /** The share of a pump's delivery that reaches this section through the valves of its loop, 0 to 1. */
+        double opening(TurbineAuxBlockEntity pump) { return openings.getOrDefault(pump, 1.0); }
     }
 
     /** One tick's reading of the whole train's oil system. */
@@ -61,6 +70,14 @@ final class OilCircuit {
         /** The tanks a shaft pump draws from, and (the piped case) the ones it reaches with its valves as they are. */
         final Map<TurbineAuxBlockEntity, List<TurbineAuxBlockEntity>> suction = new IdentityHashMap<>();
         final Set<TurbineAuxBlockEntity> piped = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        /** For a shaft pump with a piped suction: the opening of the suction run to each tank it reaches (absent: 1). */
+        final Map<TurbineAuxBlockEntity, Map<TurbineAuxBlockEntity, Double>> suctionOpenings = new IdentityHashMap<>();
+
+        /** The share of the suction a tank gives that reaches the shaft pump through the valves of its suction run, 0 to 1. */
+        double suctionOpening(TurbineAuxBlockEntity shaft, TurbineAuxBlockEntity tank) {
+            var m = suctionOpenings.get(shaft);
+            return m == null ? 1 : m.getOrDefault(tank, 1.0);
+        }
 
         /** The tanks that feed the shaft pump's suction, empty with none. */
         List<TurbineAuxBlockEntity> suctionTanks(TurbineAuxBlockEntity shaft) { return suction.getOrDefault(shaft, List.of()); }
@@ -125,11 +142,15 @@ final class OilCircuit {
                     if (t != null) p.tanks.add(t);
                 }
                 var live = new ArrayList<TurbineAuxBlockEntity>();
+                var open = new IdentityHashMap<TurbineAuxBlockEntity, Double>();
                 for (var e : sv.live) {
                     var t = e.role() == Role.TANK_SUCTION ? skid(level, e.pos(), TurbineAuxBlock.Kind.LUBE_OIL) : null;
-                    if (t != null && !live.contains(t)) live.add(t);
+                    if (t == null) continue;
+                    if (!live.contains(t)) live.add(t);
+                    open.merge(t, sv.opening(e), Math::max);
                 }
                 p.suction.put(s, live);
+                p.suctionOpenings.put(s, open);
             } else {
                 p.suction.put(s, lube);
             }
@@ -146,19 +167,32 @@ final class OilCircuit {
             for (var e : sup.live) {
                 TurbineAuxBlockEntity pump = e.role() == Role.TANK_DISCHARGE ? skid(level, e.pos(), TurbineAuxBlock.Kind.LUBE_OIL)
                         : e.role() == Role.PUMP_DISCHARGE ? skid(level, e.pos(), TurbineAuxBlock.Kind.SHAFT_PUMP) : null;
-                if (pump == null || f.pumps.contains(pump) || !returns(pump, dr, p)) continue;
+                if (pump == null) continue;
+                double back = returning(pump, dr, p);
+                if (back <= 0) continue;
+                double loop = Math.min(sup.opening(e), back);
+                if (f.pumps.contains(pump)) {
+                    // Reached again by another face of its port: the wider way counts (a pump on the integral header stays at 1).
+                    if (f.openings.containsKey(pump)) f.openings.merge(pump, loop, Math::max);
+                    continue;
+                }
                 f.pumps.add(pump);
+                f.openings.put(pump, loop);
             }
             p.feeds.put(m, f);
         }
         return p;
     }
 
-    /** Whether the section's drain run leads back to the return inlet of the tank the pump draws from (oil out by the supply, back by the drain). */
-    private static boolean returns(TurbineAuxBlockEntity pump, OilLineNetwork.Survey drain, Plan p) {
-        if (pump.kind() == TurbineAuxBlock.Kind.LUBE_OIL) return drain.reaches(Role.TANK_RETURN, pump.getBlockPos());
-        for (var t : p.suctionTanks(pump)) if (drain.reaches(Role.TANK_RETURN, t.getBlockPos())) return true;
-        return false;
+    /**
+     * The opening of the section's drain run back to the return inlet of the tank the pump draws from (oil out by the supply, back by the
+     * drain): 0 when it does not lead there, so the pump does not feed the section.
+     */
+    private static double returning(TurbineAuxBlockEntity pump, OilLineNetwork.Survey drain, Plan p) {
+        if (pump.kind() == TurbineAuxBlock.Kind.LUBE_OIL) return drain.opening(Role.TANK_RETURN, pump.getBlockPos());
+        double best = 0;
+        for (var t : p.suctionTanks(pump)) best = Math.max(best, drain.opening(Role.TANK_RETURN, t.getBlockPos()));
+        return best;
     }
 
     /** The tanks that serve a train, bolted on or reached by its pipes (the oil that burns when a bearing or a line fails). */

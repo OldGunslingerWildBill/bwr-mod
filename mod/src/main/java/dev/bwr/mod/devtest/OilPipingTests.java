@@ -279,6 +279,250 @@ public final class OilPipingTests {
         });
     }
 
+    // ------------------------------------------------------------------ the valve's twelve positions
+
+    private static net.minecraft.server.level.ServerPlayer wheelPlayer(ServerLevel level, String name, BlockPos beside) {
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)), name));
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().clearContent();
+        player.setShiftKeyDown(false);
+        player.setPos(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5);
+        return player;
+    }
+
+    /** One notch of the mouse wheel on the valve, as the client sends it: encoded, decoded and given to the real packet handler. */
+    private static void scroll(ServerLevel level, net.minecraft.server.level.ServerPlayer player, BlockPos pos, int notches) {
+        var buffer = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+        var codec = dev.bwr.mod.panel.net.PanelPayloads.HandwheelTurn.STREAM_CODEC;
+        codec.encode(buffer, new dev.bwr.mod.panel.net.PanelPayloads.HandwheelTurn(pos, notches));
+        var decoded = codec.decode(buffer);
+        var context = (net.neoforged.neoforge.network.handling.IPayloadContext) java.lang.reflect.Proxy.newProxyInstance(
+                net.neoforged.neoforge.network.handling.IPayloadContext.class.getClassLoader(),
+                new Class<?>[] {net.neoforged.neoforge.network.handling.IPayloadContext.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("player")) return player;
+                    throw new UnsupportedOperationException(method.getName());
+                });
+        dev.bwr.mod.panel.net.PanelNetwork.handleHandwheelTurn(decoded, context);
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwroil", batch = "oilbatch", timeoutTicks = 200)
+    public static void theHandwheelTurnsTwelveStepsByTheScrollPacketAndStopsAtBothEnds(GameTestHelper h) {
+        run(h, 85700, f -> {
+            var pos = at(f, 3, 0, -3);
+            valveAt(f, pos, true);
+            var v = valve(f, pos);
+            var player = wheelPlayer(f.l, "OilValveWheel", pos.north());
+            h.assertTrue(v.step() == 11 && v.limitOpen(), "a new valve is wide open, step 11");
+            // Scroll up against the open stop: nothing moves.
+            scroll(f.l, player, pos, 1);
+            h.assertTrue(v.step() == 11, "a scroll up at step 11 stays at 11: " + v.step());
+            // Eleven notches down: one step each, 10 down to 0, the limits made only at the ends.
+            for (int expect = 10; expect >= 0; expect--) {
+                scroll(f.l, player, pos, -1);
+                h.assertTrue(v.step() == expect, "a notch down is one step: expected " + expect + ", is " + v.step());
+                h.assertTrue(v.limitOpen() == (expect == 11) && v.limitClosed() == (expect == 0) && Math.abs(v.position() - expect / 11.0) < 1e-12,
+                        "limits and fraction at step " + expect + ": " + v.limitOpen() + " " + v.limitClosed() + " " + v.position());
+                h.assertTrue(f.l.getBlockState(pos).getValue(LubeOilValveBlock.OPEN) == (expect > 0) && f.l.getBlockState(pos).getValue(LubeOilValveBlock.POSITION) == expect,
+                        "the block state says step " + expect + ": " + f.l.getBlockState(pos));
+            }
+            // Against the shut stop, and a packet that claims many notches moves one step only.
+            scroll(f.l, player, pos, -1);
+            h.assertTrue(v.step() == 0, "a scroll down at step 0 stays at 0: " + v.step());
+            scroll(f.l, player, pos, 9);
+            h.assertTrue(v.step() == 1, "a packet of nine notches is one step: " + v.step());
+            scroll(f.l, player, pos, 0);
+            h.assertTrue(v.step() == 1, "a packet of no notches moves nothing");
+            // Eleven... ten more notches up to wide open.
+            for (int expect = 2; expect <= 11; expect++) {
+                scroll(f.l, player, pos, 1);
+                h.assertTrue(v.step() == expect, "a notch up is one step: expected " + expect + ", is " + v.step());
+            }
+            // The action bar line.
+            h.assertTrue(LubeOilValveBlock.positionLine(7).getString().equals("Lube oil valve: 7/11 (64 % open)"), "the action bar line: " + LubeOilValveBlock.positionLine(7).getString());
+            // The panel command sets a step; the signal reads it.
+            var s = SignalProviders.at(f.l, pos);
+            h.assertTrue(s.command("step", 4) && v.step() == 4 && s.read("step").getAsDouble() == 4 && Math.abs(s.read("position").getAsDouble() - 4 / 11.0) < 1e-12
+                    && s.read("open").getAsDouble() == 0 && s.read("closed").getAsDouble() == 0, "the step command sets step 4, neither limit made");
+            // A right-click still runs it right round: shut from part open, wide open from shut.
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+            f.l.getBlockState(pos).useWithoutItem(f.l, player, hit);
+            h.assertTrue(v.step() == 0, "a click on a part open valve shuts it: " + v.step());
+            f.l.getBlockState(pos).useWithoutItem(f.l, player, hit);
+            h.assertTrue(v.step() == 11, "a click on a shut valve opens it wide: " + v.step());
+        });
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwroil", batch = "oilbatch", timeoutTicks = 200)
+    public static void theServerRefusesAScrollFromAPlayerWhoCannotReachTheValve(GameTestHelper h) {
+        run(h, 85800, f -> {
+            var pos = at(f, 3, 0, -3);
+            valveAt(f, pos, true);
+            var v = valve(f, pos);
+            var player = wheelPlayer(f.l, "OilValveFar", pos.north(12));
+            h.assertTrue(!dev.bwr.mod.panel.PanelOps.inReach(player, pos), "the player stands twelve blocks away, out of reach");
+            scroll(f.l, player, pos, -1);
+            h.assertTrue(v.step() == 11 && !LubeOilValveBlock.wheel(player, pos, -1) && v.step() == 11, "a scroll from out of reach is refused: step " + v.step());
+            // In reach it is taken ...
+            player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() - 1.5);
+            scroll(f.l, player, pos, -1);
+            h.assertTrue(v.step() == 10, "the same player in reach turns it: " + v.step());
+            // ... but not from a spectator, nor with a panel tool in hand (its scroll is the tool's).
+            player.setGameMode(GameType.SPECTATOR);
+            scroll(f.l, player, pos, -1);
+            h.assertTrue(v.step() == 10, "a spectator's scroll is refused: " + v.step());
+            player.setGameMode(GameType.SURVIVAL);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(dev.bwr.mod.registry.BwrItems.PANEL_WRENCH.get()));
+            scroll(f.l, player, pos, -1);
+            h.assertTrue(v.step() == 10, "a scroll with the panel wrench in hand is refused: " + v.step());
+            player.getInventory().clearContent();
+            // A block that is not a valve.
+            h.assertTrue(!LubeOilValveBlock.wheel(player, pos.above(3), 1), "a scroll at a block that is no valve is refused");
+        });
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwroil", batch = "oilbatch", timeoutTicks = 400)
+    public static void theOilFlowScalesWithTheValveOpening(GameTestHelper h) {
+        run(h, 85900, f -> {
+            var tank = roomTank(f, 10_000);
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+            supplyRun(f);
+            drainRun(f);
+            var supplyPos = at(f, 3, 0, -3);
+            valveAt(f, supplyPos, true);
+            var supply = valve(f, supplyPos);
+            f.tick(f.gen, 40, () -> feed(tank));
+            double full = f.gen.aux().pumpFlow;
+            h.assertTrue(full > 0 && f.gen.aux().oilFed, "wide open the section has its oil: " + full);
+            // No valve at all gives the same: a wide open valve costs nothing.
+            double last = -1;
+            for (int step = 0; step <= 11; step++) {
+                supply.setStep(step);
+                f.tick(f.gen, 5, () -> feed(tank));
+                double flow = f.gen.aux().pumpFlow;
+                h.assertTrue(Math.abs(flow - full * step / 11.0) < 1e-9 * Math.max(1, full), "step " + step + " passes " + step + "/11 of the flow: " + flow + " of " + full);
+                h.assertTrue(flow > last, "each step passes more than the one before: " + flow + " after " + last);
+                h.assertTrue(f.gen.aux().oilFed == (step > 0) && f.gen.aux().oilSupplyPiped, "fed exactly when the valve is off its seat (step " + step + "), and always on its header");
+                last = flow;
+            }
+            // Shut starves as it always did.
+            supply.setStep(0);
+            f.tick(f.gen, 5, () -> feed(tank));
+            h.assertTrue(!f.gen.aux().oilFed && f.gen.aux().oilFilm == 0 && f.gen.aux().oilPsig == 0, "shut: no oil, no film, no pressure");
+            // The survey carries the opening of the way to the tank.
+            supply.setStep(6);
+            f.tick(f.gen, 2, () -> feed(tank));
+            var block = f.gen.block();
+            var sv = OilLineNetwork.survey(f.l, block.oilCell(f.gen.getBlockPos(), f.gen.getBlockState(), true), block.oilFace(f.gen.getBlockState(), true));
+            h.assertTrue(Math.abs(sv.opening(Role.TANK_DISCHARGE, tank.getBlockPos()) - 6 / 11.0) < 1e-12, "the supply run's opening to the tank is 6/11: " + sv.opening(Role.TANK_DISCHARGE, tank.getBlockPos()));
+            // A second valve, in the drain run: the tighter of the two governs (valves in a row do not multiply).
+            var drainPos = at(f, -1, 0, 5);
+            f.l.setBlock(drainPos, BwrBlocks.LUBE_OIL_VALVE.get().defaultBlockState().setValue(LubeOilValveBlock.FACING, Direction.SOUTH), 3);
+            var drain = valve(f, drainPos);
+            drain.setStep(3);
+            f.tick(f.gen, 5, () -> feed(tank));
+            h.assertTrue(Math.abs(f.gen.aux().pumpFlow - full * 3 / 11.0) < 1e-9 * Math.max(1, full), "supply at 6 and drain at 3: the drain valve governs, 3/11: " + f.gen.aux().pumpFlow);
+            drain.setStep(9);
+            f.tick(f.gen, 5, () -> feed(tank));
+            h.assertTrue(Math.abs(f.gen.aux().pumpFlow - full * 6 / 11.0) < 1e-9 * Math.max(1, full), "supply at 6 and drain at 9: the supply valve governs, 6/11: " + f.gen.aux().pumpFlow);
+            // Throttling makes nothing: the throttled flow never exceeds the open one, and with both wide open it is the open one again.
+            drain.setStep(11);
+            supply.setStep(11);
+            f.tick(f.gen, 5, () -> feed(tank));
+            h.assertTrue(Math.abs(f.gen.aux().pumpFlow - full) < 1e-9 * Math.max(1, full), "both wide open: the full flow again: " + f.gen.aux().pumpFlow);
+            // A low flow starves the film by the existing law (nothing trips, the valve stays where it was put).
+            supply.setStep(1);
+            f.tick(f.gen, 5, () -> feed(tank));
+            h.assertTrue(f.gen.aux().oilFilm < 1 && Math.abs(f.gen.aux().oilFilm - TurbineAux.film(full / 11.0, f.gen.rpm)) < 1e-9 && supply.step() == 1,
+                    "one step open: the film is the flow law's, " + f.gen.aux().oilFilm);
+        });
+    }
+
+    /** A block state as a world saved before the twelve positions holds it: {@code open} and no {@code position}, read by the game's own codec. */
+    private static net.minecraft.world.level.block.state.BlockState savedBeforePositions(boolean open) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("Name", "bwr:lube_oil_valve");
+        var props = new net.minecraft.nbt.CompoundTag();
+        props.putString("facing", "east");
+        props.putString("open", Boolean.toString(open));
+        tag.put("Properties", props);
+        return net.minecraft.world.level.block.state.BlockState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow();
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwroil", batch = "oilbatch", timeoutTicks = 200)
+    public static void aValveSavedOpenOrShutBeforeThePositionsLoadsAsStepElevenOrNought(GameTestHelper h) {
+        var l = h.getLevel();
+        var root = new BlockPos(86000, 245, 79000);
+        EntityLookupProbe.runWhenLive(h, TurbineAuxTests.Fx.bounds(root), () -> {
+            var openPos = root.offset(0, 0, 0);
+            var shutPos = root.offset(0, 0, 3);
+            var wasOpen = savedBeforePositions(true);
+            var wasShut = savedBeforePositions(false);
+            h.assertTrue(wasOpen.is(BwrBlocks.LUBE_OIL_VALVE.get()) && wasOpen.getValue(LubeOilValveBlock.FACING) == Direction.EAST && wasOpen.getValue(LubeOilValveBlock.OPEN),
+                    "the old open state loads as the valve, facing kept: " + wasOpen);
+            h.assertTrue(wasShut.is(BwrBlocks.LUBE_OIL_VALVE.get()) && !wasShut.getValue(LubeOilValveBlock.OPEN), "the old shut state loads: " + wasShut);
+            h.assertTrue(LubeOilValveBlock.step(wasOpen) == 11 && LubeOilValveBlock.step(wasShut) == 0, "open=true reads step 11 and open=false step 0, as loaded: "
+                    + LubeOilValveBlock.step(wasOpen) + ", " + LubeOilValveBlock.step(wasShut));
+            // The structure reader (NbtUtils) gives the same.
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putString("Name", "bwr:lube_oil_valve");
+            var props = new net.minecraft.nbt.CompoundTag();
+            props.putString("facing", "east");
+            props.putString("open", "false");
+            tag.put("Properties", props);
+            var viaStructure = net.minecraft.nbt.NbtUtils.readBlockState(l.holderLookup(net.minecraft.core.registries.Registries.BLOCK), tag);
+            h.assertTrue(viaStructure == wasShut, "a structure's old shut valve is the same state: " + viaStructure);
+            // In the world, with the block entity as it was saved: a shut one with no key, an open one that was powered.
+            l.setBlock(openPos, wasOpen, 3);
+            l.setBlock(shutPos, wasShut, 3);
+            var open = (LubeOilValveBlockEntity) l.getBlockEntity(openPos);
+            var shut = (LubeOilValveBlockEntity) l.getBlockEntity(shutPos);
+            var old = new net.minecraft.nbt.CompoundTag();
+            old.putBoolean("Powered", true);
+            open.loadWithComponents(old, l.registryAccess());
+            shut.loadWithComponents(new net.minecraft.nbt.CompoundTag(), l.registryAccess());
+            h.assertTrue(open.step() == 11 && open.limitOpen() && !open.limitClosed() && open.position() == 1, "the old open valve is at step 11");
+            h.assertTrue(shut.step() == 0 && shut.limitClosed() && !shut.limitOpen() && shut.position() == 0 && !shut.isOpen(), "the old shut valve is at step 0");
+            h.assertTrue(open.saveWithoutMetadata(l.registryAccess()).getAllKeys().equals(java.util.Set.of("Powered")), "the block entity keeps its one old key and gains none: "
+                    + open.saveWithoutMetadata(l.registryAccess()).getAllKeys());
+            h.assertTrue(shut.saveWithoutMetadata(l.registryAccess()).getAllKeys().isEmpty(), "an unpowered one still saves no key");
+            // The powered reading was kept: the same power is no command, losing it shuts.
+            // (No redstone is here, so the first neighbour change reads "not powered": a change, which shuts the valve that was held open.)
+            l.neighborChanged(openPos, Blocks.AIR, openPos.north());
+            h.assertTrue(open.step() == 0, "the loaded valve remembered it was powered: losing the power shuts it");
+            open.setOpen(true);
+            // Flipping the old property alone still works, both ways (commands, structures, older tools).
+            l.setBlock(shutPos, l.getBlockState(shutPos).setValue(LubeOilValveBlock.OPEN, true), 3);
+            h.assertTrue(shut.step() == 11, "open=true set on the old shut valve opens it wide: " + shut.step());
+            l.setBlock(shutPos, l.getBlockState(shutPos).setValue(LubeOilValveBlock.OPEN, false), 3);
+            h.assertTrue(shut.step() == 0, "open=false shuts it: " + shut.step());
+            // A few ticks on, the position of the valve that came back shut is written down as 0 (nothing moved).
+            h.runAfterDelay(5, () -> {
+                var state = l.getBlockState(shutPos);
+                h.assertTrue(!state.getValue(LubeOilValveBlock.OPEN) && state.getValue(LubeOilValveBlock.POSITION) == 0, "the shut valve's state now says position 0: " + state);
+                h.assertTrue(LubeOilValveBlock.step(l.getBlockState(openPos)) == 11 && l.getBlockState(openPos).getValue(LubeOilValveBlock.POSITION) == 11, "the open one says 11: " + l.getBlockState(openPos));
+                l.setBlock(shutPos, state.setValue(LubeOilValveBlock.OPEN, true), 3);
+                h.assertTrue(shut.step() == 11, "and open=true on it still opens it wide: " + shut.step());
+                l.setBlock(openPos, Blocks.AIR.defaultBlockState(), 3);
+                l.setBlock(shutPos, Blocks.AIR.defaultBlockState(), 3);
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwroil", batch = "oilbatch", timeoutTicks = 200)
+    public static void aComputerSetsTheValvePositionAndReadsTheStepBack(GameTestHelper h) {
+        run(h, 86100, f -> {
+            var pos = at(f, 3, 0, -3);
+            valveAt(f, pos, true);
+            // (Without CC the peripheral class is not loaded; the same twelve positions are read through the block entity.)
+            if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) OilPipingCcChecks.valvePositions(h, f.l, pos);
+            var v = valve(f, pos);
+            for (int n = 0; n <= 11; n++) h.assertTrue(v.setStep(n) == (n != (n == 0 ? 11 : n - 1)) && v.step() == n, "setStep(" + n + ")");
+            h.assertTrue(!v.setStep(11) && v.setStep(40) == false && v.step() == 11 && v.setStep(-3) && v.step() == 0, "a step outside 0..11 is held at the end");
+        });
+    }
+
     // ------------------------------------------------------------------ the filter on the return line
 
     @GameTest(template = "empty", templateNamespace = "bwroil", batch = "oilbatch", timeoutTicks = 500)

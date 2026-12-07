@@ -1,9 +1,11 @@
-"""Export the Blender Lube Oil Valve meshes (open and closed); --check verifies without writes.
+"""Export the Blender Lube Oil Valve meshes (a globe valve with a handwheel and a post indicator); --check verifies without writes.
 
 Blender side:  blender --background --factory-startup --python art/models/lube_oil_valve/build_models.py
-This tool turns the two mesh snapshots into the OBJ models (block/lube_oil_valve/open and /closed, which share one
-materials.mtl), the blockstate (facing x open), the item model and the loot table. Recipes, lang and Java are not here.
-Standard library only (it loads tools-export-modern.py for the shared OBJ/MTL writers).
+This tool turns the three mesh snapshots into OBJ models that share one materials.mtl: block/lube_oil_valve/body (the block's
+own model, every state), stem and target (the two moving parts LubeOilValveRenderer draws, authored at step 0) and item (all
+three in one, wide open, for the item in the hand and the inventory). It also writes the blockstate (facing; the position is
+drawn by the renderer), the item model, the target's texture (art/models/lube_oil_valve/target.png, copied) and the loot table.
+Recipes, lang and Java are not here. Standard library only (it loads tools-export-modern.py for the shared OBJ/MTL writers).
 """
 import importlib.util
 import sys
@@ -17,32 +19,65 @@ m.SOURCE = ROOT / 'art/models/lube_oil_valve'
 
 ID = 'lube_oil_valve'
 FOLDER = m.RES / f'assets/bwr/models/block/{ID}'
-STATES = ('open', 'closed')
+PARTS = ('body', 'stem', 'target')
 
-snapshots = {state: m.read(f'{ID}_{state}.json') for state in STATES}
-# One material table for both states, so one materials.mtl serves both OBJ files (the unused ones are simply not referenced).
-assert snapshots['open']['materials'] == snapshots['closed']['materials'], 'the two states must share their material table'
-mats = m.materials(snapshots['open'], FOLDER)
-for state, s in snapshots.items():
-    points = [p for f in s['faces'] for p in f['vertices']]
-    b = m.bounds(points)
-    assert all(b[a] >= -1e-6 and b[a + 3] <= 1.000001 for a in range(3)), (state, b)
-    m.put(FOLDER / f'{state}.obj', m.obj(s['faces'], mats))
-    model = m.model(f'bwr:models/block/{ID}/{state}.obj')
+import math
+
+snapshots = {part: m.read(f'{ID}_{part}.json') for part in PARTS}
+# One material table for every part, so one materials.mtl serves all the OBJ files (the unused ones are simply not referenced).
+assert all(s['materials'] == snapshots['body']['materials'] for s in snapshots.values()), 'the parts must share their material table'
+motion = snapshots['body']['motion']
+mats = m.materials(snapshots['body'], FOLDER)
+
+
+def moved(part, vertices, step):
+    """A moving part's vertices at a step: the pose LubeOilValveRenderer applies (the stem rises and turns, the target slides)."""
+    out = []
+    for x, y, z, u, v in vertices:
+        if part == 'target':
+            y += step * motion['pitch'] / motion['steps'] / 16
+        elif part == 'stem':
+            a = math.radians(step * motion['turn'])
+            dx, dz = x - .5, z - .5
+            x, z = .5 + dx * math.cos(a) + dz * math.sin(a), .5 - dx * math.sin(a) + dz * math.cos(a)
+            y += step * motion['lift'] / motion['steps'] / 16
+        out.append([x, y, z, u, v])
+    return out
+
+
+def write(name, faces):
+    m.put(FOLDER / f'{name}.obj', m.obj(faces, mats))
+    model = m.model(f'bwr:models/block/{ID}/{name}.obj')
     model['textures'] = {'particle': 'bwr:block/pipes/flange_steel'}
-    m.put(FOLDER / f'{state}.json', model)
+    m.put(FOLDER / f'{name}.json', model)
+
+
+for part, s in snapshots.items():
+    for step in (0, motion['steps']):   # nothing leaves the block, shut or wide open
+        b = m.bounds([p for f in s['faces'] for p in moved(part, f['vertices'], step)])
+        assert all(b[a] >= -1e-6 and b[a + 3] <= 1.000001 for a in range(3)), (part, step, b)
+    write(part, s['faces'])
+# The item: the three parts in one mesh, wide open (as a valve placed new is).
+whole = []
+for part, s in snapshots.items():
+    for f in s['faces']:
+        g = dict(f)
+        g['vertices'] = moved(part, f['vertices'], motion['steps'])
+        g['normal'] = m.normal(g['vertices'])
+        whole.append(g)
+write('item', whole)
 
 HORIZONTAL = tuple(zip(('north', 'east', 'south', 'west'), (0, 90, 180, 270)))
 variants = {}
 for d, y in HORIZONTAL:
-    for is_open in (True, False):
-        v = {'model': f'bwr:block/{ID}/{"open" if is_open else "closed"}'}
-        if y:
-            v['y'] = y
-        variants[f'facing={d},open={str(is_open).lower()}'] = v
+    v = {'model': f'bwr:block/{ID}/body'}
+    if y:
+        v['y'] = y
+    variants[f'facing={d}'] = v
 m.put(m.RES / f'assets/bwr/blockstates/{ID}.json', {'variants': variants})
 m.put(m.RES / f'assets/bwr/models/item/{ID}.json',
-      {'parent': f'bwr:block/{ID}/open', 'display': {'gui': {'rotation': [25, 225, 0], 'scale': [.85, .85, .85]}}})
+      {'parent': f'bwr:block/{ID}/item', 'display': {'gui': {'rotation': [25, 225, 0], 'scale': [.85, .85, .85]}}})
+m.put(m.RES / f'assets/bwr/textures/block/{ID}/target.png', (m.SOURCE / 'target.png').read_bytes())
 m.put(m.RES / f'data/bwr/loot_table/blocks/{ID}.json',
       {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'bwr:' + ID}],
                                               'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})

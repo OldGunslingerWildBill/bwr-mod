@@ -1,11 +1,14 @@
 package dev.bwr.mod.power;
 
 import com.mojang.serialization.MapCodec;
+import dev.bwr.mod.panel.PanelOps;
 import dev.bwr.mod.piping.OilLineNetwork;
 import dev.bwr.mod.text.BwrText;
+import dev.bwr.mod.world.AssemblyAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -23,6 +26,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -30,35 +34,70 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 
 /**
- * The Lube Oil Valve (TURBINE-AUX.md): a quarter-turn full-bore <b>ball valve</b> in a lube oil line, with an actuator on its stem and a
- * <b>limit switch box</b> on top whose indicator shows the stem's position (the dome is green and the bar lies along the pipe when open,
- * red and across the pipe when shut). A ball valve because that is what a lube oil isolation is: quarter-turn, full bore (no pressure
- * drop open), tight shut-off, and a quarter-turn stem is exactly what a pair of limit switches reports.
+ * The Lube Oil Valve (TURBINE-AUX.md): a hand-operated, rising-stem <b>globe valve</b> in a lube oil line, with a handwheel and, on top
+ * of its yoke, a <b>post indicator</b>: a post with a window in which a target moves with the stem and reads SHUT or OPEN. A globe valve
+ * because the valve both isolates and throttles: a gate valve must not be left part open (the flow wire-draws the seat and the wedge
+ * chatters), a globe valve's plug is made to sit anywhere in its lift and its flow is near enough proportional to the lift.
  *
- * <p>Two opposed flanges (the facing axis) take Lube Oil Pipe; the actuator and the box are not ports. The position is the block state
- * {@link #OPEN} (so the client draws the indicator and the survey reads it with no block entity); the stroke of a ball valve is under a
- * second and is taken as instant, so the open and shut limit switches are never both off. Operated by hand (right-click), by redstone
- * (power opens it, losing the power shuts it; only a change counts, so a new valve is open) and by a computer or a panel. Nothing else
- * ever moves it: no alarm or trip closes it.
+ * <p>Two opposed flanges (the facing axis) take Lube Oil Pipe; the yoke, the handwheel and the post are not ports. The valve has twelve
+ * positions, {@link #POSITION} 0 (shut) to {@value #MAX_STEP} (wide open); the oil it passes is the step over {@value #MAX_STEP}
+ * ({@link dev.bwr.mod.piping.OilLineNetwork}). {@link #OPEN} is the block state of the valve this replaced (a quarter-turn ball valve,
+ * open or shut) and is kept so that every saved valve loads: it is true whenever oil passes (step 1 or more). A state saved before the
+ * positions existed has no {@code position}, which loads as {@value #MAX_STEP}: with {@code open=true} that is the open valve it was,
+ * and with {@code open=false} {@link #step} reads it as 0, shut, and the block entity writes the position down when it loads.
+ *
+ * <p>Operated by hand (the wheel key held and the mouse wheel: one step a notch; a right-click runs it right open or right shut), by
+ * redstone (power opens it fully, losing the power shuts it; only a change counts, so a new valve is open) and by a computer or a panel.
+ * Nothing else ever moves it: no alarm or trip closes it. The moving parts are drawn by
+ * {@code dev.bwr.mod.power.client.LubeOilValveRenderer}.
  */
 public class LubeOilValveBlock extends BaseEntityBlock {
     public static final MapCodec<LubeOilValveBlock> CODEC = simpleCodec(LubeOilValveBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    /** Open: oil passes. The limit switch box shows it. A valve placed new is open. */
+    /** The last step: wide open. */
+    public static final int MAX_STEP = 11;
+    /** Oil passes (step 1 or more). The whole position of a valve saved before the twelve positions. A valve placed new is open. */
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
+    /** The stem position in steps, 0 shut to {@value #MAX_STEP} wide open. Read it through {@link #step}. */
+    public static final IntegerProperty POSITION = IntegerProperty.create("position", 0, MAX_STEP);
 
     public LubeOilValveBlock(Properties properties) {
         super(properties.noOcclusion());
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OPEN, true));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OPEN, true).setValue(POSITION, MAX_STEP));
+    }
+
+    /**
+     * The step a state stands for, 0 to {@value #MAX_STEP}: shut whenever {@link #OPEN} is false (so an old shut valve reads 0).
+     * {@code open=true} with {@code position=0} is what flipping {@link #OPEN} alone on a shut valve gives (the way the valve was
+     * opened before it had positions, and the way structures and commands still may): it reads wide open.
+     */
+    public static int step(BlockState state) {
+        if (!state.getValue(OPEN)) return 0;
+        int position = state.getValue(POSITION);
+        return position == 0 ? MAX_STEP : position;
+    }
+
+    /** The state at a step (clamped), with {@link #OPEN} and {@link #POSITION} in agreement. */
+    public static BlockState withStep(BlockState state, int step) {
+        int s = Math.max(0, Math.min(MAX_STEP, step));
+        return state.setValue(OPEN, s > 0).setValue(POSITION, s);
+    }
+
+    /** The share of the full flow a state passes: the step over {@value #MAX_STEP} (a globe valve's flow follows its lift). */
+    public static double opening(BlockState state) { return step(state) / (double) MAX_STEP; }
+
+    /** The action bar line for a step, e.g. "Lube oil valve: 7/11 (64 % open)". */
+    public static Component positionLine(int step) {
+        return BwrText.tr("status.bwr.lube_oil_valve.position", "Lube oil valve: %s/%s (%s %% open)", step, MAX_STEP, Math.round(step * 100.0 / MAX_STEP));
     }
 
     @Override protected MapCodec<LubeOilValveBlock> codec() { return CODEC; }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, OPEN); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, OPEN, POSITION); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext c) {
         return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite());
     }
 
-    /** The two flanges are the oil ports; the sides, the actuator and the switch box are not. */
+    /** The two flanges are the oil ports; the sides, the yoke and the post are not. */
     public boolean acceptsOilLineOn(BlockState state, Direction face) {
         return face != null && face.getAxis() == state.getValue(FACING).getAxis();
     }
@@ -91,22 +130,38 @@ public class LubeOilValveBlock extends BaseEntityBlock {
             valve.redstone(level.getBestNeighborSignal(pos) > 0);
     }
 
-    /** By hand: a click turns the quarter-turn handle of the actuator the other way. */
+    /** By hand: a click runs the handwheel right round, wide open from shut and shut from anywhere else. The steps between are the wheel's ({@link #wheel}). */
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof LubeOilValveBlockEntity valve)) return InteractionResult.PASS;
-        boolean open = !state.getValue(OPEN);
+        boolean open = step(state) == 0;
         valve.setOpen(open);
         level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7F, open ? 1.2F : 0.8F);
-        player.displayClientMessage(open
-                ? BwrText.tr("status.bwr.lube_oil_valve.open", "Lube oil valve OPEN (limit switch: open)")
-                : BwrText.tr("status.bwr.lube_oil_valve.shut", "Lube oil valve SHUT (limit switch: closed)"), true);
+        player.displayClientMessage(positionLine(valve.step()), true);
         return InteractionResult.CONSUME;
     }
 
+    /**
+     * The handwheel turned by a player's mouse wheel (the wheel key held; {@code LubeOilValveWheel} on the client, the
+     * {@code HandwheelTurn} packet): one step a notch, up opens, down shuts, stopping at 0 and {@value #MAX_STEP}. Validated like a
+     * panel control ({@link PanelOps}): not a spectator, in reach, permitted at the block, the chunk loaded, no panel tool in hand.
+     * Returns whether the packet was accepted (an accepted turn against a stop moves nothing and says where the valve is).
+     */
+    public static boolean wheel(ServerPlayer player, BlockPos pos, int notches) {
+        var level = player.serverLevel();
+        if (notches == 0 || !AssemblyAccess.mayOperate(player) || !PanelOps.inReach(player, pos) || !level.isLoaded(pos)
+                || !AssemblyAccess.permitted(level, player, pos) || PanelOps.holdsTool(player)
+                || !(level.getBlockEntity(pos) instanceof LubeOilValveBlockEntity valve)) return false;
+        int before = valve.step();
+        if (valve.setStep(before + (notches > 0 ? 1 : -1)))
+            level.playSound(null, pos, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.5F, 0.9F + 0.03F * valve.step());
+        player.displayClientMessage(positionLine(valve.step()), true);
+        return true;
+    }
+
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.1", "A quarter-turn ball valve for a Lube Oil Pipe run. The limit switch box on top shows the position: green and along the pipe is open, red and across it is shut."));
-        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.2", "Right-click to turn it. Redstone power opens it and losing the power shuts it; also a panel, the Networking Wrench or a computer."));
+        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.1", "A hand-operated globe valve for a Lube Oil Pipe run, 12 positions from shut to wide open: it throttles the oil. The post indicator on top shows SHUT or OPEN."));
+        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.2", "Hold the wheel key and scroll to turn the handwheel one step; right-click runs it fully open or shut. Redstone power opens it and losing the power shuts it; also a panel, the Networking Wrench or a computer."));
         super.appendHoverText(stack, context, lines, flag);
     }
 }

@@ -545,9 +545,12 @@ public class FeedwaterPumpBlockEntity extends BlockEntity {
             // Oil out by the supply, back by the drain: only the tanks the drain leads back to count.
             double s = 0;
             int n = 0;
+            double through = supply.opening(e);   // the supply run's valves (a Lube Oil Valve part open passes its step over 11)
             for (var t : skid.rftTanks(true)) {
-                if (!drain.reaches(OilLineNetwork.Role.TANK_RETURN, t.getBlockPos())) continue;
-                s += TurbineAux.suction(t.oilLitres());
+                double back = drain.opening(OilLineNetwork.Role.TANK_RETURN, t.getBlockPos());
+                if (back <= 0) continue;
+                // The loop through this tank: the tightest valve of the pump's suction run, the supply run and the drain run.
+                s += TurbineAux.suction(t.oilLitres()) * Math.min(through, Math.min(back, skid.rftSuctionOpening(t)));
                 oilSum += t.oilC();
                 tanks++;
                 n++;

@@ -36,6 +36,11 @@ import java.util.WeakHashMap;
  * <p>Every survey keeps two answers: what the run joins in the pipework (valves taken as open, {@link Survey#topo}) and what oil can
  * actually pass today ({@link Survey#live}, a closed valve cuts the run). The equipment uses the first to decide what is <i>piped</i>
  * and the second to decide what <i>flows</i>, so closing a valve starves what is behind it and never makes some other rule apply.
+ *
+ * <p><b>Throttling.</b> A Lube Oil Valve has twelve positions and passes its step over 11 of the full flow. Every end the oil can reach
+ * carries the <i>opening</i> of the way to it ({@link Survey#opening}): the tightest valve on the way (valves in a row: the smallest;
+ * two ways round: the wider one), 1 with no valve or every valve wide open, and 0 exactly when the end is not reached. The equipment
+ * multiplies what a pump delivers by the opening of its loop, so a throttled valve delivers less and never more: nothing is made up.
  */
 public final class OilLineNetwork {
     private OilLineNetwork() {}
@@ -108,16 +113,34 @@ public final class OilLineNetwork {
 
     /** What one run joins. {@code topo}: with every valve taken as open; {@code live}: with closed valves cutting the run. */
     public static final class Survey {
-        public static final Survey NONE = new Survey(List.of(), List.of(), List.of(), List.of(), false);
+        public static final Survey NONE = new Survey(List.of(), List.of(), new double[0], List.of(), List.of(), false);
         public final List<End> topo, live;
+        /** For each of {@link #live}, the opening of the way to it: above 0, at most 1 (the tightest valve on the widest way). */
+        private final double[] liveOpening;
         /** The filter housings the run enters by their inlet face, nearest first (the first is the one that filters what this port sends). */
         public final List<BlockPos> filters;
         /** The valves of the run (open or not). */
         public final List<BlockPos> valves;
         public final boolean truncated;
 
-        Survey(List<End> topo, List<End> live, List<BlockPos> filters, List<BlockPos> valves, boolean truncated) {
-            this.topo = topo; this.live = live; this.filters = filters; this.valves = valves; this.truncated = truncated;
+        Survey(List<End> topo, List<End> live, double[] liveOpening, List<BlockPos> filters, List<BlockPos> valves, boolean truncated) {
+            this.topo = topo; this.live = live; this.liveOpening = liveOpening; this.filters = filters; this.valves = valves; this.truncated = truncated;
+        }
+
+        /** The opening of the way to a reached end, 0 (not reached) to 1 (no valve on the way, or every one wide open). */
+        public double opening(End end) {
+            int i = live.indexOf(end);
+            return i < 0 ? 0 : liveOpening[i];
+        }
+
+        /** The opening of the way to the port of this role at {@code at}: the widest when several faces of it are reached, 0 when none is. */
+        public double opening(Role role, BlockPos at) {
+            double best = 0;
+            for (int i = 0; i < live.size(); i++) {
+                End e = live.get(i);
+                if (e.role == role && e.pos.equals(at)) best = Math.max(best, liveOpening[i]);
+            }
+            return best;
         }
 
         public boolean joins(Role role) {
@@ -206,7 +229,8 @@ public final class OilLineNetwork {
         if (watched.add(pos.immutable()) && level instanceof ServerLevel server) server.registerCapabilityListener(pos, entry.listener);
     }
 
-    private record Step(BlockPos pos, Direction entered) {}
+    /** One cell to look at: entered by which face, how open the way to it is, and its turn in the queue. */
+    private record Step(BlockPos pos, Direction entered, double opening, int seq) {}
 
     private static Survey build(Level level, Key key, Entry entry) {
         Set<BlockPos> watched = new HashSet<>();
@@ -214,20 +238,29 @@ public final class OilLineNetwork {
         List<BlockPos> filters = new ArrayList<>();
         List<BlockPos> valves = new ArrayList<>();
         boolean[] truncated = {false};
-        List<End> topo = walk(level, key, entry, watched, false, filters, valves, truncated);
-        List<End> live = walk(level, key, entry, watched, true, new ArrayList<>(), new ArrayList<>(), truncated);
-        if (truncated[0]) return new Survey(List.of(), List.of(), List.of(), List.copyOf(valves), true);
-        return new Survey(List.copyOf(topo), List.copyOf(live), List.copyOf(filters), List.copyOf(valves), false);
+        List<End> topo = walk(level, key, entry, watched, false, filters, valves, truncated, null);
+        List<Double> openings = new ArrayList<>();
+        List<End> live = walk(level, key, entry, watched, true, new ArrayList<>(), new ArrayList<>(), truncated, openings);
+        if (truncated[0]) return new Survey(List.of(), List.of(), new double[0], List.of(), List.copyOf(valves), true);
+        double[] liveOpening = new double[live.size()];
+        for (int i = 0; i < liveOpening.length; i++) liveOpening[i] = openings.get(i);
+        return new Survey(List.copyOf(topo), List.copyOf(live), liveOpening, List.copyOf(filters), List.copyOf(valves), false);
     }
 
+    /**
+     * Walks the run from its port. The widest way first (and, among equally wide ways, in the order they were found, which with no
+     * throttled valve is a plain breadth-first walk), so the first time a cell or an end is met is by the widest way to it.
+     * {@code openings}, when given, receives the opening of each end returned.
+     */
     private static List<End> walk(Level level, Key key, Entry entry, Set<BlockPos> watched, boolean respectValves,
-                                  List<BlockPos> filters, List<BlockPos> valves, boolean[] truncated) {
+                                  List<BlockPos> filters, List<BlockPos> valves, boolean[] truncated, List<Double> openings) {
         List<End> ends = new ArrayList<>();
         Set<BlockPos> visited = new HashSet<>();
-        var queue = new ArrayDeque<Step>();
+        var queue = new java.util.PriorityQueue<Step>((a, b) -> a.opening != b.opening ? Double.compare(b.opening, a.opening) : Integer.compare(a.seq, b.seq));
+        int seq = 0;
         BlockPos firstCell = key.pos.relative(key.face);
         watch(level, firstCell, entry, watched);
-        queue.add(new Step(firstCell, key.face.getOpposite()));
+        queue.add(new Step(firstCell, key.face.getOpposite(), 1, seq++));
         while (!queue.isEmpty()) {
             var step = queue.remove();
             // Only a chunk that is completely available is read; a run that reaches one that is not stops there.
@@ -240,18 +273,19 @@ public final class OilLineNetwork {
                     for (Direction d : Direction.values()) {
                         BlockPos next = step.pos.relative(d);
                         watch(level, next, entry, watched);
-                        if (!next.equals(key.pos) || d.getOpposite() != key.face) queue.add(new Step(next, d.getOpposite()));
+                        if (!next.equals(key.pos) || d.getOpposite() != key.face) queue.add(new Step(next, d.getOpposite(), step.opening, seq++));
                     }
                 }
                 case VALVE -> {
                     if (!visited.add(step.pos)) continue;
                     if (visited.size() > MAX_LINE_BLOCKS) { truncated[0] = true; return ends; }
                     if (!respectValves) valves.add(step.pos.immutable());
-                    if (respectValves && !s.getValue(LubeOilValveBlock.OPEN)) continue;
+                    double through = respectValves ? Math.min(step.opening, LubeOilValveBlock.opening(s)) : step.opening;
+                    if (through <= 0) continue;
                     Direction out = step.entered.getOpposite();
                     BlockPos next = step.pos.relative(out);
                     watch(level, next, entry, watched);
-                    queue.add(new Step(next, step.entered));
+                    queue.add(new Step(next, step.entered, through, seq++));
                 }
                 case FILTER -> {
                     if (!visited.add(step.pos)) continue;
@@ -261,14 +295,17 @@ public final class OilLineNetwork {
                     Direction out = step.entered.getOpposite();
                     BlockPos next = step.pos.relative(out);
                     watch(level, next, entry, watched);
-                    queue.add(new Step(next, step.entered));
+                    queue.add(new Step(next, step.entered, step.opening, seq++));
                 }
                 case NONE -> {
                     Role role = roleAt(s, step.entered);
                     if (role == null) continue;
                     if (step.pos.equals(key.pos) && step.entered == key.face) continue; // the port the run started from
                     var end = new End(step.pos.immutable(), step.entered, role);
-                    if (!ends.contains(end)) ends.add(end);
+                    if (!ends.contains(end)) {
+                        ends.add(end);
+                        if (openings != null) openings.add(step.opening);
+                    }
                 }
             }
         }

@@ -1,21 +1,29 @@
-"""Blender-authored Lube Oil Valve: a quarter-turn ball valve with a limit switch box on top. Run headless:
+"""Blender-authored Lube Oil Valve: a hand-operated, rising-stem globe valve with a handwheel and a post indicator. Run headless:
 
     blender.exe --background --factory-startup --python art/models/lube_oil_valve/build_models.py
 
-Writes lube_oil_valve_open.json and lube_oil_valve_closed.json (the mesh snapshots tools-export-lube-oil-valve.py bakes),
-lube_oil_valve.blend (one editable scene per state) and the previews preview_open.png, preview_closed.png and
-preview_switch_box.png (the close-up of the box, open and shut side by side).
+Writes the three mesh snapshots tools-export-lube-oil-valve.py bakes (lube_oil_valve_body.json, the block's own model, and
+lube_oil_valve_stem.json and lube_oil_valve_target.json, the two moving parts the block entity renderer draws, both at step 0,
+shut), target.png (the target's two legends, drawn here), lube_oil_valve.blend (one editable scene: the moving parts hang on two
+empties that are keyed from frame 0, shut, to frame 11, wide open, so scrubbing the timeline strokes the valve) and the previews
+preview_shut.png, preview_half.png, preview_open.png, preview_positions.png (steps 0, 3, 6, 9, 11 side by side) and
+preview_post_indicator.png (the window close up at the same steps).
 
 Units: the geometry is written in sixteenths of a block (one texel of a vanilla texture) and divided by 16; game coordinates
 are X east, Y up, Z south, the flow runs along Z (the blockstate turns it for east and west), the pipe centre is (8, 8).
 
-What it is (see TURBINE-AUX.md, "Lube oil piping"):
-  * two bolted flanges on the block faces, the oil pipe's port flange pair (radius 4.5, 1.5 thick, four studs);
-  * a full-bore ball valve body in the pipe's lube-oil brown (the paint is baked in as the material colour; the block has no
-    colour handler), an actuator on the stem and, on top, the limit switch box;
-  * the box has a lid with a green pad pair on the pipe axis ("open" marks) and a red pad pair across it ("shut" marks), a
-    conduit entry on the +X side, and an indicator cap: a green cap with a white bar along the pipe when open, a red cap with
-    the bar across the pipe when shut. Those two (the bar and the cap material) are the only difference between the two states.
+What it is (see TURBINE-AUX.md, "The Lube Oil Valve", with the references it was drawn from; no model or texture is copied):
+  * two bolted flanges on the block faces, the oil pipe's port flange pair (radius 4.5, 1.5 thick, four studs), where the ball
+    valve this replaces had them;
+  * a globe valve body in the pipe's lube-oil brown (the paint is baked in as the material colour; the block has no colour
+    handler): the globular chest between two tapered necks, a body seam, a bonnet neck and a bolted bonnet flange;
+  * on the bonnet the indicator post: a square cast barrel with a window in each side face (the faces across the pipe), a steel
+    bezel round each window, a dark core behind, a cap and the stem bush;
+  * MOVING, the stem: the rising stem, the stem nut and the red handwheel (rim, four spokes, hub, a white index mark on the
+    rim). Per step it rises LIFT / 11 and turns TURN degrees, counter-clockwise from above to open;
+  * MOVING, the target: the target carrier's two plates, one behind each window. Each carries SHUT (white on green) above OPEN
+    (white on red), the mod's own valve colours (red open, green shut). It rises PITCH (one legend) over the stroke, so SHUT fills
+    the window at step 0, OPEN at step 11 and part of each between: the more red, the more open.
 """
 import json
 import math
@@ -23,30 +31,38 @@ from pathlib import Path
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
 
 OUT = Path(__file__).resolve().parent
+
+STEPS = 11          # the last step (wide open); frame = step in the .blend
+LIFT = 0.45         # the stem's rise over the stroke, sixteenths (LubeOilValveRenderer.LIFT_PER_STEP * 11 * 16)
+TURN = 135.0        # the handwheel's turn per step, degrees (LubeOilValveRenderer.TURN_PER_STEP)
+PITCH = 1.3         # the target's rise over the stroke, sixteenths: the height of one legend (TARGET_PER_STEP * 11 * 16)
 
 # ---- materials: key -> (sRGB colour as it goes into the MTL, texture). The texture is multiplied by the colour.
 PAINT_TEX = 'bwr:block/pipes/painted_steel'      # the pipe's own paint texture, here with the brown baked in
 STEEL_TEX = 'bwr:block/pipes/flange_steel'
 FLAT_TEX = 'minecraft:block/white_concrete'
+TARGET_TEX = 'bwr:block/lube_oil_valve/target'   # target.png, drawn below
 MATERIALS = {
     'body_brown': ((0x6F / 255, 0x4A / 255, 0x2E / 255), PAINT_TEX),   # 0x6F4A2E: the oil pipe's default colour
     'flange_steel': ((0.80, 0.80, 0.82), STEEL_TEX),
     'stud_steel': ((0.62, 0.64, 0.68), STEEL_TEX),
-    'actuator': ((0.20, 0.27, 0.31), FLAT_TEX),
-    'box_grey': ((0.33, 0.36, 0.39), FLAT_TEX),
-    'lid_grey': ((0.50, 0.53, 0.56), FLAT_TEX),
-    'open_mark': ((0.16, 0.62, 0.24), FLAT_TEX),
-    'shut_mark': ((0.72, 0.13, 0.11), FLAT_TEX),
-    'cap_open': ((0.10, 0.78, 0.26), FLAT_TEX),
-    'cap_shut': ((0.85, 0.10, 0.09), FLAT_TEX),
-    'bar': ((0.97, 0.97, 0.94), FLAT_TEX),
+    'post': ((0.20, 0.27, 0.31), FLAT_TEX),
+    'post_cap': ((0.33, 0.36, 0.39), FLAT_TEX),
+    'core': ((0.04, 0.045, 0.05), FLAT_TEX),
     'gasket': ((0.04, 0.045, 0.05), FLAT_TEX),
+    'stem_steel': ((0.78, 0.79, 0.80), STEEL_TEX),
+    'wheel_red': ((0.72, 0.10, 0.08), FLAT_TEX),
+    'wheel_mark': ((0.97, 0.97, 0.94), FLAT_TEX),
+    'target': ((1.0, 1.0, 1.0), TARGET_TEX),
 }
 
-FACES = []   # {'part', 'mat', 'pts': [(x, y, z)] in blocks}
+GROUP = 'body'   # the snapshot the faces being added belong to: body, stem or target
+
+FACES = []   # {'group', 'part', 'mat', 'pts': [(x, y, z)] in blocks, 'uvs'}
 
 
 def P(x, y, z):
@@ -71,10 +87,10 @@ def add(part, mat, pts, outward, uvs=None):
         a, b = [i for i in range(3) if i != k]
         uvs = [(p[a], 1 - p[b]) for p in pts]
     if len(pts) <= 4:
-        FACES.append({'part': part, 'mat': mat, 'pts': pts, 'uvs': uvs})
+        FACES.append({'group': GROUP, 'part': part, 'mat': mat, 'pts': pts, 'uvs': uvs})
     else:
         for i in range(1, len(pts) - 1):
-            FACES.append({'part': part, 'mat': mat, 'pts': [pts[0], pts[i], pts[i + 1]], 'uvs': [uvs[0], uvs[i], uvs[i + 1]]})
+            FACES.append({'group': GROUP, 'part': part, 'mat': mat, 'pts': [pts[0], pts[i], pts[i + 1]], 'uvs': [uvs[0], uvs[i], uvs[i + 1]]})
 
 
 def frame(axis):
@@ -155,66 +171,193 @@ def flange(part_prefix, z_face, inward):
         box(part_prefix + ' stud nut', 'stud_steel', (cx - .55, cy - .55, lo), (cx + .55, cy + .55, lo + 1.0))
 
 
-def build(open_):
+# ---- the post and its windows (sixteenths)
+POST_LO, POST_HI = 6.2, 9.8            # the square barrel, x and z
+POST_Y0, POST_Y1 = 11.7, 14.5
+WIN_Z0, WIN_Z1 = 6.7, 9.3              # the window in each of the two faces across the pipe
+WIN_C = 12.45                          # its centre line: the legend in it is centred here at step 0 (SHUT) and step 11 (OPEN)
+WIN_Y0, WIN_Y1 = WIN_C - 0.6, WIN_C + 0.6
+REVEAL = 0.32                          # how deep the window is: the core stands this far behind the face
+PLATE = 0.22                           # the target plate stands this far behind the face
+
+
+def quad(part, mat, pts, outward, uvs=None):
+    add(part, mat, [P(*p) for p in pts], Vector(outward), uvs)
+
+
+def ring(part, mat, y0, y1, r_in, r_out, n=16):
+    """A flat ring about the stem axis (the handwheel's rim): top, bottom, outer and inner faces."""
+    for t in range(n):
+        a0, a1 = t * math.tau / n, (t + 1) * math.tau / n
+        pt = lambda r, a, y: P(8 + r * math.cos(a), y, 8 + r * math.sin(a))
+        mid = Vector((math.cos((a0 + a1) / 2), 0, math.sin((a0 + a1) / 2)))
+        add(part, mat, [pt(r_in, a0, y1), pt(r_out, a0, y1), pt(r_out, a1, y1), pt(r_in, a1, y1)], Vector((0, 1, 0)))
+        add(part, mat, [pt(r_in, a0, y0), pt(r_out, a0, y0), pt(r_out, a1, y0), pt(r_in, a1, y0)], Vector((0, -1, 0)))
+        add(part, mat, [pt(r_out, a0, y0), pt(r_out, a1, y0), pt(r_out, a1, y1), pt(r_out, a0, y1)], mid)
+        add(part, mat, [pt(r_in, a0, y0), pt(r_in, a1, y0), pt(r_in, a1, y1), pt(r_in, a0, y1)], -mid)
+
+
+def build():
+    global GROUP
     FACES.clear()
-    # flanges at both block faces and the bore collars to the ball
+    # ================= the body: the block's own model
+    GROUP = 'body'
+    # flanges at both block faces and the tapered necks to the chest
     flange('inlet', 0.0, +1)
     flange('outlet', 16.0, -1)
-    cylinder('inlet collar', 'body_brown', P(8, 8, 1.8), P(8, 8, 5.2), 2.7, caps=(False, False))
-    cylinder('outlet collar', 'body_brown', P(8, 8, 10.8), P(8, 8, 14.2), 2.7, caps=(False, False))
-    # the ball valve body: a sphere (the rounded chest) split by a body joint ring
-    sphere('valve body', 'body_brown', P(8, 8, 8), 3.7)
-    cylinder('body joint', 'body_brown', P(8, 8, 6.5), P(8, 8, 7.0), 3.55, caps=(True, True))
-    cylinder('body joint', 'body_brown', P(8, 8, 9.0), P(8, 8, 9.5), 3.55, caps=(True, True))
-    # the stem neck and the quarter-turn actuator
-    cylinder('stem', 'stud_steel', P(8, 11.0, 8), P(8, 12.0, 8), 1.4, n=8)
-    cylinder('actuator base', 'actuator', P(8, 11.4, 8), P(8, 12.2, 8), 3.0, n=12)
-    cylinder('actuator housing', 'actuator', P(8, 12.2, 8), P(8, 13.2, 8), 2.5, n=12)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            box('actuator stud', 'stud_steel', (8 + sx * 2.4 - .35, 12.0, 8 + sz * 2.4 - .35), (8 + sx * 2.4 + .35, 12.5, 8 + sz * 2.4 + .35))
-    # the limit switch box: 7 x 7 x 1.3, lid 0.3 thick, conduit entry on +X
-    box('switch box', 'box_grey', (4.5, 13.2, 4.5), (11.5, 14.5, 11.5), faces='xXyzZ')
-    box('switch box', 'box_grey', (4.5, 13.2, 4.5), (11.5, 14.5, 11.5), faces='Y')
-    box('switch box lid', 'lid_grey', (4.8, 14.5, 4.8), (11.2, 14.8, 11.2))
-    cylinder('conduit entry', 'box_grey', P(11.5, 13.85, 8), P(12.7, 13.85, 8), .6, n=8, caps=(False, True))
-    cylinder('conduit gland', 'stud_steel', P(12.3, 13.85, 8), P(13.0, 13.85, 8), .85, n=6, caps=(True, True))
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            box('lid screw', 'stud_steel', (8 + sx * 3.1 - .3, 14.8, 8 + sz * 3.1 - .3), (8 + sx * 3.1 + .3, 15.0, 8 + sz * 3.1 + .3))
-    # position marks on the lid: green on the pipe axis (open), red across it (shut)
-    for dz in (-1, 1):
-        zc = 8 + dz * 2.95
-        box('open mark', 'open_mark', (7.35, 14.8, zc - .45), (8.65, 14.95, zc + .45), faces='xXyYzZ')
-    for dx in (-1, 1):
-        xc = 8 + dx * 2.95
-        box('shut mark', 'shut_mark', (xc - .45, 14.8, 7.35), (xc + .45, 14.95, 8.65), faces='xXyYzZ')
-    # the indicator cap, in two steps like a dome, and the bar across it
-    cap = 'cap_open' if open_ else 'cap_shut'
-    cylinder('indicator cap', cap, P(8, 14.8, 8), P(8, 15.25, 8), 2.2, n=12, caps=(False, True))
-    cylinder('indicator cap', cap, P(8, 15.25, 8), P(8, 15.6, 8), 1.55, n=12, caps=(True, True))
-    if open_:   # along the pipe (Z)
-        box('indicator bar', 'bar', (7.45, 15.6, 5.7), (8.55, 16.0, 10.3))
-    else:       # across the pipe (X)
-        box('indicator bar', 'bar', (5.7, 15.6, 7.45), (10.3, 16.0, 8.55))
+    cylinder('inlet neck', 'body_brown', P(8, 8, 1.8), P(8, 8, 5.4), 2.6, caps=(False, False), r_b=3.0)
+    cylinder('outlet neck', 'body_brown', P(8, 8, 14.2), P(8, 8, 10.6), 2.6, caps=(False, False), r_b=3.0)
+    # the globe: the chest that gives the valve its name, with the cast seam round it in the plane of the stem
+    sphere('valve body', 'body_brown', P(8, 8, 8), 3.4)
+    cylinder('body seam', 'body_brown', P(8, 8, 7.7), P(8, 8, 8.3), 3.55, n=14, caps=(True, True))
+    # the bonnet: a neck out of the chest and the bolted bonnet flange, four stud nuts clear of the post
+    cylinder('bonnet neck', 'body_brown', P(8, 10.2, 8), P(8, 11.2, 8), 2.3, n=12, caps=(False, False))
+    cylinder('bonnet flange', 'flange_steel', P(8, 11.2, 8), P(8, 11.7, 8), 2.9, n=12)
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        cx, cz = 8 + dx * 2.35, 8 + dz * 2.35
+        box('bonnet stud nut', 'stud_steel', (cx - .3, 11.7, cz - .3), (cx + .3, 12.05, cz + .3), faces='xXYzZ')
+    # the indicator post: the two plain faces (along the pipe) ...
+    box('post barrel', 'post', (POST_LO, POST_Y0, POST_LO), (POST_HI, POST_Y1, POST_HI), faces='zZ')
+    # ... and the two window faces: four strips round the hole, the hole's reveal, the dark core behind and the bezel in front
+    for x_face, sx in ((POST_LO, -1), (POST_HI, +1)):
+        n = (sx, 0, 0)
+        quad('post barrel', 'post', [(x_face, POST_Y0, POST_LO), (x_face, POST_Y0, POST_HI), (x_face, WIN_Y0, POST_HI), (x_face, WIN_Y0, POST_LO)], n)
+        quad('post barrel', 'post', [(x_face, WIN_Y1, POST_LO), (x_face, WIN_Y1, POST_HI), (x_face, POST_Y1, POST_HI), (x_face, POST_Y1, POST_LO)], n)
+        quad('post barrel', 'post', [(x_face, WIN_Y0, POST_LO), (x_face, WIN_Y0, WIN_Z0), (x_face, WIN_Y1, WIN_Z0), (x_face, WIN_Y1, POST_LO)], n)
+        quad('post barrel', 'post', [(x_face, WIN_Y0, WIN_Z1), (x_face, WIN_Y0, POST_HI), (x_face, WIN_Y1, POST_HI), (x_face, WIN_Y1, WIN_Z1)], n)
+        x_in = x_face - sx * REVEAL
+        quad('window reveal', 'core', [(x_face, WIN_Y0, WIN_Z0), (x_face, WIN_Y0, WIN_Z1), (x_in, WIN_Y0, WIN_Z1), (x_in, WIN_Y0, WIN_Z0)], (0, 1, 0))
+        quad('window reveal', 'core', [(x_face, WIN_Y1, WIN_Z0), (x_face, WIN_Y1, WIN_Z1), (x_in, WIN_Y1, WIN_Z1), (x_in, WIN_Y1, WIN_Z0)], (0, -1, 0))
+        quad('window reveal', 'core', [(x_face, WIN_Y0, WIN_Z0), (x_face, WIN_Y1, WIN_Z0), (x_in, WIN_Y1, WIN_Z0), (x_in, WIN_Y0, WIN_Z0)], (0, 0, 1))
+        quad('window reveal', 'core', [(x_face, WIN_Y0, WIN_Z1), (x_face, WIN_Y1, WIN_Z1), (x_in, WIN_Y1, WIN_Z1), (x_in, WIN_Y0, WIN_Z1)], (0, 0, -1))
+        quad('post core', 'core', [(x_in, WIN_Y0, WIN_Z0), (x_in, WIN_Y0, WIN_Z1), (x_in, WIN_Y1, WIN_Z1), (x_in, WIN_Y1, WIN_Z0)], n)
+        xa, xb = sorted((x_face, x_face + sx * .14))
+        b = .16   # the bezel's width
+        box('window bezel', 'flange_steel', (xa, WIN_Y0 - b, WIN_Z0 - b), (xb, WIN_Y0, WIN_Z1 + b), faces='xXyYzZ')
+        box('window bezel', 'flange_steel', (xa, WIN_Y1, WIN_Z0 - b), (xb, WIN_Y1 + b, WIN_Z1 + b), faces='xXyYzZ')
+        box('window bezel', 'flange_steel', (xa, WIN_Y0, WIN_Z0 - b), (xb, WIN_Y1, WIN_Z0), faces='xXzZ')
+        box('window bezel', 'flange_steel', (xa, WIN_Y0, WIN_Z1), (xb, WIN_Y1, WIN_Z1 + b), faces='xXzZ')
+    # the cap and the bush the stem comes out of
+    box('post cap', 'post_cap', (POST_LO - .2, POST_Y1, POST_LO - .2), (POST_HI + .2, POST_Y1 + .3, POST_HI + .2))
+    cylinder('stem bush', 'stud_steel', P(8, POST_Y1 + .3, 8), P(8, POST_Y1 + .5, 8), .85, n=8, caps=(False, True))
+
+    # ================= the stem: the rising stem and the handwheel, at step 0 (they rise and turn about the stem axis)
+    GROUP = 'stem'
+    wy = POST_Y1 + .55   # the underside of the handwheel, shut: just clear of the bush
+    cylinder('stem', 'stem_steel', P(8, 13.6, 8), P(8, wy + .3, 8), .4, n=8, caps=(False, False))
+    cylinder('handwheel hub', 'wheel_red', P(8, wy - .05, 8), P(8, wy + .35, 8), .95, n=10)
+    cylinder('stem nut', 'stud_steel', P(8, wy + .35, 8), P(8, wy + .5, 8), .55, n=6)
+    ring('handwheel rim', 'wheel_red', wy, wy + .3, 2.75, 3.3)
+    for i in range(4):
+        ang = i * math.tau / 4
+        ca, sa = math.cos(ang), math.sin(ang)
+        # a spoke from the hub to the rim, 0.5 wide, built as a turned box
+        pts = lambda r, w, y: P(8 + r * ca - w * sa, y, 8 + r * sa + w * ca)
+        y0, y1, r0, r1, w = wy + .05, wy + .25, .9, 2.8, .25
+        corners = [pts(r0, -w, y0), pts(r1, -w, y0), pts(r1, w, y0), pts(r0, w, y0), pts(r0, -w, y1), pts(r1, -w, y1), pts(r1, w, y1), pts(r0, w, y1)]
+        side = Vector((-sa, 0, ca))
+        add('handwheel spoke', 'wheel_red', [corners[4], corners[5], corners[6], corners[7]], Vector((0, 1, 0)))
+        add('handwheel spoke', 'wheel_red', [corners[0], corners[1], corners[2], corners[3]], Vector((0, -1, 0)))
+        add('handwheel spoke', 'wheel_red', [corners[0], corners[1], corners[5], corners[4]], -side)
+        add('handwheel spoke', 'wheel_red', [corners[3], corners[2], corners[6], corners[7]], side)
+    # the index mark: a white pad on the rim at the end of the spoke that points along the pipe when the valve is shut
+    box('handwheel index mark', 'wheel_mark', (7.6, wy + .3, 8 - 3.25), (8.4, wy + .36, 8 - 2.8), faces='xXYzZ')
+
+    # ================= the target: one plate behind each window, at step 0 (it slides straight up)
+    GROUP = 'target'
+    y_top = WIN_C + PITCH / 2            # SHUT, the upper legend, is centred in the window at step 0
+    y_bot = y_top - 2 * PITCH
+    # west face (seen looking east, text runs towards +Z) and east face (seen looking west, text runs towards -Z)
+    xw, xe = POST_LO + PLATE, POST_HI - PLATE
+    quad('target west', 'target', [(xw, y_bot, WIN_Z0), (xw, y_bot, WIN_Z1), (xw, y_top, WIN_Z1), (xw, y_top, WIN_Z0)], (-1, 0, 0),
+         [(0, 0), (1, 0), (1, 1), (0, 1)])   # v runs up, as the exporter's OBJ wants it (flip_v): the top row of target.png is the top edge
+    quad('target east', 'target', [(xe, y_bot, WIN_Z1), (xe, y_bot, WIN_Z0), (xe, y_top, WIN_Z0), (xe, y_top, WIN_Z1)], (1, 0, 0),
+         [(0, 0), (1, 0), (1, 1), (0, 1)])   # v runs up, as the exporter's OBJ wants it (flip_v): the top row of target.png is the top edge
 
 
-def snapshot(filename):
-    faces = []
-    used = []
-    for f in FACES:
-        if f['mat'] not in used:
-            used.append(f['mat'])
-        faces.append({'vertices': [[round(c, 7) for c in p] + [round(u, 7) for u in uv] for p, uv in zip(f['pts'], f['uvs'])],
-                      'material': f['mat'], 'part': f['part']})
-    pts = [p for f in FACES for p in f['pts']]
+def moved(group, pts, step):
+    """Where a moving part's points are at a step (the renderer's pose, for the previews and the bounds check)."""
+    if group == 'target':
+        return [p + Vector((0, step * PITCH / STEPS / 16, 0)) for p in pts]
+    if group == 'stem':
+        a = math.radians(step * TURN)
+        out = []
+        for p in pts:
+            x, z = p.x - .5, p.z - .5
+            # a positive turn about +Y: east goes to north (counter-clockwise from above)
+            out.append(Vector((.5 + x * math.cos(a) + z * math.sin(a), p.y + step * LIFT / STEPS / 16, .5 - x * math.sin(a) + z * math.cos(a))))
+        return out
+    return pts
+
+
+def snapshot(group):
+    filename = f'lube_oil_valve_{group}.json'
+    mine = [f for f in FACES if f['group'] == group]
+    faces = [{'vertices': [[round(c, 7) for c in p] + [round(u, 7) for u in uv] for p, uv in zip(f['pts'], f['uvs'])],
+              'material': f['mat'], 'part': f['part']} for f in mine]
+    pts = [p for f in mine for p in f['pts']]
     boxes = [[min(p[a] for p in pts) for a in range(3)] + [max(p[a] for p in pts) for a in range(3)]]
     mats = {k: {'color': list(v[0]), 'texture': v[1], 'tint': -1} for k, v in MATERIALS.items()}
-    data = {'size': [1, 1, 1], 'controller': [0, 0, 0], 'ports': [], 'faces': faces, 'boxes': boxes, 'materials': mats}
+    data = {'size': [1, 1, 1], 'controller': [0, 0, 0], 'ports': [], 'faces': faces, 'boxes': boxes, 'materials': mats,
+            'motion': {'steps': STEPS, 'lift': LIFT, 'turn': TURN, 'pitch': PITCH}}
     (OUT / filename).write_text(json.dumps(data, separators=(',', ':')), encoding='utf-8', newline='\n')
-    quads = sum(1 for f in FACES if len(f['pts']) == 4)
-    print(filename, len(FACES), 'polygons,', quads, 'quads, bounds', [round(min(p[a] for p in pts) * 16, 2) for a in range(3)],
+    quads = sum(1 for f in mine if len(f['pts']) == 4)
+    print(filename, len(mine), 'polygons,', quads, 'quads, bounds', [round(min(p[a] for p in pts) * 16, 2) for a in range(3)],
           [round(max(p[a] for p in pts) * 16, 2) for a in range(3)])
+
+
+# ---- the target's texture: SHUT over OPEN, in a 5 x 7 letter drawn here -------------------------------------------------
+FONT = {
+    'S': ['.###.', '#...#', '#....', '.###.', '....#', '#...#', '.###.'],
+    'H': ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+    'U': ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+    'T': ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+    'O': ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+    'P': ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+    'E': ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+    'N': ['#...#', '##..#', '#.#.#', '#.#.#', '#..##', '#...#', '#...#'],
+}
+SHUT_GREEN = (0x1C, 0x86, 0x3A)
+OPEN_RED = (0xC2, 0x22, 0x1C)
+LEGEND_WHITE = (0xF6, 0xF6, 0xEE)
+
+
+def target_pixels(size=64):
+    """Rows from the top: the upper half SHUT on green, the lower half OPEN on red, a white rule along the outer edges."""
+    img = np.zeros((size, size, 3), dtype=np.uint8)
+    half = size // 2
+    for row, (word, ground) in enumerate((('SHUT', SHUT_GREEN), ('OPEN', OPEN_RED))):
+        y0 = row * half
+        img[y0:y0 + half, :] = ground
+        img[y0 + 1, 2:size - 2] = LEGEND_WHITE
+        img[y0 + half - 2, 2:size - 2] = LEGEND_WHITE
+        img[y0 + 1:y0 + half - 1, 2] = LEGEND_WHITE
+        img[y0 + 1:y0 + half - 1, size - 3] = LEGEND_WHITE
+        scale, gap = 2, 3
+        width = len(word) * 5 * scale + (len(word) - 1) * gap
+        x = (size - width) // 2
+        top = y0 + (half - 7 * scale * 1) // 2 - 3      # the letters are 3 texels a dot tall, 2 wide: a tall, narrow legend face
+        for ch in word:
+            for r, line in enumerate(FONT[ch]):
+                for c, dot in enumerate(line):
+                    if dot == '#':
+                        img[top + r * 3:top + r * 3 + 3, x + c * scale:x + (c + 1) * scale] = LEGEND_WHITE
+            x += 5 * scale + gap
+    return img
+
+
+def write_target_png():
+    px = target_pixels()
+    size = px.shape[0]
+    image = bpy.data.images.new('lube oil valve target', size, size, alpha=False)
+    image.colorspace_settings.name = 'sRGB'
+    rgba = np.ones((size, size, 4), dtype=np.float32)
+    rgba[:, :, :3] = px[::-1].astype(np.float32) / 255     # Blender keeps rows from the bottom; an 8-bit image holds sRGB values
+    image.pixels.foreach_set(rgba.ravel())
+    image.filepath_raw = str(OUT / 'target.png')
+    image.file_format = 'PNG'
+    image.save()
+    return image
 
 
 # ---- Blender scenes and previews --------------------------------------------------------------------------------------
@@ -222,100 +365,155 @@ def lin(x):
     return x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4
 
 
-def blender_material(key):
+def blender_material(key, image=None):
     m = bpy.data.materials.new('Lube oil valve | ' + key)
     rgb = [lin(c) for c in MATERIALS[key][0]]
     m.diffuse_color = (*rgb, 1)
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
     b.inputs['Base Color'].default_value = (*rgb, 1)
+    if image is not None:
+        tex = m.node_tree.nodes.new('ShaderNodeTexImage')
+        tex.image = image
+        tex.interpolation = 'Closest'
+        m.node_tree.links.new(tex.outputs['Color'], b.inputs['Base Color'])
     return m
-
-
-def to_scene(name):
-    scene = bpy.data.scenes.new(name)
-    mats = {}
-    groups = {}
-    for f in FACES:
-        groups.setdefault((f['part'], f['mat']), []).append(f)
-    for (part, mat), faces in groups.items():
-        verts, polys = [], []
-        for f in faces:
-            idx = []
-            for p in f['pts']:
-                verts.append(Vector((p.x, -p.z, p.y)))
-                idx.append(len(verts) - 1)
-            polys.append(tuple(idx))
-        me = bpy.data.meshes.new(part)
-        me.from_pydata(verts, [], polys)
-        me.update()
-        if mat not in mats:
-            mats[mat] = blender_material(mat)
-        me.materials.append(mats[mat])
-        scene.collection.objects.link(bpy.data.objects.new(part, me))
-    return scene
-
-
-def render(scene, path, location, target, lens=50, size=(900, 900), ortho=None):
-    scene.render.engine = 'BLENDER_WORKBENCH'
-    scene.display.shading.light = 'STUDIO'
-    scene.display.shading.color_type = 'MATERIAL'
-    scene.display.shading.show_cavity = False
-    scene.render.resolution_x, scene.render.resolution_y = size
-    scene.render.image_settings.file_format = 'PNG'
-    scene.render.film_transparent = False
-    world = bpy.data.worlds.new('preview ' + scene.name)
-    world.color = (.72, .75, .78)
-    scene.world = world
-    cam = bpy.data.cameras.new('cam')
-    cam.lens = lens
-    if ortho:
-        cam.type = 'ORTHO'
-        cam.ortho_scale = ortho
-    co = bpy.data.objects.new('cam', cam)
-    scene.collection.objects.link(co)
-    co.location = Vector(location)
-    co.rotation_euler = (Vector(target) - Vector(location)).to_track_quat('-Z', 'Y').to_euler()
-    scene.camera = co
-    scene.render.filepath = str(path)
-    bpy.ops.render.render(write_still=True, scene=scene.name)
 
 
 def g2b(x, y, z):   # game blocks -> Blender coordinates
     return (x, -z, y)
 
 
-scenes = {}
-for state, open_ in (('open', True), ('closed', False)):
-    build(open_)
-    snapshot(f'lube_oil_valve_{state}.json')
-    scenes[state] = to_scene(f'BWR | lube oil valve ({state})')
+def to_scene(name, image):
+    """One scene: the body's parts as they are, the stem's and the target's hung on an empty each, keyed from step 0 to step 11."""
+    scene = bpy.data.scenes.new(name)
+    scene.frame_start, scene.frame_end = 0, STEPS
+    mats = {}
+    pivot = Vector(g2b(.5, 0, .5))
+    empties = {}
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'   # a step is a frame: no easing between the two keys
+    for group, label in (('stem', 'stem (rises and turns; frame = step)'), ('target', 'target (slides up; frame = step)')):
+        e = bpy.data.objects.new(label, None)
+        e.empty_display_size = .1
+        e.location = pivot
+        scene.collection.objects.link(e)
+        e.rotation_mode = 'XYZ'
+        for frame in (0, STEPS):
+            rise = frame * (LIFT if group == 'stem' else PITCH) / STEPS / 16
+            e.location = pivot + Vector((0, 0, rise))
+            e.rotation_euler = (0, 0, math.radians(frame * TURN) if group == 'stem' else 0)
+            e.keyframe_insert('location', frame=frame)
+            e.keyframe_insert('rotation_euler', frame=frame)
+        empties[group] = e
+    groups = {}
+    for f in FACES:
+        groups.setdefault((f['group'], f['part'], f['mat']), []).append(f)
+    for (group, part, mat), faces in groups.items():
+        verts, polys, uvs = [], [], []
+        origin = pivot if group in empties else Vector((0, 0, 0))
+        for f in faces:
+            idx = []
+            for p, uv in zip(f['pts'], f['uvs']):
+                verts.append(Vector(g2b(p.x, p.y, p.z)) - origin)
+                idx.append(len(verts) - 1)
+                uvs.append((uv[0], uv[1]))
+            polys.append(tuple(idx))
+        me = bpy.data.meshes.new(part)
+        me.from_pydata(verts, [], polys)
+        layer = me.uv_layers.new(name='UVMap')
+        for i, uv in enumerate(uvs):
+            layer.data[i].uv = uv
+        me.update()
+        if mat not in mats:
+            mats[mat] = blender_material(mat, image if mat == 'target' else None)
+        me.materials.append(mats[mat])
+        ob = bpy.data.objects.new(part, me)
+        scene.collection.objects.link(ob)
+        if group in empties:
+            ob.parent = empties[group]
+    return scene
 
-# overview: from the south-east, above, as the game shows a block; the pipe runs left-right so flow is along the view's X
-for state, scene in scenes.items():
-    render(scene, OUT / f'preview_{state}.png', g2b(.5 + 2.2, .5 + 1.9, .5 + 2.6), g2b(.5, .5, .5), lens=50, ortho=1.45)
-    # a top-down-ish close-up of the switch box with the pipe running up the picture
-for state, scene in scenes.items():
-    render(scene, OUT / f'_close_{state}.png', g2b(.5 + 1.1, .98 + .85, .5 + 1.5), g2b(.5, .92, .5), lens=50, size=(700, 700), ortho=.62)
 
-# the two close-ups side by side (open left, shut right) as preview_switch_box.png
-import numpy as np
-imgs = [bpy.data.images.load(str(OUT / f'_close_{s}.png')) for s in ('open', 'closed')]
-w, h = imgs[0].size
-both = bpy.data.images.new('switch box', 2 * w, h, alpha=False)
-buf = np.zeros((h, 2 * w, 4), dtype=np.float32)
-for i, im in enumerate(imgs):
-    a = np.empty(w * h * 4, dtype=np.float32)
-    im.pixels.foreach_get(a)
-    buf[:, i * w:(i + 1) * w, :] = a.reshape(h, w, 4)
-both.pixels.foreach_set(buf.ravel())
-both.filepath_raw = str(OUT / 'preview_switch_box.png')
-both.file_format = 'PNG'
-both.save()
-for s in ('open', 'closed'):
-    (OUT / f'_close_{s}.png').unlink()
+def render(scene, path, location, target, frame, lens=50, size=(900, 900), ortho=None):
+    scene.render.engine = 'BLENDER_WORKBENCH'
+    scene.display.shading.light = 'STUDIO'
+    scene.display.shading.color_type = 'TEXTURE'
+    scene.display.shading.show_cavity = False
+    scene.render.resolution_x, scene.render.resolution_y = size
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.film_transparent = False
+    if scene.world is None:
+        world = bpy.data.worlds.new('preview ' + scene.name)
+        world.color = (.72, .75, .78)
+        scene.world = world
+    cam = bpy.data.cameras.new('cam')
+    cam.lens = lens
+    if ortho:
+        cam.type = 'ORTHO'
+        cam.ortho_scale = ortho
+    co = bpy.data.objects.new('preview camera', cam)
+    scene.collection.objects.link(co)
+    co.location = Vector(location)
+    co.rotation_euler = (Vector(target) - Vector(location)).to_track_quat('-Z', 'Y').to_euler()
+    scene.camera = co
+    scene.frame_set(frame)
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True, scene=scene.name)
+    bpy.data.objects.remove(co)
+    bpy.data.cameras.remove(cam)
+
+
+def strip(paths, out):
+    """The pictures side by side, left to right."""
+    imgs = [bpy.data.images.load(str(p)) for p in paths]
+    w, h = imgs[0].size
+    both = bpy.data.images.new(out.stem, len(imgs) * w, h, alpha=False)
+    buf = np.zeros((h, len(imgs) * w, 4), dtype=np.float32)
+    for i, im in enumerate(imgs):
+        a = np.empty(w * h * 4, dtype=np.float32)
+        im.pixels.foreach_get(a)
+        buf[:, i * w:(i + 1) * w, :] = a.reshape(h, w, 4)
+    both.pixels.foreach_set(buf.ravel())
+    both.filepath_raw = str(out)
+    both.file_format = 'PNG'
+    both.save()
+    for im in imgs + [both]:
+        bpy.data.images.remove(im)
+    for p in paths:
+        p.unlink()
+
+
+build()
+# Nothing may leave the block at any step (the stem is at its highest wide open).
+for step in range(STEPS + 1):
+    for f in FACES:
+        for p in moved(f['group'], f['pts'], step):
+            assert all(-1e-6 <= c <= 1 + 1e-6 for c in p), (step, f['part'], tuple(round(c * 16, 3) for c in p))
+for group in ('body', 'stem', 'target'):
+    snapshot(group)
+image = write_target_png()
+scene = to_scene('BWR | lube oil valve', image)
+bpy.context.window.scene = scene   # the scene on screen is the one whose animation a frame change evaluates
+
+# overviews from the south-east, above, as the game shows a block (the pipe runs towards the viewer's left)
+for name, frame in (('shut', 0), ('half', 6), ('open', STEPS)):
+    render(scene, OUT / f'preview_{name}.png', g2b(.5 + 2.2, .5 + 1.9, .5 + 2.6), g2b(.5, .5, .5), frame, ortho=1.45)
+# the positions side by side, from the east and a little above: the window face square on
+shots = []
+for frame in (0, 3, 6, 9, STEPS):
+    shots.append(OUT / f'_pos_{frame}.png')
+    render(scene, shots[-1], g2b(.5 + 3, .62 + .9, .5 + .9), g2b(.5, .62, .5), frame, size=(520, 620), ortho=1.25)
+strip(shots, OUT / 'preview_positions.png')
+shots = []
+for frame in (0, 3, 6, 9, STEPS):
+    shots.append(OUT / f'_win_{frame}.png')
+    render(scene, shots[-1], g2b(.5 + 3, .82 + .35, .5 + .35), g2b(.5, .82, .5), frame, size=(520, 520), ortho=.42)
+strip(shots, OUT / 'preview_post_indicator.png')
+
 for obj in list(bpy.data.scenes['Scene'].objects):
     bpy.data.objects.remove(obj)
 bpy.data.scenes.remove(bpy.data.scenes['Scene'])
+scene.frame_set(0)
+image.pack()
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'lube_oil_valve.blend'))
-print('Saved the editable Blender scenes and exported their meshes.')
+print('Saved the editable Blender scene and exported its meshes.')

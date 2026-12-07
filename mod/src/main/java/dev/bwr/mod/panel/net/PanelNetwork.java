@@ -30,6 +30,7 @@ public final class PanelNetwork {
         registrar.playToServer(PanelPayloads.Configure.TYPE, PanelPayloads.Configure.STREAM_CODEC,
                 PanelNetwork::handleConfigure);
         registrar.playToServer(PanelPayloads.Operate.TYPE, PanelPayloads.Operate.STREAM_CODEC, PanelNetwork::handleOperate);
+        registrar.playToServer(PanelPayloads.HandwheelTurn.TYPE, PanelPayloads.HandwheelTurn.STREAM_CODEC, PanelNetwork::handleHandwheelTurn);
         registrar.playToServer(PanelPayloads.RecorderMessage.TYPE, PanelPayloads.RecorderMessage.STREAM_CODEC,
                 PanelNetwork::handleRecorderMessage);
         registrar.playToServer(PanelPayloads.PanelSelect.TYPE, PanelPayloads.PanelSelect.STREAM_CODEC, PanelNetwork::handlePanelSelect);
@@ -87,6 +88,17 @@ public final class PanelNetwork {
                 return; // a tool in hand takes the click for itself (a modified client cannot press through it)
             }
             PanelOps.operate(sender, payload.pos(), payload.id(), action, payload.value(), payload.seq());
+        }
+    }
+
+    /**
+     * A hand valve's handwheel turned with the mouse wheel: the same rate limit as a panel control, the rules in
+     * {@code LubeOilValveBlock.wheel}. Public so the GameTests can drive the real handler with a decoded payload.
+     */
+    public static void handleHandwheelTurn(PanelPayloads.HandwheelTurn payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer sender
+                && dev.bwr.mod.panel.PanelRateLimit.tryAcquire(sender, dev.bwr.mod.panel.PanelRateLimit.Kind.OPERATE)) {
+            dev.bwr.mod.power.LubeOilValveBlock.wheel(sender, payload.pos(), payload.notches());
         }
     }
 

@@ -398,18 +398,21 @@ CC: `isOn()`, `setOn(bool)`, `toggle()`.
 
 ## Lube oil valve
 
-Block entity `LubeOilValveBlockEntity`; CC peripheral `bwr_lube_oil_valve` (all six sides). A quarter-turn ball valve with a limit switch box on
-top (TURBINE-AUX.md, *Lube oil piping*). Its position is the block state; the stroke is taken as instant, so exactly one limit switch is made.
+Block entity `LubeOilValveBlockEntity`; CC peripheral `bwr_lube_oil_valve` (all six sides). A hand-operated globe valve with a handwheel and a
+post indicator (TURBINE-AUX.md, *Lube oil piping*), 12 positions: step 0 is shut, step 11 wide open, and it passes step / 11 of the oil. Its
+position is the block state. The open limit switch is made at step 11 only and the closed one at step 0 only; between the ends neither is.
 
 | Signal key | Label | Unit | Range | Kind |
 | --- | --- | --- | --- | --- |
 | `open` | Open limit switch made (valve open) |  | 0 to 1 | BOOLEAN |
 | `closed` | Closed limit switch made (valve shut) |  | 0 to 1 | BOOLEAN |
 | `position` | Valve position | fraction open | 0 to 1 | NUMBER |
+| `step` | Valve step (0 shut to 11 wide open) | notch | 0 to 11 | LEVEL |
 
 | Command key | Label | Kind | Range |
 | --- | --- | --- | --- |
 | `open` | Open / close | BOOLEAN | 0 to 1 |
+| `step` | Set the step (0 shut to 11 wide open) | LEVEL | 0 to 11 |
 
 `open` as a command: 0.5 or more opens it, less shuts it; a redstone change and a right-click are the same kind of command, the latest wins.
 CC: `open()`, `close()`, `setOpen(bool)`, `isOpen()`, `isClosed()`, `getPosition()`, `getStatus()` (`open`, `closed`, `limitOpen`, `limitClosed`, `position`).

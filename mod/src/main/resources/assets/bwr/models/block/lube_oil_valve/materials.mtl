@@ -19,29 +19,25 @@ Kd 0.33 0.36 0.39
 map_Kd minecraft:block/white_concrete
 
 newmtl mat_5
-Kd 0.5 0.53 0.56
+Kd 0.04 0.045 0.05
 map_Kd minecraft:block/white_concrete
 
 newmtl mat_6
-Kd 0.16 0.62 0.24
+Kd 0.04 0.045 0.05
 map_Kd minecraft:block/white_concrete
 
 newmtl mat_7
-Kd 0.72 0.13 0.11
-map_Kd minecraft:block/white_concrete
+Kd 0.78 0.79 0.8
+map_Kd bwr:block/pipes/flange_steel
 
 newmtl mat_8
-Kd 0.1 0.78 0.26
+Kd 0.72 0.1 0.08
 map_Kd minecraft:block/white_concrete
 
 newmtl mat_9
-Kd 0.85 0.1 0.09
-map_Kd minecraft:block/white_concrete
-
-newmtl mat_10
 Kd 0.97 0.97 0.94
 map_Kd minecraft:block/white_concrete
 
-newmtl mat_11
-Kd 0.04 0.045 0.05
-map_Kd minecraft:block/white_concrete
+newmtl mat_10
+Kd 1.0 1.0 1.0
+map_Kd bwr:block/lube_oil_valve/target

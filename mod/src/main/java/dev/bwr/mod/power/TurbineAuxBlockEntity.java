@@ -106,6 +106,11 @@ public final class TurbineAuxBlockEntity extends BlockEntity {
                     && t.kind() == TurbineAuxBlock.Kind.LUBE_OIL && !out.contains(t)) out.add(t);
         return out;
     }
+    /** The opening of the pump's suction run to a tank's suction outlet, 0 (not reached) to 1 (no valve, or every one wide open). */
+    public double rftSuctionOpening(TurbineAuxBlockEntity tank) {
+        if (kind() != TurbineAuxBlock.Kind.RFT_OIL_PUMP || level == null) return 0;
+        return oilSurvey(OilLineNetwork.Role.RFT_PUMP_SUCTION).opening(OilLineNetwork.Role.TANK_SUCTION, tank.getBlockPos());
+    }
     /** What the pump's suction gives, 0 to 1: the mean of its tanks' suction (nothing from an empty tank, a cut line or a shut valve). */
     public double rftSuction() {
         var tanks = rftTanks(true);
