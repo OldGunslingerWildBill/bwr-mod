@@ -69,6 +69,24 @@ Read **Upgrade notes / behaviour changes** (near the end) before you load a worl
 
 - **The Oil Filter Housing is a real duplex filter, 3 x 3 x 1:** two vessels, a six-port transfer valve showing which is in service, equalising line, vents, drains and a differential pressure gauge. It works in both placements (back on a Main Oil Tank, or in-line on a Lube Oil Pipe return line).
 - **The auxiliary oil pump is a real pump set, two blocks wide:** a three-screw pump coupled to a 15 kW motor on a baseplate. Place it by aiming at the pump end; the motor takes the block on the left.
+- **The Lube Oil Valve is a gear-operated hand valve with 12 positions.** A side handwheel on a worm gearbox, a 0 / 50 / 100 % pointer and an OPEN / SHUT dome on its switch box, all animated. Hold the wheel key and scroll to move it one step at a time; the oil it passes follows its opening (the tighter of two valves governs). Right-click still opens or shuts it fully. CC `setPosition(0..11)` and `getStep()`, and a `step` panel signal and command.
+
+## Generator cooling
+
+- **The Generator Cooling Skid at full size, 5 x 3 x 2,** set across the generator's end: a stator cooling water unit (two pumps, two plate heat exchangers, filter, deionizer, local panel) and a hydrogen gas station (H2 and CO2 cylinder rack, gas control board, hydrogen dryer). Cooling water in and out on its left end, FE on any face; the shaft-driven oil pump still fits above it.
+
+## Heat exchangers
+
+- **Heat moved follows the water flowing through them.** The RHR heat exchanger, the spent fuel pool cooler and the RWCU non-regenerative heat exchanger no longer have fixed MW caps: the duty comes from the flow on each side and the temperature difference (sized from real plant data where it is published). At its design flows (10,000 gpm RHR water, 4,000 gpm service water) the RHR exchanger moves about 27.7 MW at 90 C pool and 35 C cooling water; colder cooling water moves more.
+- **Flow readouts** in kg/s and gpm on the RHR heat exchanger's screen and in CC (`primaryFlowGpm`, `secondaryFlowGpm`).
+
+## Instruments
+
+- **Pipe Process Monitor.** A water-line spool with a strap-on radiation detector and an instrument box. Drop it into a water line and it reads the water's temperature, flow (kg/s and gpm) and radiation (the reactor water's activity on lines joined to the vessel, plus the local field). High-radiation (water in the line only) and high-temperature alarms with your own setpoints; CC peripheral `bwr_pipe_monitor` and Networking Wrench signals. Alarms are signals only.
+
+## Performance
+
+- **Lighter server ticks.** Big machines check that they are whole once per tick instead of on every ask (pump gauges and cables about 10x cheaper), the turbine train is cached between ticks (about half the turbine hall's cost), the reactor's periodic structure check and flux-solve setup allocate far less, and panel end-of-cycle / burnup signals are cached. Server memory churn per tick is roughly halved. Several renderer fixes on the client.
 
 ## Turbine sounds and bearing smoke
 
@@ -96,6 +114,9 @@ Test harness only, no change to the mod: the core acceptance suite and the clien
 - **Old annunciators are kept as legacy.** The old single-window annunciator loads from old saves unchanged and still works, is no longer in the creative tab, and the desk recipe now makes the Annunciator Box. A box placed by a test build with one cell per tile keeps its old shape; pick it up and place it again for the new one.
 - **Old oil filter housings are kept as legacy.** A single-block Oil Filter Housing in an old world works exactly as before with its cartridges, but can no longer be placed. Right-click it with a housing item to rebuild it at full size (when there is room).
 - **Old single-block auxiliary oil pumps** keep working; right-click one to set its motor beside it.
+- **Old Lube Oil Valves** load as fully open (position 11) or shut (position 0).
+- **Old single-block Generator Cooling Skids** keep working; right-click one with a skid item to rebuild it at full size (remove its old side water pipes first).
+- **Heat exchanger duty changed.** The RHR, spent fuel pool and RWCU coolers now move heat according to flow and temperature, not a fixed cap; with the game's cold 13 C water they can move more than before. The RHR exchanger's cooling-water side now takes at most 10,000 gpm (it used to take far more), so a build that relied on huge cooling-water flow moves heat according to the real design.
 - **Cask sealing now happens out of the pool.** A loaded cask is lifted out of the pool onto a dry pad and sealed there (lift, drain, dry, weld); unsealing still happens in the pool, and only a sealed cask goes onto a transporter.
 - **Heater and MSR drains take steam lines.** The `DRAIN_OUT`, `DRAIN_IN` and MSR drain ports of the feedwater heaters now take steam line (pressurised tube), not water pipe. A drain that was water-piped to a condenser make-up flange keeps working.
 - **Feedwater heating:** new worlds use the realistic string; existing worlds keep the simplified model unless you switch it.

@@ -9,6 +9,11 @@ Realistic BWR 0.1.0-alpha.62 — Control panels, annunciator boxes and the feedw
 • Feedwater heaters and MSR with the real drain cascade on steam lines, condenser inlets anywhere on the shell, and a cascade valve whose bypass goes to the condenser.
 • Feed pump turbine: lube oil from the main system with a new auxiliary oil pump, a reheat steam inlet, exhaust into the heater cascade.
 • Oil Filter Housing is now a real 3x3x1 duplex filter; the aux oil pump is a two-block set. Old ones are kept as legacy.
+• Lube Oil Valve is now a gear-operated hand valve with 12 positions (scroll to turn it), an animated 0-50-100 % pointer and OPEN/SHUT dome.
+• Generator Cooling Skid at full size (5x3x2): stator cooling water unit plus hydrogen gas station.
+• Heat exchangers (RHR, fuel pool, RWCU) move heat by the water flowing through them, no fixed MW caps; gpm readouts.
+• New Pipe Process Monitor for water lines: temperature, flow and radiation, alarms, CC and panel signals.
+• Performance: lighter server ticks (big-machine checks, turbine train, reactor checks) and client renderer fixes.
 • Turbine hall roar, dry-bearing wail and bearing smoke.
 • Lots of bug-hunt fixes (physics, annunciators, CC, dropped items) and faster test tools.
 • Back up your worlds first. Full notes: RELEASE-NOTES-ALPHA62.md and CHANGELOG.md.
