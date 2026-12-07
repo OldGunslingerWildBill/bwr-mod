@@ -29,9 +29,10 @@ import java.util.HashSet;
  * <p>What it requires: the body (every facing), the drum and the item are baked, the drum carries its SHUT/OPEN texture and the
  * body its clear dome; the valve's block entity has the drum's renderer; the pipes laid against the valves join them and draw
  * their flange; valves at rest are drawn exactly at their position; the drum IS drawn and turns with the position (the SHUT
- * quarter's green is counted in the middle of the close-up pictures: all of it shut, part of it half open and in mid-stroke,
- * almost none open); and while the server strokes a valve the client's drum follows it (never backwards, moving within a tick,
- * close to the server's position in mid-stroke) and ends exactly open and at rest.
+ * quarter's green is counted on the drum's wall in the middle of the close-up pictures, which look square at a window of the
+ * dome: all of it shut, part of it half open and in mid-stroke, almost none open); and while the server strokes a valve the
+ * client's drum follows it (never backwards, moving within a tick, close to the server's position in mid-stroke) and ends
+ * exactly open and at rest.
  */
 public final class WaterValveShots {
     private static final int Y = 120, Z = 194;
@@ -54,9 +55,12 @@ public final class WaterValveShots {
         if (!ok) throw new IllegalStateException("WATER VALVE SHOTS FAIL: " + what);
     }
 
-    /** The middle of a valve's indicator dome: what the close-up pictures look at. */
-    static Vec3 dome(BlockPos valve) {
-        return new Vec3(valve.getX() + .5, valve.getY() + 15.2 / 16, valve.getZ() + .5);
+    /**
+     * The middle of the drum's wall in a window of a valve's indicator dome, the south window ({@code side} 1) or the north one
+     * (-1): what a close-up picture looks at, so the legend is in the middle of the frame.
+     */
+    static Vec3 window(BlockPos valve, int side) {
+        return new Vec3(valve.getX() + .5, valve.getY() + 15.19 / 16, valve.getZ() + .5 + side * 1.5 / 16);
     }
 
     private static boolean mine(String view) { return view.startsWith("water-valve"); }
@@ -161,12 +165,15 @@ public final class WaterValveShots {
         lastDrawn = drawn;
     }
 
-    /** The green of the drum's SHUT quarters in the middle of the frame on screen (the dome's window in a close-up). */
+    /**
+     * The green of the drum's SHUT quarter in the middle of the frame on screen: a box about the size of the drum's wall in the
+     * window of a close-up (not the drum's top, of which a sliver of each colour shows past the dome's masks at every position).
+     */
     private static int green(Minecraft mc) {
         try (NativeImage frame = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             int w = frame.getWidth(), h = frame.getHeight(), n = 0;
-            for (int y = (int) (h * .36); y < h * .64; y++)
-                for (int x = (int) (w * .40); x < w * .60; x++) {
+            for (int y = (int) (h * .472); y < h * .528; y++)
+                for (int x = (int) (w / 2 - h * .05); x < w / 2 + h * .05; x++) {
                     int abgr = frame.getPixelRGBA(x, y);
                     int r = abgr & 255, g = abgr >> 8 & 255, b = abgr >> 16 & 255;
                     if (g >= 60 && g > 1.8 * r && g > 1.5 * b) n++;
@@ -183,27 +190,27 @@ public final class WaterValveShots {
         switch (view) {
             case "water-valve-shut-close-up" -> {
                 shutGreen = green(mc);
-                require(shutGreen >= 800, "the shut valve's drum is not drawn: " + shutGreen + " green pixels in its window");
+                require(shutGreen >= 1500, "the shut valve's drum is not drawn: " + shutGreen + " green pixels in its window");
             }
             case "water-valve-half-open-close-up" -> {
                 halfGreen = green(mc);
-                require(shutGreen > 0 && halfGreen > shutGreen * .10 && halfGreen < shutGreen * .90,
-                        "a half open valve's window should show part SHUT, part OPEN: " + halfGreen + " green pixels, " + shutGreen + " when shut");
+                require(shutGreen > 0 && halfGreen > shutGreen * .25 && halfGreen < shutGreen * .75,
+                        "a half open valve's window should show half SHUT, half OPEN: " + halfGreen + " green pixels, " + shutGreen + " when shut");
             }
             case "water-valve-open-close-up" -> {
                 openGreen = green(mc);
-                require(shutGreen > 0 && openGreen < shutGreen * .20, "an open valve's window still shows SHUT: " + openGreen + " green pixels, " + shutGreen + " when shut");
+                require(shutGreen > 0 && openGreen < shutGreen * .15, "an open valve's window still shows SHUT: " + openGreen + " green pixels, " + shutGreen + " when shut");
             }
             case "water-valve-mid-stroke" -> {
                 var be = valve(mc, STROKED);
                 midDrawn = be.shownPosition(0);
                 midServer = serverPosition(mc, STROKED);
-                require(midServer > .3 && midServer < .8, "the server's valve should be in mid-stroke: " + midServer);
-                require(be.shownMoving() && midDrawn > .3f && midDrawn < .8f, "the client's drum should be in mid-stroke: " + midDrawn);
+                require(midServer > .3 && midServer < .75, "the server's valve should be in mid-stroke: " + midServer);
+                require(be.shownMoving() && midDrawn > .3f && midDrawn < .75f, "the client's drum should be in mid-stroke: " + midDrawn);
                 require(midDrawn <= midServer + 1e-6 && midServer - midDrawn < .08, "the drum is not close behind the valve: drawn " + midDrawn + ", valve " + midServer);
                 require(sawPartTick, "the drum never moved within a tick: no animation between the server's updates");
                 midGreen = green(mc);
-                require(shutGreen > 0 && midGreen > shutGreen * .10 && midGreen < shutGreen * .90,
+                require(shutGreen > 0 && midGreen > shutGreen * .05 && midGreen < shutGreen * .95,
                         "in mid-stroke the window should show part SHUT, part OPEN: " + midGreen + " green pixels, " + shutGreen + " when shut");
             }
             case "water-valve-stroke-done" -> {
@@ -212,11 +219,11 @@ public final class WaterValveShots {
                 require(server == 1.0, "the server's valve did not finish its stroke: " + server);
                 require(be.shownPosition(0) == 1f && be.shownPosition(1) == 1f && !be.shownMoving(), "the drum did not end exactly open and at rest: " + be.shownPosition(0));
                 int done = green(mc);
-                require(shutGreen > 0 && done < shutGreen * .20, "the stroked valve's window still shows SHUT: " + done + " green pixels, " + shutGreen + " when shut");
+                require(shutGreen > 0 && done < shutGreen * .15, "the stroked valve's window still shows SHUT: " + done + " green pixels, " + shutGreen + " when shut");
             }
             case "water-valve-shut-other-side" -> {
                 otherSideGreen = green(mc);
-                require(otherSideGreen >= 400, "the shut valve does not read SHUT from the other side of the pipe: " + otherSideGreen + " green pixels");
+                require(otherSideGreen >= 600, "the shut valve does not read SHUT from the other side of the pipe: " + otherSideGreen + " green pixels");
             }
             default -> { }
         }

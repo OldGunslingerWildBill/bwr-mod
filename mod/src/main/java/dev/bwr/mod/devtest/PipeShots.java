@@ -119,13 +119,13 @@ public final class PipeShots {
             // The Motor-Operated Water Valve (WATER-PLUMBING.md; WaterValveShots): four in a water line (shut, half open, open and one that
             // is stroked), the limit switch box of each close up from the motor's side, the stroked one in mid-stroke and at the end of its
             // stroke, and the shut one from the other side of the pipe (the handwheel's side).
-            new View("water-valves-shut-half-open-in-a-line", new Vec3(272.5, 120.55, 194.5), new Vec3(.15, .5, 1), 7),
-            new View("water-valve-shut-close-up", WaterValveShots.dome(WaterValveShots.SHUT), new Vec3(.12, .42, 1), 1.25),
-            new View("water-valve-half-open-close-up", WaterValveShots.dome(WaterValveShots.HALF), new Vec3(.12, .42, 1), 1.25),
-            new View("water-valve-open-close-up", WaterValveShots.dome(WaterValveShots.OPEN), new Vec3(.12, .42, 1), 1.25),
-            new View("water-valve-mid-stroke", WaterValveShots.dome(WaterValveShots.STROKED), new Vec3(.12, .42, 1), 1.25),
-            new View("water-valve-stroke-done", WaterValveShots.dome(WaterValveShots.STROKED), new Vec3(.12, .42, 1), 1.25),
-            new View("water-valve-shut-other-side", WaterValveShots.dome(WaterValveShots.SHUT), new Vec3(-.12, .42, -1), 1.45),
+            new View("water-valves-shut-half-open-in-a-line", new Vec3(272.5, 120.45, 194.5), new Vec3(.2, .4, 1), 5.6),
+            new View("water-valve-shut-close-up", WaterValveShots.window(WaterValveShots.SHUT, 1), new Vec3(.1, .4, 1), .72),
+            new View("water-valve-half-open-close-up", WaterValveShots.window(WaterValveShots.HALF, 1), new Vec3(.1, .4, 1), .72),
+            new View("water-valve-open-close-up", WaterValveShots.window(WaterValveShots.OPEN, 1), new Vec3(.1, .4, 1), .72),
+            new View("water-valve-mid-stroke", WaterValveShots.window(WaterValveShots.STROKED, 1), new Vec3(.1, .4, 1), .72),
+            new View("water-valve-stroke-done", WaterValveShots.window(WaterValveShots.STROKED, 1), new Vec3(.1, .4, 1), .72),
+            new View("water-valve-shut-other-side", WaterValveShots.window(WaterValveShots.SHUT, -1), new Vec3(-.1, .4, -1), .95),
     };
     private static boolean started, built, requested;
     private static int age, joined, stage, shown;
