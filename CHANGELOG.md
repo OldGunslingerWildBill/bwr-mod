@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: the auxiliary oil pump at its real size
+
+- **The Feed Pump Turbine Auxiliary Oil Pump is now a real-size pump set, two blocks wide** (2 x 1 x 1 m): a three-screw pump with inline DN 100 nozzles and a built-in relief valve, a coupling under its guard and a 15 kW TEFC motor in IEC frame 160L (fins, fan cowl, terminal box, lifting eyes) on a channel baseplate on a concrete plinth, with gauges, a discharge check valve and a start/stop station. Modelled in Blender from manufacturers' dimension sheets (ABB M2AA 160 L-4, Leistritz L3NG size 70); sizes and sources are in TURBINE-DRIVEN-PUMPS.md, *The auxiliary oil pump set*. 4,908 to 6,808 source triangles.
+- **Placing:** aim at the block where the pump end goes; the motor takes the block on the left as you look at the front. If that block is taken, nothing is placed.
+- **Flanges did not move:** suction on the back and discharge on the front of the pump cell, at the pipe centre. **FE** on any free face of the motor cell, or on the pump cell as before. Screen, redstone, panel and computer work on either block; breaking either block removes both and drops one item.
+- **Old pumps keep working.** A one-block pump from an earlier dev build loads as the pump cell alone, with the same flanges, behaviour and save. Right-click it and its motor is set beside it when that block is free. Nothing else about the pump changed (15 kW, 100 % flow, the same screen, signals and peripheral).
+- Code: `RftAuxOilPumpBlock` (a `TurbineAuxBlock` with a `cell` property; the full-size machines' contract of one controller, every cell answering for it and break-one-break-all, without extending `BigMachineBlock`).
+- Tests: no existing assertion changed (the existing `RftOilTests` place the pump cell alone, so they now cover old saves). One new GameTest in `RftOilTests`: the two cells, the motor set on first use of an old pump, FE and redstone through the motor cell, either cell resolving to the pump, break-one-break-all, and placement refused without room. The turbine pump shots gained a picture of the piped set (`rfpt-aux-oil-pump.png`).
+
 ## Unreleased: the feed pump turbine's lube oil, steam sources and exhaust
 
 - **Lube oil from the main turbine oil system.** A Turbine-Driven Reactor Feed Pump (current model) has two Lube Oil Pipe connections on its console: **supply** (blue) and **drain** (brown). Pipe a Main Oil Tank's suction outlet to the new **Feed Pump Turbine Auxiliary Oil Pump** (`rft_aux_oil_pump`: AC, 15 kW, switched by its screen, redstone, a panel or CC `bwr_rft_aux_oil_pump`), the pump to the supply connection, and the drain into the main turbine's return line upstream of the filter housings.

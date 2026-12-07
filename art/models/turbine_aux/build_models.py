@@ -554,65 +554,177 @@ export_scene(scene, 'lube_oil_conditioner.json', {'size': [1, 1, 1], 'controller
 scene = new_scene('BWR | lube oil conditioner lamp on')
 lens_disc(scene, 'lamp lens (lit)', (LAMP_X, LAMP_Y, .586), (LAMP_X, LAMP_Y, .580), .056, LENSON)
 export_scene(scene, 'lube_oil_conditioner_lamp_on.json', {'size': [1, 1, 1], 'controller': [0, 0, 0], 'ports': []})
-# ---- feed pump turbine auxiliary oil pump (TURBINE-DRIVEN-PUMPS.md): a motor-driven screw pump on a baseplate. Oil comes in on the back
-# (+Z) from a Main Oil Tank's suction outlet and leaves on the front (-Z) to the turbine's oil supply connection: a flange the size of the
-# Lube Oil Pipe's machine flange on each of those two faces at the pipe centre (0.5, 0.5), as on the Oil Filter Housing. The motor lies
-# across the skid (along X) and drives the pump through a guarded coupling; FE goes in on any other face.
+# ---- feed pump turbine auxiliary oil pump (TURBINE-DRIVEN-PUMPS.md, "The auxiliary oil pump set"): a real-size horizontal pump set, two
+# blocks wide (2 x 1 x 1 m). An inline three-screw pump (Leistritz L3NG size 70 class: DN 100 PN 16 flanges 270 mm face to face, 516 mm
+# long) driven through a guarded coupling by a 15 kW 4-pole TEFC motor in IEC frame 160L (shaft height 160, feet 254 x 254, shaft 42 x 110,
+# 310 across the fins, 602.5 long, 370 to the top of the terminal box), on a 1.32 x 0.45 m channel baseplate on a concrete plinth 0.24 m
+# high, which puts the shaft and the two oil nozzles at the pipe centre (y 0.5).
+# The PUMP cell is x 0..1 (the controller, the one block of the old model): oil in on its back (+Z) from a Main Oil Tank's suction outlet,
+# out on its front (-Z) to the turbine's supply connection, a flange the size of the Lube Oil Pipe's machine flange on each of those two
+# faces at the pipe centre (0.5, 0.5). The MOTOR cell is x 1..2: every object whose name starts with 'M|' is exported into it
+# (tools-export-turbine-aux.py); the terminal box on the motor is where the FE goes in.
+CONCRETE = material('plinth concrete', (.42, .42, .40))
+PUMPGREEN = material('oil pump green', (.05, .22, .16), .3)
+STARTGREEN = material('start button green', (.05, .45, .12))
+PX, PY, PZ = .5, .5, .5          # the pump's nozzle axis (x) and the shaft axis (y, z)
+DECK = .34                        # top of the baseplate: the motor's feet stand on it, the shaft is 160 mm above
+
+
+def pump_face_flange(scene, name, z, out):
+    """The pump set's nozzle on a block face, the mate of the Lube Oil Pipe's machine flange (as on the Oil Filter Housing): the size of the
+    pipe's joint flanges (4/16), four studs at 45 degrees on radius 3.5/16, a gasket ring at the rim of the face, the lube oil band."""
+    p, d = Vector((PX, PY, z)), Vector((0, 0, out))
+    sleeve(scene, name + ' face flange', p - d * .105, p - d * .015, .25, .10, STEEL)
+    sleeve(scene, name + ' face gasket', p - d * .015, p, .245, .20, DARK)
+    sleeve(scene, name + ' band', p - d * .085, p - d * .045, .257, .24, BROWN)
+    for i in range(4):
+        a = (i + .5) * math.tau / 4
+        c = p + .219 * Vector((math.cos(a), math.sin(a), 0))
+        bolt(scene, name + ' face stud ' + str(i), c - d * .15, c - d * .005, .022)
+
+
+def radial_fin(scene, name, x0, x1, r0, r1, angle, thick, mat):
+    """A cooling fin of the motor frame: a thin plate along the shaft (x), standing radially at `angle` round the shaft axis."""
+    er = Vector((0, math.cos(angle), math.sin(angle)))
+    et = Vector((0, -math.sin(angle), math.cos(angle)))
+    c = Vector((0, PY, PZ))
+    vs = [tuple(c + Vector((x, 0, 0)) + er * r + et * s) for x in (x0, x1) for r, s in ((r0, -thick / 2), (r1, -thick / 2), (r1, thick / 2), (r0, thick / 2))]
+    fs = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)]
+    return mesh_object(scene, name, vs, fs, mat)
+
+
+def dn100_flange(scene, name, z0, z1):
+    """A DN 100 PN 16 flange (220 mm across, 8 holes on a 180 mm circle) between two z planes."""
+    sleeve(scene, name, (PX, PY, z0), (PX, PY, z1), .11, .05, STEEL)
+
+
 scene = new_scene('BWR | rft aux oil pump')
-box(scene, 'baseplate', (.06, 0, .10), (.94, .05, .90), GREY)
-box(scene, 'baseplate drip rim', (.04, .05, .08), (.96, .07, .92), GREY)
-box(scene, 'baseplate deck', (.07, .05, .11), (.93, .075, .89), BODY)
-for x in (.10, .90):
-    for z in (.14, .86):
-        bolt(scene, 'anchor bolt', (x, .075, z), (x, .10, z), .018)
-# the pump: a horizontal screw pump casing across the flow, on a pedestal
-box(scene, 'pump pedestal', (.26, .075, .40), (.50, .34, .60), GREY)
-cyl(scene, 'pump casing', (.22, .5, .5), (.52, .5, .5), .165, BODY)
-sleeve(scene, 'pump end cover', (.19, .5, .5), (.22, .5, .5), .175, 0, STEEL)
-sleeve(scene, 'pump drive end flange', (.52, .5, .5), (.545, .5, .5), .175, .05, STEEL)
+# plinth and baseplate, each in two pieces so that the pump cell and the motor cell hold their own half
+box(scene, 'plinth', (.10, 0, .20), (1.0, .24, .80), CONCRETE)
+box(scene, 'M|plinth', (1.0, 0, .20), (1.56, .24, .80), CONCRETE)
+for tag, x0, x1 in (('', .17, 1.0), ('M|', 1.0, 1.49)):
+    box(scene, tag + 'baseplate channel front', (x0, .24, .275), (x1, .34, .315), GREY)
+    box(scene, tag + 'baseplate channel back', (x0, .24, .685), (x1, .34, .725), GREY)
+    box(scene, tag + 'baseplate deck', (x0, .315, .315), (x1, .33, .685), BODY)
+box(scene, 'baseplate end channel', (.17, .24, .315), (.21, .34, .685), GREY)
+box(scene, 'M|baseplate end channel', (1.45, .24, .315), (1.49, .34, .685), GREY)
+box(scene, 'baseplate cross member', (.64, .24, .315), (.68, .33, .685), GREY)
+cyl(scene, 'baseplate drain', (.17, .285, .5), (.14, .285, .5), .018, STEEL, 10)
+for tag, x in (('', .25), ('', .83), ('M|', 1.41)):
+    for z in (.295, .705):
+        bolt(scene, tag + 'anchor bolt', (x, .34, z), (x, .375, z), .016)
+        cyl(scene, tag + 'anchor washer', (x, .34, z), (x, .346, z), .026, STEEL, 10)
+# the three-screw pump: casing along the shaft, inline nozzles across it
+box(scene, 'pump foot', (.30, DECK, .40), (.56, DECK + .02, .60), GREY)
+box(scene, 'pump pedestal', (.33, DECK + .02, .44), (.53, .42, .56), PUMPGREEN)
+for x in (.32, .54):
+    for z in (.42, .58):
+        bolt(scene, 'pump foot bolt', (x, DECK + .02, z), (x, DECK + .04, z), .012)
+cyl(scene, 'pump casing', (.26, PY, PZ), (.60, PY, PZ), .10, PUMPGREEN)
+cyl(scene, 'pump end cover', (.245, PY, PZ), (.262, PY, PZ), .108, STEEL)
+sleeve(scene, 'pump mounting flange', (.60, PY, PZ), (.62, PY, PZ), .125, .04, STEEL)
+cyl(scene, 'pump bearing housing', (.62, PY, PZ), (.70, PY, PZ), .06, PUMPGREEN)
+cyl(scene, 'pump bearing cap', (.70, PY, PZ), (.712, PY, PZ), .045, STEEL)
+cyl(scene, 'pump shaft', (.712, PY, PZ), (.761, PY, PZ), .016, STEEL, 12)
 for i in range(8):
-    a = i * math.tau / 8
-    bolt(scene, 'end cover bolt', (.175, .5 + .14 * math.cos(a), .5 + .14 * math.sin(a)), (.22, .5 + .14 * math.cos(a), .5 + .14 * math.sin(a)), .014)
-for x in (.29, .37, .45):
-    sleeve(scene, 'pump casing rib', (x, .5, .5), (x + .02, .5, .5), .175, .16, STEEL)
-# suction from the back flange, discharge to the front flange
-cyl(scene, 'suction nozzle', (.37, .5, .66), (.37, .5, .80), .075, BODY)
-cyl(scene, 'suction elbow', (.37, .5, .80), (.5, .5, .80), .075, BODY)
-cyl(scene, 'suction pipe', (.5, .5, .76), (.5, .5, .985), .075, BODY)
-cyl(scene, 'discharge nozzle', (.37, .5, .34), (.37, .5, .20), .075, BODY)
-cyl(scene, 'discharge elbow', (.37, .5, .20), (.5, .5, .20), .075, BODY)
-cyl(scene, 'discharge pipe', (.5, .5, .24), (.5, .5, .015), .075, BODY)
-housing_flange(scene, 'suction', 1.0, 1)
-housing_flange(scene, 'discharge', 0.0, -1)
-# relief valve from the discharge back to the suction, and a discharge pressure gauge
-cyl(scene, 'relief valve riser', (.37, .58, .24), (.37, .78, .24), .022, STEEL)
-cyl(scene, 'relief valve body', (.37, .78, .20), (.37, .78, .30), .04, RED)
-cyl(scene, 'relief return line', (.37, .78, .30), (.37, .78, .74), .018, BROWN)
-cyl(scene, 'relief return drop', (.37, .78, .74), (.37, .58, .74), .018, BROWN)
-cyl(scene, 'gauge stem', (.5, .575, .12), (.5, .66, .12), .012, STEEL)
-cyl(scene, 'pressure gauge', (.5, .70, .135), (.5, .70, .105), .05, STEEL)
-lens_disc(scene, 'gauge dial', (.5, .70, .105), (.5, .70, .099), .042, PALE)
-# coupling and its guard, then the motor
-cyl(scene, 'pump shaft', (.545, .5, .5), (.66, .5, .5), .028, STEEL)
-sleeve(scene, 'coupling guard', (.555, .5, .5), (.65, .5, .5), .085, .07, YELLOW)
-box(scene, 'coupling guard foot', (.57, .075, .44), (.635, .43, .56), YELLOW)
-cyl(scene, 'motor drive end bell', (.66, .5, .5), (.69, .5, .5), .115, BLUE)
-cyl(scene, 'motor frame', (.69, .5, .5), (.86, .5, .5), .13, BLUE)
-for x in (.705, .735, .765, .795, .825):
-    sleeve(scene, 'motor cooling fin', (x, .5, .5), (x + .014, .5, .5), .142, .12, BLUE)
-cyl(scene, 'motor fan cowl', (.86, .5, .5), (.925, .5, .5), .12, STEEL)
-sleeve(scene, 'fan cowl grille', (.921, .5, .5), (.929, .5, .5), .10, .03, DARK)
-box(scene, 'motor foot', (.69, .345, .38), (.86, .375, .62), GREY)
-box(scene, 'motor stand', (.69, .075, .40), (.86, .345, .43), GREY)
-box(scene, 'motor stand', (.69, .075, .57), (.86, .345, .60), GREY)
-box(scene, 'motor terminal box', (.72, .62, .43), (.83, .71, .57), STEEL)
-cyl(scene, 'conduit gland', (.775, .71, .5), (.775, .75, .5), .022, DARK)
-# local start/stop station on a post
-box(scene, 'control station post', (.14, .075, .76), (.17, .52, .79), GREY)
-box(scene, 'control station', (.10, .52, .74), (.21, .68, .81), GREY)
-cyl(scene, 'start button', (.155, .635, .74), (.155, .635, .728), .018, material('start button green', (.05, .45, .12)))
-cyl(scene, 'stop button', (.155, .565, .74), (.155, .565, .728), .018, RED)
-export_scene(scene, 'rft_aux_oil_pump.json', {'size': [1, 1, 1], 'controller': [0, 0, 0], 'ports': []})
+    a = (i + .5) * math.tau / 8
+    y, z = PY + .09 * math.cos(a), PZ + .09 * math.sin(a)
+    bolt(scene, 'end cover bolt', (.235, y, z), (.262, y, z), .010)
+    bolt(scene, 'mounting flange bolt', (.595, PY + .108 * math.cos(a), PZ + .108 * math.sin(a)), (.63, PY + .108 * math.cos(a), PZ + .108 * math.sin(a)), .010)
+box(scene, 'pump name plate', (.36, PY + .096, .47), (.44, PY + .104, .53), PALE)
+# the built-in relief valve of the "with valve" casing, on top, and a vent plug
+cyl(scene, 'relief valve boss', (.47, PY + .07, PZ), (.47, PY + .14, PZ), .038, PUMPGREEN, 12)
+cyl(scene, 'relief valve bonnet', (.47, PY + .14, PZ), (.47, PY + .20, PZ), .028, RED, 12)
+cyl(scene, 'relief valve cap', (.47, PY + .20, PZ), (.47, PY + .225, PZ), .018, STEEL, 8)
+bolt(scene, 'casing vent plug', (.31, PY + .09, PZ), (.31, PY + .115, PZ), .014)
+# inline DN 100 nozzles, 270 mm face to face
+cyl(scene, 'suction nozzle', (PX, PY, PZ + .07), (PX, PY, .613), .062, PUMPGREEN)
+dn100_flange(scene, 'pump suction flange', .613, .635)
+cyl(scene, 'discharge nozzle', (PX, PY, PZ - .07), (PX, PY, .387), .062, PUMPGREEN)
+dn100_flange(scene, 'pump discharge flange', .387, .365)
+# suction spool to the back face: flange, DN 100 pipe, reducer up to the game pipe's size, the face flange; a compound gauge
+dn100_flange(scene, 'suction spool flange', .635, .657)
+cyl(scene, 'suction spool pipe', (PX, PY, .657), (PX, PY, .80), .057, BODY)
+cone(scene, 'suction spool reducer', (PX, PY, .80), (PX, PY, .86), .057, .10, BODY)
+cyl(scene, 'suction face nozzle', (PX, PY, .86), (PX, PY, .985), .10, BODY)
+pump_face_flange(scene, 'suction', 1.0, 1)
+# discharge spool to the front face: a wafer check valve clamped between the flanges (an idle pump must not be turned backwards by the
+# header), DN 100 pipe, reducer, the face flange; a pressure gauge
+cyl(scene, 'discharge check valve', (PX, PY, .365), (PX, PY, .315), .082, RED)
+dn100_flange(scene, 'discharge spool flange', .315, .293)
+cyl(scene, 'discharge spool pipe', (PX, PY, .293), (PX, PY, .20), .057, BODY)
+cone(scene, 'discharge spool reducer', (PX, PY, .20), (PX, PY, .14), .057, .10, BODY)
+cyl(scene, 'discharge face nozzle', (PX, PY, .14), (PX, PY, .015), .10, BODY)
+pump_face_flange(scene, 'discharge', 0.0, -1)
+for i in range(8):
+    a = (i + .5) * math.tau / 8
+    x, y = PX + .09 * math.cos(a), PY + .09 * math.sin(a)
+    bolt(scene, 'suction flange bolt', (x, y, .603), (x, y, .667), .010)
+    bolt(scene, 'discharge flange stud', (x, y, .397), (x, y, .283), .010)
+cyl(scene, 'discharge gauge stem', (PX, PY + .055, .245), (PX, PY + .17, .245), .010, STEEL, 8)
+cyl(scene, 'discharge gauge cock', (PX - .02, PY + .11, .245), (PX + .02, PY + .11, .245), .008, RED, 8)
+cyl(scene, 'discharge pressure gauge', (PX, PY + .21, .262), (PX, PY + .21, .232), .045, STEEL, 16)
+lens_disc(scene, 'discharge gauge dial', (PX, PY + .21, .232), (PX, PY + .21, .227), .038, PALE)
+cyl(scene, 'suction gauge stem', (PX, PY + .055, .73), (PX, PY + .17, .73), .010, STEEL, 8)
+cyl(scene, 'suction gauge cock', (PX - .02, PY + .11, .73), (PX + .02, PY + .11, .73), .008, RED, 8)
+cyl(scene, 'suction compound gauge', (PX, PY + .21, .713), (PX, PY + .21, .743), .045, STEEL, 16)
+cyl(scene, 'suction gauge dial', (PX, PY + .21, .743), (PX, PY + .21, .748), .038, PALE, 16)
+# coupling under its guard (the pump cell's; a pump from before the two-block model shows its bare coupling guard until its motor is set)
+cyl(scene, 'coupling hub pump side', (.745, PY, PZ), (.815, PY, PZ), .05, STEEL, 16)
+cyl(scene, 'coupling element', (.815, PY, PZ), (.835, PY, PZ), .058, DARK, 16)
+cyl(scene, 'coupling hub motor side', (.835, PY, PZ), (.895, PY, PZ), .05, STEEL, 16)
+sleeve(scene, 'coupling guard', (.725, PY, PZ), (.898, PY, PZ), .10, .092, YELLOW)
+box(scene, 'coupling guard skirt front', (.725, DECK, PZ - .10), (.898, PY, PZ - .092), YELLOW)
+box(scene, 'coupling guard skirt back', (.725, DECK, PZ + .092), (.898, PY, PZ + .10), YELLOW)
+box(scene, 'coupling guard foot front', (.725, DECK, PZ - .14), (.898, DECK + .008, PZ - .092), YELLOW)
+box(scene, 'coupling guard foot back', (.725, DECK, PZ + .092), (.898, DECK + .008, PZ + .14), YELLOW)
+# the motor, IEC 160L: drive end at x .90, 492.5 mm of body and cowl behind the 110 mm shaft extension
+cyl(scene, 'M|motor shaft', (.79, PY, PZ), (.90, PY, PZ), .021, STEEL, 12)
+cyl(scene, 'M|motor drive end shield', (.90, PY, PZ), (.945, PY, PZ), .145, BLUE)
+cyl(scene, 'M|motor bearing cap', (.888, PY, PZ), (.90, PY, PZ), .055, BLUE, 16)
+cyl(scene, 'M|motor frame', (.945, PY, PZ), (1.245, PY, PZ), .128, BLUE)
+cyl(scene, 'M|motor non-drive end shield', (1.245, PY, PZ), (1.275, PY, PZ), .145, BLUE)
+for i in range(32):
+    a = i * math.tau / 32
+    up = math.cos(a)        # 1 at the top (terminal box), -1 at the bottom (between the feet)
+    if up > .86 or up < -.80:
+        continue
+    radial_fin(scene, 'M|motor cooling fin', .95, 1.24, .12, .155, a, .008, BLUE)
+cyl(scene, 'M|motor fan cowl', (1.275, PY, PZ), (1.3925, PY, PZ), .155, STEEL)
+sleeve(scene, 'M|fan cowl grille ring', (1.3925, PY, PZ), (1.398, PY, PZ), .13, .035, DARK)
+cyl(scene, 'M|fan cowl grille boss', (1.3925, PY, PZ), (1.399, PY, PZ), .035, STEEL, 12)
+for z in (PZ - .127, PZ + .127):
+    box(scene, 'M|motor foot', (.991, DECK, z - .028), (1.279, DECK + .02, z + .028), BLUE)
+    s = 1 if z > PZ else -1
+    box(scene, 'M|motor foot web', (1.01, DECK + .02, z - .028 if s > 0 else z - .045), (1.26, PY - .07, z + .045 if s > 0 else z + .028), BLUE)
+    for x in (1.008, 1.262):
+        bolt(scene, 'M|motor foot bolt', (x, DECK + .02, z + s * .008), (x, DECK + .04, z + s * .008), .012)
+box(scene, 'M|motor terminal box', (1.02, PY + .12, PZ - .085), (1.23, PY + .20, PZ + .085), BLUE)
+box(scene, 'M|terminal box lid', (1.015, PY + .20, PZ - .09), (1.235, PY + .21, PZ + .09), STEEL)
+for x in (1.03, 1.22):
+    for z in (PZ - .075, PZ + .075):
+        bolt(scene, 'M|terminal box lid screw', (x, PY + .21, z), (x, PY + .216, z), .007)
+box(scene, 'M|motor rating plate', (1.06, PY + .02, PZ - .158), (1.18, PY + .08, PZ - .152), PALE)
+for x in (.975, 1.262):
+    sleeve(scene, 'M|lifting eye', (x, PY + .165, PZ - .008), (x, PY + .165, PZ + .008), .028, .014, STEEL, 12)
+    cyl(scene, 'M|lifting eye shank', (x, PY + .12, PZ), (x, PY + .14, PZ), .012, STEEL, 8)
+# the FE supply: two cable glands on the terminal box, a conduit from one down to the floor and to the local control station
+cyl(scene, 'M|cable gland supply', (1.09, PY + .16, PZ + .085), (1.09, PY + .16, PZ + .115), .022, DARK, 10)
+cyl(scene, 'M|cable gland control', (1.18, PY + .16, PZ + .085), (1.18, PY + .16, PZ + .20), .020, DARK, 10)
+cyl(scene, 'M|control conduit run', (1.17, PY + .16, PZ + .20), (1.62, PY + .16, PZ + .20), .018, DARK, 10)
+cyl(scene, 'M|control conduit drop', (1.62, PY + .17, PZ + .20), (1.62, 0, PZ + .20), .018, DARK, 10)
+cyl(scene, 'M|control conduit floor run', (1.61, .02, PZ + .20), (1.75, .02, PZ + .20), .018, DARK, 10)
+cyl(scene, 'M|control conduit to the post', (1.74, .02, PZ + .21), (1.74, .02, .32), .018, DARK, 10)
+box(scene, 'M|conduit clip', (1.60, .40, PZ + .175), (1.64, .43, PZ + .225), STEEL)
+# local start/stop station on a post beside the motor, facing the front
+box(scene, 'M|control station base', (1.68, 0, .24), (1.80, .012, .36), GREY)
+box(scene, 'M|control station post', (1.72, .012, .28), (1.76, .80, .32), GREY)
+box(scene, 'M|control station', (1.67, .78, .255), (1.81, .98, .335), GREY)
+box(scene, 'M|control station rain hood', (1.66, .98, .235), (1.82, .99, .34), STEEL)
+cyl(scene, 'M|start button', (1.74, .92, .255), (1.74, .92, .243), .020, STARTGREEN, 12)
+cyl(scene, 'M|stop button', (1.74, .85, .255), (1.74, .85, .243), .020, RED, 12)
+box(scene, 'M|control station label', (1.70, .955, .2535), (1.78, .97, .255), PALE)
+export_scene(scene, 'rft_aux_oil_pump.json', {'size': [2, 1, 1], 'controller': [0, 0, 0], 'ports': []})
 
 
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'turbine_aux.blend'))
@@ -688,5 +800,8 @@ if '--no-preview' not in __import__('sys').argv:
     states = [named('oil filter housing ' + n) for n in ('a_closed', 'a_open', 'b_closed', 'b_open')]
     preview(states, 'oil_filter_housing_states.png', [(0, 0, 0), (-1.3, 0, 0), (-2.6, 0, 0), (-3.9, 0, 0)], size=(1900, 560), eye=(-0.9, 2.2, 1.5))
     preview(states[:2] + states[2:3], 'oil_filter_housing_levers.png', [(0, 0, 0), (-1.3, 0, 0), (-2.6, 0, 0)], size=(1900, 700), eye=(-0.1, 1.2, 2.6))
+    pump_set = [named('rft aux oil pump')]
+    preview(pump_set, 'rft_aux_oil_pump_top.png', [(0, 0, 0)], eye=(-.2, .6, 3))
+    preview(pump_set, 'rft_aux_oil_pump_motor_end.png', [(0, 0, 0)], eye=(-2.4, 1.4, 1.1))
     preview([named(n) for n in ('main oil tank', 'generator cooling skid', 'shaft oil pump', 'oil filter housing a_closed', 'lube oil conditioner')],
             'turbine_aux_all.png', [(0, 0, 0), (-1.3, 0, 0), (-2.6, 0, 0), (-3.9, 0, 0), (-5.2, 0, 0)], size=(2300, 560), eye=(-0.4, 2.6, 1.3))
