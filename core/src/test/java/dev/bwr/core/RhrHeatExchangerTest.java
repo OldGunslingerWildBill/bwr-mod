@@ -9,7 +9,7 @@ public final class RhrHeatExchangerTest {
         near(pool.getMassKg(),64_000);near(h.cold()+h.hot(),12_000);
         near(h.hotEnergyKJ()/1000,pool.getCumulativeRhrRemovedMJ()-energy);
         near(h.heatMW()*.05,h.hotEnergyKJ()/1000);
-        if(h.heatMW()<=0||pool.getTemperatureC()>=80||h.primaryOutC()>=80||h.hotTemperatureC()>24.000001)throw new AssertionError("Heat did not move from primary to secondary");
+        if(h.heatMW()<=0||pool.getTemperatureC()>=80||h.primaryOutC()>=80||h.hotTemperatureC()>80.000001)throw new AssertionError("Heat did not move from primary to secondary");
         double outlet=h.secondaryOutC();h.drainHot(h.hot(),false);near(h.secondaryOutC(),outlet);
         if(outlet<=13)throw new AssertionError("Immediate extraction erased the outlet temperature readout");
     }

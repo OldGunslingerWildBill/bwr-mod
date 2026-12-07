@@ -1,5 +1,6 @@
 package dev.bwr.core.pool;
 
+import dev.bwr.core.thermal.CounterflowHx;
 import dev.bwr.core.thermal.Saturation;
 import dev.bwr.core.thermal.WaterInventory;
 
@@ -12,20 +13,26 @@ import dev.bwr.core.thermal.WaterInventory;
  * and heat-transfer limit this reuses. The unit does not start itself: the owner calls {@link #step} only while
  * the player has the pump running and it has power.
  *
- * <p>Rating {@value #RATING_MW} MW. A real pool cooling train removes the decay heat of a refuelling offload, a
- * few MW (EPRI and plant FSARs quote 5 to 20 MW for the full-core-offload case); this is the low end so one train
- * is enough for a part core and not for a full one. Game-scale, not vendor data.
+ * <p>What it moves follows the water through both sides (counterflow effectiveness-NTU, {@link CounterflowHx}); there is no fixed rating.
+ * {@value #RATING_MW} MW is the design duty to compare with. Sizing from plant FSARs (NRC ADAMS): McGuire UFSAR Table 9-1 (ML20093E698) has two
+ * fuel pool cooling heat exchangers per unit at 15 million Btu/h (4.4 MW) each, pumps 2,310 to 2,900 gpm, a normal pool heat load of 20.8 and a
+ * maximum of 42.2 million Btu/h; another unit's FSAR letter (ML20151S969) gives 4,000 gpm of component cooling water at 105 F and a design load of
+ * 17.4 million Btu/h; an NRC training slide (ML11223A408) a 6.5 million Btu/h cooler on 1,500 gpm. So: 150 kg/s (2,400 gpm) of pool water,
+ * 4,000 gpm of cooling water at design, and a K of 320 kW/K (about 8 MW at 60 C pool water and 35 C cooling water). The K is an estimate
+ * fitted to those duties, not one plant's figure.
  */
 public final class SpentFuelPoolCooler {
 
     public static final double PRIMARY_FLOW_KG_PER_S = 150.0;
     public static final double SECONDARY_FLOW_KG_PER_S = 400.0;
     public static final double RATING_MW = 6.0;
+    /** Design cooling-water flow, 4,000 gpm; {@link #SECONDARY_FLOW_KG_PER_S} is the most it passes. */
+    public static final double SECONDARY_DESIGN_KG_PER_S = 4_000 * CounterflowHx.GPM_KG_S;
+    /** UA 544 kW/K at the design flows is a K of 320 kW/K. */
+    public static final CounterflowHx HX = new CounterflowHx(544, PRIMARY_FLOW_KG_PER_S, SECONDARY_DESIGN_KG_PER_S);
     public static final int CAPACITY_KG = RhrHeatExchanger.CAPACITY_KG;
     private static final double CP = SpentFuelPool.CP_KJ_PER_KG_K;
     private static final double COLD_C = RhrHeatExchanger.COLD_C;
-    /** Highest rise of the cooling water across the exchanger, C. */
-    private static final double DESIGN_RANGE_C = 11.0;
 
     private final WaterInventory cold = new WaterInventory(CAPACITY_KG, COLD_C);
     private final WaterInventory hot = new WaterInventory(CAPACITY_KG, COLD_C);
@@ -107,10 +114,7 @@ public final class SpentFuelPoolCooler {
         double inlet = pool.temperatureC();
         double coldC = cold.temperatureC();
         double inH = cold.enthalpy();
-        double requested = Math.min(RATING_MW * seconds,
-                0.8 * Math.min(primaryKg, secondaryKg) * CP * Math.max(0.0, inlet - coldC) / 1000.0);
-        double ceiling = Saturation.subcooledLiquidEnthalpyKJPerKg(Math.min(inlet, coldC + DESIGN_RANGE_C));
-        requested = Math.min(requested, secondaryKg * Math.max(0.0, ceiling - inH) / 1000.0);
+        double requested = HX.dutyMW(inlet, coldC, primaryKg / seconds, secondaryKg / seconds) * seconds;
         double removed = pool.removeHeatMJ(requested, coldC);
         double outH = inH + removed * 1000.0 / secondaryKg;
         cold.drain(secondaryKg, false);

@@ -155,9 +155,13 @@ public class RwcuPumpBlockEntity extends BlockEntity {
         // Where the water goes: the demineraliser and the reject path split by their openings.
         double reject = or > 0 ? flow * or / (od + or) : 0;
         double vesselC = core.getCoolantTemperatureC();
-        double limit = circuit.cooler == null ? 0 : circuit.cooler.maxDutyMW(DT);
+        // The process water reaches the cooler cooled by the regenerative exchanger, if there is one; the cooler can take only what its flows allow.
+        double hvIn = RwcuLoop.enthalpy(vesselC), htIn = RwcuLoop.enthalpy(RwcuLoop.TARGET_C);
+        double effIn = circuit.regen == null ? 0 : RwcuLoop.REGEN_EFFECTIVENESS;
+        double processInC = RwcuLoop.temperature(hvIn - effIn * (flow - reject) * Math.max(0, hvIn - htIn) / flow);
+        double limit = circuit.cooler == null ? 0 : circuit.cooler.maxDutyMW(DT, flow, processInC);
         var loop = RwcuLoop.solve(vesselC, flow, reject, limit, circuit.regen == null ? 0 : RwcuLoop.REGEN_EFFECTIVENESS);
-        if (circuit.cooler != null) circuit.cooler.commit(loop.coolerDutyMW(), DT);
+        if (circuit.cooler != null) circuit.cooler.commit(loop.coolerDutyMW(), DT, flow, processInC);
         // The reject sink takes whole millibuckets, at the temperature the water has at the tee (hot when the loop has no
         // cooler; the tank does not flash it, the mod keeps no steam in a tank - see RWCU.md). The remainder is carried. A sink
         // that is full blocks it.
