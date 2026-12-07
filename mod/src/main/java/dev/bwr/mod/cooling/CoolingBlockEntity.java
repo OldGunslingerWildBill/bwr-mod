@@ -122,7 +122,23 @@ public class CoolingBlockEntity extends BlockEntity {
         }
         be.vaporActivity=be.design().tower&&be.ready()&&be.unit.flow()>0&&be.unit.heatMW()>0
                 ?Math.clamp(be.unit.flow()/be.design().flow,0,1):0;
-        if(l.getGameTime()%5==0)l.sendBlockUpdated(p,s,s,2);
+        if(l.getGameTime()%5==0&&be.syncDue(l.getGameTime()))l.sendBlockUpdated(p,s,s,2);
+    }
+    /** What the update tag carries that changes with running (the rest of it is fixed once formed). */
+    private final double[] syncedValues=new double[10];private final double[] lastSynced=new double[10];
+    private boolean everSynced;private long lastSyncTime;
+    /**
+     * The client view is the update tag, sent every 5 ticks before whether or not anything had changed. Now it is sent
+     * when a value in it changed (compared exactly) and otherwise only as a 30-tick heartbeat: the client's plume stops
+     * 40 ticks after the last tag, so the heartbeat has to be shorter than that.
+     */
+    private boolean syncDue(long now){
+        var v=syncedValues;
+        v[0]=unit.inputH();v[1]=unit.outputH();v[2]=unit.input();v[3]=unit.output();v[4]=unit.totalLoss();
+        v[5]=target;v[6]=actual;v[7]=energy.getEnergyStored();v[8]=drawnKg;v[9]=vaporActivity;
+        boolean changed=!everSynced||!java.util.Arrays.equals(v,lastSynced);
+        if(!changed&&now-lastSyncTime<30&&now>=lastSyncTime)return false;
+        System.arraycopy(v,0,lastSynced,0,v.length);everSynced=true;lastSyncTime=now;return true;
     }
     public static void clientTick(Level l,BlockPos p,BlockState s,CoolingBlockEntity be){
         be.previousFanAngle=be.fanAngle;

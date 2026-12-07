@@ -61,17 +61,30 @@ public class CondenserBlockEntity extends BlockEntity {
         if(level.getBlockEntity(root) instanceof CondenserBlockEntity owner&&owner.plant!=null&&!owner.isRemoved()&&matches(owner))return owner;
         return null;
     }
+    /** World positions of the layout's cells and the chunk probes of its bounds, for one (layout, facing); rebuilt when either changes. */
+    private CondenserLayout shapeLayout;
+    private Direction shapeFacing;
+    private BlockPos[] cellPositions,chunkProbes;
+    private void ensureShape(CondenserLayout layout,Direction facing){
+        if(shapeLayout==layout&&shapeFacing==facing&&cellPositions!=null)return;
+        var bounds=layout.bounds(worldPosition,facing);
+        var probes=new ArrayList<BlockPos>();
+        for(int x=((int)Math.floor(bounds.minX))>>4;x<=((int)Math.ceil(bounds.maxX)-1)>>4;x++)
+            for(int z=((int)Math.floor(bounds.minZ))>>4;z<=((int)Math.ceil(bounds.maxZ)-1)>>4;z++)
+                probes.add(new BlockPos(x*16,worldPosition.getY(),z*16));
+        var cells=new BlockPos[layout.cells.size()];
+        for(int i=0;i<cells.length;i++)cells[i]=layout.world(worldPosition,facing,layout.cells.get(i));
+        chunkProbes=probes.toArray(new BlockPos[0]);cellPositions=cells;shapeLayout=layout;shapeFacing=facing;
+    }
     public boolean ready(){
         if(plant==null||forming||owner()!=this)return false;
         var layout=layout();var facing=getBlockState().getValue(CondenserBlock.FACING);
-        var bounds=layout.bounds(worldPosition,facing);
-        for(int x=((int)Math.floor(bounds.minX))>>4;x<=((int)Math.ceil(bounds.maxX)-1)>>4;x++)
-            for(int z=((int)Math.floor(bounds.minZ))>>4;z<=((int)Math.ceil(bounds.maxZ)-1)>>4;z++)
-                if(!level.isLoaded(new BlockPos(x*16,worldPosition.getY(),z*16)))return false;
+        ensureShape(layout,facing);
+        for(var probe:chunkProbes)if(!level.isLoaded(probe))return false;
         if(structureDirty||checkedAt==Long.MIN_VALUE||level.getGameTime()-checkedAt>=20){
             complete=true;
-            for(var entry:layout.cells){var p=layout.world(worldPosition,facing,entry);
-                if(!(level.getBlockEntity(p) instanceof CondenserBlockEntity part)||!part.matches(this)||part.cell!=entry.index()){
+            for(int i=0;i<cellPositions.length;i++){var entry=layout.cells.get(i);
+                if(!(level.getBlockEntity(cellPositions[i]) instanceof CondenserBlockEntity part)||!part.matches(this)||part.cell!=entry.index()){
                     complete=false;break;
                 }
             }

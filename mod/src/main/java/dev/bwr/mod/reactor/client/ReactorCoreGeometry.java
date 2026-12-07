@@ -27,7 +27,17 @@ public final class ReactorCoreGeometry {
     public static float fuelEnvelopeRadius(VesselCoreAppearance core) {
         return core.internalPumps()?(float)AbwrShroudGeometry.FUEL_RADIUS:.362f;
     }
+    private record LayoutMemo(VesselAppearance.Envelope e,VesselCoreAppearance core,Layout layout){}
+    private static LayoutMemo memo;
+    /** Renderer and checks ask every frame; the answer only changes with the (immutable) inputs, so remember the last one by identity. */
     public static Layout layout(VesselAppearance.Envelope e,VesselCoreAppearance core) {
+        var m=memo;
+        if(m!=null&&m.e==e&&m.core==core)return m.layout;
+        var l=computeLayout(e,core);
+        memo=new LayoutMemo(e,core,l);
+        return l;
+    }
+    private static Layout computeLayout(VesselAppearance.Envelope e,VesselCoreAppearance core) {
         if(core.internalPumps()) {
             var packed=dev.bwr.core.fuel.RipCorePacking.layout(e.width()-2,e.depth()-2);
             return new Layout((float)packed.pitchX(),(float)packed.pitchZ(),2,(float)VesselInternalsGeometry.coreTop(e),core.latticeWidth());

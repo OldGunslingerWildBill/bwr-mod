@@ -110,8 +110,16 @@ public final class Schema<T extends BlockEntity> {
         return this;
     }
 
+    /** The last provider made, weakly held: a panel binds the same device once per input per sample, and a bound provider is immutable. */
+    private volatile java.lang.ref.WeakReference<Bound> lastBound;
+
     public SignalProvider bind(T be) {
-        return new Bound(be);
+        java.lang.ref.WeakReference<Bound> ref = lastBound;
+        Bound last = ref == null ? null : ref.get();
+        if (last != null && last.be == be) return last;
+        Bound bound = new Bound(be);
+        lastBound = new java.lang.ref.WeakReference<>(bound);
+        return bound;
     }
 
     private List<SignalSpec> fixedSignals() {

@@ -52,7 +52,7 @@ public class OffGasBlock extends BigMachineBlock {
     @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new OffGasBlockEntity(p, s); }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
-        return l.isClientSide() ? null : createTickerHelper(t, BwrBlockEntities.OFF_GAS.get(), OffGasBlockEntity::serverTick);
+        return l.isClientSide() ? null : dev.bwr.mod.TickProbe.wrap(createTickerHelper(t, BwrBlockEntities.OFF_GAS.get(), OffGasBlockEntity::serverTick));
     }
 
     @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {

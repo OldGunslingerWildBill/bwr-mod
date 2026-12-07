@@ -764,19 +764,23 @@ public final class NodalFluxSolver implements CoreLoading.PowerWeightSource {
         private final NodalMesh mesh;
         /** The iteration's private copy; null when the answer was known at once. */
         private final NodalFluxSolver work;
+        /** The analytic seed's per-position factor, read from the loading when the solve began; null when the answer was known at once. */
+        private final double[] shape;
         private volatile FluxSolution result;
 
-        private Deferred(NodalFluxSolver owner, NodalFluxSolver work, FluxSolution known) {
+        private Deferred(NodalFluxSolver owner, NodalFluxSolver work, FluxSolution known, double[] shape) {
             this.owner = owner;
             this.generation = owner.generation;
             this.mesh = owner.mesh;
             this.work = work;
+            this.shape = shape;
             this.result = known;
         }
 
-        /** Iterate and collect, unless that is done already. Any one thread. */
+        /** Seed, iterate and collect, unless that is done already. Any one thread. */
         public void run() {
             if (result == null) {
+                work.seedFromShape(shape);
                 result = work.collect(work.powerIterate());
             }
         }
@@ -790,7 +794,8 @@ public final class NodalFluxSolver implements CoreLoading.PowerWeightSource {
             if (work == null) {
                 return result;
             }
-            NodalFluxSolver twin = new NodalFluxSolver(work, work.flux);
+            NodalFluxSolver twin = new NodalFluxSolver(work);
+            twin.seedFromShape(shape);
             return twin.collect(twin.powerIterate());
         }
 
@@ -831,16 +836,112 @@ public final class NodalFluxSolver implements CoreLoading.PowerWeightSource {
         ensureMesh();
         if (mesh.nodeCount() == 0) {
             assembledProblemStored = false;
-            return new Deferred(this, null, emptySolution());
+            return new Deferred(this, null, emptySolution(), null);
         }
         buildNodeData();
         buildCoupling();
         if (assembledProblemIsUnmoved()) {
-            return new Deferred(this, null, collect(0));
+            return new Deferred(this, null, collect(0), null);
         }
-        double[] seed = new double[mesh.nodeCount()];
-        seedFluxFromGeometry(seed);
-        return new Deferred(this, new NodalFluxSolver(this, seed), null);
+        // The analytic seed itself is computed by the worker (Deferred.run): it needs only this per-position factor from
+        // the loading, which is read here, on the thread that owns the loading.
+        double[] shape = new double[loading.positionCount()];
+        for (int position = 0; position < shape.length; position++) {
+            shape[position] = loading.geometricFluxShape(position);
+        }
+        Deferred deferred = new Deferred(this, acquireTwin(), null, shape);
+        if (twinSlot >= 0) twinHolder[twinSlot] = deferred;
+        return deferred;
+    }
+
+    /**
+     * Two private copies of the assembled problem, used in turn, kept for as long as the mesh is the same: only one
+     * solve is normally in flight, so the copy of the last one is free again by the next, and allocating about a
+     * megabyte of arrays every second is not needed. A copy is reused only when its last solve has finished running
+     * (a solve not yet run, or still running, keeps its copy and the next one gets the other or a fresh one), and a
+     * solve begun after it makes the older one's adopt refuse, so nothing reads a copy that has been written over.
+     */
+    private final NodalFluxSolver[] twins = new NodalFluxSolver[2];
+    private final Deferred[] twinHolder = new Deferred[2];
+    /** The seed's axial factor per axial node, computed once per mesh by the copy that uses it. */
+    private double[] axialSine;
+
+    /** The slot {@link #acquireTwin()} filled, or -1 when its copy is not kept. */
+    private int twinSlot;
+
+    private NodalFluxSolver acquireTwin() {
+        int free = -1;
+        for (int k = 0; k < twins.length; k++) {
+            int slot = (twinSlot + 1 + k) % twins.length;
+            Deferred holder = twinHolder[slot];
+            if (holder != null && !holder.isDone()) {
+                continue; // that copy belongs to a solve that has not finished running
+            }
+            NodalFluxSolver twin = twins[slot];
+            if (twin != null && twin.canTakeProblemOf(this)) {
+                twin.takeProblemOf(this);
+                twinSlot = slot;
+                return twin;
+            }
+            if (free < 0) free = slot;
+        }
+        NodalFluxSolver fresh = new NodalFluxSolver(this);
+        if (free >= 0) {
+            twins[free] = fresh;
+            twinHolder[free] = null;
+            twinSlot = free;
+        } else {
+            twinSlot = -1; // both copies busy with older solves that never ran: this one is used once and dropped
+        }
+        return fresh;
+    }
+
+    private boolean canTakeProblemOf(NodalFluxSolver assembled) {
+        return mesh == assembled.mesh && sweepNeighbour == assembled.sweepNeighbour
+                && rodLatticeMap == assembled.rodLatticeMap
+                && rodPositionNotches.length == assembled.rodPositionNotches.length
+                && rodPositionCount.length == assembled.rodPositionCount.length
+                && axialNodes == assembled.axialNodes;
+    }
+
+    /** Make this copy what a new {@code NodalFluxSolver(assembled)} would be: the assembled arrays copied in, the working arrays zero. */
+    private void takeProblemOf(NodalFluxSolver assembled) {
+        System.arraycopy(assembled.rodPositionNotches, 0, rodPositionNotches, 0, rodPositionNotches.length);
+        System.arraycopy(assembled.nuSigmaFVolume, 0, nuSigmaFVolume, 0, nuSigmaFVolume.length);
+        System.arraycopy(assembled.absorptionVolume, 0, absorptionVolume, 0, absorptionVolume.length);
+        System.arraycopy(assembled.removal, 0, removal, 0, removal.length);
+        System.arraycopy(assembled.coupling, 0, coupling, 0, coupling.length);
+        System.arraycopy(assembled.rodPositionCount, 0, rodPositionCount, 0, rodPositionCount.length);
+        Arrays.fill(flux, 0.0);
+        Arrays.fill(previousFlux, 0.0);
+        Arrays.fill(shiftedRemoval, 0.0);
+        Arrays.fill(fissionRate, 0.0);
+        Arrays.fill(assemblyAccumulator, 0.0);
+        Arrays.fill(axialAccumulator, 0.0);
+        Arrays.fill(rodAccumulator, 0.0);
+        this.sweepsPerIteration = assembled.sweepsPerIteration;
+        this.overRelaxation = assembled.overRelaxation;
+        this.shiftMargin = assembled.shiftMargin;
+        this.maximumIterations = assembled.maximumIterations;
+        this.tolerance = assembled.tolerance;
+        this.shiftFloor = assembled.shiftFloor;
+        this.meshSignature = assembled.meshSignature;
+        this.multiplicationFactor = 1.0;
+        this.lastEigenvalueResidual = 0.0;
+        this.lastFluxResidual = 0.0;
+    }
+
+    /** The analytic starting flux, as {@link #seedFluxFromGeometry(double[])} computes it, from the per-position factor read at begin. */
+    private void seedFromShape(double[] shape) {
+        if (axialSine == null) {
+            axialSine = new double[mesh.axialNodes()];
+            for (int axial = 0; axial < axialSine.length; axial++) {
+                axialSine[axial] = Math.sin(Math.PI * mesh.axialCentreHeightFraction(axial));
+            }
+        }
+        for (int node = 0; node < mesh.nodeCount(); node++) {
+            flux[node] = Math.max(1.0e-6, shape[mesh.positionOfNode(node)] * axialSine[mesh.axialOfNode(node)]);
+        }
     }
 
     /**
@@ -887,7 +988,7 @@ public final class NodalFluxSolver implements CoreLoading.PowerWeightSource {
      * built, seeded the way {@link #solve()} seeds it, with fresh working arrays. It has no
      * core loading, because nothing the iteration does reads one.
      */
-    private NodalFluxSolver(NodalFluxSolver assembled, double[] seed) {
+    private NodalFluxSolver(NodalFluxSolver assembled) {
         this.loading = null;
         this.axialNodes = assembled.axialNodes;
         this.rodPositionNotches = assembled.rodPositionNotches.clone();
@@ -895,7 +996,7 @@ public final class NodalFluxSolver implements CoreLoading.PowerWeightSource {
         this.mesh = assembled.mesh;
         this.meshSignature = assembled.meshSignature;
         int nodes = mesh.nodeCount();
-        this.flux = seed.clone();
+        this.flux = new double[nodes];
         this.previousFlux = new double[nodes];
         this.nuSigmaFVolume = assembled.nuSigmaFVolume.clone();
         this.absorptionVolume = assembled.absorptionVolume.clone();

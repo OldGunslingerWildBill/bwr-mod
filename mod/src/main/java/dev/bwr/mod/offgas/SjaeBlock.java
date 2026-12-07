@@ -59,7 +59,7 @@ public class SjaeBlock extends BigMachineBlock implements SteamLinePort {
     @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new SjaeBlockEntity(p, s); }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
-        return l.isClientSide() ? null : createTickerHelper(t, BwrBlockEntities.SJAE.get(), SjaeBlockEntity::serverTick);
+        return l.isClientSide() ? null : dev.bwr.mod.TickProbe.wrap(createTickerHelper(t, BwrBlockEntities.SJAE.get(), SjaeBlockEntity::serverTick));
     }
 
     @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {

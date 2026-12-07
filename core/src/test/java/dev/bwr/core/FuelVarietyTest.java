@@ -74,4 +74,45 @@ public final class FuelVarietyTest {
             fresh.irradiate(.5, hours[i] * 3600); near(fresh.progress(), 1);
         }
     }
+    /** Reference average burnup, written out here so the loading's remembered answer is checked against a fresh sum. */
+    private static double freshAverageBurnup(CoreLoading loading) {
+        double mass = 0, exposure = 0;
+        for (var a : loading.positions()) if (a != null) { mass += a.heavyMetalMassTonnes(); exposure += a.heavyMetalMassTonnes() * a.burnupMwdPerTonne(); }
+        return mass > 0 ? exposure / mass : 0;
+    }
+    private static void sameAsFresh(CoreLoading loading, String when) {
+        powerWeightsWarm(loading);
+        // Read twice: the second read is the remembered one.
+        for (int i = 0; i < 2; i++) {
+            check(loading.isEndOfCycle() == (loading.kEffAllRodsOut() <= 1.0), "end of cycle stale " + when);
+            check(Double.doubleToRawLongBits(loading.averageBurnupMwdPerTonne()) == Double.doubleToRawLongBits(freshAverageBurnup(loading)), "average burnup stale " + when);
+        }
+    }
+    private static void powerWeightsWarm(CoreLoading loading) { loading.powerWeight(0); }
+    /** The remembered end-of-cycle flag and average burnup follow every kind of change to the loading, never one read late. */
+    public static void test07_endOfCycleAndAverageBurnupMemoFollowTheLoading() {
+        var loading = new CoreLoading(4);
+        String[] fuels = {"leu", "uranium_8", "gadolinia_uranium", "leu", "uranium_495", "leu", "natural_uranium", "leu"};
+        for (int i = 0; i < fuels.length; i++) loading.load(i + 3, new FuelAssembly(type(fuels[i])));
+        sameAsFresh(loading, "fresh load");
+        boolean sawFresh = loading.isEndOfCycle(), sawFlip = false;
+        for (int step = 0; step < 14; step++) {
+            for (var a : loading.positions()) if (a != null) a.accumulateBurnupMwdPerTonne(4000);
+            sameAsFresh(loading, "after accumulate " + step);
+            if (loading.isEndOfCycle() != sawFresh) sawFlip = true;
+        }
+        check(sawFlip, "the test never reached end of cycle, so it did not exercise the flip");
+        loading.assemblyAt(4).setBurnupMwdPerTonne(0); sameAsFresh(loading, "set burnup");
+        loading.assemblyAt(5).setGadoliniaRemainingFraction(0); sameAsFresh(loading, "set gadolinia");
+        loading.swap(3, 10); sameAsFresh(loading, "swap");
+        loading.unload(5); sameAsFresh(loading, "unload");
+        loading.load(5, new FuelAssembly(FuelType.LEU)); sameAsFresh(loading, "load");
+        loading.setNonLeakageProbability(0.5); sameAsFresh(loading, "non-leakage");
+        loading.setNonLeakageProbability(0.97);
+        loading.loadInsert(0, new CoreInsert(CoreInsert.Kind.COBALT_TARGET, 1)); sameAsFresh(loading, "insert");
+        loading.invalidateWeights(); sameAsFresh(loading, "invalidate");
+        double[] raw = new double[16]; for (int i = 0; i < raw.length; i++) raw[i] = 1 + (i * 7 % 5);
+        loading.installWeights(raw); sameAsFresh(loading, "installed weights");
+        loading.unloadAll(); sameAsFresh(loading, "empty");
+    }
 }

@@ -160,4 +160,68 @@ public final class DeferredNodalRefreshTest {
         Check.isTrue(Double.isFinite(core.getThermalPowerMW()) && Double.isFinite(restored.getThermalPowerMW()),
                 "power is not finite after a discarded refresh");
     }
+    /**
+     * The split solve with its twin reused and its seed made on the worker is the plain solve, bit for bit, over several
+     * cores and states: changed rods, void, burnup, a core with positions emptied (a new mesh) and refilled, a solve begun
+     * and never run, two in flight at once, and the twin of an adopted solve taken for the next one.
+     */
+    public static void test04_reusedTwinAndWorkerSeedMatchThePlainSolve() throws Exception {
+        CoreConfig config = new CoreConfig();
+        FuelType[] fuels = {FuelType.LEU, FuelType.LEU, FuelType.HEU};
+        int adopted = 0;
+        for (int variant = 0; variant < fuels.length; variant++) {
+            CoreLoading a = ReactorCore.defaultCoreLoading(config, fuels[variant]);
+            CoreLoading b = ReactorCore.defaultCoreLoading(config, fuels[variant]);
+            // Distinct burnups so the weights and the matrix differ from position to position.
+            for (int i = 0; i < a.positionCount(); i++) {
+                if (a.assemblyAt(i) != null) {
+                    a.assemblyAt(i).setBurnupMwdPerTonne((i * 977 + variant * 3100) % 24000);
+                    b.assemblyAt(i).setBurnupMwdPerTonne((i * 977 + variant * 3100) % 24000);
+                }
+            }
+            NodalFluxSolver plain = new NodalFluxSolver(config, a);
+            NodalFluxSolver split = new NodalFluxSolver(config, b);
+            double[] rods = new double[config.controlRodCount];
+            for (int round = 0; round < 8; round++) {
+                for (int r = 0; r < rods.length; r++) {
+                    rods[r] = (r * (3 + variant) + round * 7) % 25;
+                }
+                if (round == 4) {
+                    // New mesh: a few positions emptied in both. The twin cannot be reused across it.
+                    for (int i = 0; i < a.positionCount(); i += 11) {
+                        a.unload(i);
+                        b.unload(i);
+                    }
+                }
+                if (round == 6) {
+                    for (int i = 0; i < a.positionCount(); i += 11) {
+                        a.load(i, new dev.bwr.core.fuel.FuelAssembly(FuelType.LEU));
+                        b.load(i, new dev.bwr.core.fuel.FuelAssembly(FuelType.LEU));
+                    }
+                }
+                for (NodalFluxSolver solver : new NodalFluxSolver[]{plain, split}) {
+                    solver.setRodPositions(rods);
+                    solver.setVoidProfile(0.15 + 0.06 * round, 0.5 + 0.04 * variant);
+                }
+                FluxSolution expected = plain.solve();
+                if (round % 3 == 1) {
+                    // A solve begun and never run, then the one that counts: the first must not take the second's copy.
+                    NodalFluxSolver.Deferred never = split.beginSolve();
+                    Check.isFalse(never.isDone(), "a begun solve is done before it ran");
+                }
+                NodalFluxSolver.Deferred deferred = split.beginSolve();
+                // Iterating a second copy on this thread must give what the worker gives.
+                FluxSolution copy = deferred.iterateCopy();
+                Thread worker = new Thread(deferred::run, "test-flux-seed");
+                worker.start();
+                worker.join();
+                Check.isTrue(NodalFluxSolver.Deferred.identical(copy, deferred.solution()),
+                        "variant %d round %d: iterateCopy differs from the run", variant, round);
+                Check.isTrue(split.adopt(deferred), "variant %d round %d: refused", variant, round);
+                sameSolution(expected, split.lastSolution(), "variant " + variant + " round " + round);
+                adopted++;
+            }
+        }
+        Check.note("test04: %d deferred solves reproduced the plain solve bit for bit, twin reused between them", adopted);
+    }
 }

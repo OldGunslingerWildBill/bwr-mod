@@ -9,8 +9,9 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Small emissive volume clipped to submerged fuel. No particles, world lights or mesh rebuilds. */
 final class VesselCherenkovGlow {
-    private static final int N=48;
-    private static final double[] X=new double[N+1],Z=new double[N+1];
+    static final int N=48;
+    /** Unit circle at angle -i*2pi/N, shared with VesselGpuVisuals. */
+    static final double[] X=new double[N+1],Z=new double[N+1];
     private static final double[] RADII={0,.55,.82,1};
     private static final float[] ALPHAS={.72f,.65f,.26f,0};
     private static final ResourceLocation WATER=ResourceLocation.withDefaultNamespace("block/water_still");

@@ -54,7 +54,7 @@ public class FissionGasStationBlock extends BigMachineBlock {
     @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new FissionGasStationBlockEntity(p, s); }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
-        return l.isClientSide() ? null : createTickerHelper(t, BwrBlockEntities.FISSION_GAS_STATION.get(), FissionGasStationBlockEntity::serverTick);
+        return l.isClientSide() ? null : dev.bwr.mod.TickProbe.wrap(createTickerHelper(t, BwrBlockEntities.FISSION_GAS_STATION.get(), FissionGasStationBlockEntity::serverTick));
     }
 
     @Override protected ItemInteractionResult itemOn(ItemStack held, BlockState s, Level l, BlockPos p, Player player,
