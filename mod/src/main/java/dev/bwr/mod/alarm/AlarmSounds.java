@@ -79,6 +79,16 @@ public final class AlarmSounds {
         play(level, pos, BwrSounds.CONTROL_SWITCH_RETURN, SWITCH_VOLUME);
     }
 
+    /** The Reactor Mode Switch handle was turned clockwise (toward RUN): the heavy clunk of a big cam switch. */
+    public static void modeSwitchTurn(ServerLevel level, BlockPos pos) {
+        play(level, pos, BwrSounds.MODE_SWITCH_TURN, SWITCH_VOLUME);
+    }
+
+    /** The Reactor Mode Switch handle was turned back counter-clockwise (toward SHUTDOWN): its lighter click. */
+    public static void modeSwitchReturn(ServerLevel level, BlockPos pos) {
+        play(level, pos, BwrSounds.MODE_SWITCH_RETURN, SWITCH_VOLUME);
+    }
+
     public static void breakerClose(ServerLevel level, BlockPos pos) {
         play(level, pos, BwrSounds.BREAKER_CLOSE, BREAKER_VOLUME);
     }

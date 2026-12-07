@@ -103,6 +103,8 @@ of the recording, but it is what the clip sounds like, so the horn gets a small 
 | `contactor_click` | 0.45 s | A power contactor closing: a clack burst, the frame's modes at 680, 1330, 2380 and 3550 Hz (decay 30 to 8 ms), a 190 to 72 Hz thump, the armature seating 11 ms later and the magnet's 120 Hz hum dying over 90 ms. |
 | `control_switch_detent` | 0.20 s | A control switch turned into its detent: **a recording** by Marsh (OpenLWR's switch sound, used with the author's permission). See "The control switch" below. |
 | `control_switch_return` | 0.15 s | The control switch handle returning to the middle: the second event of the same **recording** by Marsh (OpenLWR's switch sound, used with the author's permission). See "The control switch" below. |
+| `mode_switch_turn` | 0.15 s | The Reactor Mode Switch turned one position clockwise: synthesised. A first contact, then 13.5 ms later the cam dropping into its detent: noise in seven bands (40 Hz to 16 kHz, the top dying about three times faster than the bottom), modes at 143, 414, 1193, 1657, 2721 and 3486 Hz (decay 30 to 10 ms), gated out between 78 and 100 ms; the rest is silence. Peak 0.85. See "The mode switch" below. |
+| `mode_switch_return` | 0.12 s | The Reactor Mode Switch turned back counter-clockwise: synthesised the same way, sharper and lighter. A light contact, a short hard click 10.5 ms later (decay 6 ms), a low tail, modes at 129, 379, 700, 971, 1407 and 1700 Hz (decay 22 to 7 ms), gated out between 74 and 81 ms. Peak 0.55. |
 | `breaker_close` | 0.60 s | The latch clack, then 26 ms later the main contacts meeting: a burst, the cabinet's modes at 330, 610, 1150 and 1980 Hz (decay 90 to 16 ms) and a 150 to 58 Hz thump. |
 | `breaker_trip` | 0.70 s | A sharp crack, the cabinet ringing at 360, 690, 1240, 2250 and 3400 Hz (decay 110 to 14 ms), a 170 to 62 Hz thump and four decreasing rattles at 42, 78, 131 and 190 ms. |
 
@@ -185,6 +187,17 @@ sound may not be sold or passed on by itself as a sound file). `art/sounds/panel
 (ffmpeg, `-ac 1 -ar 48000`, metadata dropped). The script cuts 0.28 s out of it, from 6 ms before the press to after the release, removes
 the mean, fades 3 ms in and out (raised cosine) and normalises the peak to 0.80, the level of `relay_click`; it is encoded like the others.
 `alarm_acknowledge` is this same click, nothing added. `relay_click` is unchanged and still what relays play.
+
+## The mode switch (alpha.67)
+
+`mode_switch_turn` and `mode_switch_return` are synthesised (`mode_switch()` with `MODE_TURN` and `MODE_RETURN` in the script): no
+recording. A short clip of OpenLWR's mode switch was analysed as a reference only, and nothing of it is copied or kept. What was measured
+there and used as parameters: the turn is about 105 ms long, builds for about 15 ms, then falls about 16 dB in 50 ms; the turn back is
+about 75 ms, peaks within 10 to 15 ms, drops 12 dB in 15 ms and holds a tail near -18 dB; the share of the energy in the bands 0-200,
+200-500, 500-1000, 1000-2000, 2000-4000, 4000-8000 and 8000-16000 Hz (turn: -11.4, -10.2, -13.6, -6.8, -7.8, -5.4, -8.9 dB of the total;
+turn back: -15.5, -12.7, -11.8, -5.6, -6.2, -7.6, -7.8 dB); the frequencies of the strongest modes; and the turn back being about 3 dB
+under the turn in peak. The Reactor Mode Switch plays `mode_switch_turn` for an accepted step clockwise (toward RUN) and
+`mode_switch_return` for a step counter-clockwise (toward S/D), at the control switches' volume; nothing else plays them.
 
 ## The control switch (alpha.66)
 

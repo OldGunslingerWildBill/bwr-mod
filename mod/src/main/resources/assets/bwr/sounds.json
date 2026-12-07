@@ -35,6 +35,14 @@
     "subtitle": "subtitle.bwr.control_switch_return",
     "sounds": [{"name": "bwr:control_switch_return", "stream": false}]
   },
+  "mode_switch_turn": {
+    "subtitle": "subtitle.bwr.mode_switch_turn",
+    "sounds": [{"name": "bwr:mode_switch_turn", "stream": false}]
+  },
+  "mode_switch_return": {
+    "subtitle": "subtitle.bwr.mode_switch_return",
+    "sounds": [{"name": "bwr:mode_switch_return", "stream": false}]
+  },
   "breaker_close": {
     "subtitle": "subtitle.bwr.breaker_close",
     "sounds": [{"name": "bwr:breaker_close", "stream": false}]

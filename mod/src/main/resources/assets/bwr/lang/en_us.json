@@ -1163,6 +1163,8 @@
   "subtitle.bwr.contactor_click": "Contactor clicks",
   "subtitle.bwr.control_switch_detent": "Control switch clicks",
   "subtitle.bwr.control_switch_return": "Control switch returns",
+  "subtitle.bwr.mode_switch_turn": "Mode switch turns",
+  "subtitle.bwr.mode_switch_return": "Mode switch turns back",
   "subtitle.bwr.breaker_close": "Breaker closes",
   "subtitle.bwr.breaker_trip": "Breaker trips",
   "subtitle.bwr.pump_motor": "Pump motor hums",
