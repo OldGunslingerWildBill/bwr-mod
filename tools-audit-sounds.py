@@ -57,6 +57,9 @@ SYNTHESISED = {
     "control_switch_detent": (("control_switch_detent",), 0.15, 0.25, 10_000, 4_600),
     # The handle returning to the middle: the second event of the same recording, cut by the same script.
     "control_switch_return": (("control_switch_return",), 0.12, 0.2, 10_000, 4_600),
+    # The Reactor Mode Switch (alpha.67): two synthesised clicks, the turn clockwise and the turn back; the sound is about 0.105 s and 0.08 s, the rest of each file is silence.
+    "mode_switch_turn": (("mode_switch_turn",), 0.12, 0.2, 10_000, 4_600),
+    "mode_switch_return": (("mode_switch_return",), 0.1, 0.16, 10_000, 4_600),
     "breaker_close": (("breaker_close",), 0.55, 0.65, 16_000, 4_600),
     "breaker_trip": (("breaker_trip",), 0.65, 0.75, 18_000, 4_600),
 }

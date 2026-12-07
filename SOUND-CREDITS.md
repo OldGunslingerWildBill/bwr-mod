@@ -72,6 +72,14 @@ author's permission, on the same terms. The script cuts it from 6 ms before the 
 peak. It plays when a control switch handle goes back to the middle. Every statement below that the alarm sounds hold no recording
 excepts these four files.
 
+**`mode_switch_turn.ogg` and `mode_switch_return.ogg` (alpha.67) are synthesised from code by the project.** They are the two sounds of
+the Reactor Mode Switch: the handle turned one position clockwise, and turned back counter-clockwise.
+[`tools-make-alarm-sounds.py`](tools-make-alarm-sounds.py) makes both with numpy from fixed-seed noise in seven frequency bands and six
+damped sine modes each. A short clip of OpenLWR's mode switch was analysed **as a reference only**, for the length of each sound, the
+course of its level, the balance between the bands and the frequencies of the strongest modes; those numbers are the script's
+parameters. **Nothing of that recording, no sample and no cut of it, is in this repository or the jar**, and the script reads no audio
+file for these two sounds. They are not recordings and are not among the four files excepted above.
+
 **`annunciator_horn.ogg` is synthesised from code by the project, to the project owner's design.** The owner
 (OldGunslingerWildBill, the mod's author) made a horn in Audacity; it set the pitch (574 to 773 Hz), the timing (a 0.60 s rise, a cycle
 of 0.64 s) and the tone (2nd and 3rd harmonics at -16 and -22 dB, a soft level). In alpha.66 the numbers were moved towards the measured
@@ -102,6 +110,8 @@ events or shared file paths. Subtitles are defined in `assets/bwr/lang/en_us.jso
 | `bwr:contactor_click` | `contactor_click.ogg` (synthesised, alpha.64) | `subtitle.bwr.contactor_click` |
 | `bwr:control_switch_detent` | `control_switch_detent.ogg` (recording: Marsh, from OpenLWR, used with the author's permission; alpha.66) | `subtitle.bwr.control_switch_detent` |
 | `bwr:control_switch_return` | `control_switch_return.ogg` (recording: Marsh, from OpenLWR, used with the author's permission; alpha.66) | `subtitle.bwr.control_switch_return` |
+| `bwr:mode_switch_turn` | `mode_switch_turn.ogg` (synthesised from code by the project, alpha.67) | `subtitle.bwr.mode_switch_turn` |
+| `bwr:mode_switch_return` | `mode_switch_return.ogg` (synthesised from code by the project, alpha.67) | `subtitle.bwr.mode_switch_return` |
 | `bwr:breaker_close` | `breaker_close.ogg` (synthesised, alpha.64) | `subtitle.bwr.breaker_close` |
 | `bwr:breaker_trip` | `breaker_trip.ogg` (synthesised, alpha.64) | `subtitle.bwr.breaker_trip` |
 | `bwr:pump_motor` | `pump_motor.ogg` | `subtitle.bwr.pump_motor` |

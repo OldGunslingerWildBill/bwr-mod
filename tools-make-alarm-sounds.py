@@ -19,6 +19,8 @@ All files are mono, 48 kHz, 96 kbit/s Vorbis (the horn HORN_BITRATE). Every run 
   contactor_click.ogg         0.45 s a power contactor closing: a heavy clack, the frame's low modes and the magnet's 120 Hz hum dying away.
   control_switch_detent.ogg   0.2 s  a control switch turned into its detent: a recording (Marsh, from OpenLWR, used with the author's permission), cut and faded.
   control_switch_return.ogg   0.15 s the handle returning to the middle: the second event of the same recording, cut and faded the same way.
+  mode_switch_turn.ogg        0.15 s the Reactor Mode Switch turned one position clockwise: a heavy cam switch's clunk, synthesised (noise in seven bands and six damped modes).
+  mode_switch_return.ogg      0.12 s the Reactor Mode Switch turned back counter-clockwise: a lighter, sharper click of the same switch, synthesised the same way, 3 dB quieter.
   breaker_close.ogg           0.6 s  a breaker closing: latch clack, then the closing thud and the cabinet ringing.
   breaker_trip.ogg            0.7 s  a breaker tripping: a sharp crack, the cabinet ringing and the mechanism rattling.
 
@@ -89,6 +91,27 @@ BUTTON_PRE_S, BUTTON_ONSET, BUTTON_LENGTH_S, BUTTON_FADE_S, BUTTON_PEAK = 0.006,
 SWITCH_SOURCE = "art/sounds/control_switch_detent_source.wav"
 SWITCH_PRE_S, SWITCH_ONSET, SWITCH_LENGTH_S, SWITCH_FADE_S, SWITCH_PEAK = 0.006, 0.05, 0.20, 0.003, 0.80
 SWITCH_RETURN_LENGTH_S = 0.15
+# The Reactor Mode Switch: a bigger, heavier cam switch than the control switches, synthesised (no recording). A short clip of OpenLWR's
+# mode switch was analysed as a reference only: the numbers below (lengths, the course of the level, the share of the energy in each
+# band, the frequencies of the strongest modes) were chosen to come close to what was measured, and no sample of that clip is read,
+# copied or kept anywhere. Each sound is noise in the seven MODE_BANDS plus a few damped modes, struck by "hits".
+#: The band edges (Hz) of the noise.
+MODE_BANDS = ((40, 200), (200, 500), (500, 1000), (1000, 2000), (2000, 4000), (4000, 8000), (8000, 16000))
+#: Each sound: length of the file (s); peak; seed; the hits (at s, gain, attack s, decay s); the level of the noise in each band (dB);
+#: how much faster or slower each band dies than the hit's decay (the top dies first, the bottom rings on); the modes (Hz, decay s,
+#: amplitude) and when they are struck (s); the gate that ends the sound (from s, to s: a raised cosine).
+MODE_TURN = dict(length=0.15, peak=0.85, seed=91,
+                 hits=((0.0, 0.58, 0.0006, 0.030), (0.0135, 0.85, 0.0020, 0.034)),
+                 band_db=(-12.3, -6.1, -7.7, 0.0, -0.3, 4.7, 2.2),
+                 band_decay=(1.6, 1.5, 1.3, 1.0, 0.9, 0.6, 0.5),
+                 modes=((143.0, 0.030, 1.0), (414.0, 0.028, 0.9), (1193.0, 0.020, 0.8), (1657.0, 0.016, 0.6), (2721.0, 0.012, 0.5), (3486.0, 0.010, 0.4)),
+                 modes_at=0.0135, mode_gain=0.9, gate=(0.078, 0.100))
+MODE_RETURN = dict(length=0.12, peak=0.55, seed=97,
+                   hits=((0.0, 0.20, 0.0006, 0.040), (0.0105, 1.0, 0.0004, 0.0062), (0.0105, 0.14, 0.0040, 0.150)),
+                   band_db=(-12.1, -8.6, -13.1, 0.0, -0.6, 1.2, 1.8),
+                   band_decay=(2.0, 1.8, 1.6, 1.0, 0.85, 0.5, 0.4),
+                   modes=((129.0, 0.022, 0.35), (379.0, 0.018, 0.5), (700.0, 0.014, 0.6), (971.0, 0.010, 0.9), (1407.0, 0.008, 0.9), (1700.0, 0.007, 0.8)),
+                   modes_at=0.0105, mode_gain=0.45, gate=(0.074, 0.081))
 
 _HERE = Path(__file__).resolve().parent
 
@@ -336,6 +359,46 @@ def control_switch_return():
                                        after_s=SWITCH_LENGTH_S - SWITCH_PRE_S)
 
 
+def band_noise(n, seed, lo, hi):
+    """n samples of noise between lo and hi Hz, RMS 1."""
+    spectrum = np.fft.rfft(rng(seed).standard_normal(n))
+    f = np.fft.rfftfreq(n, 1.0 / SAMPLE_RATE)
+    spectrum *= ((f >= lo) & (f < hi)) * 1.0
+    x = np.fft.irfft(spectrum, n)
+    return x / (np.sqrt(np.mean(x ** 2)) + 1e-12)
+
+
+def mode_switch(spec):
+    """One sound of the Reactor Mode Switch (MODE_TURN, MODE_RETURN): every hit drives noise in each of MODE_BANDS (a band's level is
+    band_db, its decay the hit's times band_decay) and the main hit strikes the modes; a gate ends the sound, the rest of the file is silent."""
+    t = tt(spec["length"])
+    n = len(t)
+    out = np.zeros(n)
+    for b, ((lo, hi), db, decay) in enumerate(zip(MODE_BANDS, spec["band_db"], spec["band_decay"])):
+        envelope = np.zeros(n)
+        for at, gain, attack, tau in spec["hits"]:
+            u = np.maximum(t - at, 0.0)
+            envelope += gain * (1 - np.exp(-u / attack)) * np.exp(-u / (tau * decay)) * (t >= at)
+        out += 10.0 ** (db / 20.0) * envelope * band_noise(n, spec["seed"] + b, lo, hi)
+    u = np.maximum(t - spec["modes_at"], 0.0)
+    r = rng(spec["seed"] + 50)
+    for f, tau, amp in spec["modes"]:
+        out += spec["mode_gain"] * amp * np.sin(2 * np.pi * f * u + r.uniform(0, 6.283)) * np.exp(-u / tau) * (1 - np.exp(-u / 0.0008)) * (t >= spec["modes_at"])
+    g0, g1 = spec["gate"]
+    out *= np.where(t < g0, 1.0, np.where(t < g1, 0.5 + 0.5 * np.cos(np.pi * (t - g0) / (g1 - g0)), 0.0))
+    return normalise_peak(out, spec["peak"])
+
+
+def mode_switch_turn():
+    """The Reactor Mode Switch turned one position clockwise (toward RUN): the heavy clunk."""
+    return mode_switch(MODE_TURN)
+
+
+def mode_switch_return():
+    """The Reactor Mode Switch turned back one position counter-clockwise (toward SHUTDOWN): the lighter click, 3 dB under the turn."""
+    return mode_switch(MODE_RETURN)
+
+
 def breaker_close():
     out = np.zeros(int(0.6 * SAMPLE_RATE))
     place(out, 0.0, 0.5 * hp_noise(0.01, 61, 1500, 8000, 0.002))  # the latch clack
@@ -383,6 +446,7 @@ def sounds():
     scram = match_rms(scram_buzzer(), target)
     return [("annunciator_horn", horn), ("alarm_acknowledge", alarm_acknowledge()), ("scram_buzzer", scram), ("alarm_clear", alarm_clear()), ("annunciator_test_tone", annunciator_test_tone()),
             ("relay_click", relay_click()), ("panel_button_click", panel_button_click()), ("contactor_click", contactor_click()), ("control_switch_detent", control_switch_detent()), ("control_switch_return", control_switch_return()),
+            ("mode_switch_turn", mode_switch_turn()), ("mode_switch_return", mode_switch_return()),
             ("breaker_close", breaker_close()), ("breaker_trip", breaker_trip())]
 
 
@@ -446,6 +510,7 @@ def main():
     parser.add_argument("--blender", type=Path, help="blender.exe, for the Ogg Vorbis encoding")
     parser.add_argument("--out", type=Path, default=_HERE / "mod/src/main/resources/assets/bwr/sounds")
     parser.add_argument("--report", action="store_true", help="only print each sound's length, peak and RMS; write nothing")
+    parser.add_argument("--only", nargs="+", metavar="NAME", help="write only these sounds (the others are left as they are)")
     parser.add_argument("--encode", nargs=3, metavar=("WAV", "OGG", "BITRATE"), help="(internal) encode inside Blender")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
     if args.encode:
@@ -459,7 +524,13 @@ def main():
         parser.error("--blender is required")
     args.out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="bwr-alarm-") as tmp:
-        for name, signal in sounds():
+        chosen = sounds()
+        if args.only:
+            unknown = sorted(set(args.only) - {name for name, _ in chosen})
+            if unknown:
+                parser.error(f"unknown sound(s): {', '.join(unknown)}")
+            chosen = [(name, signal) for name, signal in chosen if name in args.only]
+        for name, signal in chosen:
             report(name, signal)
             wav = Path(tmp) / (name + ".wav")
             horn = name in HORN_ENCODED  # the pure looping tone: 24 bit PCM in

@@ -2,6 +2,7 @@ package dev.bwr.mod.devtest;
 
 import com.mojang.authlib.GameProfile;
 import dev.bwr.mod.BwrMod;
+import dev.bwr.mod.alarm.AlarmSounds;
 import dev.bwr.mod.panel.KeyMachineMenu;
 import dev.bwr.mod.panel.PanelBlock;
 import dev.bwr.mod.panel.PanelBlockEntity;
@@ -15,6 +16,7 @@ import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.component.PanelKeyItem;
 import dev.bwr.mod.registry.BwrBlocks;
 import dev.bwr.mod.registry.BwrItems;
+import dev.bwr.mod.registry.BwrSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -23,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
@@ -36,6 +39,7 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -482,6 +486,68 @@ public final class ModeSwitchTests {
             check(helper, PanelKeyItem.bitting(duplicate) == PanelKeyItem.bitting(original), "the duplicate has the original's code");
             s.hands(duplicate, ItemStack.EMPTY);
             check(helper, s.operate(sw, OperateAction.PRESS, 1) && data.keyIn, "the duplicate operates the lock");
+        });
+    }
+
+    // ---- sounds
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTurnClockwisePlaysTheTurnSoundAndATurnBackTheReturnSound(GameTestHelper helper) {
+        Stage.run(helper, 10, s -> {
+            s.panel();
+            PanelComponent sw = s.put(helper, BwrItems.REACTOR_MODE_SWITCH.get());
+            ModeSwitchData data = (ModeSwitchData) sw.data();
+            SoundEvent turn = BwrSounds.MODE_SWITCH_TURN.get();
+            SoundEvent back = BwrSounds.MODE_SWITCH_RETURN.get();
+            List<SoundEvent> heard = new ArrayList<>();
+            AlarmSounds.setObserver((sound, pos) -> {
+                if (pos.equals(s.origin)) {
+                    heard.add(sound);
+                }
+            });
+            try {
+                s.hands(ItemStack.EMPTY, ItemStack.EMPTY);
+                check(helper, !s.operate(sw, OperateAction.PRESS, 1) && !s.operate(sw, OperateAction.TURN, 1) && heard.isEmpty(),
+                        "refused without the key: silent: " + heard);
+                s.hands(cut(CODE_A), ItemStack.EMPTY);
+                check(helper, s.operate(sw, OperateAction.PRESS, 1) && data.keyIn && sw.output(0) == 0.0 && heard.isEmpty(),
+                        "putting the key in is silent: " + heard);
+                s.hands(ItemStack.EMPTY, ItemStack.EMPTY);
+                check(helper, s.operate(sw, OperateAction.PRESS, 1) && sw.output(0) == 1.0 && heard.equals(List.of(turn)),
+                        "a click clockwise: the turn sound, once: " + heard);
+                check(helper, s.operate(sw, OperateAction.TURN, 1) && sw.output(0) == 2.0 && heard.equals(List.of(turn, turn)),
+                        "a scroll clockwise: the turn sound again: " + heard);
+                check(helper, s.operate(sw, OperateAction.TURN, -1) && sw.output(0) == 1.0 && heard.equals(List.of(turn, turn, back)),
+                        "a scroll counter-clockwise: the return sound: " + heard);
+                check(helper, s.operate(sw, OperateAction.PRESS, -1) && sw.output(0) == 0.0 && heard.equals(List.of(turn, turn, back, back)),
+                        "a click on the left half: the return sound: " + heard);
+                s.operate(sw, OperateAction.PRESS, -1);
+                s.operate(sw, OperateAction.TURN, -1);
+                s.operate(sw, OperateAction.SET, 0);
+                check(helper, sw.output(0) == 0.0 && heard.size() == 4, "against the S/D stop nothing moves and nothing sounds: " + heard);
+
+                heard.clear();
+                check(helper, s.operate(sw, OperateAction.SET, 3) && sw.output(0) == 3.0 && heard.equals(List.of(turn)),
+                        "set straight to RUN: one turn sound for the one operation: " + heard);
+                s.operate(sw, OperateAction.PRESS, 1);
+                s.operate(sw, OperateAction.TURN, 1);
+                check(helper, sw.output(0) == 3.0 && heard.size() == 1, "against the RUN stop nothing sounds: " + heard);
+                check(helper, s.operate(sw, OperateAction.SET, 1) && sw.output(0) == 1.0 && heard.equals(List.of(turn, back)),
+                        "set back to REFUEL: one return sound: " + heard);
+
+                heard.clear();
+                s.sneak(true);
+                check(helper, s.operate(sw, OperateAction.PRESS, 1) && !data.keyIn && sw.output(0) == 1.0 && heard.isEmpty(),
+                        "taking the key out is silent: " + heard);
+                s.sneak(false);
+                s.hands(ItemStack.EMPTY, ItemStack.EMPTY);
+                check(helper, !s.operate(sw, OperateAction.PRESS, 1) && sw.output(0) == 1.0 && heard.isEmpty(), "refused again with the key out: silent: " + heard);
+                s.hands(ItemStack.EMPTY, cut(CODE_A));
+                check(helper, s.operate(sw, OperateAction.TURN, 1) && sw.output(0) == 2.0 && !data.keyIn && heard.equals(List.of(turn)),
+                        "a scroll with the key in hand turns it and sounds: " + heard);
+            } finally {
+                AlarmSounds.setObserver(null);
+            }
         });
     }
 

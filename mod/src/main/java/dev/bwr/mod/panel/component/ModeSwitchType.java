@@ -190,6 +190,12 @@ public final class ModeSwitchType extends PanelInputType {
         data.position = next;
         markSaved(context);
         if (next != before) {
+            // one sound for an accepted turn: clockwise (toward RUN) the turn sound, counter-clockwise (toward SHUTDOWN) the return sound
+            if (next > before) {
+                dev.bwr.mod.alarm.AlarmSounds.modeSwitchTurn(context.level(), context.owner().getBlockPos());
+            } else {
+                dev.bwr.mod.alarm.AlarmSounds.modeSwitchReturn(context.level(), context.owner().getBlockPos());
+            }
             context.setOutput(0, next);
             for (int i = 0; i < ModeSwitchData.POSITIONS; i++) {
                 context.setOutput(1 + i, i == next ? 1.0 : 0.0);

@@ -21,6 +21,9 @@ public final class BwrSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CONTACTOR_CLICK = register("contactor_click");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONTROL_SWITCH_DETENT = register("control_switch_detent");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONTROL_SWITCH_RETURN = register("control_switch_return");
+    /** The Reactor Mode Switch turned one position clockwise (toward RUN) and back counter-clockwise: synthesised by tools-make-alarm-sounds.py. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MODE_SWITCH_TURN = register("mode_switch_turn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MODE_SWITCH_RETURN = register("mode_switch_return");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREAKER_CLOSE = register("breaker_close");
     public static final DeferredHolder<SoundEvent, SoundEvent> BREAKER_TRIP = register("breaker_trip");
     public static final DeferredHolder<SoundEvent, SoundEvent> PUMP_MOTOR = register("pump_motor");
