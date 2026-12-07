@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### the Motor-Operated Water Valve is remodelled: an electric actuator and a valve limit switch box
+
+- **New model, same block.** The Motor-Operated Water Valve (`bwr:motor_operated_water_valve`) was remade in Blender as a proper motor-operated valve: a flanged body in the water pipe's light blue, and on it an electric actuator (a worm gear case over the stem, a finned grey motor lying along the pipe on one side, a small red declutch handwheel with its lever on the other). Its flanges are now the size of the pipe's own port flange, so a pipe laid against it makes a bolted flange pair, and an unconnected flange shows its open bore. The flanges, the four facings and the one-block footprint are where they were, so every water line still connects. Old worlds load unchanged: the block id, the facing and the saved data are the same.
+- **It shows its position now.** On a bracket over the stem is a valve limit switch box, the same one as on the Lube Oil Valve: a black cast housing with four cover screws, a conduit boss, and a clear dome. Under the dome a drum turns with the valve's real position, a quarter turn from shut to open, smoothly over the 20 s of a stroke: **SHUT** (white on green) when shut, **OPEN** (white on red) when wide open, part turned on a throttled valve. The dome has two windows, towards the two sides of the pipe; its other two quarters are blacked out so a window never shows the wrong word. The drum's top shows the same colours. There is no percentage scale or pointer; panels, signals, computers and the right-click text give the number as before.
+- **Nothing the valve does has changed:** the 20 s stroke, 50 FE/t, the 20 000 FE buffer, proportional redstone, the panel, wrench and computer commands, the fail positions, flow and isolation are as they were. The valve's position is now sent to clients (it was not before): about two small updates a second while it moves, one when it stops, none at rest. The handwheel is a detail and does not turn.
+- **The outline is a little wider** (13 of 16 across the pipe, was 10), to cover the flanges, the motor and the handwheel. Along the pipe and in height it is the whole block, as before.
+- The inventory icon is rendered from the new model. The Cavity Drain Port, which is built by the same script, is unchanged.
+- Tests: no existing assertion, expected value or test list changed. New `WaterValveSyncTests` (the clients are told an opening and a closing stroke in steps and its exact end; a valve that stops between steps tells its exact position; a loaded valve tells once; the save keeps the position and has only the keys it always had) and seven new pictures with their checks at the end of the `pipes` client check (`WaterValveShots`: models baked, the drum drawn and turning, a stroke followed by the client).
+
 ## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.

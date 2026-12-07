@@ -60,7 +60,10 @@ and steel banding, the duplex oil filter's pipework) are in [`art/pipe-review/`]
   - the steam pipe's outline and collision shapes are not 12 px and 8 px;
   - the lube oil fixtures fail the same tests (a flange where an oil pipe meets a turbine port, none between pipes, the brown paint
     and plain flanges, the pipe model wrapped for port flanges) or the Lube Oil Valve's open and shut states do not reach the client or
-    draw alike (the valve is opened on the server mid-check and the client must show it).
+    draw alike (the valve is opened on the server mid-check and the client must show it);
+  - the Motor-Operated Water Valve's fixtures fail theirs (`WaterValveShots`, the last seven pictures: four valves in a water line; body, drum
+    and item baked, the drum's renderer on the valve, the pipes flanged to it, the drum drawn and turning with the position, and a stroke run
+    by the server followed by the client's drum to exactly open).
 
   The model check (`PumpModelCheck`) still asserts that every state of all three pipes has tinted paint and plain metal, and that the
   Lube Oil Valve has a model in every state.
