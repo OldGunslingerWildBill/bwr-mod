@@ -56,10 +56,12 @@ escutcheon and a cast bronze key-lock lever handle (188 + 175 + 27 faces). Its
 shape and layout follow a reference render the owner supplied.
 - `body`: a 3.4" square plate in the standard plate's style (3/16" thick, bright
   bevelled edge, four corner screws) with a raised octagonal centre (apothem
-  1.52", 0.04" high, a corner at 12 o'clock so each detent faces a flat). The
-  shaft is at the plate's centre.
+  1.30", 0.04" high, a corner at 12 o'clock so each detent faces a flat). Its
+  corners are 0.29" inside the plate's edge and well clear of the corner
+  screws, so there is a border of plate all round it. The shaft is at the
+  plate's centre.
 - `handle`: one bronze casting with **one flat front face**. A round hub
-  (1.2" diameter) over the shaft, a short tapered nose cut off square (a flat end 0.32" wide, 0.96" from
+  (1.2" diameter) over the shaft, a short tapered nose cut off square (a flat end 0.32" wide, 0.87" from
   the shaft, facing the selected legend) that is the pointer by its shape alone, and opposite it the casting
   tapers into a long round lever arm that ends 2.5" from the shaft, about
   twice the hub's diameter. On the flat face there is only a shallow ring
@@ -136,15 +138,15 @@ These are text anchors only; the game draws the legends.
 - **mode_key:** `pos1` S/D, `pos2` REFUEL, `pos3` START & (with `pos3b` HOT
   STBY), `pos4` RUN, the default legends, on
   the octagon at the nose's bearings -67.5, -22.5, +22.5, +67.5 from the shaft,
-  h 0.11, centred, and each **rotated by its bearing** (`rot` -67.5, -22.5,
+  centred, and each **rotated by its bearing** (`rot` -67.5, -22.5,
   +22.5, +67.5) so the text lies along the arc, parallel to its octagon flat,
-  as in the reference. `pos1`, `pos2`, `pos4` are at radius 1.27". Each has
-  about 1.0" of length before the next legend's sector. The owner chose "S/D"
-  for the first position; SHUTDOWN (about 0.74" in the game's font at h 0.11)
-  would fit too.
+  as in the reference. `pos1`, `pos2`, `pos4` are at radius 1.11", h 0.11.
+  Every legend lies wholly on the octagon and clear of the nose (whose end is
+  0.87" out). Each has about 0.9" of length on its flat.
   For a two-line legend ("START &" / "HOT STBY") there are two anchors on the
-  same bearing: `pos3` at radius 1.36" is the first (outer) line and `pos3b`
-  at radius 1.18" the second. A one-line STARTUP goes on `pos3` alone. The
+  same bearing, both h 0.10: `pos3` at radius 1.185" is the first (outer)
+  line and `pos3b` at radius 1.035" the second. A one-line STARTUP goes on
+  `pos3` alone. The
   label format has no line break, hence the second anchor. There is **no
   `caption` anchor**: the switch carries no title (the mod's nameplate
   component does that).
