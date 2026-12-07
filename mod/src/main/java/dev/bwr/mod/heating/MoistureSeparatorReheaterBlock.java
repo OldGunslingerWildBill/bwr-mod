@@ -54,7 +54,7 @@ public class MoistureSeparatorReheaterBlock extends HeatingEquipmentBlock {
     @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new MoistureSeparatorReheaterBlockEntity(p, s); }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
-        return ticker(l, t, BwrBlockEntities.MOISTURE_SEPARATOR_REHEATER.get());
+        return dev.bwr.mod.TickProbe.wrap(ticker(l, t, BwrBlockEntities.MOISTURE_SEPARATOR_REHEATER.get()));
     }
 
     @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {

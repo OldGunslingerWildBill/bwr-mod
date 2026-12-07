@@ -32,7 +32,7 @@ public abstract class FeedwaterHeaterBlock extends HeatingEquipmentBlock {
     @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new FeedwaterHeaterBlockEntity(p, s); }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
-        return ticker(l, t, BwrBlockEntities.FEEDWATER_HEATER.get());
+        return dev.bwr.mod.TickProbe.wrap(ticker(l, t, BwrBlockEntities.FEEDWATER_HEATER.get()));
     }
 
     @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {

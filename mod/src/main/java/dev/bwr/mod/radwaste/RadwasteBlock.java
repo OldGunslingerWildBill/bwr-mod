@@ -49,7 +49,7 @@ public abstract class RadwasteBlock extends BigMachineBlock implements ProcessAs
     @SuppressWarnings("unchecked")
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
         if (l.isClientSide() || t != type()) return null;
-        return (lv, p, st, be) -> { if (be instanceof RadwasteBlockEntity r && r.ticks()) r.serverTick(lv); };
+        return dev.bwr.mod.TickProbe.wrap((lv, p, st, be) -> { if (be instanceof RadwasteBlockEntity r && r.ticks()) r.serverTick(lv); });
     }
 
     // ---- ProcessAssembly: water flanges for the pipe survey
