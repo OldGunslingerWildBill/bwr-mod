@@ -1,0 +1,47 @@
+newmtl mat_0
+Kd 0.260067 0.2717 0.282779
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_1
+Kd 0.234795 0.395881 0.49561
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_2
+Kd 0.506386 0.516881 0.527113
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_3
+Kd 0.722027 0.735357 0.748379
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_4
+Kd 0.303532 0.473121 0.574871
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_5
+Kd 0.906332 0.665185 0.151704
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_6
+Kd 0.609712 0.537099 0.34919
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_7
+Kd 0.112075 0.112075 0.123158
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_8
+Kd 0.865042 0.701411 0.33183
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_9
+Kd 0.34919 0.357491 0.365565
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_10
+Kd 0.767376 0.151704 0.128354
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_11
+Kd 0.189748 0.735357 0.313304
+map_Kd minecraft:block/white_concrete
