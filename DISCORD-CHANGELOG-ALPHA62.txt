@@ -9,7 +9,7 @@ Realistic BWR 0.1.0-alpha.62 — Control panels, annunciator boxes and the feedw
 • Feedwater heaters and MSR with the real drain cascade on steam lines, condenser inlets anywhere on the shell, and a cascade valve whose bypass goes to the condenser.
 • Feed pump turbine: lube oil from the main system with a new auxiliary oil pump, a reheat steam inlet, exhaust into the heater cascade.
 • Real-size oil filter (3x3x1 duplex) and aux oil pump; old ones kept.
-• Lube Oil Valve: gear-operated hand valve, 12 positions (scroll), valve limit switch box on top. Generator Cooling Skid at full size (5x3x2).
+• Lube Oil Valve: gear-operated, 12 positions (scroll); it and the water valve get a valve limit switch box (OPEN/SHUT). Generator Cooling Skid at full size (5x3x2).
 • RHR, fuel pool and RWCU heat exchangers: heat follows the water flow, no fixed MW caps.
 • New pipe monitors for water and lube oil lines, with alarms.
 • Performance: lighter server ticks and renderer fixes.
