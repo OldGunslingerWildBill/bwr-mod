@@ -237,12 +237,15 @@ final class PlantSignals {
 
     static dev.bwr.mod.signal.SignalProvider powerModule(PowerModuleBlockEntity be) { return be.block().generator() ? GENERATOR.bind(be) : TURBINE.bind(be); }
 
-    /** The Lube Oil Valve: its two limit switches and the turn command (TURBINE-AUX.md). */
+    /** The Lube Oil Valve: its two limit switches, its position (12 steps) and the commands (TURBINE-AUX.md). */
     static final Schema<dev.bwr.mod.power.LubeOilValveBlockEntity> LUBE_OIL_VALVE = new Schema<dev.bwr.mod.power.LubeOilValveBlockEntity>()
             .bool("open", "Open limit switch made (valve open)", dev.bwr.mod.power.LubeOilValveBlockEntity::limitOpen)
             .bool("closed", "Closed limit switch made (valve shut)", dev.bwr.mod.power.LubeOilValveBlockEntity::limitClosed)
             .number("position", "Valve position", "fraction open", 0, 1, dev.bwr.mod.power.LubeOilValveBlockEntity::position)
-            .toggle("open", "Open / close", (be, v) -> { be.setOpen(v >= 0.5); return true; });
+            .level("step", "Valve step (0 shut to 11 wide open)", "notch", 0, dev.bwr.mod.power.LubeOilValveBlock.MAX_STEP, be -> (double) be.step())
+            .toggle("open", "Open / close", (be, v) -> { be.setOpen(v >= 0.5); return true; })
+            .command("step", "Set the step (0 shut to 11 wide open)", Kind.LEVEL, 0, dev.bwr.mod.power.LubeOilValveBlock.MAX_STEP,
+                    (be, v) -> { be.setStep((int) Math.round(v)); return true; });
 
     /** The Main Oil Tank. Its pumps are the player's switches. */
     static final Schema<TurbineAuxBlockEntity> OIL_TANK = new Schema<TurbineAuxBlockEntity>()

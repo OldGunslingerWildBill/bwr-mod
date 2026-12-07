@@ -103,6 +103,24 @@ public final class PanelPayloads {
     }
 
     /**
+     * The mouse wheel turned on a hand valve in the world (the Lube Oil Valve's handwheel), with the wheel key held, as on a panel
+     * knob: {@code notches} is +1 (scroll up, open one step) or -1 (down, shut one step). The server checks the player like an
+     * {@link Operate} and moves at most one step a packet ({@code LubeOilValveBlock.wheel}).
+     */
+    public record HandwheelTurn(BlockPos pos, int notches) implements CustomPacketPayload {
+        public static final Type<HandwheelTurn> TYPE = new Type<>(BwrMod.id("handwheel_turn"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, HandwheelTurn> STREAM_CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, HandwheelTurn::pos,
+                ByteBufCodecs.VAR_INT, HandwheelTurn::notches,
+                HandwheelTurn::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /**
      * Press / release / turn / set on an input component. {@code action} is an OperateAction ordinal. {@code seq} stamps the
      * presses and releases of a held control in the order the player made them (0: unstamped, a program or an old client);
      * the server uses it to throw away a press that reaches it after the release of the same hold

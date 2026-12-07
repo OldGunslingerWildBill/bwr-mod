@@ -236,6 +236,32 @@ public final class RftOilTests {
         });
     }
 
+    @GameTest(template = "empty", templateNamespace = "bwroil", batch = "rftoil9", timeoutTicks = 200)
+    public static void aThrottledOilValveGivesTheFeedPumpTurbineThatShareOfItsOil(GameTestHelper h) {
+        run(h, 4360, f -> {
+            f.loop(10_000);
+            f.feed();
+            f.pump.setRftPump(true);
+            f.run(1.0, 40);
+            double full = f.rft.getOilFlow();
+            h.assertTrue(full > 0 && f.rft.getOilFilm() == 1.0, "no valve: the full flow, " + full);
+            // A Lube Oil Valve in the supply line, wide open: nothing changes.
+            var pos = f.at(0, 0, 3);
+            f.l.setBlock(pos, BwrBlocks.LUBE_OIL_VALVE.get().defaultBlockState().setValue(LubeOilValveBlock.FACING, Direction.NORTH), 3);
+            var valve = (dev.bwr.mod.power.LubeOilValveBlockEntity) f.l.getBlockEntity(pos);
+            f.run(1.0, 5);
+            h.assertTrue(Math.abs(f.rft.getOilFlow() - full) < 1e-9, "a wide open valve passes everything: " + f.rft.getOilFlow());
+            // Each step passes its share, of the auxiliary pump's oil and of the shaft pump's (it draws through the same line).
+            for (int step = 11; step >= 0; step--) {
+                valve.setStep(step);
+                f.run(1.0, 5);
+                h.assertTrue(Math.abs(f.rft.getOilFlow() - full * step / 11.0) < 1e-9, "step " + step + " passes " + step + "/11: " + f.rft.getOilFlow() + " of " + full);
+            }
+            h.assertTrue(f.rft.getOilPressurePsig() == 0 && f.rft.isOilPiped(), "shut starves it, as before");
+            h.assertTrue(f.pump.rftPumpOn(), "and nothing switched the pump");
+        });
+    }
+
     @GameTest(template = "empty", templateNamespace = "bwroil", batch = "rftoil4", timeoutTicks = 200)
     public static void lostOilWipesTheBearingsAndTheShaftSeizes(GameTestHelper h) {
         run(h, 4120, f -> {

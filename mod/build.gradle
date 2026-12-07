@@ -204,6 +204,8 @@ neoForge {
             // Main steam valve pictures (MSIV and safety relief valve, shut and open, piped): -PbwrSteamValveShots=<label> saves run/turbineModelCheck/steam-valve-shots/<label>/ (SteamValveShots).
             // Water and steam pipe pictures (straights, corners, tees, six-ways, machine ports, a turbine hall, dyes): -PbwrPipeShots=<label> saves run/turbineModelCheck/pipe-shots/<label>/ (PipeShots).
             if (project.hasProperty('bwrPipeShots')) jvmArguments.add('-Dbwr.pipeShots=' + project.property('bwrPipeShots'))
+            // The Lube Oil Valve on a client: scrolled with the wheel key, its handwheel, pointer and dome indicator animated, pictures and frames in run/turbineModelCheck/oil-valve-shots/ (OilValveShots).
+            if (project.hasProperty('bwrOilValveShots')) jvmArguments.add('-Dbwr.oilValveShots=true')
             if (project.hasProperty('bwrSteamValveShots')) jvmArguments.add('-Dbwr.steamValveShots=' + project.property('bwrSteamValveShots'))
             // Condensate tank and recirculation nozzle pictures: -PbwrTankNozzleShots=<label> saves run/turbineModelCheck/tank-nozzle-shots/<label>/ (TankNozzleShots).
             if (project.hasProperty('bwrTankNozzleShots')) jvmArguments.add('-Dbwr.tankNozzleShots=' + project.property('bwrTankNozzleShots'))

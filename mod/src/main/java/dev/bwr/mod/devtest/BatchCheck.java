@@ -52,6 +52,7 @@ public final class BatchCheck {
         put("machine", "bwr.machineRenderCheck");
         put("vacuum", "bwr.vacuumShotsCheck");
         put("pipes", "bwr.pipeShots=a61");
+        put("oilvalve", "bwr.oilValveShots");
         put("cooling", "bwr.coolingPanelCheck");
         put("aux", "bwr.turbineAuxCheck");
         put("shellhx", "bwr.shellExchangerCheck");
