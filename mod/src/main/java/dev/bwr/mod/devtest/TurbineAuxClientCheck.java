@@ -47,7 +47,7 @@ public final class TurbineAuxClientCheck {
     /** x, y, z, yaw, pitch of the camera relative to the root for the four pictures of the world. */
     private static final double[][] CAMERA = {{13, 6, 13, 135, 18}, {4, 2.5, 7.5, 142, 16}, {8.5, 2.5, 3.5, 135, 14}, {4, 2.5, -7.5, 38, 16},
             // the full-size Oil Filter Housing: in a pipe run seen from the front, and bolted on a tank seen from the tank's side
-            {-8, 2.3, 16.6, 180, 9}, {11.2, 2.7, 8.0, 52, 17}};
+            {-8, 2.1, 15.7, 180, 8}, {11.6, 2.9, 7.6, 51, 30}};
     /** The two full-size housings of the last two pictures: in-line (both covers shut, A in service) and on a tank (B in service, A open for a change). */
     private static final BlockPos BIG_LINE = ROOT.offset(-8, 0, 11), BIG_TANK = ROOT.offset(8, 0, 10);
     private static int camera(int stage) { return stage < 4 ? stage : stage - 6; }

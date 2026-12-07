@@ -1,5 +1,5 @@
 {
-  "parent": "bwr:block/turbine_aux/rft_aux_oil_pump/body",
+  "parent": "bwr:block/turbine_aux/rft_aux_oil_pump/whole",
   "display": {
     "gui": {
       "rotation": [

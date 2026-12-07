@@ -1,19 +1,35 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,cell=0": {
       "model": "bwr:block/turbine_aux/rft_aux_oil_pump/body",
       "y": 0
     },
-    "facing=east": {
+    "facing=north,cell=1": {
+      "model": "bwr:block/turbine_aux/rft_aux_oil_pump/motor",
+      "y": 0
+    },
+    "facing=east,cell=0": {
       "model": "bwr:block/turbine_aux/rft_aux_oil_pump/body",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,cell=1": {
+      "model": "bwr:block/turbine_aux/rft_aux_oil_pump/motor",
+      "y": 90
+    },
+    "facing=south,cell=0": {
       "model": "bwr:block/turbine_aux/rft_aux_oil_pump/body",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,cell=1": {
+      "model": "bwr:block/turbine_aux/rft_aux_oil_pump/motor",
+      "y": 180
+    },
+    "facing=west,cell=0": {
       "model": "bwr:block/turbine_aux/rft_aux_oil_pump/body",
+      "y": 270
+    },
+    "facing=west,cell=1": {
+      "model": "bwr:block/turbine_aux/rft_aux_oil_pump/motor",
       "y": 270
     }
   }

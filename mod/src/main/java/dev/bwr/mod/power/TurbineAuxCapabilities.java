@@ -29,6 +29,10 @@ public final class TurbineAuxCapabilities {
             var block = (TurbineAuxBlock) state.getBlock();
             return block.dcFace(state, side) ? be.dcEnergy : block.acFace(state, side) ? be.acEnergy : null;
         });
+        // The auxiliary oil pump set's motor cell has no block entity: FE on its free faces goes to the pump cell's bus (TURBINE-DRIVEN-PUMPS.md).
+        event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) ->
+                state.getBlock() instanceof RftAuxOilPumpBlock set ? set.motorEnergy(level, pos, state, side) : null,
+                dev.bwr.mod.registry.BwrBlocks.RFT_AUX_OIL_PUMP.get());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BwrBlockEntities.TURBINE_AUX.get(), (be, side) -> {
             if (side == null) return null;
             var state = be.getBlockState();
