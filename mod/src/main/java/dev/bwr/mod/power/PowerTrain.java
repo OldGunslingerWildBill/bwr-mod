@@ -10,7 +10,28 @@ import java.util.*;
 public final class PowerTrain {
     public static final int MAX_MODULES=32;
     private PowerTrain() {}
+    /** How often a remembered train is read again from the world even when nothing said it changed (chunks loading or unloading around it). */
+    private static final int RECHECK_TICKS=20;
+    /**
+     * The train this section is in. Remembered on the section until any machine is placed or removed (AssemblyMemo.epoch), any section's wreck changes
+     * (a shear or a rebuild), a remembered member is removed, or {@link #RECHECK_TICKS} pass; otherwise the walk (a search with a TreeMap, per section per tick)
+     * would give the same answer again. The list is immutable and the same instance until it is rebuilt.
+     */
     public static List<PowerModuleBlockEntity> members(PowerModuleBlockEntity start) {
+        var level=start.getLevel();
+        if(level==null||level.isClientSide())return findMembers(start);
+        long now=level.getGameTime();var cached=start.trainCache;
+        if(cached!=null&&now>=start.trainCacheTick&&now-start.trainCacheTick<RECHECK_TICKS
+                &&start.trainCacheEpoch==dev.bwr.mod.eccs.AssemblyMemo.epoch()&&start.trainCacheShear==PowerModuleBlockEntity.shearVersion&&!start.isRemoved()) {
+            boolean intact=true;
+            for(int i=0;i<cached.size();i++)if(cached.get(i).isRemoved()){intact=false;break;}
+            if(intact)return cached;
+        }
+        var found=findMembers(start);
+        start.trainCache=found;start.trainCacheTick=now;start.trainCacheEpoch=dev.bwr.mod.eccs.AssemblyMemo.epoch();start.trainCacheShear=PowerModuleBlockEntity.shearVersion;
+        return found;
+    }
+    private static List<PowerModuleBlockEntity> findMembers(PowerModuleBlockEntity start) {
         var level=start.getLevel();Map<BlockPos,PowerModuleBlockEntity> found=new TreeMap<>();
         var queue=new ArrayDeque<PowerModuleBlockEntity>();queue.add(start);
         while(!queue.isEmpty()) {
@@ -38,18 +59,26 @@ public final class PowerTrain {
         var train=members(start);
         if(train.isEmpty()){start.lastTick=now;start.hasWorkLoad=false;start.resetReadouts();start.status="Incomplete or over 32 modules";return;}
         // If a train was joined after one half already ran this tick, only unprocessed modules can act.
-        var active=train.stream().filter(m->m.lastTick!=now).toList();
-        var generators=active.stream().filter(m->m.block().generator()).toList();
+        var active=new ArrayList<PowerModuleBlockEntity>(train.size());
+        var generators=new ArrayList<PowerModuleBlockEntity>(2);
+        for(int i=0;i<train.size();i++){var m=train.get(i);if(m.lastTick!=now)active.add(m);}
+        for(int i=0;i<active.size();i++){var m=active.get(i);if(m.block().generator())generators.add(m);}
         // Each module owns only its share of rotor energy. Never clone the fastest
         // rotor's energy into a newly attached stationary train.
-        double inertia=active.stream().mapToDouble(PowerModuleBlockEntity::shaftInertia).sum();
-        var coupling=ShaftDynamics.couple(active.stream().mapToDouble(PowerModuleBlockEntity::shaftInertia).toArray(),
-                active.stream().mapToDouble(m->m.rpm).toArray());
+        double[] inertias=new double[active.size()],rpms=new double[active.size()];
+        double inertia=0;
+        for(int i=0;i<inertias.length;i++){var m=active.get(i);inertias[i]=m.shaftInertia();rpms[i]=m.rpm;inertia+=inertias[i];}
+        var coupling=ShaftDynamics.couple(inertias,rpms);
         double rpm=coupling.rpm();
-        int hp=(int)train.stream().filter(m->m.block().highPressure()).count();
-        int lp=(int)train.stream().filter(m->m.block().kind()==dev.bwr.mod.eccs.PumpAssemblyBlock.Kind.LP_TURBINE).count();
-        boolean connectedGenerator=train.stream().anyMatch(m->m.block().generator());
-        for(var m:active){m.beginAccounting();m.lastTick=now;m.hasWorkLoad=connectedGenerator;m.resetReadouts();m.rpm=rpm;m.hpCount=hp;m.lpCount=lp;m.generatorCount=(int)train.stream().filter(n->n.block().generator()).count();m.status=connectedGenerator?"Ready":"No generator attached";}
+        int hp=0,lp=0,generatorCount=0;
+        for(int i=0;i<train.size();i++){
+            var m=train.get(i);
+            if(m.block().highPressure())hp++;
+            if(m.block().kind()==dev.bwr.mod.eccs.PumpAssemblyBlock.Kind.LP_TURBINE)lp++;
+            if(m.block().generator())generatorCount++;
+        }
+        boolean connectedGenerator=generatorCount>0;
+        for(var m:active){m.beginAccounting();m.lastTick=now;m.hasWorkLoad=connectedGenerator;m.resetReadouts();m.rpm=rpm;m.hpCount=hp;m.lpCount=lp;m.generatorCount=generatorCount;m.status=connectedGenerator?"Ready":"No generator attached";}
         double work=0;
         // HP output can feed LP immediately, independent of block-entity insertion order.
         for(boolean high:new boolean[]{true,false})for(var m:active)if(!m.block().generator()&&m.block().highPressure()==high)
@@ -62,13 +91,20 @@ public final class PowerTrain {
         // Reverse power (TURBINE-MAINTENANCE.md): a generator whose grid tie breaker is closed, turning within 1 Hz of synchronous
         // speed, is held in step by the grid. When the steam does less work than the train's windage and friction, the grid makes up
         // the rest: the generator runs as a motor, delivers nothing and draws that power. Nothing opens the breaker for the player.
-        boolean gridOn=connectedGenerator&&generators.stream().anyMatch(g->g.gridHeld(now)&&!g.islanded());
+        boolean gridOn=false;
+        if(connectedGenerator)for(int i=0;i<generators.size();i++){var g=generators.get(i);if(g.gridHeld(now)&&!g.islanded()){gridOn=true;break;}}
         boolean held=gridOn&&Math.abs(rpm-ShaftDynamics.RATED_RPM)<=TurbineBlades.SYNC_HOLD_RPM;
         // Below the hold window a closed breaker is a short on a stalled machine: the grid drives it up like an induction motor, a constant
         // accelerating torque (TurbineBlades.asyncDriveKJ), until the shaft reaches the window or comes apart at its destruct speed.
         // Only a close below the window arms a destruct speed (GridTieBlockEntity.closeBreaker); a breaker closed in step that later sags under
         // the window (more load than steam) is not driven up for free: with nothing armed there is no stalled-motor pull.
-        boolean stalled=gridOn&&generators.stream().anyMatch(g->g.destructRpm()>0)&&active.stream().noneMatch(PowerModuleBlockEntity::seized)&&rpm<ShaftDynamics.RATED_RPM-TurbineBlades.SYNC_HOLD_RPM;
+        boolean stalled=false;
+        if(gridOn&&rpm<ShaftDynamics.RATED_RPM-TurbineBlades.SYNC_HOLD_RPM){
+            boolean armed=false,anySeized=false;
+            for(int i=0;i<generators.size();i++)if(generators.get(i).destructRpm()>0){armed=true;break;}
+            if(armed)for(int i=0;i<active.size();i++)if(active.get(i).seized()){anySeized=true;break;}
+            stalled=armed&&!anySeized;
+        }
         // Infinite bus: a generator on a closed breaker inside the hold window (and not islanded on an add-on's load) is locked to the
         // grid at synchronous speed. Steam above the train's losses becomes electrical output, up to the generator's limit; a deficit is
         // motored (below). The excess over the limit goes into the grid, not into the shaft: the turbine cannot overspeed on line.
@@ -116,7 +152,9 @@ public final class PowerTrain {
         // A mid-tick connection can include a half already processed. Couple it
         // once after the new half's step; never repeat steam or electrical work.
         if(active.size()!=train.size()) {
-            var joined=ShaftDynamics.couple(train.stream().mapToDouble(PowerModuleBlockEntity::shaftInertia).toArray(),train.stream().mapToDouble(m->m.rpm).toArray());
+            double[] allInertia=new double[train.size()],allRpm=new double[train.size()];
+            for(int i=0;i<allInertia.length;i++){allInertia[i]=train.get(i).shaftInertia();allRpm[i]=train.get(i).rpm;}
+            var joined=ShaftDynamics.couple(allInertia,allRpm);
             for(var m:train){m.rpm=joined.rpm();m.trainLossKJ+=joined.lossKJ();m.setChanged();}
         }
         for(var m:active){m.pushOutputs();m.setChanged();}

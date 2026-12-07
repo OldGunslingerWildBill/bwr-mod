@@ -7,6 +7,7 @@ Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" wh
 ### performance: big machines are asked once a tick
 
 - **A pump or turbine is read once a tick, not on every question.** Whether a multi-block machine is whole used to read all its cells (up to 250) each time a cable, panel, pipe, ComputerCraft call or the turbine train asked. The answer is now remembered for the rest of the game tick and forgotten the moment any cell of a machine is placed or removed, so a break is seen at once. Measured with the tick probe: a recirculation pump's cable traffic 66 to 3 us a tick, panel signal reads of pumps 17 to 0.5 us, the panel sampler 85 to 22 us a tick, the turbine train in a hall without heaters 584 to 377 us. No save change.
+- **The turbine train is worked out once, not every tick.** Which sections share a shaft is remembered on each section (and so is which HP, nozzle or moisture separator feeds an LP, with the valve answers it was built from) until any machine is placed or removed, a section is wrecked, sheared or rebuilt, a pipe or valve changes, or 20 ticks pass; the per-tick lists and streams are loops. The mid-tick join of two half-trains works as before. Measured in the 5-module turbine hall test: PowerTrain.tick 1222 to 514 us and 45 to 29 KB a tick with five heaters. A reactor nozzle that newly joins the header is picked up at once; one added to the pipe network, within one second.
 
 ### the Oil Filter Housing at full size (3 x 3 x 1)
 

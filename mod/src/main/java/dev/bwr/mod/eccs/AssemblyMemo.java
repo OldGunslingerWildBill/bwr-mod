@@ -12,13 +12,16 @@ import java.util.HashMap;
  * bumps {@link #changed()}, which drops every remembered answer, so a break in the middle of a tick is seen by the next caller.
  * Server thread only; the client and unloaded levels are never memoised. Nothing is saved.
  */
-final class AssemblyMemo {
+public final class AssemblyMemo {
     private record Entry(Level level, long tick, BlockState state, boolean whole) {}
     private static final HashMap<Long, Entry> ENTRIES = new HashMap<>();
     private static int epoch;
     private static int entriesEpoch;
 
     private AssemblyMemo() {}
+
+    /** Changes whenever any assembly cell is placed or removed on the server; anything derived from the shape of machines is stale when it moves. */
+    public static int epoch() { return epoch; }
 
     /** An assembly cell was placed, replaced or removed: every remembered answer is stale. */
     static void changed(Level level) {

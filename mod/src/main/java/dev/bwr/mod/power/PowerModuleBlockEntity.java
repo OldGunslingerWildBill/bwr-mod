@@ -25,6 +25,12 @@ public class PowerModuleBlockEntity extends BlockEntity {
     public static final int ENERGY_CAPACITY=2_000_000_000, WATER_CAPACITY=20_000;
     final SteamInventory inlet=new SteamInventory(200), exhaust=new SteamInventory(400);
     long lastTick=Long.MIN_VALUE;
+    /** Bumped whenever any section's wreck state changes (a shear or a rebuild changes who is in a train). Server thread. */
+    static int shearVersion;
+    /** PowerTrain.members, kept until a machine is placed or removed, a wreck changes, a member is removed or 20 ticks pass. */
+    /** PowerSteamNetwork.sources' remembered answer for this section (see there). */
+    Object sourcesCache;
+    List<PowerModuleBlockEntity> trainCache;long trainCacheTick;int trainCacheEpoch,trainCacheShear;
     boolean hasWorkLoad;
     private long exhaustLedgerTick=Long.MIN_VALUE;
     private double exhaustOfferedKg;
@@ -151,7 +157,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         if(block().generator())return;
         int w=lp()?level:Math.min(level,WRECK_BURST);
         if(w<=wreck)return;
-        wreck=w;setChanged();refreshOpen();syncMaintenance();
+        wreck=w;shearVersion++;setChanged();refreshOpen();syncMaintenance();
     }
     void markDiscBurst(){discBurst=true;setChanged();}
     /** The rotor half of {@code flow} broke loose: the coupling is sheared and the casing blown out at that end. */
@@ -165,7 +171,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
     /** A good hood is back on (the crane's COVER ON): the holes a blade tore were patched with the casing open, and a holed casing is whole. */
     public void fitHood(){
         if(!lp())return;
-        java.util.Arrays.fill(holes,Double.NaN);if(wreck==WRECK_HOLED)wreck=WRECK_NONE;setChanged();syncMaintenance();
+        java.util.Arrays.fill(holes,Double.NaN);if(wreck==WRECK_HOLED){wreck=WRECK_NONE;shearVersion++;}setChanged();syncMaintenance();
     }
     /** Why the section cannot be rebuilt with a Turbine Rebuild Kit now, or null. */
     public net.minecraft.network.chat.Component rebuildProblem(){
@@ -189,7 +195,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
     }
     /** Rebuilds the section with a kit (the caller checked {@link #rebuildProblem}): casing, bearings, couplings and glands as new; the blade sections are the crane's. */
     public void rebuild(){
-        wreck=WRECK_NONE;discBurst=false;seized=false;java.util.Arrays.fill(holes,Double.NaN);
+        wreck=WRECK_NONE;shearVersion++;discBurst=false;seized=false;java.util.Arrays.fill(holes,Double.NaN);
         damage=0;bow=0;bearingC=TurbineAux.AMBIENT_C;
         setChanged();refreshOpen();syncMaintenance();
     }
@@ -694,7 +700,7 @@ public class PowerModuleBlockEntity extends BlockEntity {
         if(anyHole())t.put("Holes",doubles(holes));
     }
     private void loadWreck(CompoundTag t){
-        wreck=Math.max(WRECK_NONE,Math.min(WRECK_SHAFT_OUT,t.getByte("Wreck")));discBurst=t.getBoolean("DiscBurst");brokenFlow=t.getByte("BrokenFlow")&1;
+        int loadedWreck=Math.max(WRECK_NONE,Math.min(WRECK_SHAFT_OUT,t.getByte("Wreck")));if(loadedWreck!=wreck)shearVersion++;wreck=loadedWreck;discBurst=t.getBoolean("DiscBurst");brokenFlow=t.getByte("BrokenFlow")&1;
         java.util.Arrays.fill(holes,Double.NaN);
         var l=t.getList("Holes",6);for(int f=0;f<holes.length&&f<l.size();f++){double a=l.getDouble(f);holes[f]=Double.isFinite(a)?a:Double.NaN;}
     }
