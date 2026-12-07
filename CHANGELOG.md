@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### the Lube Oil Valve is remodelled: a valve limit switch box on top, no percentage scale
+
+- **New model, same block.** The Lube Oil Valve (`bwr:lube_oil_valve`) was remade in Blender. It is still a gear-operated hand valve with a red handwheel on the side of a worm gearbox, and its two flanges are where they were, so every pipe run still connects. Old worlds load unchanged: the positions 0 to 11, the block id and the saved data are the same.
+- **A valve limit switch box is the indicator.** On a bracket on top of the gearbox: a black cast housing with rounded corners, a cover held by four corner screws, a conduit boss with a cable gland and a plug, and a clear dome. Inside the dome a drum turns with the valve: it reads **SHUT** (white on green) when the valve is shut and **OPEN** (white on red) when it is wide open, and stands part turned in between, as the real ones do. The dome has two windows, facing the two sides of the pipe, and the top of the drum shows the same colour, so the state reads from either side and from above.
+- **The 0 / 50 / 100 % scale and its pointer are gone.** Nothing on the valve shows a percentage any more. The action bar still gives the step when you turn the wheel, and panels, signals and computers read the position as before.
+- **The handwheel** has a round rim, four spokes and a spinner knob, and turns as before (hold the wheel key and scroll; right-click runs it fully open or shut).
+- Tests: no existing assertion changed. The two client checks still list `LubeOilValveRenderer.POINTER`; that name now stands for the drum so they compile, and it should be dropped from their lists (asked of the owner).
+
 ## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
