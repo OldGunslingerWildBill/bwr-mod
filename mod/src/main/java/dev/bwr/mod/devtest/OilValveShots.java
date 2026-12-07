@@ -43,12 +43,12 @@ import java.nio.file.Path;
 
 /**
  * The Lube Oil Valve on a real client (TURBINE-AUX.md): its handwheel turned by the mouse wheel the way a player does it, the
- * animation of the handwheel, the scale's pointer and the dome indicator, and the pictures. {@code -PbwrOilValveShots} (or {@code -PbwrCheckBatch=oilvalve}); it writes
+ * animation of the handwheel and the indicator drum under the dome, and the pictures. {@code -PbwrOilValveShots} (or {@code -PbwrCheckBatch=oilvalve}); it writes
  * {@code run/turbineModelCheck/oil-valve-shots/}: {@code oil-valve-positions.png} (five valves at steps 0, 3, 6, 9 and 11),
  * {@code oil-valve-post-indicator.png} (the one at step 6, close up) and {@code frames/frame-NNN.png}, one a tick while a valve is
  * scrolled from shut to wide open (an mp4 is made of them outside the game).
  *
- * <p>What it requires: the body, wheel, pointer, dome and item models are baked and the renderer is the valve's; a scroll with no wheel
+ * <p>What it requires: the body, wheel, dome and item models are baked and the renderer is the valve's; a scroll with no wheel
  * key held leaves the valve alone and is the hotbar's; with the key held each notch up is one step on the server, the event is
  * taken (the hotbar stays), and the client's block state follows; while a step is under way the drawn position is between the two
  * steps (the animation); a twelfth notch at step 11 moves nothing; a notch down shuts one step; the wheel key's press on the
@@ -164,7 +164,7 @@ public final class OilValveShots {
         require(BwrKeys.WHEEL_TURN.getKey().equals(MIDDLE), "the wheel key is not on the middle button by default");
         var missing = mc.getModelManager().getMissingModel();
         var random = RandomSource.create(0);
-        for (var id : new net.minecraft.client.resources.model.ModelResourceLocation[] {LubeOilValveRenderer.WHEEL, LubeOilValveRenderer.POINTER, LubeOilValveRenderer.DOME}) {
+        for (var id : new net.minecraft.client.resources.model.ModelResourceLocation[] {LubeOilValveRenderer.WHEEL, LubeOilValveRenderer.DOME}) {
             var model = mc.getModelManager().getModel(id);
             require(model != missing && !model.getQuads(null, null, random, ModelData.EMPTY, null).isEmpty(), "the moving part " + id + " is not baked");
         }

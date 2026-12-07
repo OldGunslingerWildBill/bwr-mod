@@ -8,7 +8,7 @@
 - **A valve limit switch box is the indicator.** On a bracket on top of the gearbox: a black cast housing with rounded corners, a cover held by four corner screws, a conduit boss with a cable gland and a plug, and a clear dome. Inside the dome a drum turns with the valve: it reads **SHUT** (white on green) when the valve is shut and **OPEN** (white on red) when it is wide open, and stands part turned in between, as the real ones do. The dome has two windows, facing the two sides of the pipe, and the top of the drum shows the same colour, so the state reads from either side and from above.
 - **The 0 / 50 / 100 % scale and its pointer are gone.** Nothing on the valve shows a percentage any more. The action bar still gives the step when you turn the wheel, and panels, signals and computers read the position as before.
 - **The handwheel** has a round rim, four spokes and a spinner knob, and turns as before (hold the wheel key and scroll; right-click runs it fully open or shut).
-- Tests: no existing assertion changed. The two client checks still list `LubeOilValveRenderer.POINTER`; that name now stands for the drum so they compile, and it should be dropped from their lists (asked of the owner).
+- Tests: with the owner's approval the removed pointer part was taken out of the two client checks' part lists (`OilValveShots.verifyModels` and `PipeShots.verifyOil` now list the wheel and the dome). No other existing assertion changed.
 
 ## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
 

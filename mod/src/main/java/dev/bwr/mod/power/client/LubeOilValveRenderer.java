@@ -38,12 +38,6 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 public final class LubeOilValveRenderer implements BlockEntityRenderer<LubeOilValveBlockEntity> {
     public static final ModelResourceLocation WHEEL = part("wheel");
     public static final ModelResourceLocation DOME = part("dome");
-    /**
-     * Not a part any more: the scale and its pointer were removed with the second model, and nothing is drawn or registered
-     * under this name. It stands for the drum only so that the two client checks that still list it (OilValveShots.verifyModels,
-     * PipeShots.verifyOil) compile unchanged; delete it together with their list entries.
-     */
-    public static final ModelResourceLocation POINTER = DOME;
     /** The handwheel's turn per step, in degrees, about +X (a worm gear takes many turns of the wheel for the stem's quarter turn). */
     public static final float WHEEL_TURN_PER_STEP = 135f;
     /** The drum's turn per step, in degrees: a quarter turn over the stroke. */

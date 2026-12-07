@@ -338,7 +338,7 @@ public final class PipeShots {
         // The indicator is drawn by the valve's renderer (the block's model is the body in every state): its moving parts are baked,
         // the renderer is the valve's, and the client's block entity draws the open valve at step 11 and the shut one at step 0.
         for (var part : new net.minecraft.client.resources.model.ModelResourceLocation[] {dev.bwr.mod.power.client.LubeOilValveRenderer.WHEEL,
-                dev.bwr.mod.power.client.LubeOilValveRenderer.POINTER, dev.bwr.mod.power.client.LubeOilValveRenderer.DOME}) {
+                dev.bwr.mod.power.client.LubeOilValveRenderer.DOME}) {
             var model = mc.getModelManager().getModel(part);
             if (model == mc.getModelManager().getMissingModel() || model.getQuads(null, null, randomSource, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null).isEmpty())
                 throw new IllegalStateException("The valve's moving part is not baked: " + part);
