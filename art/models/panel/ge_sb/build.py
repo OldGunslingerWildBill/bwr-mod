@@ -17,7 +17,7 @@ Models (see README.md for the full description):
     ge_sb_standard_knurled  rotary_selector "ge"  standard escutcheon + knurled knob
     ge_sb_standard_lever    rotary_selector "ge"  standard escutcheon + lever handle
     ge_sb_keyed             key_switch      "ge"  keyed escutcheon + removable handle
-    ge_sb_mode_key          reactor mode switch   square escutcheon + bronze key-lock handle + key
+    ge_sb_mode_key          reactor mode switch   square escutcheon + bronze key-lock lever handle + key
 
 Coordinates follow panel_export: inches, panel face at Z = 0, +Z toward the
 operator, +Y up, footprint from (0, 0) to (W, -H). Handles are modelled at rest
@@ -112,25 +112,31 @@ FP_CONTROL = (4.4, 6.6)       # control_switch 8 x 12 cells (2:3)
 FP_SELECTOR = (3.5, 4.375)    # rotary_selector 8 x 10 cells (4:5)
 FP_KEY = (3.0, 4.0)           # key_switch 6 x 8 cells (3:4)
 
-# Reactor mode switch (ge_sb_mode_key). An SB-1 with the large square escutcheon and the
-# key-lock removable handle. The plate is drawn in the family's standard style (3/16 thick,
-# bright bevelled edge, four screws) but square and larger so the four position legends
-# fit above the handle; its size and the handle's are proportioned from the standard
-# plate and the 1-3/8" removable-handle opening, not from a dimensioned drawing (README).
-MODE_PLATE = 3.40            # square plate side
-MODE_SHAFT_DOWN = 1.95       # shaft below the plate's top edge (legends sit above it)
+# Reactor mode switch (ge_sb_mode_key). An SB-1 with a square escutcheon and a cast bronze
+# key-lock lever handle: round hub with the lock cylinder in its face, a short pointed nose
+# (the pointer) and a long round lever arm opposite it. Shape and layout follow a reference
+# render the owner supplied ("it sort of looks like this"); nothing is from a dimensioned
+# drawing, the sizes are proportioned to the family's standard plate (README).
+FP_MODE = (4.8, 4.8)         # square: the lever sweeps wider than the plate (11 x 11 cells = the selectors' scale)
+MODE_PLATE = 3.40            # square plate side, shaft at its centre
+MODE_PLATE_TOP = 0.40        # plate's top edge below the footprint's top (room for the caption)
 MODE_SCREW_IN = 0.27         # corner screws in from each edge
-MODE_DETENTS = (("pos1", -67.5), ("pos2", -22.5), ("pos3", 22.5), ("pos4", 67.5))  # SHUTDOWN REFUEL STARTUP RUN; clockwise from 12
-MODE_LABEL_R = {"pos1": 1.27, "pos2": 1.30, "pos3": 1.30, "pos4": 1.27}
-MODE_TICK = (0.87, 1.00, 0.025)   # white index ticks on the plate: r0, r1, half width
-MODE_SKIRT_R = 0.62          # handle skirt (fills the 1-3/8" opening's collar, as ge_sb_keyed)
-MODE_HEAD = (0.66, 0.37, 0.35, 0.30)  # oval head: half length, end half width, mid half width, end depth
-MODE_HEAD_Z = (0.62, 1.00)
-MODE_LOCK_R = 0.20           # lock cylinder face in the head
+MODE_OCT_A, MODE_OCT_H = 1.52, 0.04   # raised octagonal centre: apothem, height (a flat per legend)
+MODE_DETENTS = (("pos1", -67.5), ("pos2", -22.5), ("pos3", 22.5), ("pos4", 67.5))  # SHUTDOWN REFUEL STARTUP RUN; nose bearing, clockwise from 12
+MODE_LABEL_R = 1.27          # legends, tangent to the arc, one per octagon flat
+MODE_LABEL_R2 = (1.36, 1.18) # a two-line legend: pos3 (first line, outer) and pos3b (second line, inner)
+MODE_HUB_R = 0.60            # hub of the casting
+MODE_NOSE = 0.95             # nose tip from the shaft
+MODE_NECK = (1.20, 0.20)     # where the casting has tapered into the lever: distance from the shaft, half width
+MODE_ARM = 2.50              # lever tip from the shaft (about twice the hub's diameter)
+MODE_ARM_R = 0.17            # lever arm radius
+MODE_BODY_Z = (0.28, 0.72)   # casting bottom and top
+MODE_BOSS = (0.47, 0.84)     # raised round boss on the hub: radius, top
+MODE_LOCK = (0.08, 0.23, 0.90)   # lock cylinder: offset toward the nose, radius, face height
 MODE_KEY_T = 0.045           # key half thickness (thicker than a real key so it reads at a distance)
-# key profile in (along the pointer axis, z): shank out of the cylinder, then the bow
-MODE_KEY = ((-0.10, 1.05), (0.10, 1.05), (0.10, 1.20), (0.28, 1.31), (0.28, 1.56), (0.16, 1.70),
-            (-0.16, 1.70), (-0.28, 1.56), (-0.28, 1.31), (-0.10, 1.20))
+# key profile in (along the pointer axis from the cylinder centre, height above the cylinder face)
+MODE_KEY = ((-0.10, -0.01), (0.10, -0.01), (0.10, 0.14), (0.28, 0.25), (0.28, 0.50), (0.16, 0.64),
+            (-0.16, 0.64), (-0.28, 0.50), (-0.28, 0.25), (-0.10, 0.14))
 
 PALETTE = {  # spec palette (sRGB)
     "black": ("141414", 0.45),
@@ -141,11 +147,11 @@ PALETTE = {  # spec palette (sRGB)
     "flag": ("20B040", 0.60),
     "floor": ("6E7276", 0.60),
     # reactor mode switch (ge_sb_mode_key): cast bronze key-lock handle and its brass key
-    "bronze": ("A87838", 0.35),
-    "bronze_hi": ("D2A45A", 0.30),   # polished edges of the casting
-    "bronze_dk": ("7C5626", 0.40),   # shank and skirt walls
-    "brass": ("E6C35A", 0.30),       # the key
-    "brass_hi": ("F4DC86", 0.25),
+    "bronze": ("BE8E30", 0.35),
+    "bronze_hi": ("E0B455", 0.30),   # polished edges of the casting
+    "bronze_dk": ("86601F", 0.40),   # shank and skirt walls
+    "brass": ("EFD070", 0.30),       # the key
+    "brass_hi": ("FAE9A0", 0.25),
 }
 FLAG_RED, FLAG_GREEN = "E02020", "20B040"
 MATS = {}
@@ -710,57 +716,68 @@ def build_keyed(preview_on):
 # Reactor mode switch
 # ---------------------------------------------------------------------------
 def mode_plate(m, sx, sy):
-    """Square SB-1 escutcheon in the standard plate's style, with a white index tick per detent
-    and a bright ring round the handle opening."""
-    cy = sy + MODE_SHAFT_DOWN - MODE_PLATE / 2
-    prism(m, rrect(sx, cy, MODE_PLATE, MODE_PLATE, STD_R), 0.0, STD_T, "trim", top="black", ch=STD_TRIM, ch_mat="trim")
+    """Square SB-1 escutcheon in the standard plate's style with a raised octagonal centre;
+    the octagon has a corner at 12 o'clock, so each of the four detents faces a flat."""
+    prism(m, rrect(sx, sy, MODE_PLATE, MODE_PLATE, STD_R), 0.0, STD_T, "trim", top="black", ch=STD_TRIM, ch_mat="trim")
     k = MODE_PLATE / 2 - MODE_SCREW_IN
     for dx in (-k, k):
         for dy in (-k, k):
-            screw(m, sx + dx, cy + dy, STD_T)
-    r0, r1, hw = MODE_TICK
-    for _, deg in MODE_DETENTS:
-        a = math.radians(deg)
-        ux, uy = math.sin(a), math.cos(a)      # along the bearing
-        vx, vy = uy, -ux                        # across it
-        m.add([(sx + r * ux + w * vx, sy + r * uy + w * vy, STD_T + 0.003)
-               for r, w in ((r0, -hw), (r0, hw), (r1, hw), (r1, -hw))], "white", want=(0, 0, 1))
-    ring_o, ring_i = circle(sx, sy, MODE_SKIRT_R + 0.07, 16), circle(sx, sy, MODE_SKIRT_R, 16)
-    walls(m, ring_o, STD_T, STD_T + 0.03, "trim")
-    band(m, ring_o, STD_T + 0.03, ring_i, STD_T + 0.03, "trim")
+            screw(m, sx + dx, sy + dy, STD_T)
+    octagon = circle(sx, sy, MODE_OCT_A / math.cos(math.pi / 8), 8, a0=math.pi / 2)
+    prism(m, octagon, STD_T, STD_T + MODE_OCT_H, "handle_hi", top="black", ch=0.03, ch_mat="handle_hi")
+
+
+def mode_outline():
+    """The casting seen from the front at rest: nose up, tapering down into the lever."""
+    nd, nw = MODE_NECK
+    up = math.degrees(math.acos(MODE_HUB_R / MODE_NOSE))                       # nose tangent, clock bearing
+    q = math.hypot(nw, nd)
+    low = 180 - math.degrees(math.atan2(nw, nd)) - math.degrees(math.acos(MODE_HUB_R / q))   # neck tangent
+    right = [clock(MODE_HUB_R, up + (low - up) * i / 5) for i in range(6)]
+    return [(0.0, MODE_NOSE)] + right + [(nw, -nd), (-nw, -nd)] + [(-x, y) for x, y in right[::-1]]
 
 
 def mode_handle(m, sx, sy):
-    """Bronze key-lock handle: skirt with a white-topped pointer lug, shank, oval head with a
-    white pointer, and the lock cylinder face (bright, dark keyway) in the middle of the head."""
-    z0, z1 = MODE_HEAD_Z
-    prism(m, circle(sx, sy, MODE_SKIRT_R, 16), STD_T, 0.36, "bronze_dk", top="bronze", ch=0.05, ch_mat="bronze_hi")
-    lug = [(sx - 0.16, sy + 0.50), (sx + 0.16, sy + 0.50), (sx, sy + 0.84)]
-    prism(m, lug, STD_T + 0.01, 0.30, "bronze_hi", top="white")
-    cylinder(m, sx, sy, 0.33, 0.36, z0, "bronze_dk", seg=12)
-    head = shift(oval(*MODE_HEAD), sx, sy)
-    cap_under = [(x, y, z0) for x, y in ccw(head)][::-1]
-    m.add(cap_under, "bronze_dk", want=(0, 0, -1))
-    prism(m, head, z0, z1, "bronze", top="bronze", ch=0.07, ch_mat="bronze_hi")
-    inlay_arrow(m, sx, sy, 0.59, 0.31, 0.14, z1)
-    prism(m, circle(sx, sy, MODE_LOCK_R, 12), z1, z1 + 0.05, "trim", top="trim", ch=0.02)
-    m.add([(sx - 0.03, sy - 0.13, z1 + 0.054), (sx + 0.03, sy - 0.13, z1 + 0.054),
-           (sx + 0.03, sy + 0.13, z1 + 0.054), (sx - 0.03, sy + 0.13, z1 + 0.054)], "black", want=(0, 0, 1))
+    """Bronze key-lock lever: shank, the flat teardrop casting (hub, nose, taper), a raised boss
+    with the bright lock cylinder face and its dark keyway, and the round lever arm."""
+    z0, z1 = MODE_BODY_Z
+    cylinder(m, sx, sy, 0.42, STD_T + MODE_OCT_H - 0.01, z0, "bronze_dk", seg=12)
+    body = ccw(shift(mode_outline(), sx, sy))
+    m.add([(x, y, z0) for x, y in body][::-1], "bronze_dk", want=(0, 0, -1))
+    prism(m, body, z0, z1, "bronze", top="bronze", ch=0.07, ch_mat="bronze_hi")
+    m.add([(sx, sy + MODE_NOSE - 0.14, z1 + 0.004), (sx - 0.10, sy + MODE_NOSE - 0.36, z1 + 0.004),
+           (sx + 0.10, sy + MODE_NOSE - 0.36, z1 + 0.004)], "white", want=(0, 0, 1))      # pointer mark on the nose
+    br, bz = MODE_BOSS
+    prism(m, circle(sx, sy, br, 16), z1, bz, "bronze", top="bronze", ch=0.05, ch_mat="bronze_hi")
+    off, lr, lz = MODE_LOCK
+    prism(m, circle(sx, sy + off, lr, 12), bz, lz, "trim", top="trim", ch=0.02)
+    m.add([(sx - 0.03, sy + off - 0.14, lz + 0.004), (sx + 0.03, sy + off - 0.14, lz + 0.004),
+           (sx + 0.03, sy + off + 0.14, lz + 0.004), (sx - 0.03, sy + off + 0.14, lz + 0.004)], "black", want=(0, 0, 1))
+    # lever arm: an eight-sided rod out of the taper, slightly slimmer toward its domed tip
+    zc, r = (z0 + z1) / 2, MODE_ARM_R
+    sections = []
+    for d, rr in ((MODE_NECK[0] - 0.25, r + 0.02), (MODE_ARM - 0.55, r), (MODE_ARM - 0.16, r),
+                  (MODE_ARM - 0.05, 0.72 * r), (MODE_ARM, 0.30 * r)):
+        sections.append([(sx + rr * math.cos(t), sy - d, zc + rr * math.sin(t))
+                         for t in (2 * math.pi * (i + 0.5) / 8 for i in range(8))])
+    loft(m, sections, lambda i: "bronze_hi" if i == 1 else "bronze_dk" if i in (4, 5, 6) else "bronze", caps=(False, True))
 
 
 def mode_key(m, sx, sy):
     """The key standing in the lock cylinder: flat brass shank and bow in the plane of the
     pointer axis (edge-on to the operator), with the bow's hole as a dark inlay."""
     t = MODE_KEY_T
+    off, _, lz = MODE_LOCK
+    prof = [(sy + off + y, lz + z) for y, z in MODE_KEY]
     for sgn in (-1, 1):
-        m.add([(sx + sgn * t, sy + y, z) for y, z in MODE_KEY], "brass", want=(sgn, 0, 0))
-        m.add([(sx + sgn * (t + 0.004), sy + y, z) for y, z in ((-0.08, 1.50), (0.08, 1.50), (0.08, 1.62), (-0.08, 1.62))],
+        m.add([(sx + sgn * t, y, z) for y, z in prof], "brass", want=(sgn, 0, 0))
+        m.add([(sx + sgn * (t + 0.004), sy + off + y, lz + z) for y, z in ((-0.08, 0.44), (0.08, 0.44), (0.08, 0.56), (-0.08, 0.56))],
               "black", want=(sgn, 0, 0))
-    n = len(MODE_KEY)
+    n = len(prof)
     for i in range(1, n):   # (edge 0 is the hidden end inside the cylinder)
-        (y0, za), (y1, zb) = MODE_KEY[i], MODE_KEY[(i + 1) % n]
-        m.add([(sx - t, sy + y0, za), (sx + t, sy + y0, za), (sx + t, sy + y1, zb), (sx - t, sy + y1, zb)],
-              "brass_hi", away=(sx, sy, 1.4))
+        (y0, za), (y1, zb) = prof[i], prof[(i + 1) % n]
+        m.add([(sx - t, y0, za), (sx + t, y0, za), (sx + t, y1, zb), (sx - t, y1, zb)],
+              "brass_hi", away=(sx, sy + off, lz + 0.35))
 
 
 def legends_mock(texts, z):
@@ -774,6 +791,7 @@ def legends_mock(texts, z):
             cu.size = float(e["bwr_text_h"]) / 0.69
             o = bpy.data.objects.new("mock_" + e["bwr_label"], cu)
             o.location = (e.location.x, e.location.y, e.location.z + 0.002)
+            o.rotation_euler = e.rotation_euler
             o.scale = (1.25, 1.0, 1.0)   # the game's font is wider than Blender's
             cu.materials.append(MATS["white"] if e["bwr_label"] != "caption" else MATS["black"])
             bpy.context.scene.collection.objects.link(o)
@@ -783,8 +801,8 @@ def legends_mock(texts, z):
 
 def build_mode_key(preview_on):
     name = "ge_sb_mode_key"
-    fw, fh = FP_SELECTOR
-    sx, sy = fw / 2, -(0.50 + MODE_SHAFT_DOWN)
+    fw, fh = FP_MODE
+    sx, sy = fw / 2, -(MODE_PLATE_TOP + MODE_PLATE / 2)
     px.clear_scene()
     make_materials()
     body, handle, key = Mesh(), Mesh(), Mesh()
@@ -794,10 +812,16 @@ def build_mode_key(preview_on):
     o_body = make_object(f"{name}_body", body)
     o_handle = make_object(f"{name}_handle", handle, part="handle", pivot=(sx, sy, 0.0))
     o_key = make_object(f"{name}_key", key, part="key", pivot=(sx, sy, 0.0))
+    # Legends lie along the arc (rot = the bearing), each on its own flat of the octagon. pos3 is
+    # the first line of a two-line legend and pos3b its second line; a one-line pos3 still fits.
+    lz = STD_T + MODE_OCT_H + 0.002
     for label_id, deg in MODE_DETENTS:
-        x, y = clock(MODE_LABEL_R[label_id], deg)
-        px.label(label_id, sx + x, sy + y, STD_T + 0.002, 0.11)
-    px.label("caption", sx, sy + MODE_SHAFT_DOWN + 0.22, 0.002, 0.15)
+        x, y = clock(MODE_LABEL_R2[0] if label_id == "pos3" else MODE_LABEL_R, deg)
+        px.label(label_id, sx + x, sy + y, lz, 0.11, rot_deg=-deg)
+        if label_id == "pos3":
+            x, y = clock(MODE_LABEL_R2[1], deg)
+            px.label("pos3b", sx + x, sy + y, lz, 0.11, rot_deg=-deg)
+    px.label("caption", sx, sy + MODE_PLATE / 2 + 0.20, 0.002, 0.15)
     parts = [o_body, o_handle, o_key]
     blender_angles = [-deg for _, deg in MODE_DETENTS] + [0]   # Blender +Z is counter-clockwise on the face
     check_sweep(o_handle, blender_angles, fw, fh)
@@ -805,7 +829,7 @@ def build_mode_key(preview_on):
     print(f"  {name}: {count_faces(parts)} faces "
           f"(body {count_faces([o_body])}, handle {count_faces([o_handle])}, key {count_faces([o_key])})")
     px.export(name, fw, fh, SRC_COMMON + " (KEYED escutcheon and removable handle); GE SB-1 data sheet "
-              "(removable handles, key-lock); handle and plate proportioned, see the family README", objects=parts)
+              "(removable handles, key-lock); lever handle and plate after the owner's reference render, proportioned, see the family README", objects=parts)
     if not preview_on:
         return
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, f"{name}.blend"))
@@ -821,14 +845,16 @@ def build_mode_key(preview_on):
     pose(0)
     px.preview(os.path.join(out, name), fw, fh, res=res)
     closeup(os.path.join(out, f"{name}_closeup.png"), fw, fh, res=res)
-    words = {"pos1": "SHUTDOWN", "pos2": "REFUEL", "pos3": "STARTUP", "pos4": "RUN", "caption": "MODE SWITCH"}
+    words = {"pos1": "SHUTDOWN", "pos2": "REFUEL", "pos3": "START &", "pos3b": "HOT STBY", "pos4": "RUN",
+             "caption": "REACTOR MODE SWITCH"}
+    names = {"pos1": "shutdown", "pos2": "refuel", "pos3": "startup", "pos4": "run"}
     for (label_id, deg) in MODE_DETENTS:
         pose(deg)
         mock = legends_mock(words, STD_T)
-        px.preview(os.path.join(out, f"{name}_{words[label_id].lower()}"), fw, fh, views=("front",), res=res)
+        px.preview(os.path.join(out, f"{name}_{names[label_id]}"), fw, fh, views=("front",), res=res)
         for o in mock:
             bpy.data.objects.remove(o)
-        closeup(os.path.join(out, f"{name}_{words[label_id].lower()}_closeup.png"), fw, fh, res=res)
+        closeup(os.path.join(out, f"{name}_{names[label_id]}_closeup.png"), fw, fh, res=res)
     pose(MODE_DETENTS[0][1], key_in=False)
     px.preview(os.path.join(out, f"{name}_key_removed"), fw, fh, views=("front", "three_quarter"), res=res)
     closeup(os.path.join(out, f"{name}_key_removed_closeup.png"), fw, fh, res=res)
