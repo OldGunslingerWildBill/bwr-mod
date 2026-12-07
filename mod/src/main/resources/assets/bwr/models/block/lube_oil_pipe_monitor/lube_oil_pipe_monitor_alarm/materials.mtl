@@ -1,0 +1,43 @@
+newmtl mat_0
+Kd 0.6910111076215415 0.575048442246618 0.46182456981386405
+map_Kd bwr:block/pipes/painted_steel
+
+newmtl mat_1
+Kd 0.9063317593127924 0.9063317593127924 0.91627355257257
+map_Kd bwr:block/pipes/flange_steel
+
+newmtl mat_2
+Kd 0.16007763005392425 0.18281266418082706 0.19966343942950698
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_3
+Kd 0.7220273482492262 0.7673756654827062 0.791786885083823
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_4
+Kd 0.8094681526358262 0.8209798401712459 0.8322835705873808
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_5
+Kd 0.6180314265202079 0.6651850891023338 0.634252752014024
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_6
+Kd 0.15170371739116362 0.3318300279142669 0.34919021513783693
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_7
+Kd 0.9999999999999999 0.271699755848437 0.2209163599788248
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_8
+Kd 0.2478005298726647 0.8808250210902997 0.3810918544541135
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_9
+Kd 0.9639762404456368 0.9639762404456368 0.9452768982037248
+map_Kd minecraft:block/white_concrete
+
+newmtl mat_10
+Kd 0.3810918544541135 0.15170371739116362 0.15170371739116362
+map_Kd minecraft:block/white_concrete
