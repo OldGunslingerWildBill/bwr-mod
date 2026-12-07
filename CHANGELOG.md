@@ -4,7 +4,7 @@
 
 ### performance: quick wins from the a66 profile (behaviour unchanged)
 
-- **Reactor:** the periodic vessel re-check counts controllers by chunk section and checks fuel positions without encoding every assembly (worst 7.1 to 4.9 ms in the plant profile, allocation 19.9 to 1.8 KB a tick); the flux solve reuses its work copy between solves and seeds on the worker (setup mean 102 to 59 us, answers bit-identical); `end_of_cycle` and `average_burnup` are remembered until the loading, a burnup or the weights change (44 to 12.6 us and 25 to 6.6 us a read); rod and LPRM signal keys are parsed once.
+- **Reactor:** the periodic vessel re-check checks fuel positions without encoding every assembly (worst 7.1 to 4.9 ms in the plant profile, allocation 19.9 to 1.8 KB a tick); the flux solve reuses its work copy between solves and seeds on the worker (setup mean 102 to 59 us, answers bit-identical); `end_of_cycle` and `average_burnup` are remembered until the loading, a burnup or the weights change (44 to 12.6 us and 25 to 6.6 us a read); rod and LPRM signal keys are parsed once.
 - **Client:** the reactor keeps its vessel description when a sync brings an equal one and remembers its core layout; the suppression pool, floodlight and vessel glow drawing no longer allocate or recompute trigonometry every frame.
 - **Condenser and cooling blocks:** the condenser keeps its cell positions; a cooling block sends its update when a value in it changed, with a 30-tick heartbeat (the plume stops 40 ticks after the last one).
 - **Dev tooling:** the tick profiler now also covers off-gas, SJAE, CAR pump, fission gas station, radwaste and heating equipment, and the reactor re-check reports its parts.
