@@ -133,6 +133,10 @@ public final class BwrBlockEntities {
             BLOCK_ENTITIES.register("pipe_process_monitor", () -> BlockEntityType.Builder.of(dev.bwr.mod.water.PipeProcessMonitorBlockEntity::new,
                     BwrBlocks.PIPE_PROCESS_MONITOR.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.power.LubeOilPipeMonitorBlockEntity>> LUBE_OIL_PIPE_MONITOR =
+            BLOCK_ENTITIES.register("lube_oil_pipe_monitor", () -> BlockEntityType.Builder.of(dev.bwr.mod.power.LubeOilPipeMonitorBlockEntity::new,
+                    BwrBlocks.LUBE_OIL_PIPE_MONITOR.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.bwr.mod.water.MotorOperatedWaterValveBlockEntity>> MOTOR_OPERATED_WATER_VALVE =
             BLOCK_ENTITIES.register("motor_operated_water_valve", () -> BlockEntityType.Builder.of(dev.bwr.mod.water.MotorOperatedWaterValveBlockEntity::new,
                     BwrBlocks.MOTOR_OPERATED_WATER_VALVE.get()).build(null));

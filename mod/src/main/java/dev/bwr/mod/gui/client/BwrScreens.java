@@ -52,6 +52,7 @@ public final class BwrScreens {
         event.register(BwrMenus.COOLING.get(), CoolingScreen::new);
         event.register(BwrMenus.RHR_HEAT_EXCHANGER.get(), RhrHeatExchangerScreen::new);
         event.register(BwrMenus.PIPE_PROCESS_MONITOR.get(), PipeProcessMonitorScreen::new);
+        event.register(BwrMenus.LUBE_OIL_PIPE_MONITOR.get(), LubeOilPipeMonitorScreen::new);
         event.register(BwrMenus.RWCU_UNIT.get(), RwcuUnitScreen::new);
         event.register(BwrMenus.RADWASTE.get(), RadwasteScreen::new);
         event.register(BwrMenus.FABRICATION_DESK.get(), FabricationDeskScreen::new);
