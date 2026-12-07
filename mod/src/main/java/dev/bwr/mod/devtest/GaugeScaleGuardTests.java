@@ -166,7 +166,6 @@ public final class GaugeScaleGuardTests {
             Map.entry("rotary_selector", "a control: its position names are baked legends"),
             Map.entry("control_switch", "a control: its captions are baked legends"),
             Map.entry("key_switch", "a control: OFF and ON are baked legends"),
-            Map.entry("reactor_mode_switch", "a control: its four position legends are baked"),
             Map.entry("setpoint_knob", "a control: its 0-50-100 are baked legends"),
             Map.entry("strip_chart", "a chart: no text, and its sizes (16 x 16 and up) are all at or above its design size"),
             Map.entry("character_lcd", "a display: pixels on a texture fitted to the window"),
