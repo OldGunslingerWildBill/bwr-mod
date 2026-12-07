@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Lube Oil Pipe Monitor
+
+- **A pipe process monitor for the oil line.** The Lube Oil Pipe Monitor (`bwr:lube_oil_pipe_monitor`) is a flanged spool of lube oil pipe with an instrument box, a pressure gauge and a thermowell, the oil twin of the Pipe Process Monitor. Place it against the end of an oil pipe or in a gap; it lies along any axis, joins pipes, valves, filter housings and oil ports exactly as a plain Lube Oil Pipe does, and adds no pressure drop and no change to the oil system.
+- **What it reads, and what is inferred.** The oil sits in the Main Oil Tanks and the pipes only join ports, so the monitor reads the oil equipment its line reaches (a shut valve cuts the run): temperature is the oil of the tanks reached (else of the sections it feeds), pressure is the bearing supply header pressure of the sections and tank discharges reached (0 when a shut valve cuts the line off from its supply; no reading on a return, suction or fill line), flow is what those supplies deliver, as a share of the flow the bearings need at rated speed. The screen's tooltips say these are inferred, not measured in the pipe. No radiation.
+- **Two flags, reporting only.** High oil temperature (default 65 C, the train's own alarm level) and low oil pressure (default 15 psig), with your own setpoints in the screen, held to 90 % like the water monitor's. Either one lights the box's lamp. A stopped plant has no oil pressure, so the low pressure flag is up while the pumps are off. Nothing in the plant acts on a flag; wire any trip yourself.
+- **Computers and wiring.** CC:Tweaked peripheral `bwr_oil_pipe_monitor` (`getTemperatureC/F`, `getPressure`, `getFlow`, `getFluid`, `getAlarms`, setpoint getters and setters, `getStatus`) and Networking Wrench signals `temperature`, `pressure`, `flow`, `high_temperature`, `low_pressure`, `temperature_setpoint`, `pressure_setpoint` (the two setpoints are commands). The water monitor is unchanged.
+- Recipe: comparator, two glass panes, a lube oil pipe, two iron ingots and a copper ingot (steel, bronze and an advanced circuit with Mekanism). Model built from the water monitor's source on the oil pipe's bore and flanges.
+- Tests: no existing assertion changed. New `LubeOilPipeMonitorTests` (passes oil like a plain pipe in every axis, reads follow the oil line, flags at the setpoints with hysteresis, setpoints saved, signals, CC) and two new stages in the `pipemon` client check (the monitor in an oil line, and its screen).
+
 ## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.

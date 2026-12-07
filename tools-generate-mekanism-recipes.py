@@ -142,6 +142,7 @@ e("bypass_steam_valve", sub={CMP: C2})
 e("msiv", sub={RSB: C3})
 e("motor_operated_water_valve", sub={RS: C1})
 e("pipe_process_monitor", sub={CMP: C2})
+e("lube_oil_pipe_monitor", sub={CMP: C2})
 e("lube_oil_pipe")  # small bore: steel nuggets for the iron ones (the lining of the big pipes is not needed at this bore)
 e("air_line")  # small bore, steel nuggets for the iron ones, as the lube oil pipe
 e("vacuum_port")

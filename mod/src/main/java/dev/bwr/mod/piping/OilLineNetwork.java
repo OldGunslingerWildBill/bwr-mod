@@ -1,5 +1,6 @@
 package dev.bwr.mod.piping;
 
+import dev.bwr.mod.power.LubeOilPipeMonitorBlock;
 import dev.bwr.mod.power.LubeOilValveBlock;
 import dev.bwr.mod.power.PowerModuleBlock;
 import dev.bwr.mod.power.TurbineAuxBlock;
@@ -83,7 +84,7 @@ public final class OilLineNetwork {
 
     private static Conduit conduit(BlockState s) {
         var b = s.getBlock();
-        if (b instanceof LubeOilPipeBlock) return Conduit.PIPE;
+        if (b instanceof LubeOilPipeBlock || b instanceof LubeOilPipeMonitorBlock) return Conduit.PIPE;   // the monitor is a pipe with two ports (acceptsLineOn)
         if (b instanceof LubeOilValveBlock) return Conduit.VALVE;
         if (b instanceof TurbineAuxBlock a && a.kind() == TurbineAuxBlock.Kind.OIL_FILTER && a.oilConduit(s)) return Conduit.FILTER; // of a full-size housing only the flange cell
         return Conduit.NONE;
@@ -101,7 +102,7 @@ public final class OilLineNetwork {
     public static boolean acceptsLineOn(BlockState s, Direction face) {
         if (face == null) return false;
         return switch (conduit(s)) {
-            case PIPE -> true;
+            case PIPE -> !(s.getBlock() instanceof LubeOilPipeMonitorBlock m) || m.acceptsOilLineOn(s, face);
             case VALVE -> ((LubeOilValveBlock) s.getBlock()).acceptsOilLineOn(s, face);
             case FILTER -> ((TurbineAuxBlock) s.getBlock()).acceptsOilLineOn(s, face);
             case NONE -> roleAt(s, face) != null;
@@ -271,6 +272,7 @@ public final class OilLineNetwork {
                     if (!visited.add(step.pos)) continue;
                     if (visited.size() > MAX_LINE_BLOCKS) { truncated[0] = true; return ends; }
                     for (Direction d : Direction.values()) {
+                        if (s.getBlock() instanceof LubeOilPipeMonitorBlock m && !m.acceptsOilLineOn(s, d)) continue;   // a monitor passes oil along its axis only
                         BlockPos next = step.pos.relative(d);
                         watch(level, next, entry, watched);
                         if (!next.equals(key.pos) || d.getOpposite() != key.face) queue.add(new Step(next, d.getOpposite(), step.opening, seq++));
@@ -414,6 +416,7 @@ public final class OilLineNetwork {
                         if (ps == null) continue;
                         for (Direction d : Direction.values()) {
                             if (conduit(ps) == Conduit.VALVE && d.getAxis() != ps.getValue(LubeOilValveBlock.FACING).getAxis()) continue;
+                            if (ps.getBlock() instanceof LubeOilPipeMonitorBlock m && !m.acceptsOilLineOn(ps, d)) continue;
                             BlockPos n = p.relative(d);
                             var ns = LoadedWorld.state(level, n);
                             if (ns == null || !acceptsLineOn(ns, d.getOpposite())) continue;

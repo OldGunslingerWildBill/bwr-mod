@@ -47,6 +47,11 @@ public final class BwrMenus {
             MENUS.register("pipe_process_monitor",
                     () -> IMenuTypeExtension.create(dev.bwr.mod.gui.PipeProcessMonitorMenu::new));
 
+    /** Lube oil pipe monitor: oil temperature, pressure and flow, two setpoints, two flags. */
+    public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.LubeOilPipeMonitorMenu>> LUBE_OIL_PIPE_MONITOR =
+            MENUS.register("lube_oil_pipe_monitor",
+                    () -> IMenuTypeExtension.create(dev.bwr.mod.gui.LubeOilPipeMonitorMenu::new));
+
     /** Pool temperature, subcooling, condensation, remaining capacity, RHR duty. */
     public static final DeferredHolder<MenuType<?>, MenuType<SuppressionPoolMenu>> SUPPRESSION_POOL =
             MENUS.register("suppression_pool",

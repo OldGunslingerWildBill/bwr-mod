@@ -150,6 +150,7 @@
     "bwr:lube_oil_conditioner",
     "bwr:rft_aux_oil_pump",
     "bwr:lube_oil_pipe",
+    "bwr:lube_oil_pipe_monitor",
     "bwr:lube_oil_valve",
     "bwr:strontium_90_block",
     "bwr:caesium_137_block",
