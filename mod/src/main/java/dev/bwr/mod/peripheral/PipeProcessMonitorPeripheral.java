@@ -37,7 +37,7 @@ public final class PipeProcessMonitorPeripheral implements IPeripheral {
     /** "water", or "none" when the line holds nothing. */
     @LuaFunction(mainThread = true) public String getFluid() { return monitor.fluid(); }
 
-    /** The two flags: highRadiation, highTemperature. */
+    /** The two flags: highRadiation (trips on the dose from the water in the line only, not the local field) and highTemperature. */
     @LuaFunction(mainThread = true) public Map<String, Object> getAlarms() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("highRadiation", monitor.isHighRadiation());

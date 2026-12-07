@@ -124,7 +124,7 @@ public final class PipeProcessMonitorBlockEntity extends BlockEntity {
         return Double.isFinite(fahrenheit) && setHighTemperatureSetpointC((fahrenheit - 32.0) * 5.0 / 9.0);
     }
 
-    /** The high radiation flag: the total dose rate is at or above its setpoint (with hysteresis). A signal only. */
+    /** The high radiation flag: the dose rate from the water in the line (not the local field) is at or above its setpoint (with hysteresis). A signal only. */
     public boolean isHighRadiation() { reading(); return radiationFlag; }
 
     /** The high temperature flag: the line water is at or above its setpoint (with hysteresis). A signal only. */
@@ -293,12 +293,17 @@ public final class PipeProcessMonitorBlockEntity extends BlockEntity {
         return 0;
     }
 
+    /** A flag is up at or above its setpoint, and holds down to {@link #HYSTERESIS} of it once up. */
+    public static boolean flagFor(double value, double setpoint, boolean raised) {
+        return value >= setpoint || raised && value >= setpoint * HYSTERESIS;
+    }
+
     private void evaluate(Reading r) {
         if (r == Reading.NONE || level == null || level.isClientSide()) return;
-        double dose = r.totalDose();
-        radiationFlag = dose >= highRadiation || radiationFlag && dose >= highRadiation * HYSTERESIS;
+        // the radiation flag follows the water in the line only; the field and the total are readings
+        radiationFlag = flagFor(r.lineDose(), highRadiation, radiationFlag);
         double t = r.temperatureC();
-        temperatureFlag = Double.isFinite(t) && (t >= highTemperatureC || temperatureFlag && t >= highTemperatureC * HYSTERESIS);
+        temperatureFlag = Double.isFinite(t) && flagFor(t, highTemperatureC, temperatureFlag);
         BlockState state = getBlockState();
         boolean alarm = radiationFlag || temperatureFlag;
         if (state.getBlock() instanceof PipeProcessMonitorBlock && state.getValue(PipeProcessMonitorBlock.ALARM) != alarm)

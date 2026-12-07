@@ -33,10 +33,10 @@ final class RadiationSignals {
             .number("line_radiation", "Radiation from the water in the line", "mSv/h", 0, 1000, PipeProcessMonitorBlockEntity::lineRadiation)
             .number("temperature", "Water temperature", "degC", 0, 350, PipeProcessMonitorBlockEntity::temperatureC)
             .number("flow", "Water flow", "kg/s", 0, 1000, PipeProcessMonitorBlockEntity::flowKgPerS)
-            .bool("high_radiation", "High radiation", PipeProcessMonitorBlockEntity::isHighRadiation)
+            .bool("high_radiation", "High radiation in the line water", PipeProcessMonitorBlockEntity::isHighRadiation)
             .bool("high_temperature", "High temperature", PipeProcessMonitorBlockEntity::isHighTemperature)
             .bool("flowing", "Water flowing", PipeProcessMonitorBlockEntity::flowing)
-            .number("radiation_setpoint", "High radiation setpoint", "mSv/h", 0, 1000, PipeProcessMonitorBlockEntity::highRadiationSetpoint)
+            .number("radiation_setpoint", "High radiation setpoint (line water)", "mSv/h", 0, 1000, PipeProcessMonitorBlockEntity::highRadiationSetpoint)
             .number("temperature_setpoint", "High temperature setpoint", "degC", 0, 350, PipeProcessMonitorBlockEntity::highTemperatureSetpointC)
             .command("radiation_setpoint", "Set high radiation setpoint", Kind.NUMBER,
                     PipeProcessMonitorBlockEntity.MIN_HIGH_RADIATION, PipeProcessMonitorBlockEntity.MAX_HIGH_RADIATION,

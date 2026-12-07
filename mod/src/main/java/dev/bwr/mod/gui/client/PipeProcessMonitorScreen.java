@@ -65,17 +65,17 @@ public class PipeProcessMonitorScreen extends BwrScreen<PipeProcessMonitorMenu> 
                 Layout.row("Direction", () -> menu.flowing && !menu.towards.isEmpty() ? "towards " + menu.towards : "-", "").dense());
         var rad = Layout.card("Radiation at the pipe",
                 Layout.row("Water in the line", () -> menu.reactorLine ? DoseModel.formatRate(menu.lineDose) : "Clean line", "")
+                        .status(() -> menu.highRadiation ? Status.ALARM : Status.NONE)
                         .tip("The gamma of the activated crud in reactor coolant, where this line is joined to the reactor and the water is not flowing into it. Other water carries no activity in this plant."),
                 Layout.row("Local field", () -> DoseModel.formatRate(menu.fieldDose), "")
                         .tip("The dose rate at the monitor from everything else: steam lines, the vessel, spills, nearby sources, through the blocks between."),
-                Layout.row("Total at the detector", () -> DoseModel.formatRate(menu.lineDose + menu.fieldDose), "")
-                        .status(() -> menu.highRadiation ? Status.ALARM : Status.NONE));
+                Layout.row("Total at the detector", () -> DoseModel.formatRate(menu.lineDose + menu.fieldDose), ""));
         var flags = Layout.card("Alarm flags",
-                Layout.statusLine(() -> menu.highRadiation ? Status.ALARM : Status.NORMAL, () -> menu.highRadiation ? "HIGH RADIATION" : "Radiation normal", null),
+                Layout.statusLine(() -> menu.highRadiation ? Status.ALARM : Status.NORMAL, () -> menu.highRadiation ? "HIGH RADIATION (water in line)" : "Water in line: radiation normal", null),
                 Layout.statusLine(() -> menu.highTemperature ? Status.ALARM : Status.NORMAL, () -> menu.highTemperature ? "HIGH TEMPERATURE" : "Temperature normal", null),
-                Layout.note("The flags are signals for lamps, panels and computers. The monitor never acts on the plant."));
+                Layout.note("The radiation flag trips on the water in the line only, not the local field. Flags are signals; the monitor never acts on the plant."));
         var setpoints = Layout.card("Setpoints",
-                Layout.line(() -> "High radiation (mSv/h)", BwrStyle.Type.CAPTION),
+                Layout.line(() -> "High radiation, water in line (mSv/h)", BwrStyle.Type.CAPTION),
                 Layout.controls(BwrStyle.SP1).add(radiation, 1).fixed(applyRadiation, 52),
                 Layout.gap(2),
                 Layout.line(() -> "High temperature (°C)", BwrStyle.Type.CAPTION),

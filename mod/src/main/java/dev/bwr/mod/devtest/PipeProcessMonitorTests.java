@@ -187,7 +187,7 @@ public final class PipeProcessMonitorTests {
     // ---------------------------------------------------------------------------------------------------- radiation and flags
 
     @GameTest(template = "empty", templateNamespace = "bwrcavity", timeoutTicks = 200)
-    public static void itReadsTheLocalFieldAndItsFlagsFollowTheSetpointsWithHysteresis(GameTestHelper h) {
+    public static void itReadsTheLocalFieldAndTheRadiationFlagFollowsOnlyTheLineWater(GameTestHelper h) {
         var line = Line.build(h, 120);
         var l = line.l();
         var m = line.monitor();
@@ -202,19 +202,14 @@ public final class PipeProcessMonitorTests {
             m.invalidate();
             near(h, m.fieldRadiation(), 1.5, 0.05, "the field at the monitor");
             near(h, m.radiation(), 1.5, 0.05, "the total is the field on a clean line");
-            h.assertTrue(m.isHighRadiation() && l.getBlockState(line.at()).getValue(PipeProcessMonitorBlock.ALARM), "above the 1 mSv/h setpoint: flag up, lamp on");
-            RadiationSources.emit(l, owner, Vec3.atCenterOf(line.at()).add(2.0, 0.0, 0.0), 0.95 / perWatt, 1.0);
-            m.invalidate();
-            h.assertTrue(m.isHighRadiation(), "0.95 is under the setpoint but above 90 % of it: the flag holds");
-            RadiationSources.emit(l, owner, Vec3.atCenterOf(line.at()).add(2.0, 0.0, 0.0), 0.8 / perWatt, 1.0);
-            m.invalidate();
-            h.assertTrue(!m.isHighRadiation() && !l.getBlockState(line.at()).getValue(PipeProcessMonitorBlock.ALARM), "0.8 is below 90 %: the flag drops");
-            h.assertTrue(m.setHighRadiationSetpoint(0.5), "setpoint accepted");
-            m.invalidate();
-            h.assertTrue(m.isHighRadiation(), "moving the setpoint down raises the flag");
+            h.assertTrue(!m.isHighRadiation() && !l.getBlockState(line.at()).getValue(PipeProcessMonitorBlock.ALARM),
+                    "a field above the setpoint does not trip the flag: it follows the water in the line only");
         } finally {
             RadiationSources.clear(l, owner);
         }
+        // the flag law on the line's own dose: up at the setpoint, holds down to 90 %, drops below
+        h.assertTrue(PipeProcessMonitorBlockEntity.flagFor(1.0, 1.0, false) && !PipeProcessMonitorBlockEntity.flagFor(0.95, 1.0, false)
+                && PipeProcessMonitorBlockEntity.flagFor(0.95, 1.0, true) && !PipeProcessMonitorBlockEntity.flagFor(0.8, 1.0, true), "flag law with hysteresis");
         // coolant activity: the crud dose of a reactor line is the pipe's own and scales with the activity
         double low = PipeProcessMonitorBlockEntity.crudDoseMsvPerH(1.0e12, 3.0e5), high = PipeProcessMonitorBlockEntity.crudDoseMsvPerH(1.0e13, 3.0e5);
         h.assertTrue(low > 0 && Math.abs(high / low - 10.0) < 1e-6, "ten times the activity, ten times the dose: " + low + " " + high);
