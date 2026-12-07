@@ -4,6 +4,10 @@
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
+### performance: big machines are asked once a tick
+
+- **A pump or turbine is read once a tick, not on every question.** Whether a multi-block machine is whole used to read all its cells (up to 250) each time a cable, panel, pipe, ComputerCraft call or the turbine train asked. The answer is now remembered for the rest of the game tick and forgotten the moment any cell of a machine is placed or removed, so a break is seen at once. Measured with the tick probe: a recirculation pump's cable traffic 66 to 3 us a tick, panel signal reads of pumps 17 to 0.5 us, the panel sampler 85 to 22 us a tick, the turbine train in a hall without heaters 584 to 377 us. No save change.
+
 ### the Oil Filter Housing at full size (3 x 3 x 1)
 
 - **A real-size duplex filter.** The Oil Filter Housing is now three blocks wide, three high and one deep: two 30 inch vertical filter vessels with hinged, swing-bolted covers, a six-port transfer valve between them, a pressure-equalising line with its valve, a vent and a drain valve on each vessel, a differential pressure gauge, inlet and outlet flanges, all on a skid. Modelled in Blender to the proportions of real turbine lube oil duplex filters (TURBINE-AUX.md lists the references and the dimensions matched); nothing copied.
