@@ -20,30 +20,30 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 
 /**
- * Draws the moving parts of the Lube Oil Valve (TURBINE-AUX.md): the handwheel on the side of the gear operator, the pointer of
- * its 0 / 50 / 100 % scale and the dome indicator on the limit switch box. The body, the gearbox with its scale plate, the switch
- * box and the flanges are the block's own model; these three are standalone models from the same Blender scene
+ * Draws the moving parts of the Lube Oil Valve (TURBINE-AUX.md): the handwheel on the side of the gear operator and the indicator
+ * drum of the valve limit switch box on top (the model called {@code dome}: a drum of four quarters, two reading SHUT and two
+ * OPEN, that turns with the stem under a clear dome with two windows). The valve body, the gearbox, the bracket, the switch box,
+ * the clear dome and the flanges are the block's own model; these two are standalone models from the same Blender scene
  * (art/models/lube_oil_valve), authored for a north-facing valve at step 0 (shut). The pivots and turns below are the ones in
- * that scene's {@code MOTION} table.
+ * that scene's {@code MOTION} table. The drum is the valve's only position display: there is no scale and no pointer.
  *
  * <p>Why a renderer and not twelve baked models: the position drawn is {@link LubeOilValveBlockEntity#shownStep}, eased from
- * where it was to the new step, so the handwheel is seen to turn, the pointer to sweep and the dome to come round from SHUT to
- * OPEN instead of jumping (a right-click or redstone runs the whole stroke at once). Per step the handwheel turns
- * {@link #WHEEL_TURN_PER_STEP} degrees about its shaft (across the pipe), and the pointer and the dome an eleventh of
- * a quarter turn each: the pointer about its pivot on the scale, the dome about the valve's stem.
+ * where it was to the new step, so the handwheel is seen to turn and the drum to come round from SHUT to OPEN instead of
+ * jumping (a right-click or redstone runs the whole stroke at once). Per step the handwheel turns
+ * {@link #WHEEL_TURN_PER_STEP} degrees about its shaft (across the pipe) and the drum an eleventh of a quarter turn about the
+ * valve's stem (the real one is driven by the stem, so it too stands part turned on a part-open valve and a window shows some
+ * of each word).
  */
 @EventBusSubscriber(modid = BwrMod.MOD_ID, value = Dist.CLIENT)
 public final class LubeOilValveRenderer implements BlockEntityRenderer<LubeOilValveBlockEntity> {
     public static final ModelResourceLocation WHEEL = part("wheel");
-    public static final ModelResourceLocation POINTER = part("pointer");
     public static final ModelResourceLocation DOME = part("dome");
     /** The handwheel's turn per step, in degrees, about +X (a worm gear takes many turns of the wheel for the stem's quarter turn). */
     public static final float WHEEL_TURN_PER_STEP = 135f;
-    /** The pointer's and the dome's turn per step, in degrees: a quarter turn over the stroke. */
+    /** The drum's turn per step, in degrees: a quarter turn over the stroke. */
     public static final float QUARTER_PER_STEP = 90f / LubeOilValveBlock.MAX_STEP;
-    /** The pivots, in blocks, of a north-facing valve: the handwheel's shaft, the pointer's pin on the scale, the stem under the dome. */
-    private static final float[] WHEEL_PIVOT = {12.6f / 16, 12.5f / 16, 9.7f / 16}, POINTER_PIVOT = {5.3f / 16, 11.95f / 16, 8f / 16},
-            DOME_PIVOT = {8f / 16, 15.5f / 16, 8f / 16};
+    /** The pivots, in blocks, of a north-facing valve: the handwheel's shaft and the stem under the dome. */
+    private static final float[] WHEEL_PIVOT = {12.9f / 16, 11.7f / 16, 9.95f / 16}, DOME_PIVOT = {8f / 16, 15f / 16, 8f / 16};
 
     private static ModelResourceLocation part(String name) {
         return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(BwrMod.MOD_ID, "block/lube_oil_valve/" + name));
@@ -60,7 +60,6 @@ public final class LubeOilValveRenderer implements BlockEntityRenderer<LubeOilVa
     @SubscribeEvent
     public static void models(ModelEvent.RegisterAdditional event) {
         event.register(WHEEL);
-        event.register(POINTER);
         event.register(DOME);
     }
 
@@ -86,7 +85,6 @@ public final class LubeOilValveRenderer implements BlockEntityRenderer<LubeOilVa
         pose.mulPose(Axis.YP.rotationDegrees(-yaw(state.getValue(LubeOilValveBlock.FACING))));
         pose.translate(-0.5, 0, -0.5);
         turned(WHEEL, WHEEL_PIVOT, Axis.XP, step * WHEEL_TURN_PER_STEP, pose, buffers, light, overlay);
-        turned(POINTER, POINTER_PIVOT, Axis.XP, step * QUARTER_PER_STEP, pose, buffers, light, overlay);
         turned(DOME, DOME_PIVOT, Axis.YP, step * QUARTER_PER_STEP, pose, buffers, light, overlay);
         pose.popPose();
     }

@@ -1,35 +1,39 @@
-"""Blender-authored Lube Oil Valve: a gear-operated quarter-turn valve with a side handwheel, a position scale and a limit switch
-box with a rotating dome indicator. Run headless:
+"""Blender-authored Lube Oil Valve, second model: a gear-operated quarter-turn valve with a side handwheel and, on top, a valve
+limit switch box with a rotating drum under a clear dome. Run headless:
 
     blender.exe --background --factory-startup --python art/models/lube_oil_valve/build_models.py
 
-Writes the four mesh snapshots tools-export-lube-oil-valve.py bakes (lube_oil_valve_body.json, the block's own model, and
-lube_oil_valve_wheel.json, lube_oil_valve_pointer.json and lube_oil_valve_dome.json, the three moving parts the block entity
-renderer draws, all at step 0, shut), dome.png (the dome's two legends) and scale.png (the 0 / 50 / 100 % scale), both drawn here,
-lube_oil_valve.blend (one editable scene: each moving part hangs on an empty that is keyed from frame 0, shut, to frame 11, wide
-open, so scrubbing the timeline strokes the valve) and the previews preview_shut.png, preview_half.png, preview_open.png,
-preview_positions.png (steps 0, 3, 6, 9, 11 side by side, the scale side) and preview_indicators.png (the scale and the dome close
-up at the same steps).
+It builds the scene (every part is a named mesh object, the moving ones hung on an empty that is keyed from frame 0, shut, to
+frame 11, wide open, so scrubbing the timeline strokes the valve), saves it as lube_oil_valve.blend and then writes, from the
+scene's objects, the three mesh snapshots tools-export-lube-oil-valve.py bakes: lube_oil_valve_body.json (the block's own
+model) and lube_oil_valve_wheel.json and lube_oil_valve_dome.json (the two moving parts the block entity renderer draws, at
+step 0, shut). It also draws the two textures, dome.png (the drum's two legends) and glass.png (the clear dome: a cutout, like
+vanilla glass), and renders the previews preview_beauty.png, preview_switch_box.png and preview_positions.png (shut, half, open).
+The first model (a scale plate and a pointer on the gearbox, a square drum) is kept as lube_oil_valve_v1.blend.
 
-Units: the geometry is written in sixteenths of a block (one texel of a vanilla texture) and divided by 16; game coordinates
-are X east, Y up, Z south, the flow runs along Z (the blockstate turns it for east and west), the pipe centre is (8, 8).
+Units: the geometry is written in sixteenths of a block (one texel of a vanilla texture); game coordinates are X east, Y up,
+Z south, the flow runs along Z (the blockstate turns it for east and west), the pipe centre is (8, 8). In Blender a block is one
+unit, X is east, Y is north and Z is up.
 
-What it is (see TURBINE-AUX.md, "The Lube Oil Valve", with the references it was drawn from; no model or texture is copied):
-  * two bolted flanges on the block faces, the oil pipe's port flange pair (radius 4.5, 1.5 thick, four studs), where the ball
-    valve this replaces had them;
+What it is (TURBINE-AUX.md, "The Lube Oil Valve"; drawn from reference photographs for its shapes only, nothing is copied, and
+it carries no maker's name, mark or type number):
+  * two bolted flanges on the block faces, the oil pipe's port flange pair (radius 4.5, 1.5 thick, four studs), where they
+    always were;
   * the valve body in the pipe's lube-oil brown (the paint is baked in as the material colour; the block has no colour
-    handler): the chest between two tapered necks, a body seam, and the mounting neck and pad the operator is bolted on;
-  * the gear operator: a cast worm gearbox on the pad, the worm's housing lying across the pipe along its south side with a
-    bearing cap on the handwheel side, four cover bolts, and on its west face the position scale, 0 / 50 / 100 % on a quarter arc;
-  * on a bracket on the gearbox the limit switch box: a dark enclosure with a lid, a nameplate and a conduit gland, and the
-    seat of the dome indicator;
-  * MOVING, the wheel: the input shaft and the handwheel on the east side (rim, four spokes, hub, a white index mark), in the
-    vertical plane, its axis across the pipe. TURN degrees a step;
-  * MOVING, the pointer: the red pointer of the scale, pivoted at the foot of the arc. It sweeps the quarter arc, 0 to 100 %;
-  * MOVING, the dome: the indicator on the switch box, a four-faced drum that turns a quarter turn with the valve stem. Two
-    opposite faces read SHUT (white on green), the other two OPEN (white on red), the mod's own valve colours; a dark bar on
-    its top lies across the pipe when shut and along it when open. Shut, the faces seen from the sides of the pipe read SHUT;
-    wide open they read OPEN; between, the drum stands part turned and shows some of each.
+    handler): a barrel between two necks, a bolted body joint, a drain plug, and the mounting pad the operator is bolted on;
+  * the gear operator: a round worm gear housing with a bolted cover, and the worm's tube lying across the pipe on its south
+    side with a bearing cap on one end and the input boss on the other;
+  * the mounting bracket: two legs with bolted feet on the gearbox cover and a top plate, the stem coupling seen between them;
+  * the VALVE LIMIT SWITCH BOX on the bracket: a black cast housing with rounded corners, a cover with a flange and a raised
+    crown whose corners are cut away for the four cover screws, a conduit boss on its north face with a cable gland and a plug,
+    and the indicator on top: a collar, a clear dome with two windows (towards the two sides of the pipe; the other two
+    quarters of the dome are masked black, as on the real thing, so that a window never shows the wrong word) and the drum;
+  * MOVING, the wheel: the input shaft and the handwheel on the east side (rim, four spokes, hub, a spinner knob on the rim,
+    which is at the top when the valve is shut), in the vertical plane, its axis across the pipe;
+  * MOVING, the dome: the drum inside the clear dome, on the valve's stem. Four quarters: the two that stand in the windows when
+    the valve is shut read SHUT (white on green), the other two OPEN (white on red), the mod's own valve colours; the top of
+    each quarter is its colour too, so the state is read from above as well. It turns a quarter turn over the stroke, so part
+    open a window shows some of each. This is the valve's only position display.
 """
 import json
 import math
@@ -46,296 +50,335 @@ STEPS = 11          # the last step (wide open); frame = step in the .blend
 # How each moving part moves: the pivot (sixteenths), the axis it turns about and the degrees a step. A positive turn about +Y
 # takes east to north; about +X it takes up to south. LubeOilValveRenderer holds the same numbers.
 MOTION = {
-    'wheel': {'pivot': (12.6, 12.5, 9.7), 'axis': 'x', 'degrees': 135.0},
-    'pointer': {'pivot': (5.3, 11.95, 8.0), 'axis': 'x', 'degrees': 90.0 / STEPS},
-    'dome': {'pivot': (8.0, 15.5, 8.0), 'axis': 'y', 'degrees': 90.0 / STEPS},
+    'wheel': {'pivot': (12.9, 11.7, 9.95), 'axis': 'x', 'degrees': 135.0},
+    'dome': {'pivot': (8.0, 15.0, 8.0), 'axis': 'y', 'degrees': 90.0 / STEPS},
 }
+GROUPS = ('body', 'wheel', 'dome')
 
 # ---- materials: key -> (sRGB colour as it goes into the MTL, texture). The texture is multiplied by the colour.
 PAINT_TEX = 'bwr:block/pipes/painted_steel'      # the pipe's own paint texture, here with the brown baked in
 STEEL_TEX = 'bwr:block/pipes/flange_steel'
 FLAT_TEX = 'minecraft:block/white_concrete'
-DOME_TEX = 'bwr:block/lube_oil_valve/dome'       # dome.png, drawn below
-SCALE_TEX = 'bwr:block/lube_oil_valve/scale'     # scale.png, drawn below
+DOME_TEX = 'bwr:block/lube_oil_valve/dome'       # dome.png, drawn below: the drum's legends
+GLASS_TEX = 'bwr:block/lube_oil_valve/glass'     # glass.png, drawn below: the clear dome
 MATERIALS = {
     'body_brown': ((0x6F / 255, 0x4A / 255, 0x2E / 255), PAINT_TEX),   # 0x6F4A2E: the oil pipe's default colour
     'flange_steel': ((0.80, 0.80, 0.82), STEEL_TEX),
     'stud_steel': ((0.62, 0.64, 0.68), STEEL_TEX),
     'gearbox': ((0.16, 0.30, 0.44), FLAT_TEX),         # a cast operator in machine blue
     'gear_cover': ((0.22, 0.38, 0.54), FLAT_TEX),
-    'switch_box': ((0.13, 0.14, 0.16), FLAT_TEX),
-    'switch_lid': ((0.22, 0.23, 0.26), FLAT_TEX),
-    'nameplate': ((0.80, 0.80, 0.76), FLAT_TEX),
+    'bracket_steel': ((0.74, 0.75, 0.77), STEEL_TEX),  # the stainless mounting bracket
+    'shaft_steel': ((0.82, 0.83, 0.84), STEEL_TEX),    # shafts and the cover screws
+    'switch_box': ((0.105, 0.11, 0.12), FLAT_TEX),     # the black cast housing
+    'switch_lid': ((0.15, 0.155, 0.17), FLAT_TEX),     # its cover, a shade lighter so the joint reads
     'gasket': ((0.04, 0.045, 0.05), FLAT_TEX),
-    'shaft_steel': ((0.78, 0.79, 0.80), STEEL_TEX),
+    'plug': ((0.84, 0.84, 0.80), FLAT_TEX),            # the plug in the spare conduit entry
     'wheel_red': ((0.72, 0.10, 0.08), FLAT_TEX),
-    'wheel_mark': ((0.97, 0.97, 0.94), FLAT_TEX),
-    'pointer_red': ((0.85, 0.10, 0.08), FLAT_TEX),
     'dome': ((1.0, 1.0, 1.0), DOME_TEX),
-    'dome_top': ((0.88, 0.88, 0.84), FLAT_TEX),
-    'scale': ((1.0, 1.0, 1.0), SCALE_TEX),
+    'dome_glass': ((1.0, 1.0, 1.0), GLASS_TEX),
+    'dome_mask': ((0.05, 0.052, 0.06), FLAT_TEX),
 }
 
-GROUP = 'body'   # the snapshot the faces being added belong to: body, wheel, pointer or dome
-
-FACES = []   # {'group', 'part', 'mat', 'pts': [(x, y, z)] in blocks, 'uvs'}
+PARTS = []
 
 
-def P(x, y, z):
-    return Vector((x / 16, y / 16, z / 16))
+# ---- modelling helpers: every part is a bmesh in game sixteenths; it becomes a Blender mesh object in to_scene() --------
+class Part:
+    def __init__(self, name, group, mat):
+        assert group in GROUPS and mat in MATERIALS, (name, group, mat)
+        self.name, self.group, self.mat = name, group, mat
+        self.bm = bmesh.new()
+        self.uv = self.bm.loops.layers.uv.new('UVMap')
+        self.own = self.bm.faces.layers.int.new('own_uv')   # 1: the face has its own UVs (a textured legend); 0: projected
+        PARTS.append(self)
 
+    def v(self, p):
+        return self.bm.verts.new(Vector(p))
 
-def add(part, mat, pts, outward, uvs=None):
-    """One polygon, wound so its normal (right hand rule) points along `outward`. Fans anything over four corners."""
-    pts = [Vector(p) for p in pts]
-    n = Vector((0, 0, 0))
-    for i in range(len(pts)):   # Newell's normal
-        a, b = pts[i], pts[(i + 1) % len(pts)]
-        n += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
-    if n.length < 1e-12:
-        return
-    if n.dot(outward) < 0:
-        pts.reverse()
+    def face(self, verts, outward, uvs=None):
+        """One polygon over existing vertices, wound so its normal (right hand rule) points along `outward`."""
+        verts = list(verts)
+        n = Vector((0, 0, 0))
+        for i in range(len(verts)):   # Newell's normal
+            a, b = verts[i].co, verts[(i + 1) % len(verts)].co
+            n += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+        if n.length < 1e-10:
+            return None
+        if n.dot(Vector(outward)) < 0:
+            verts.reverse()
+            uvs = list(reversed(uvs)) if uvs else None
+        f = self.bm.faces.new(verts)
         if uvs:
-            uvs = list(reversed(uvs))
-    if uvs is None:
-        k = max(range(3), key=lambda i: abs(n[i]))
-        a, b = [i for i in range(3) if i != k]
-        uvs = [(p[a], 1 - p[b]) for p in pts]
-    if len(pts) <= 4:
-        FACES.append({'group': GROUP, 'part': part, 'mat': mat, 'pts': pts, 'uvs': uvs})
-    else:
-        for i in range(1, len(pts) - 1):
-            FACES.append({'group': GROUP, 'part': part, 'mat': mat, 'pts': [pts[0], pts[i], pts[i + 1]], 'uvs': [uvs[0], uvs[i], uvs[i + 1]]})
+            f[self.own] = 1
+            for loop, uv in zip(f.loops, uvs):
+                loop[self.uv].uv = uv
+        return f
+
+    def quad(self, pts, outward, uvs=None):
+        return self.face([self.v(p) for p in pts], outward, uvs)
 
 
 def frame(axis):
+    """The axis and the two directions a ring is drawn in: the angle runs from the first to the second."""
     d = Vector(axis).normalized()
-    a = d.cross(Vector((0, 1, 0)) if abs(d.y) < .9 else Vector((1, 0, 0))).normalized()
-    return d, a, d.cross(a).normalized()
+    k = max(range(3), key=lambda i: abs(d[i]))
+    u, v = {0: ((0, 1, 0), (0, 0, 1)), 1: ((1, 0, 0), (0, 0, 1)), 2: ((1, 0, 0), (0, 1, 0))}[k]
+    return d, Vector(u), Vector(v)
 
 
-def cylinder(part, mat, a, b, r, n=12, caps=(True, True), r_b=None):
-    """A solid (optionally tapered) cylinder from point a to point b (blocks), n sides."""
-    a, b = Vector(a), Vector(b)
-    d, u, v = frame(b - a)
-    r_b = r if r_b is None else r_b
-    ring = lambda c, rr: [c + rr * (math.cos(t * math.tau / n) * u + math.sin(t * math.tau / n) * v) for t in range(n)]
-    ra, rb = ring(a, r / 16), ring(b, r_b / 16)
-    length = (b - a).length
-    for t in range(n):
-        s = (t + 1) % n
-        mid = (ra[t] + ra[s]) / 2 - a
-        mid -= d * mid.dot(d)
-        add(part, mat, [ra[t], ra[s], rb[s], rb[t]], mid, [(t / n, 0), ((t + 1) / n, 0), ((t + 1) / n, length), (t / n, length)])
+def cap(part, ring, outward):
+    """A convex ring of an even number of vertices closed with quads (strips across it)."""
+    n = len(ring)
+    for i in range(n // 2 - 1):
+        part.face([ring[i], ring[i + 1], ring[n - 2 - i], ring[n - 1 - i]], outward)
+
+
+def lathe(part, origin, axis, profile, n=12, caps=(True, True), phase=0.0):
+    """A turned shape: rings of n sides about the axis through `origin`, one for each (distance along the axis, radius)."""
+    o = Vector(origin)
+    d, u, v = frame(axis)
+    rings = []
+    for t, r in profile:
+        c = o + d * t
+        rings.append([part.v(c + r * (math.cos(phase + k * math.tau / n) * u + math.sin(phase + k * math.tau / n) * v)) for k in range(n)])
+    for ra, rb in zip(rings, rings[1:]):
+        for k in range(n):
+            s = (k + 1) % n
+            a = phase + (k + .5) * math.tau / n
+            part.face([ra[k], ra[s], rb[s], rb[k]], math.cos(a) * u + math.sin(a) * v)
     if caps[0]:
-        add(part, mat, ra, -d, [(.5 + .5 * math.cos(t * math.tau / n), .5 + .5 * math.sin(t * math.tau / n)) for t in range(n)])
+        cap(part, rings[0], -d)
     if caps[1]:
-        add(part, mat, rb, d, [(.5 + .5 * math.cos(t * math.tau / n), .5 + .5 * math.sin(t * math.tau / n)) for t in range(n)])
+        cap(part, rings[-1], d)
+    return rings
 
 
-def box(part, mat, lo, hi, faces='xXyYzZ'):
-    """An axis aligned box from lo to hi (sixteenths). faces: x/X = -x/+x, y/Y, z/Z to draw."""
-    x0, y0, z0 = [c / 16 for c in lo]
-    x1, y1, z1 = [c / 16 for c in hi]
-    v = lambda x, y, z: Vector((x, y, z))
+def box(part, lo, hi, faces='xXyYzZ'):
+    """An axis aligned box from lo to hi. faces: x/X = -x/+x, y/Y, z/Z to draw."""
+    (x0, y0, z0), (x1, y1, z1) = lo, hi
+    c = {(i, j, k): part.v((x, y, z)) for i, x in enumerate((x0, x1)) for j, y in enumerate((y0, y1)) for k, z in enumerate((z0, z1))}
     table = {
-        'x': ([v(x0, y0, z0), v(x0, y0, z1), v(x0, y1, z1), v(x0, y1, z0)], (-1, 0, 0)),
-        'X': ([v(x1, y0, z0), v(x1, y1, z0), v(x1, y1, z1), v(x1, y0, z1)], (1, 0, 0)),
-        'y': ([v(x0, y0, z0), v(x1, y0, z0), v(x1, y0, z1), v(x0, y0, z1)], (0, -1, 0)),
-        'Y': ([v(x0, y1, z0), v(x0, y1, z1), v(x1, y1, z1), v(x1, y1, z0)], (0, 1, 0)),
-        'z': ([v(x0, y0, z0), v(x0, y1, z0), v(x1, y1, z0), v(x1, y0, z0)], (0, 0, -1)),
-        'Z': ([v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, z1), v(x0, y1, z1)], (0, 0, 1)),
+        'x': ([c[0, 0, 0], c[0, 0, 1], c[0, 1, 1], c[0, 1, 0]], (-1, 0, 0)), 'X': ([c[1, 0, 0], c[1, 1, 0], c[1, 1, 1], c[1, 0, 1]], (1, 0, 0)),
+        'y': ([c[0, 0, 0], c[1, 0, 0], c[1, 0, 1], c[0, 0, 1]], (0, -1, 0)), 'Y': ([c[0, 1, 0], c[0, 1, 1], c[1, 1, 1], c[1, 1, 0]], (0, 1, 0)),
+        'z': ([c[0, 0, 0], c[0, 1, 0], c[1, 1, 0], c[1, 0, 0]], (0, 0, -1)), 'Z': ([c[0, 0, 1], c[1, 0, 1], c[1, 1, 1], c[0, 1, 1]], (0, 0, 1)),
     }
     for f in faces:
-        pts, n = table[f]
-        add(part, mat, pts, Vector(n))
+        part.face(*table[f])
 
 
-def sphere(part, mat, c, r, rings=8, segs=14):
-    c = Vector(c)
-    rr = r / 16
-    grid = []
-    for i in range(rings + 1):
-        phi = math.pi * i / rings
-        grid.append([c + rr * Vector((math.sin(phi) * math.cos(t * math.tau / segs), math.cos(phi), math.sin(phi) * math.sin(t * math.tau / segs)))
-                     for t in range(segs)])
-    for i in range(rings):
-        for t in range(segs):
-            s = (t + 1) % segs
-            quad = [grid[i][t], grid[i][s], grid[i + 1][s], grid[i + 1][t]]
-            uv = [(t / segs, i / rings), ((t + 1) / segs, i / rings), ((t + 1) / segs, (i + 1) / rings), (t / segs, (i + 1) / rings)]
-            pts = []
-            uvs = []
-            for p, q in zip(quad, uv):   # drop the repeated pole point
-                if not any((p - o).length < 1e-9 for o in pts):
-                    pts.append(p)
-                    uvs.append(q)
-            add(part, mat, pts, sum(pts, Vector()) / len(pts) - c, uvs)
+def rounded_rect(cx, cz, hx, hz, r, segs):
+    """The outline (x, z) of a rectangle with rounded corners (segs = 1 cuts them at 45 degrees), an even number of points."""
+    pts = []
+    for sx, sz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for i in range(segs + 1):
+            a = math.radians(a0 + 90 * i / segs)
+            pts.append((cx + sx * (hx - r) + r * math.cos(a), cz + sz * (hz - r) + r * math.sin(a)))
+    return pts
 
 
-def flange(part_prefix, z_face, inward):
-    """The bolted flange on a block face: the port flange of the oil pipe, 4.5 radius, 1.5 thick, four stud nuts behind it.
-    z_face is 0 or 16; inward is +1 for the z=0 end and -1 for the z=16 end."""
-    za, zb = z_face, z_face + inward * 1.5
-    cylinder(part_prefix + ' flange', 'flange_steel', P(8, 8, za), P(8, 8, zb), 4.5, n=16)
-    cylinder(part_prefix + ' gasket', 'gasket', P(8, 8, zb), P(8, 8, zb + inward * .3), 3.1, n=12, caps=(False, True))
-    for i in range(4):
-        ang = (i + .5) * math.tau / 4
-        cx, cy = 8 + 3.5 * math.cos(ang), 8 + 3.5 * math.sin(ang)
-        lo = min(zb, zb + inward * 1.0)
-        box(part_prefix + ' stud nut', 'stud_steel', (cx - .55, cy - .55, lo), (cx + .55, cy + .55, lo + 1.0))
+def loft(part, cx, cz, hx, hz, r, segs, levels, caps=(True, True)):
+    """A cast shape: the rounded rectangle drawn at each (height, inset), joined level to level."""
+    rings = []
+    for y, inset in levels:
+        rings.append([part.v((x, y, z)) for x, z in rounded_rect(cx, cz, hx - inset, hz - inset, max(r - inset, .05), segs)])
+    n = len(rings[0])
+    for ra, rb in zip(rings, rings[1:]):
+        for k in range(n):
+            s = (k + 1) % n
+            mid = (ra[k].co + ra[s].co) / 2 - Vector((cx, ra[k].co.y, cz))
+            part.face([ra[k], ra[s], rb[s], rb[k]], Vector((mid.x, 0, mid.z)))
+    if caps[0]:
+        cap(part, rings[0], Vector((0, -1, 0)))
+    if caps[1]:
+        cap(part, rings[-1], Vector((0, 1, 0)))
 
 
-
-def quad(part, mat, pts, outward, uvs=None):
-    add(part, mat, [P(*p) for p in pts], Vector(outward), uvs)
-
-
-
-# ---- the gear operator (sixteenths)
-GB_X0, GB_X1 = 5.5, 10.5               # the gearbox, across the pipe
-GB_Z0, GB_Z1 = 5.9, 10.1               # ... and along it
-GB_Y0, GB_Y1 = 11.5, 13.9
-SCALE_Y0, SCALE_Y1 = 11.7, 13.8        # the scale plate on the west face: 4.2 x 2.1, twice as wide as tall like scale.png
-WHEEL_R = 3.2
-
-
-def turned_box(part, mat, centre, along, across, up, length, width, height):
-    """A box of the given length along `along`, centred on `centre` (blocks), for parts that do not lie on an axis."""
-    a, b, c = Vector(along).normalized(), Vector(across).normalized(), Vector(up).normalized()
+def torus(part, centre, axis, big, small, n=20, m=6):
+    """A ring of round section about the axis."""
     o = Vector(centre)
-    l, w, h = length / 32, width / 32, height / 32
-    corner = lambda sa, sb, sc: o + sa * l * a + sb * w * b + sc * h * c
-    for axis, (u, v, n) in enumerate(((b, c, a), (a, c, b), (a, b, c))):
-        for s in (-1, 1):
-            if axis == 0:
-                pts = [corner(s, -1, -1), corner(s, 1, -1), corner(s, 1, 1), corner(s, -1, 1)]
-            elif axis == 1:
-                pts = [corner(-1, s, -1), corner(1, s, -1), corner(1, s, 1), corner(-1, s, 1)]
-            else:
-                pts = [corner(-1, -1, s), corner(1, -1, s), corner(1, 1, s), corner(-1, 1, s)]
-            add(part, mat, pts, s * n)
+    d, u, v = frame(axis)
+    grid = []
+    for i in range(n):
+        a = i * math.tau / n
+        radial = math.cos(a) * u + math.sin(a) * v
+        grid.append([(part.v(o + radial * (big + small * math.cos(j * math.tau / m)) + d * small * math.sin(j * math.tau / m)),
+                      radial * math.cos((j + .5) * math.tau / m) + d * math.sin((j + .5) * math.tau / m)) for j in range(m)])
+    for i in range(n):
+        for j in range(m):
+            a, b = grid[i], grid[(i + 1) % n]
+            part.face([a[j][0], a[(j + 1) % m][0], b[(j + 1) % m][0], b[j][0]], a[j][1] + b[j][1])
+
+
+# ---- the stack above the pipe (sixteenths). The body's top is at 11; everything above it has five sixteenths to stand in.
+GEAR_Y0, GEAR_Y1, COVER_Y1 = 11.0, 12.1, 12.3      # the worm gear housing and its cover
+PLATE_Y0, BOX_Y0 = 12.8, 12.95                     # the bracket's top plate; the switch box stands on it
+BOX_Y1, LID_Y1, CROWN_Y1 = 13.7, 13.9, 14.35       # the housing, the cover's flange, the cover's crown
+COLLAR_Y1 = 14.47
+DRUM_Y0, DRUM_Y1, DRUM_R = 14.55, 15.82, 1.5
+DOME_R, DOME_WALL_Y1, DOME_TOP_R, DOME_Y1 = 1.8, 15.7, 1.5, 16.0
+BOX_HX, BOX_HZ = 2.5, 2.7                          # half the housing, across the pipe and along it
+SEGS = 24                                          # the dome and the drum: 15 degrees a side, six sides a quarter
+WY, WZ = MOTION['wheel']['pivot'][1], MOTION['wheel']['pivot'][2]
+WHEEL_X, WHEEL_R = MOTION['wheel']['pivot'][0], 3.0
+
+
+def quarter_angle(k):
+    """The angle (from east towards south) of the dome's k-th corner: quarter 0 looks east, 1 south, 2 west, 3 north."""
+    return math.radians(-45 + k * 360 / SEGS)
+
+
+def ring_point(r, y, k):
+    return (8 + r * math.cos(quarter_angle(k)), y, 8 + r * math.sin(quarter_angle(k)))
 
 
 def build():
-    global GROUP
-    FACES.clear()
+    PARTS.clear()
     # ================= the body: the block's own model
-    GROUP = 'body'
-    # flanges at both block faces and the tapered necks to the chest
-    flange('inlet', 0.0, +1)
-    flange('outlet', 16.0, -1)
-    cylinder('inlet neck', 'body_brown', P(8, 8, 1.8), P(8, 8, 5.4), 2.6, caps=(False, False), r_b=3.0)
-    cylinder('outlet neck', 'body_brown', P(8, 8, 14.2), P(8, 8, 10.6), 2.6, caps=(False, False), r_b=3.0)
-    sphere('valve body', 'body_brown', P(8, 8, 8), 3.4)
-    cylinder('body seam', 'body_brown', P(8, 8, 7.7), P(8, 8, 8.3), 3.55, n=14, caps=(True, True))
-    # the mounting neck and the pad the operator is bolted on
-    cylinder('mounting neck', 'body_brown', P(8, 10.2, 8), P(8, 11.0, 8), 1.9, n=12, caps=(False, False))
-    cylinder('mounting pad', 'flange_steel', P(8, 11.0, 8), P(8, GB_Y0, 8), 2.9, n=12)
-    # the worm gearbox: the case, its cover with four bolts, and the worm's housing along the south side with its bearing cap on the handwheel side
-    box('gearbox', 'gearbox', (GB_X0, GB_Y0, GB_Z0), (GB_X1, GB_Y1, GB_Z1), faces='xXyzZ')
-    box('gearbox cover', 'gear_cover', (GB_X0 - .15, GB_Y1, GB_Z0 - .15), (GB_X1 + .15, GB_Y1 + .3, GB_Z1 + .15))
+    for name, z0, s in (('inlet', 0.0, 1), ('outlet', 16.0, -1)):
+        lathe(Part(f'{name} flange', 'body', 'flange_steel'), (8, 8, z0), (0, 0, s), [(0, 4.5), (1.5, 4.5)], n=16)
+        lathe(Part(f'{name} flange raised face', 'body', 'gasket'), (8, 8, z0), (0, 0, s), [(1.5, 3.05), (1.75, 3.05)], n=12, caps=(False, True))
+        nuts = Part(f'{name} flange stud nuts', 'body', 'stud_steel')
+        for i in range(4):
+            ang = (i + .5) * math.tau / 4
+            c = (8 + 3.5 * math.cos(ang), 8 + 3.5 * math.sin(ang), z0)
+            lathe(nuts, c, (0, 0, s), [(1.5, .62), (2.1, .62)], n=6, caps=(False, True))
+            lathe(nuts, c, (0, 0, s), [(2.1, .3), (2.4, .3)], n=6, caps=(False, True))
+    lathe(Part('valve body', 'body', 'body_brown'), (8, 8, 0), (0, 0, 1),
+          [(1.5, 2.6), (4.2, 2.6), (4.8, 2.85), (5.5, 3.0), (10.5, 3.0), (11.2, 2.85), (11.8, 2.6), (14.5, 2.6)], n=16, caps=(False, False))
+    lathe(Part('body joint', 'body', 'body_brown'), (8, 8, 0), (0, 0, 1), [(10.8, 3.55), (11.35, 3.55)], n=16)
+    bolts = Part('body joint bolts', 'body', 'stud_steel')
+    for i in range(8):
+        ang = (i + .5) * math.tau / 8
+        c = (8 + 3.27 * math.cos(ang), 8 + 3.27 * math.sin(ang), 0)
+        lathe(bolts, c, (0, 0, 1), [(10.55, .2), (10.8, .2)], n=6, caps=(True, False))
+        lathe(bolts, c, (0, 0, 1), [(11.35, .2), (11.6, .2)], n=6, caps=(False, True))
+    lathe(Part('drain plug', 'body', 'stud_steel'), (8, 5.1, 8), (0, -1, 0), [(0, .55), (.45, .55)], n=6, caps=(False, True))
+    lathe(Part('bonnet neck', 'body', 'body_brown'), (8, 0, 8), (0, 1, 0), [(10.3, 1.9), (10.8, 1.9)], n=12, caps=(False, False))
+    lathe(Part('mounting pad', 'body', 'flange_steel'), (8, 0, 8), (0, 1, 0), [(10.8, 2.35), (GEAR_Y0, 2.35)], n=16)
+    # the worm gear operator: the round housing of the wheel on the stem, its cover, and the worm's tube across the pipe on the south side
+    lathe(Part('gear housing', 'body', 'gearbox'), (8, 0, 8), (0, 1, 0), [(GEAR_Y0, 2.3), (GEAR_Y0 + .15, 2.5), (GEAR_Y1, 2.5)], n=16, caps=(False, False))
+    lathe(Part('gear cover', 'body', 'gear_cover'), (8, 0, 8), (0, 1, 0), [(GEAR_Y1, 2.62), (COVER_Y1, 2.62)], n=16)
+    bolts = Part('gear cover bolts', 'body', 'stud_steel')
+    for i in range(6):
+        ang = (i + .5) * math.tau / 6
+        lathe(bolts, (8 + 2.2 * math.cos(ang), 0, 8 + 2.2 * math.sin(ang)), (0, 1, 0), [(COVER_Y1, .22), (COVER_Y1 + .13, .22)], n=6, caps=(False, True))
+    lathe(Part('worm tube', 'body', 'gearbox'), (0, WY, WZ), (1, 0, 0), [(5.5, .7), (10.7, .7)], n=10)
+    box(Part('worm web', 'body', 'gearbox'), (6.3, GEAR_Y0, 8.0), (9.7, GEAR_Y1, WZ), faces='xXy')
+    lathe(Part('worm bearing cap', 'body', 'gear_cover'), (5.5, WY, WZ), (-1, 0, 0), [(0, .5), (.3, .5)], n=8, caps=(False, True))
+    lathe(Part('worm input boss', 'body', 'gear_cover'), (10.7, WY, WZ), (1, 0, 0), [(0, .55), (.5, .55)], n=8, caps=(False, True))
+    # the mounting bracket: two legs with bolted feet on the gearbox cover, a top plate, and the stem coupling between the legs
+    bracket = Part('switch box bracket', 'body', 'bracket_steel')
+    box(bracket, (5.9, PLATE_Y0, 6.6), (10.1, BOX_Y0, 9.4))
+    for x0, x1, foot0, foot1 in ((6.15, 6.37, 5.6, 6.37), (9.63, 9.85, 9.63, 10.4)):
+        box(bracket, (x0, COVER_Y1, 6.9), (x1, PLATE_Y0, 9.1), faces='xXzZ')
+        box(bracket, (foot0, COVER_Y1, 7.3), (foot1, COVER_Y1 + .12, 8.7), faces='xXYzZ')
+    bolts = Part('bracket foot bolts', 'body', 'stud_steel')
+    for x in (5.9, 10.1):
+        lathe(bolts, (x, 0, 8), (0, 1, 0), [(COVER_Y1 + .12, .19), (COVER_Y1 + .24, .19)], n=6, caps=(False, True))
+    lathe(Part('stem coupling shaft', 'body', 'shaft_steel'), (8, 0, 8), (0, 1, 0), [(COVER_Y1, .32), (PLATE_Y0, .32)], n=8, caps=(False, False))
+    lathe(Part('stem coupling', 'body', 'stud_steel'), (8, 0, 8), (0, 1, 0), [(COVER_Y1 + .1, .56), (PLATE_Y0 - .12, .56)], n=6)
+    # the valve limit switch box: the housing, the cover (a flange and a crown with its corners cut away for the screws), the
+    # four cover screws, the conduit boss on the north face with a gland and a plug, and the indicator's collar
+    loft(Part('limit switch box housing', 'body', 'switch_box'), 8, 8, BOX_HX, BOX_HZ, .6, 3, [(BOX_Y0, .14), (BOX_Y0 + .12, 0), (BOX_Y1, 0)], caps=(True, False))
+    loft(Part('limit switch box cover flange', 'body', 'switch_lid'), 8, 8, BOX_HX + .12, BOX_HZ + .12, .7, 3, [(BOX_Y1, 0), (LID_Y1, 0)])
+    loft(Part('limit switch box cover crown', 'body', 'switch_lid'), 8, 8, BOX_HX - .2, BOX_HZ - .2, 1.3, 1,
+         [(LID_Y1, 0), (CROWN_Y1 - .14, 0), (CROWN_Y1, .14)], caps=(False, True))
+    screws = Part('cover screws', 'body', 'shaft_steel')
+    slots = Part('cover screw slots', 'body', 'gasket')
     for sx in (-1, 1):
         for sz in (-1, 1):
-            box('cover bolt', 'stud_steel', (8 + sx * 2.2 - .25, GB_Y1 + .3, 8 + sz * 1.75 - .25), (8 + sx * 2.2 + .25, GB_Y1 + .5, 8 + sz * 1.75 + .25), faces='xXYzZ')
-    wy, wz = MOTION['wheel']['pivot'][1], MOTION['wheel']['pivot'][2]
-    cylinder('worm housing', 'gearbox', P(GB_X0, wy, wz), P(GB_X1 + .5, wy, wz), 1.05, n=10)   # flush on the west face: the scale is there
-    cylinder('worm bearing cap', 'gear_cover', P(GB_X1 + .5, wy, wz), P(GB_X1 + .9, wy, wz), .7, n=8, caps=(False, True))
-    # the position scale on the west face, in a thin steel frame
-    xs = GB_X0 - .06
-    quad('position scale', 'scale', [(xs, SCALE_Y0, GB_Z0), (xs, SCALE_Y0, GB_Z1), (xs, SCALE_Y1, GB_Z1), (xs, SCALE_Y1, GB_Z0)], (-1, 0, 0),
-         [(0, 0), (1, 0), (1, 1), (0, 1)])
-    cylinder('pointer boss', 'stud_steel', P(xs, MOTION['pointer']['pivot'][1], 8), P(xs - .12, MOTION['pointer']['pivot'][1], 8), .22, n=8, caps=(False, True))
-    # the limit switch box on its bracket: enclosure, lid, nameplate (west), conduit gland (north) and the dome's seat
-    box('switch bracket', 'stud_steel', (6.0, GB_Y1 + .3, 6.3), (10.0, GB_Y1 + .45, 9.7), faces='xXyzZ')
-    box('limit switch box', 'switch_box', (6.2, GB_Y1 + .45, 6.4), (9.8, 14.85, 9.6), faces='xXzZ')
-    box('limit switch box lid', 'switch_lid', (6.05, 14.85, 6.25), (9.95, 15.0, 9.75))
-    quad('nameplate', 'nameplate', [(6.17, 14.5, 7.0), (6.17, 14.5, 9.0), (6.17, 14.78, 9.0), (6.17, 14.78, 7.0)], (-1, 0, 0))
-    cylinder('conduit gland', 'stud_steel', P(8, 14.6, 6.4), P(8, 14.6, 5.9), .35, n=6, caps=(False, True))
+            c = (8 + sx * (BOX_HX - .48), 0, 8 + sz * (BOX_HZ - .48))
+            lathe(screws, c, (0, 1, 0), [(LID_Y1, .38), (LID_Y1 + .06, .38)], n=8, caps=(False, True))
+            lathe(screws, c, (0, 1, 0), [(LID_Y1 + .06, .27), (LID_Y1 + .2, .27), (LID_Y1 + .25, .19)], n=8, caps=(False, True))
+            slots.quad([(c[0] - .17, LID_Y1 + .255, c[2] - .04), (c[0] + .17, LID_Y1 + .255, c[2] - .04), (c[0] + .17, LID_Y1 + .255, c[2] + .04), (c[0] - .17, LID_Y1 + .255, c[2] + .04)], (0, 1, 0))
+    zb = 8 - BOX_HZ   # the north face
+    box(Part('conduit boss', 'body', 'switch_box'), (6.55, BOX_Y0 + .08, zb - .5), (9.45, BOX_Y1 - .04, zb), faces='xXyYz')
+    by = (BOX_Y0 + .08 + BOX_Y1 - .04) / 2
+    lathe(Part('cable gland', 'body', 'stud_steel'), (7.3, by, zb - .5), (0, 0, -1), [(0, .3), (.12, .3)], n=6, caps=(False, True))
+    lathe(Part('cable gland seal', 'body', 'gasket'), (7.3, by, zb - .62), (0, 0, -1), [(0, .17), (.1, .17)], n=6, caps=(False, True))
+    lathe(Part('conduit plug', 'body', 'plug'), (8.7, by, zb - .5), (0, 0, -1), [(0, .27), (.1, .27), (.16, .17)], n=8, caps=(False, True))
+    lathe(Part('indicator collar', 'body', 'switch_box'), (8, 0, 8), (0, 1, 0), [(CROWN_Y1, 2.05), (COLLAR_Y1, 2.05)], n=SEGS, caps=(False, True), phase=quarter_angle(0))
+    # the clear dome: glass in the two quarters that look across the pipe (east and west), a black mask on the other two
+    glass = Part('indicator dome glass', 'body', 'dome_glass')
+    mask = Part('indicator dome mask', 'body', 'dome_mask')
+    for k in range(SEGS):
+        q, j = divmod(k, SEGS // 4)
+        window = q % 2 == 0
+        part = glass if window else mask
+        a = quarter_angle(k + .5)
+        out = Vector((math.cos(a), 0, math.sin(a)))
+        u0, u1 = 1 - j * 4 / SEGS, 1 - (j + 1) * 4 / SEGS    # left to right as the window is looked at from outside
+        wall = [ring_point(DOME_R, COLLAR_Y1, k), ring_point(DOME_R, COLLAR_Y1, k + 1), ring_point(DOME_R, DOME_WALL_Y1, k + 1), ring_point(DOME_R, DOME_WALL_Y1, k)]
+        part.quad(wall, out, [(u0, .5), (u1, .5), (u1, 1), (u0, 1)] if window else None)
+        shoulder = [ring_point(DOME_R, DOME_WALL_Y1, k), ring_point(DOME_R, DOME_WALL_Y1, k + 1), ring_point(DOME_TOP_R, DOME_Y1, k + 1), ring_point(DOME_TOP_R, DOME_Y1, k)]
+        part.quad(shoulder, out + Vector((0, 1, 0)), [(u0, .375), (u1, .375), (u1, .5), (u0, .5)] if window else None)
+        if k % 2 == 0:   # the top, two sides to a quad
+            top = [(8, DOME_Y1, 8), ring_point(DOME_TOP_R, DOME_Y1, k), ring_point(DOME_TOP_R, DOME_Y1, k + 1), ring_point(DOME_TOP_R, DOME_Y1, k + 2)]
+            # the glass top's UVs: the lower part of glass.png, laid flat over the top
+            part.quad(top, (0, 1, 0), [(.5 + (x - 8) / (2 * DOME_TOP_R) * .9, .19 + (z - 8) / (2 * DOME_TOP_R) * .34) for x, _, z in top] if window else None)
 
     # ================= the wheel: the input shaft and the handwheel on the east side, in the vertical plane (it turns about X)
-    GROUP = 'wheel'
-    px = MOTION['wheel']['pivot'][0]
-    cylinder('input shaft', 'shaft_steel', P(GB_X1 + .9, wy, wz), P(px + .45, wy, wz), .32, n=8, caps=(False, True))
-    cylinder('handwheel hub', 'wheel_red', P(px - .3, wy, wz), P(px + .3, wy, wz), .8, n=10)
-    n = 16
-    for t in range(n):   # the rim: a flat ring in the YZ plane
-        a0, a1 = t * math.tau / n, (t + 1) * math.tau / n
-        pt = lambda r, a, x: P(x, wy + r * math.cos(a), wz + r * math.sin(a))
-        mid = Vector((0, math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2)))
-        r_in, r_out, x0, x1 = WHEEL_R - .5, WHEEL_R, px - .2, px + .2
-        add('handwheel rim', 'wheel_red', [pt(r_in, a0, x1), pt(r_out, a0, x1), pt(r_out, a1, x1), pt(r_in, a1, x1)], Vector((1, 0, 0)))
-        add('handwheel rim', 'wheel_red', [pt(r_in, a0, x0), pt(r_out, a0, x0), pt(r_out, a1, x0), pt(r_in, a1, x0)], Vector((-1, 0, 0)))
-        add('handwheel rim', 'wheel_red', [pt(r_out, a0, x0), pt(r_out, a1, x0), pt(r_out, a1, x1), pt(r_out, a0, x1)], mid)
-        add('handwheel rim', 'wheel_red', [pt(r_in, a0, x0), pt(r_in, a1, x0), pt(r_in, a1, x1), pt(r_in, a0, x1)], -mid)
-    for i in range(4):
-        ang = i * math.tau / 4
-        d = Vector((0, math.cos(ang), math.sin(ang)))
-        mid_r = (.75 + WHEEL_R - .45) / 2
-        turned_box('handwheel spoke', 'wheel_red', P(px, wy, wz) + d * mid_r / 16, d, Vector((1, 0, 0)), d.cross(Vector((1, 0, 0))), WHEEL_R - .45 - .75, .26, .44)
-    # the index mark: a white pad on the rim, at the top when the valve is shut
-    box('handwheel index mark', 'wheel_mark', (px + .2, wy + WHEEL_R - .5, wz - .4), (px + .27, wy + WHEEL_R, wz + .4), faces='XyYzZ')
+    lathe(Part('input shaft', 'wheel', 'shaft_steel'), (11.2, WY, WZ), (1, 0, 0), [(0, .3), (1.5, .3)], n=8, caps=(False, False))
+    lathe(Part('handwheel hub', 'wheel', 'wheel_red'), (WHEEL_X - .33, WY, WZ), (1, 0, 0), [(0, .6), (.15, .8), (.5, .8), (.65, .6)], n=12)
+    lathe(Part('handwheel nut', 'wheel', 'shaft_steel'), (WHEEL_X + .32, WY, WZ), (1, 0, 0), [(0, .38), (.2, .38)], n=6, caps=(False, True))
+    torus(Part('handwheel rim', 'wheel', 'wheel_red'), (WHEEL_X, WY, WZ), (1, 0, 0), WHEEL_R, .3, n=20, m=6)
+    spokes = Part('handwheel spokes', 'wheel', 'wheel_red')
+    r0, r1, w, t = .7, WHEEL_R - .2, .2, .11
+    box(spokes, (WHEEL_X - t, WY + r0, WZ - w), (WHEEL_X + t, WY + r1, WZ + w), faces='xXzZ')
+    box(spokes, (WHEEL_X - t, WY - r1, WZ - w), (WHEEL_X + t, WY - r0, WZ + w), faces='xXzZ')
+    box(spokes, (WHEEL_X - t, WY - w, WZ + r0), (WHEEL_X + t, WY + w, WZ + r1), faces='xXyY')
+    box(spokes, (WHEEL_X - t, WY - w, WZ - r1), (WHEEL_X + t, WY + w, WZ - r0), faces='xXyY')
+    # the spinner knob on the rim: at the top when the valve is shut, so the wheel's turns can be counted
+    lathe(Part('handwheel spinner knob', 'wheel', 'gasket'), (WHEEL_X + .2, WY + WHEEL_R, WZ), (1, 0, 0), [(0, .2), (.15, .34), (.85, .34), (.95, .24)], n=8, caps=(False, True))
 
-    # ================= the pointer of the scale, at step 0: at 0 %, 45 degrees to the left of upright as the scale is read (it turns about X)
-    GROUP = 'pointer'
-    pv = MOTION['pointer']['pivot']
-    lean = Vector((0, math.cos(math.radians(45)), -math.sin(math.radians(45))))   # up and towards -Z: the 0 % end of the arc
-    turned_box('scale pointer', 'pointer_red', P(pv[0], pv[1], pv[2]) + lean * (1.3 / 2 - .1) / 16, lean, Vector((1, 0, 0)), lean.cross(Vector((1, 0, 0))), 1.3, .1, .2)
-    cylinder('pointer hub', 'pointer_red', P(pv[0] + .05, pv[1], pv[2]), P(pv[0] - .08, pv[1], pv[2]), .2, n=8, caps=(False, True))
-
-    # ================= the dome: a four-faced drum on the switch box, at step 0 (it turns about Y). West and east read SHUT, north and south OPEN.
-    GROUP = 'dome'
-    cylinder('dome seat', 'stud_steel', P(8, 15.0, 8), P(8, 15.12, 8), 1.45, n=12, caps=(False, True))
-    h, y0, y1 = 1.0, 15.12, 15.93
-    # texture rows from the top: SHUT is the upper half of dome.png (v 0.5 to 1), OPEN the lower (v 0 to 0.5); v runs up
-    shut_uv = [(0, .5), (1, .5), (1, 1), (0, 1)]
-    open_uv = [(0, 0), (1, 0), (1, .5), (0, .5)]
-    quad('dome face west', 'dome', [(8 - h, y0, 8 - h), (8 - h, y0, 8 + h), (8 - h, y1, 8 + h), (8 - h, y1, 8 - h)], (-1, 0, 0), shut_uv)
-    quad('dome face east', 'dome', [(8 + h, y0, 8 + h), (8 + h, y0, 8 - h), (8 + h, y1, 8 - h), (8 + h, y1, 8 + h)], (1, 0, 0), shut_uv)
-    quad('dome face south', 'dome', [(8 - h, y0, 8 + h), (8 + h, y0, 8 + h), (8 + h, y1, 8 + h), (8 - h, y1, 8 + h)], (0, 0, 1), open_uv)
-    quad('dome face north', 'dome', [(8 + h, y0, 8 - h), (8 - h, y0, 8 - h), (8 - h, y1, 8 - h), (8 + h, y1, 8 - h)], (0, 0, -1), open_uv)
-    quad('dome top', 'dome_top', [(8 - h, y1, 8 - h), (8 - h, y1, 8 + h), (8 + h, y1, 8 + h), (8 + h, y1, 8 - h)], (0, 1, 0))
-    # the bar on top: across the pipe when shut, along it when open, like the stem flat of a quarter-turn valve
-    box('dome bar', 'switch_box', (8 - .8, y1, 8 - .2), (8 + .8, 16.0, 8 + .2), faces='xXYzZ')
+    # ================= the dome: the drum under the clear dome, at step 0 (it turns about Y). East and west read SHUT, north and south OPEN.
+    drum = Part('indicator drum', 'dome', 'dome')
+    for k in range(SEGS):
+        q, j = divmod(k, SEGS // 4)
+        v0 = .5 if q % 2 == 0 else 0     # SHUT is the upper half of dome.png (v 0.5 to 1), OPEN the lower; v runs up
+        a = quarter_angle(k + .5)
+        u0, u1 = 1 - j * 4 / SEGS, 1 - (j + 1) * 4 / SEGS
+        wall = [ring_point(DRUM_R, DRUM_Y0, k), ring_point(DRUM_R, DRUM_Y0, k + 1), ring_point(DRUM_R, DRUM_Y1, k + 1), ring_point(DRUM_R, DRUM_Y1, k)]
+        drum.quad(wall, (math.cos(a), 0, math.sin(a)), [(u0, v0), (u1, v0), (u1, v0 + .5), (u0, v0 + .5)])
+        if k % 2 == 0:   # the top, in the quarter's colour: a patch of the legend's plain ground
+            top = [(8, DRUM_Y1, 8), ring_point(DRUM_R, DRUM_Y1, k), ring_point(DRUM_R, DRUM_Y1, k + 1), ring_point(DRUM_R, DRUM_Y1, k + 2)]
+            g = v0 + .5 - 2.5 / 64
+            drum.quad(top, (0, 1, 0), [(1.5 / 64, g), (2.5 / 64, g), (2.5 / 64, g + 1 / 64), (1.5 / 64, g + 1 / 64)])
+    lathe(Part('indicator drum boss', 'dome', 'dome_mask'), (8, 0, 8), (0, 1, 0), [(DRUM_Y1, .34), (DRUM_Y1 + .08, .34)], n=8, caps=(False, True))
 
 
-def moved(group, pts, step):
-    """Where a moving part's points are at a step (the renderer's pose, for the previews and the bounds check)."""
+def finish_uvs():
+    """Faces without their own UVs get the block's: projected along the axis their normal is nearest, a block to a texture."""
+    for part in PARTS:
+        part.bm.normal_update()
+        for f in part.bm.faces:
+            if f[part.own]:
+                continue
+            n = f.normal
+            k = max(range(3), key=lambda i: abs(n[i]))
+            a, b = [i for i in range(3) if i != k]
+            for loop in f.loops:
+                p = loop.vert.co
+                loop[part.uv].uv = (p[a] / 16, 1 - p[b] / 16)
+
+
+def moved(group, p, step):
+    """Where a point (game blocks) of a moving part is at a step: the renderer's pose."""
     m = MOTION.get(group)
     if m is None:
-        return pts
+        return p
     a = math.radians(step * m['degrees'])
     c, s = math.cos(a), math.sin(a)
     px, py, pz = [v / 16 for v in m['pivot']]
-    out = []
-    for p in pts:
-        x, y, z = p.x - px, p.y - py, p.z - pz
-        if m['axis'] == 'y':     # east goes to north
-            x, z = x * c + z * s, -x * s + z * c
-        else:                    # about X: up goes to south
-            y, z = y * c - z * s, y * s + z * c
-        out.append(Vector((px + x, py + y, pz + z)))
-    return out
+    x, y, z = p[0] - px, p[1] - py, p[2] - pz
+    if m['axis'] == 'y':     # east goes to north
+        x, z = x * c + z * s, -x * s + z * c
+    else:                    # about X: up goes to south
+        y, z = y * c - z * s, y * s + z * c
+    return (px + x, py + y, pz + z)
 
 
-def snapshot(group):
-    filename = f'lube_oil_valve_{group}.json'
-    mine = [f for f in FACES if f['group'] == group]
-    faces = [{'vertices': [[round(c, 7) for c in p] + [round(u, 7) for u in uv] for p, uv in zip(f['pts'], f['uvs'])],
-              'material': f['mat'], 'part': f['part']} for f in mine]
-    pts = [p for f in mine for p in f['pts']]
-    boxes = [[min(p[a] for p in pts) for a in range(3)] + [max(p[a] for p in pts) for a in range(3)]]
-    mats = {k: {'color': list(v[0]), 'texture': v[1], 'tint': -1} for k, v in MATERIALS.items()}
-    data = {'size': [1, 1, 1], 'controller': [0, 0, 0], 'ports': [], 'faces': faces, 'boxes': boxes, 'materials': mats,
-            'motion': {'steps': STEPS, 'parts': MOTION}}
-    (OUT / filename).write_text(json.dumps(data, separators=(',', ':')), encoding='utf-8', newline='\n')
-    quads = sum(1 for f in mine if len(f['pts']) == 4)
-    print(filename, len(mine), 'polygons,', quads, 'quads, bounds', [round(min(p[a] for p in pts) * 16, 2) for a in range(3)],
-          [round(max(p[a] for p in pts) * 16, 2) for a in range(3)])
-
-
-# ---- the two textures: the dome's SHUT over OPEN in a 5 x 7 letter, and the scale's quarter arc, both drawn here -----------
+# ---- the two textures: the drum's SHUT over OPEN in a 5 x 7 letter, and the dome's glass, both drawn here -------------------
 FONT = {
     'S': ['.###.', '#...#', '#....', '.###.', '....#', '#...#', '.###.'],
     'H': ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
@@ -349,92 +392,61 @@ FONT = {
 SHUT_GREEN = (0x1C, 0x86, 0x3A)
 OPEN_RED = (0xC2, 0x22, 0x1C)
 LEGEND_WHITE = (0xF6, 0xF6, 0xEE)
-
-
-INK = (0x16, 0x18, 0x1C)
-PLATE = (0xEE, 0xEE, 0xE6)
-DIGITS = {   # 3 x 5
-    '0': ['###', '#.#', '#.#', '#.#', '###'],
-    '1': ['.#.', '##.', '.#.', '.#.', '###'],
-    '5': ['###', '#..', '###', '..#', '###'],
-    '%': ['#.#', '..#', '.#.', '#..', '#.#'],
-}
+GLINT = (0xE4, 0xF1, 0xF8)
 
 
 def dome_pixels(size=64):
-    """Rows from the top: the upper half SHUT on green, the lower half OPEN on red, a white rule round each."""
-    img = np.zeros((size, size, 3), dtype=np.uint8)
+    """Rows from the top: the upper half SHUT on green, the lower half OPEN on red; each half is one quarter of the drum."""
+    img = np.zeros((size, size, 4), dtype=np.uint8)
+    img[:, :, 3] = 255
     half = size // 2
     for row, (word, ground) in enumerate((('SHUT', SHUT_GREEN), ('OPEN', OPEN_RED))):
         y0 = row * half
-        img[y0:y0 + half, :] = ground
-        img[y0 + 1, 2:size - 2] = LEGEND_WHITE
-        img[y0 + half - 2, 2:size - 2] = LEGEND_WHITE
-        img[y0 + 1:y0 + half - 1, 2] = LEGEND_WHITE
-        img[y0 + 1:y0 + half - 1, size - 3] = LEGEND_WHITE
+        img[y0:y0 + half, :, :3] = ground
         scale, gap = 2, 3
         width = len(word) * 5 * scale + (len(word) - 1) * gap
-        x = (size - width) // 2
-        top = y0 + (half - 21) // 2      # the letters are 3 texels a dot tall, 2 wide: a tall, narrow legend face
+        x = (size - width) // 2 + 1
+        top = y0 + 6                     # the letters are 3 texels a dot tall, 2 wide: a tall, narrow legend face
         for ch in word:
             for r, line in enumerate(FONT[ch]):
                 for c, dot in enumerate(line):
                     if dot == '#':
-                        img[top + r * 3:top + r * 3 + 3, x + c * scale:x + (c + 1) * scale] = LEGEND_WHITE
+                        img[top + r * 3:top + r * 3 + 3, x + c * scale:x + (c + 1) * scale, :3] = LEGEND_WHITE
             x += 5 * scale + gap
     return img
 
 
-def scale_pixels(w=64, h=32):
-    """The scale plate, rows from the top: a quarter arc of twelve ticks (one a step) about the pointer's pivot, 0, 50 and 100 %."""
-    img = np.zeros((h, w, 3), dtype=np.uint8)
-    img[:, :] = PLATE
-    img[0, :] = img[h - 1, :] = INK
-    img[:, 0] = img[:, w - 1] = INK
-    # the pivot on the plate: the pointer's pivot against the plate's corners
-    cx = (MOTION['pointer']['pivot'][2] - GB_Z0) / (GB_Z1 - GB_Z0) * w
-    cy = (SCALE_Y1 - MOTION['pointer']['pivot'][1]) / (SCALE_Y1 - SCALE_Y0) * h
-    per = w / (GB_Z1 - GB_Z0)   # texels a sixteenth
-    for step in range(STEPS + 1):
-        a = math.radians(-45 + step * 90 / STEPS)
-        major = step in (0, STEPS) or step * 2 in (STEPS - 1, STEPS + 1)
-        for r in np.arange(1.25 * per - (4 if major else 2), 1.25 * per + 1.5, .25):
-            x, y = int(round(cx + r * math.sin(a) - .5)), int(round(cy - r * math.cos(a) - .5))
-            if 0 < x < w - 1 and 0 < y < h - 1:
-                img[y, x] = INK
+def glass_pixels(size=32):
+    """Rows from the top. The upper half is one window of the dome's wall: clear (a glint there reads as a stray mark in the
+    legend behind it). Rows 16 to 19 are the dome's shoulder, the rim of its top drawn along row 16: the one line that gives
+    the dome its outline, and from no angle above the horizon does it cross the legend. The rest, the top, is clear.
+    Everything not drawn is cut out, as in vanilla glass."""
+    img = np.zeros((size, size, 4), dtype=np.uint8)
+    img[:, :, :3] = GLINT
 
-    def text(s, x, y):
-        for ch in s:
-            for r, line in enumerate(DIGITS[ch]):
-                for c, dot in enumerate(line):
-                    if dot == '#':
-                        img[y + r, x + c] = INK
-            x += 4
+    def dot(x, y):
+        img[y, x, 3] = 255
 
-    text('0', 11, 9)
-    text('50', 29, 2)
-    text('100', w - 19, 9)
-    text('%', w - 7, 24)
+    for x in range(size):
+        dot(x, 16)                       # the rim of the top
     return img
 
 
 def write_png(name, px):
     h, w = px.shape[:2]
-    image = bpy.data.images.new('lube oil valve ' + name, w, h, alpha=False)
+    image = bpy.data.images.new('lube oil valve ' + name, w, h, alpha=True)
     image.colorspace_settings.name = 'sRGB'
-    rgba = np.ones((h, w, 4), dtype=np.float32)
-    rgba[:, :, :3] = px[::-1].astype(np.float32) / 255     # Blender keeps rows from the bottom; an 8-bit image holds sRGB values
-    image.pixels.foreach_set(rgba.ravel())
+    image.alpha_mode = 'STRAIGHT'
+    image.pixels.foreach_set((px[::-1].astype(np.float32) / 255).ravel())   # Blender keeps rows from the bottom; an 8-bit image holds sRGB values
     image.filepath_raw = str(OUT / (name + '.png'))
     image.file_format = 'PNG'
     image.save()
     return image
 
 
-# ---- Blender scenes and previews --------------------------------------------------------------------------------------
+# ---- the Blender scene ---------------------------------------------------------------------------------------------------
 def lin(x):
     return x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4
-
 
 
 def blender_material(key, image=None):
@@ -444,11 +456,14 @@ def blender_material(key, image=None):
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
     b.inputs['Base Color'].default_value = (*rgb, 1)
+    b.inputs['Roughness'].default_value = .55
     if image is not None:
         tex = m.node_tree.nodes.new('ShaderNodeTexImage')
         tex.image = image
         tex.interpolation = 'Closest'
         m.node_tree.links.new(tex.outputs['Color'], b.inputs['Base Color'])
+        if key == 'dome_glass':          # a cutout, as the game draws it
+            m.node_tree.links.new(tex.outputs['Alpha'], b.inputs['Alpha'])
     return m
 
 
@@ -456,19 +471,25 @@ def g2b(x, y, z):   # game blocks -> Blender coordinates
     return (x, -z, y)
 
 
+def b2g(p):         # ... and back
+    return (p[0], p[2], -p[1])
+
 
 def to_scene(name, images):
-    """One scene: the body's parts as they are, each moving part's hung on an empty at its pivot, keyed from step 0 to step 11."""
+    """One scene: a collection for each snapshot; the body's parts as they are, each moving part hung on an empty at its pivot
+    that is keyed from step 0 to step 11."""
     scene = bpy.data.scenes.new(name)
     scene.frame_start, scene.frame_end = 0, STEPS
-    mats = {}
-    empties = {}
+    mats, empties, collections = {}, {}, {}
     bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'   # a step is a frame: no easing between the two keys
+    for group in GROUPS:
+        collections[group] = bpy.data.collections.new(group if group == 'body' else group + ' (moving)')
+        scene.collection.children.link(collections[group])
     for group, m in MOTION.items():
         e = bpy.data.objects.new(f'{group} (turns about {m["axis"].upper()}; frame = step)', None)
         e.empty_display_size = .08
         e.location = Vector(g2b(*[v / 16 for v in m['pivot']]))
-        scene.collection.objects.link(e)
+        collections[group].objects.link(e)
         e.rotation_mode = 'XYZ'
         for frame in (0, STEPS):
             a = math.radians(frame * m['degrees'])
@@ -476,47 +497,94 @@ def to_scene(name, images):
             e.rotation_euler = (a, 0, 0) if m['axis'] == 'x' else (0, 0, a)
             e.keyframe_insert('rotation_euler', frame=frame)
         empties[group] = e
-    groups = {}
-    for f in FACES:
-        groups.setdefault((f['group'], f['part'], f['mat']), []).append(f)
-    for (group, part, mat), faces in groups.items():
-        verts, polys, uvs = [], [], []
-        origin = empties[group].location.copy() if group in empties else Vector((0, 0, 0))
-        for f in faces:
-            idx = []
-            for p, uv in zip(f['pts'], f['uvs']):
-                verts.append(Vector(g2b(p.x, p.y, p.z)) - origin)
-                idx.append(len(verts) - 1)
-                uvs.append((uv[0], uv[1]))
-            polys.append(tuple(idx))
-        me = bpy.data.meshes.new(part)
-        me.from_pydata(verts, [], polys)
-        layer = me.uv_layers.new(name='UVMap')
-        for i, uv in enumerate(uvs):
-            layer.data[i].uv = uv
+    for part in PARTS:
+        origin = empties[part.group].location.copy() if part.group in empties else Vector((0, 0, 0))
+        for v in part.bm.verts:
+            v.co = Vector(g2b(*(v.co / 16))) - origin
+        me = bpy.data.meshes.new(part.name)
+        part.bm.to_mesh(me)
+        part.bm.free()
         me.update()
-        if mat not in mats:
-            mats[mat] = blender_material(mat, images.get(mat))
-        me.materials.append(mats[mat])
-        ob = bpy.data.objects.new(part, me)
-        scene.collection.objects.link(ob)
-        if group in empties:
-            ob.parent = empties[group]
-    return scene
+        if part.mat not in mats:
+            mats[part.mat] = blender_material(part.mat, images.get(part.mat))
+        me.materials.append(mats[part.mat])
+        ob = bpy.data.objects.new(part.name, me)
+        ob['bwr_material'] = part.mat    # the key in MATERIALS the exporter writes for this object's faces
+        collections[part.group].objects.link(ob)
+        if part.group in empties:
+            ob.parent = empties[part.group]
+    return scene, collections
 
 
-def render(scene, path, location, target, frame, lens=50, size=(900, 900), ortho=None):
-    scene.render.engine = 'BLENDER_WORKBENCH'
-    scene.display.shading.light = 'STUDIO'
-    scene.display.shading.color_type = 'TEXTURE'
-    scene.display.shading.show_cavity = False
+def snapshots(scene, collections):
+    """The scene's meshes as the exporter's snapshots, at frame 0: what is in the .blend is what the game gets."""
+    scene.frame_set(0)
+    deps = bpy.context.evaluated_depsgraph_get()
+    deps.update()
+    result = {}
+    for group in GROUPS:
+        faces, pts = [], []
+        for ob in collections[group].objects:
+            if ob.type != 'MESH':
+                continue
+            ev = ob.evaluated_get(deps)
+            me = ev.to_mesh()
+            uv = me.uv_layers.active.data
+            world = ev.matrix_world
+            for poly in me.polygons:
+                loops = list(poly.loop_indices)
+                corners = [[*b2g(world @ me.vertices[me.loops[i].vertex_index].co), *uv[i].uv] for i in loops]
+                fans = [corners] if len(corners) <= 4 else [[corners[0], corners[i], corners[i + 1]] for i in range(1, len(corners) - 1)]
+                for fan in fans:
+                    faces.append({'vertices': [[round(c, 7) for c in p] for p in fan], 'material': ob['bwr_material'], 'part': ob.name})
+                    pts += [p[:3] for p in fan]
+            ev.to_mesh_clear()
+        # Nothing may leave the block at any step.
+        for step in range(STEPS + 1):
+            for p in pts:
+                q = moved(group, p, step)
+                assert all(-1e-6 <= c <= 1 + 1e-6 for c in q), (group, step, [round(c * 16, 3) for c in q])
+        boxes = [[min(p[a] for p in pts) for a in range(3)] + [max(p[a] for p in pts) for a in range(3)]]
+        mats = {k: {'color': list(v[0]), 'texture': v[1], 'tint': -1} for k, v in MATERIALS.items()}
+        data = {'size': [1, 1, 1], 'controller': [0, 0, 0], 'ports': [], 'faces': faces, 'boxes': boxes, 'materials': mats,
+                'motion': {'steps': STEPS, 'parts': MOTION}}
+        filename = f'lube_oil_valve_{group}.json'
+        (OUT / filename).write_text(json.dumps(data, separators=(',', ':')), encoding='utf-8', newline='\n')
+        print(filename, len(faces), 'polygons,', sum(1 for f in faces if len(f['vertices']) == 4), 'quads, bounds',
+              [round(c * 16, 2) for c in boxes[0]])
+        result[group] = len(faces)
+    return result
+
+
+# ---- previews --------------------------------------------------------------------------------------------------------------
+def lighting(scene):
+    world = bpy.data.worlds.new('preview ' + scene.name)
+    world.use_nodes = True
+    bg = world.node_tree.nodes['Background']
+    bg.inputs['Color'].default_value = (.60, .64, .69, 1)
+    bg.inputs['Strength'].default_value = .65
+    scene.world = world
+    rig = bpy.data.collections.new('preview lights')
+    scene.collection.children.link(rig)
+    for name, energy, direction in (('key', 2.1, (-1.0, 1.6, -1.2)), ('fill', .6, (1.5, .7, .6))):
+        sun = bpy.data.lights.new('preview ' + name, 'SUN')
+        sun.energy = energy
+        sun.angle = math.radians(8)
+        ob = bpy.data.objects.new('preview ' + name, sun)
+        ob.rotation_euler = (-Vector(g2b(*direction))).to_track_quat('-Z', 'Y').to_euler()   # it shines from `direction` (game)
+        rig.objects.link(ob)
+
+
+def render(scene, path, location, target, frame, size=(900, 900), ortho=None, lens=80):
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    scene.cycles.samples = 48
+    scene.cycles.use_denoising = True
+    scene.view_settings.view_transform = 'Standard'
     scene.render.resolution_x, scene.render.resolution_y = size
+    scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = 'PNG'
     scene.render.film_transparent = False
-    if scene.world is None:
-        world = bpy.data.worlds.new('preview ' + scene.name)
-        world.color = (.72, .75, .78)
-        scene.world = world
     cam = bpy.data.cameras.new('cam')
     cam.lens = lens
     if ortho:
@@ -524,12 +592,13 @@ def render(scene, path, location, target, frame, lens=50, size=(900, 900), ortho
         cam.ortho_scale = ortho
     co = bpy.data.objects.new('preview camera', cam)
     scene.collection.objects.link(co)
-    co.location = Vector(location)
-    co.rotation_euler = (Vector(target) - Vector(location)).to_track_quat('-Z', 'Y').to_euler()
+    co.location = Vector(g2b(*location))
+    co.rotation_euler = (Vector(g2b(*target)) - Vector(g2b(*location))).to_track_quat('-Z', 'Y').to_euler()
     scene.camera = co
     scene.frame_set(frame)
     scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True, scene=scene.name)
+    scene.camera = None
     bpy.data.objects.remove(co)
     bpy.data.cameras.remove(cam)
 
@@ -554,33 +623,26 @@ def strip(paths, out):
         p.unlink()
 
 
-
 build()
-# Nothing may leave the block at any step.
-for step in range(STEPS + 1):
-    for f in FACES:
-        for p in moved(f['group'], f['pts'], step):
-            assert all(-1e-6 <= c <= 1 + 1e-6 for c in p), (step, f['part'], tuple(round(c * 16, 3) for c in p))
-for group in ('body', 'wheel', 'pointer', 'dome'):
-    snapshot(group)
-images = {'dome': write_png('dome', dome_pixels()), 'scale': write_png('scale', scale_pixels())}
-scene = to_scene('BWR | lube oil valve', images)
+finish_uvs()
+images = {'dome': write_png('dome', dome_pixels()), 'dome_glass': write_png('glass', glass_pixels())}
+scene, collections = to_scene('BWR | lube oil valve', images)
 bpy.context.window.scene = scene   # the scene on screen is the one whose animation a frame change evaluates
+snapshots(scene, collections)
+lighting(scene)
 
-# overviews: from the south-east and above (the handwheel side) as the game shows a block
-for name, frame in (('shut', 0), ('half', 6), ('open', STEPS)):
-    render(scene, OUT / f'preview_{name}.png', g2b(.5 + 2.2, .5 + 1.9, .5 + 2.6), g2b(.5, .5, .5), frame, ortho=1.45)
-# the positions side by side, from the west and a little above: the scale square on, the dome above it
-shots = []
-for frame in (0, 3, 6, 9, STEPS):
-    shots.append(OUT / f'_pos_{frame}.png')
-    render(scene, shots[-1], g2b(.5 - 3, .62 + .9, .5 + .9), g2b(.5, .62, .5), frame, size=(520, 620), ortho=1.25)
-strip(shots, OUT / 'preview_positions.png')
-shots = []
-for frame in (0, 3, 6, 9, STEPS):
-    shots.append(OUT / f'_ind_{frame}.png')
-    render(scene, shots[-1], g2b(.5 - 3, .84 + .5, .5 + .5), g2b(.5, .84, .5), frame, size=(520, 520), ortho=.5)
-strip(shots, OUT / 'preview_indicators.png')
+import sys
+if '--no-previews' not in sys.argv:   # (after a `--` on the command line)
+    # the whole valve, wide open, from the north-west and above: the switch box's window and its conduit boss, the handwheel behind
+    render(scene, OUT / 'preview_beauty.png', (.5 - 3.0, .6 + 1.5, .5 - 1.7), (.5, .6, .5), STEPS, size=(1100, 1000), ortho=1.36)
+    # the limit switch box close up, shut, from the west and a little north
+    render(scene, OUT / 'preview_switch_box.png', (.5 - 3, .87 + 1.35, .5 - 1.5), (.5, .87, .5), 0, size=(1100, 900), ortho=.56)
+    # shut, half and open side by side, from the west and above: a window of the dome square on
+    shots = []
+    for frame in (0, 6, STEPS):
+        shots.append(OUT / f'_pos_{frame}.png')
+        render(scene, shots[-1], (.5 - 3, .66 + 1.3, .5 + 1.0), (.5, .66, .5), frame, size=(700, 800), ortho=1.2)
+    strip(shots, OUT / 'preview_positions.png')
 
 for obj in list(bpy.data.scenes['Scene'].objects):
     bpy.data.objects.remove(obj)
@@ -588,5 +650,6 @@ bpy.data.scenes.remove(bpy.data.scenes['Scene'])
 scene.frame_set(0)
 for image in images.values():
     image.pack()
+bpy.context.preferences.filepaths.save_version = 0   # no lube_oil_valve.blend1 beside it
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'lube_oil_valve.blend'))
 print('Saved the editable Blender scene and exported its meshes.')

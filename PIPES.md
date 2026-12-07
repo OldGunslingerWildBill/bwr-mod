@@ -118,8 +118,8 @@ The **Lube Oil Pipe** (`bwr:lube_oil_pipe`) carries turbine lube oil (TURBINE-AU
 - **dyeable** like the others (the shared `PaintedPipeBlock`): only the paint changes colour, and the default service colour is brown;
 - the client adds the **bolted flange** where it meets a machine (`PipeJointModels`, set `oil`), not between two pipes;
 - the **Lube Oil Valve** (`bwr:lube_oil_valve`, `art/models/lube_oil_valve/`) is a gear-operated hand valve (12 positions, TURBINE-AUX.md): a worm gearbox with a
-  side handwheel and a 0 to 100 % scale, and a limit switch box with a dome indicator; the block's model is the body (`body`), and the
-  handwheel, the scale's pointer and the dome (`wheel`, `pointer`, `dome`) are turned by `LubeOilValveRenderer` as the valve is moved. `python tools-export-lube-oil-valve.py --check` verifies
+  side handwheel, and on top a valve limit switch box with an indicator drum under a clear dome; the block's model is the body (`body`), and the
+  handwheel and the drum (`wheel`, `dome`) are turned by `LubeOilValveRenderer` as the valve is moved. `python tools-export-lube-oil-valve.py --check` verifies
   its assets.
 
 Pictures: `art/oil-piping/` (the pipe shots check, `-PbwrPipeShots`).

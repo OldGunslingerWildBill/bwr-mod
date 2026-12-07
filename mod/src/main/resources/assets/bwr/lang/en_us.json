@@ -1741,7 +1741,7 @@
   "block.bwr.rft_aux_oil_pump": "Feed Pump Turbine Auxiliary Oil Pump",
   "tooltip.bwr.lube_oil_pipe.service": "Lube oil only: a small-bore brown line that joins other lube oil pipes, valves, filter housings and the oil ports of the turbine oil equipment.",
   "tooltip.bwr.lube_oil_pipe.network": "It never joins a water or steam line. Oil out to a section's bearing supply, back by its drain.",
-  "tooltip.bwr.lube_oil_valve.1": "A gear-operated hand valve for a Lube Oil Pipe run, 12 positions from shut to wide open: it throttles the oil. The scale on the gearbox reads 0 to 100 percent and the dome on the switch box reads SHUT or OPEN.",
+  "tooltip.bwr.lube_oil_valve.1": "A gear-operated hand valve for a Lube Oil Pipe run, 12 positions from shut to wide open: it throttles the oil. The valve limit switch box on top shows the position: the drum under its clear dome turns from SHUT to OPEN with the valve.",
   "tooltip.bwr.lube_oil_valve.2": "Hold the wheel key and scroll to turn the handwheel one step; right-click runs it fully open or shut. Redstone power opens it and losing the power shuts it; also a panel, the Networking Wrench or a computer.",
   "status.bwr.lube_oil_valve.position": "Lube oil valve: %s/%s (%s %% open)",
   "tooltip.bwr.main_oil_tank.1": "Set against any section of the shaft train. Holds 20,000 L of turbine oil (right-click with Turbine Oil Drums).",

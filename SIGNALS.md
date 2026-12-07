@@ -398,8 +398,8 @@ CC: `isOn()`, `setOn(bool)`, `toggle()`.
 
 ## Lube oil valve
 
-Block entity `LubeOilValveBlockEntity`; CC peripheral `bwr_lube_oil_valve` (all six sides). A gear-operated hand valve (side handwheel, position scale,
-limit switch box with a dome indicator; TURBINE-AUX.md, *Lube oil piping*), 12 positions: step 0 is shut, step 11 wide open, and it passes step / 11 of the oil. Its
+Block entity `LubeOilValveBlockEntity`; CC peripheral `bwr_lube_oil_valve` (all six sides). A gear-operated hand valve (side handwheel,
+valve limit switch box with an indicator drum under a clear dome; TURBINE-AUX.md, *Lube oil piping*), 12 positions: step 0 is shut, step 11 wide open, and it passes step / 11 of the oil. Its
 position is the block state. The open limit switch is made at step 11 only and the closed one at step 0 only; between the ends neither is.
 
 | Signal key | Label | Unit | Range | Kind |
