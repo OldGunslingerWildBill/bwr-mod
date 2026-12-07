@@ -47,7 +47,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * LPCS pump and an MSIV), a turbine hall with the main steam line and the crossaround, and dyed pipes. Every pipe is placed
  * the way a player's would be (its arms resolved against what is around it). Test harness only:
  * {@code :mod:runTurbineModelCheck -PbwrPipeShots=<label>} saves run/turbineModelCheck/pipe-shots/<label>/. The check fails
- * if a fixture pipe does not join what it was laid against.
+ * if a fixture pipe does not join what it was laid against. The last seven pictures are the Motor-Operated Water Valve's
+ * ({@link WaterValveShots}: its models, its drum drawn and turning with the position, a stroke followed by the client).
  */
 @EventBusSubscriber(modid = "bwr", value = Dist.CLIENT)
 public final class PipeShots {
@@ -115,6 +116,16 @@ public final class PipeShots {
             new View("oil-port-close-piped", new Vec3(191.5, 120.5, 197.6), new Vec3(-.6, .55, -1), 3.2),
             new View("oil-port-close-blanked", new Vec3(PORT_GEN.getX() + .5, 120.5, PORT_GEN.getZ() - 2.4), new Vec3(-.6, .55, -1), 3.2),
             new View("oil-ports-lp-hood-lifted", new Vec3(PORT_LP.getX() + .5, 121.5, PORT_LP.getZ() + .5), new Vec3(.55, .65, 1), 13),
+            // The Motor-Operated Water Valve (WATER-PLUMBING.md; WaterValveShots): four in a water line (shut, half open, open and one that
+            // is stroked), the limit switch box of each close up from the motor's side, the stroked one in mid-stroke and at the end of its
+            // stroke, and the shut one from the other side of the pipe (the handwheel's side).
+            new View("water-valves-shut-half-open-in-a-line", new Vec3(272.5, 120.55, 194.5), new Vec3(.15, .5, 1), 7),
+            new View("water-valve-shut-close-up", WaterValveShots.dome(WaterValveShots.SHUT), new Vec3(.12, .42, 1), 1.25),
+            new View("water-valve-half-open-close-up", WaterValveShots.dome(WaterValveShots.HALF), new Vec3(.12, .42, 1), 1.25),
+            new View("water-valve-open-close-up", WaterValveShots.dome(WaterValveShots.OPEN), new Vec3(.12, .42, 1), 1.25),
+            new View("water-valve-mid-stroke", WaterValveShots.dome(WaterValveShots.STROKED), new Vec3(.12, .42, 1), 1.25),
+            new View("water-valve-stroke-done", WaterValveShots.dome(WaterValveShots.STROKED), new Vec3(.12, .42, 1), 1.25),
+            new View("water-valve-shut-other-side", WaterValveShots.dome(WaterValveShots.SHUT), new Vec3(-.12, .42, -1), 1.45),
     };
     private static boolean started, built, requested;
     private static int age, joined, stage, shown;
@@ -160,6 +171,7 @@ public final class PipeShots {
                 player.getAbilities().flying = true;
                 player.onUpdateAbilities();
                 if (build) build(l);
+                WaterValveShots.viewStarts(l, VIEWS[selected].name());
                 if (VIEWS[selected].name().equals("oil-filter-cartridge-grades")) {
                     player.getInventory().setItem(0, new ItemStack(BwrItems.OIL_FILTER_CARTRIDGE_COARSE.get()));
                     player.getInventory().setItem(1, new ItemStack(BwrItems.OIL_FILTER_CARTRIDGE.get()));
@@ -206,7 +218,8 @@ public final class PipeShots {
             var server = mc.getSingleplayerServer();
             server.execute(() -> ((dev.bwr.mod.power.LubeOilValveBlockEntity) server.overworld().getBlockEntity(VALVE_SHUT)).setOpen(true));
         }
-        if (++shown < (stage == 0 ? 300 : 110)) return;
+        WaterValveShots.tick(mc, view.name(), shown);
+        if (++shown < WaterValveShots.ticks(view.name(), stage == 0 ? 300 : 110)) return;
         if (stage == 0) {
             verify(mc);
             // Shut again for the pictures.
@@ -218,10 +231,12 @@ public final class PipeShots {
         var dir = mc.gameDirectory.toPath().resolve("pipe-shots").resolve(label());
         java.nio.file.Files.createDirectories(dir);
         var file = dir.resolve(view.name() + ".png");
+        WaterValveShots.beforeShot(mc, view.name());
         CheckShots.save(mc, file);
         LogUtils.getLogger().info("PIPE SHOT: {}", file.toAbsolutePath());
         requested = false;
         if (++stage == VIEWS.length) {
+            WaterValveShots.passed();
             LogUtils.getLogger().info("PIPE SHOTS PASS: {} pictures, every fixture pipe joined to what it was laid against, the oil valve's indicator reached the client", stage);
             mc.options.hideGui = false;
             BatchCheck.stop(mc);
@@ -257,6 +272,7 @@ public final class PipeShots {
         if (!(model instanceof dev.bwr.mod.piping.client.PipeJointModels.Joints))
             throw new IllegalStateException("Steam pipe model is not wrapped for port flanges: " + model);
         verifyOil(mc);
+        WaterValveShots.verifyModels(mc);
     }
 
     /** The lube oil fixtures: the flange at a turbine port, none between pipes, brown paint, and the valve's two states on the client. */
@@ -412,6 +428,7 @@ public final class PipeShots {
         // Lube oil beside the water and steam runs, for the colour and the size of the pipe.
         line(l, oil(), new BlockPos(240, FY, 202), new BlockPos(249, FY, 202));
         oilFixtures(l);
+        waterValves(l);
         for (var p : BlockPos.betweenClosed(236, 119, 162, 274, 119, 182))
             l.setBlock(p, ((p.getX() >> 2) + (p.getZ() >> 2)) % 2 == 0 ? Blocks.POLISHED_ANDESITE.defaultBlockState() : Blocks.SMOOTH_STONE.defaultBlockState(), 2);
         PowerModuleRuntimeCheck.place(l, BwrBlocks.NUCLEAR_GENERATOR.get(), PORT_GEN, Direction.EAST);
@@ -430,6 +447,24 @@ public final class PipeShots {
         for (var face : new Direction[]{Direction.NORTH, Direction.SOUTH}) {
             line(l, steam(), MSIV.relative(face), MSIV.relative(face, 4));
             requireJoined(l, MSIV.relative(face), face.getOpposite());
+        }
+    }
+
+    /** Four Motor-Operated Water Valves in a water line on the fixture slab, before a light wall: shut, half open, open, and the one WaterValveShots strokes. */
+    private static void waterValves(ServerLevel l) {
+        int y = WaterValveShots.LINE_Y, z = WaterValveShots.LINE_Z;
+        for (var p : BlockPos.betweenClosed(WaterValveShots.LINE_FROM - 2, y, z - 3, WaterValveShots.LINE_TO + 2, y + 3, z - 3)) l.setBlock(p, Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState(), 2);
+        WaterValveShots.place(l, WaterValveShots.SHUT, 0);
+        WaterValveShots.place(l, WaterValveShots.HALF, .5);
+        WaterValveShots.place(l, WaterValveShots.OPEN, 1);
+        WaterValveShots.place(l, WaterValveShots.STROKED, 0);
+        line(l, water(), new BlockPos(WaterValveShots.LINE_FROM, y, z), new BlockPos(WaterValveShots.SHUT.getX() - 1, y, z));
+        for (int i = 1; i < WaterValveShots.VALVES.length; i++)
+            line(l, water(), new BlockPos(WaterValveShots.VALVES[i - 1].getX() + 1, y, z), new BlockPos(WaterValveShots.VALVES[i].getX() - 1, y, z));
+        line(l, water(), new BlockPos(WaterValveShots.STROKED.getX() + 1, y, z), new BlockPos(WaterValveShots.LINE_TO, y, z));
+        for (var valve : WaterValveShots.VALVES) {
+            requireJoined(l, valve.west(), Direction.EAST);
+            requireJoined(l, valve.east(), Direction.WEST);
         }
     }
 
