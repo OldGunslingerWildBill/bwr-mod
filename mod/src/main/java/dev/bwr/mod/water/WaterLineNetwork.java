@@ -129,7 +129,7 @@ public final class WaterLineNetwork {
                             || state.getBlock() instanceof dev.bwr.mod.cooling.CoolingBlock
                             && (state.getValue(dev.bwr.mod.cooling.CoolingBlock.PORT)==dev.bwr.mod.cooling.CoolingBlock.Port.INLET
                                 ||state.getValue(dev.bwr.mod.cooling.CoolingBlock.PORT)==dev.bwr.mod.cooling.CoolingBlock.Port.MAKEUP)
-                            || state.getBlock() instanceof dev.bwr.mod.power.TurbineAuxBlock aux&&aux.hasWater()&&face==aux.coldInFace(state)
+                            || state.getBlock() instanceof dev.bwr.mod.power.TurbineAuxBlock aux&&aux.waterPort(state,face)==1
                             || state.getBlock() instanceof dev.bwr.mod.condenser.CondenserBlock
                             && state.getValue(dev.bwr.mod.condenser.CondenserBlock.PORT).inlet()
                             || state.getBlock() instanceof ProcessAssembly assembly&&assembly.portAt(state,face)==AssemblyPort.WATER_SUCTION;

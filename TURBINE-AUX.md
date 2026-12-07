@@ -19,7 +19,7 @@ annunciators and your computer. Skids have no ticker; the shaft train steps them
 | --- | --- | --- |
 | **Turbine Main Oil Tank** (`main_oil_tank`) | Against any section of the train, on any face of the section | 20,000 L of turbine oil, the **AC auxiliary oil pump** (FE on the side and bottom faces), the **emergency DC oil pump** (FE on the top face: wire a battery), the **oil cooler** (cooling water in on the left flange, warmed water out on the right, seen from the front) |
 | **Turbine Shaft-Driven Main Oil Pump** (`shaft_oil_pump`) | On the **free shaft end of the generator**, coupling (its back) toward the generator. It turns to face the right way when you place it there | Driven by the shaft: no oil at standstill, full delivery at 90 % of rated speed. It draws its oil from the Main Oil Tank of the same train |
-| **Generator Cooling Skid** (`generator_cooling_skid`) | Against the generator | **Stator water pumps** (FE on any face but the two flanges), a **hydrogen** charge for the casing, and the **coolers** (cooling water as on the oil tank) |
+| **Generator Cooling Skid** (`generator_cooling_skid`) | **5 blocks wide, 3 deep, 2 high** (see *The full-size Generator Cooling Skid* below). Its back row against the generator, best across the generator's free end; any of its blocks against a generator block counts | A stator cooling water unit and a hydrogen station on one skid: the **stator water pumps** (FE on any face of any of its blocks but the two flange faces), a **hydrogen** charge for the casing (Hydrogen Cylinders on any of its blocks), and the **coolers** (cooling water in and out on the two flanges of its left end) |
 | **Turning gear** | Built into the generator: a switch, no block | See below |
 | **Oil Filter Housing** (`oil_filter_housing`) | **3 blocks wide, 3 high, 1 deep** (see *The full-size housing* below; the block you aim at is its bottom middle). **Directly against a Main Oil Tank** (see Oil filtration below): its back on the tank, on any side of the tank; **or in-line in a Lube Oil Pipe run on a tank's return line** (between the sections' bearing drains and the tank's return port; on a supply run it passes the oil and filters nothing) | A **duplex** full-flow lube oil filter: **sides A and B**, one Oil Filter Cartridge each, and a **transfer valve** that picks the side in service so the other can be changed while the plant runs (below). It filters the tank's oil. It is not on the shaft train and needs no power |
 | **Lube Oil Pipe** (`lube_oil_pipe`) | Between the oil ports of the equipment (see Lube oil piping below) | A brown, small-bore pipe: a network of its own that never joins a water or steam pipe. Crafted from iron nuggets and brown dye (6 pipes); **with Mekanism** steel nuggets (MEKANISM-RECIPES.md) |
@@ -28,7 +28,7 @@ annunciators and your computer. Skids have no ticker; the shaft train steps them
 | **Feed Pump Turbine Auxiliary Oil Pump** (`rft_aux_oil_pump`) | Piped between a Main Oil Tank's suction outlet and a feed pump turbine's oil supply connection (see *The feed pump turbine on the main oil system* below) | The AC oil pump of a Turbine-Driven Reactor Feed Pump, a real-size pump set two blocks wide (pump cell and motor cell, TURBINE-DRIVEN-PUMPS.md, *The auxiliary oil pump set*): 15 kW of FE on the motor cell or on any face of the pump cell but its two flanges, started and stopped by you. Not on the shaft train |
 | **Oil Filter Cartridge** (item) | The housing's slot: by hand, a hopper or a pipe, or in its screen | The filter element. Crafted from four iron ingots, four paper and white wool; **with Mekanism** four steel ingots, four paper and an HDPE sheet |
 | **Turbine Oil Drum** (item) | Right-click a Main Oil Tank | 1,000 L of oil. A drum that does not fit is not poured. Crafted from coal and an iron ingot; **with Mekanism** from four Turbine Oil Cans (made in a Pressurized Reaction Chamber) and a steel ingot, see [MEKANISM-RECIPES.md](MEKANISM-RECIPES.md) |
-| **Hydrogen Cylinder** (item) | Right-click a Generator Cooling Skid | 5 kg of hydrogen (the casing holds 20 kg, 30 psig). A cylinder that does not fit is not emptied. Breaking the skid drops its hydrogen as whole cylinders (a part cylinder is lost); breaking a Main Oil Tank drops its oil as whole 1,000 L Turbine Oil Drums |
+| **Hydrogen Cylinder** (item) | Right-click a Generator Cooling Skid (any of its blocks) | 5 kg of hydrogen (the casing holds 20 kg, 30 psig). A cylinder that does not fit is not emptied. Breaking the skid drops its hydrogen as whole cylinders (a part cylinder is lost); breaking a Main Oil Tank drops its oil as whole 1,000 L Turbine Oil Drums |
 
 A skid joins the train the moment it stands against it (or the section is set down against it); the module keeps the link in its save.
 Several tanks or skids on one train add up: more oil, more pumps, more cooling. Cooling water comes through ordinary High-Pressure
@@ -624,6 +624,69 @@ limit by you reducing the load.** With the stator water stopped the winding sett
 Damage goes into the generator's shaft damage, so a destroyed winding fails the generator like a destroyed shaft. Hydrogen leaks slowly
 (0.1 kg a minute at full pressure); a low charge cools worse. Hydrogen purity and an air-in-hydrogen explosion are not modelled.
 
+### The full-size Generator Cooling Skid: 5 wide, 3 deep, 2 high
+
+After alpha.62 the skid is a full-size machine (`GeneratorCoolingSkidBlock`, a `TurbineAuxBlock` built the way the Oil Filter Housing is: the
+block state properties `formed` and `cell`, the cell layout `data/bwr/offgas/generator_cooling_skid.json`, one controller cell with the block
+entity, the model drawn once by the controller). What it does and every number above are unchanged: it is the same block id, the same block
+entity and the same save.
+
+**What is on it** (what it is modelled on, with the references, is under *Models and sources*). Seen from the front, left to right:
+
+- **the stator cooling water unit** (three blocks wide): two 100 % pump sets side by side under a horizontal stator water tank, two 100 % plate
+  heat exchangers behind them, the mixed-bed deionizer and the duplex filter, and the local panel at the front (gauges, a conductivity and a
+  flow meter, a lamp and a switch per pump: red is running, green is standby);
+- **the gas station** (two blocks wide): a rack of four hydrogen cylinders and two carbon dioxide (purge) cylinders on their manifolds, the gas
+  control board with the purity analyser, and a twin-tower hydrogen dryer in its cage.
+
+A one-block machine that had "stator water pumps, a hydrogen charge and coolers" is, in a real plant, exactly these two units, and they stand
+together near the generator. The **seal oil unit** a real hydrogen-cooled generator also has is left out: the mod has no seal oil (the
+hydrogen leaks by a fixed law). The hydrogen coolers themselves are inside a real generator's casing; the coolers on the skid are the stator
+water coolers, and they stand for both.
+
+**Footprint.** Five wide, three deep, two high, less the two blocks at the middle of the back: 28 blocks, U-shaped in plan. The gap is the
+**pipe chase under the shaft end**: across the free end of a generator the skid's back row is against the generator's end face, the
+Shaft-Driven Main Oil Pump bolts on the shaft end one block above the skid, and its suction pipe comes up through the gap. Nothing of the skid
+is higher than two blocks, so the shaft end (the third row) stays free.
+
+```
+     generator (5 wide), its end face
+   [K][B][ ][C][B]     back row    C = the block you aim at (the controller cell)
+   [.][.][.][.][.]                 [ ] = the pipe chase, free (the shaft end is two blocks above it)
+   [W][.][.][.][.]     front row   K = cold water in, W = warmed water out: the two flanges, on the left end
+  left          right
+        (you)
+```
+
+**Placing it.** Hold the item and aim at the block that is to be the controller cell: a block of the back row, the second from the right as
+you look at the skid's front. The skid builds out **toward you**: one block to the right of it, three to the left, and two more rows toward
+you. A green outline shows the space; if it does not fit (a block or a player in the way, a claim, the build limit) the outline is red and the
+placement is refused with a message. If the block you aim at stands against a generator, the skid turns its back to that generator; otherwise
+it faces you. To set it across a generator's free end, centred, aim at the floor block against the end face one block to the right of the
+shaft line. A skid placed with none of its blocks against a generator says so: it does nothing until one is.
+
+**Against the generator.** The rule is the one-block skid's, for every cell: the skid belongs to the generator when **any of its blocks stands
+against a generator block** (the six neighbours of each of its 28 blocks; those of the controller cell are looked at first). A generator set
+down against any of its blocks picks it up the same way. Two skids on one generator add up as before.
+
+**Every block is the skid.** Right-click any block for the screen, or with a Hydrogen Cylinder to empty it into the casing. FE goes in on any
+face of any block except the two flange faces. Panel links (the Networking Wrench), signals and computers (`bwr_generator_cooling_skid`,
+`setStatorPumps`, `getStatus`) work on any block. Breaking any block removes the whole skid and drops one skid item and the hydrogen as whole
+cylinders (a part cylinder is lost), as the one-block skid did.
+
+**Cooling water.** Two flanges on the **left end** (seen from the front), both on the floor row, at the pipe centre of their block, so a
+High-Pressure Water Pipe meets them exactly: **cold in on the back block**, **warmed out on the front block**, one block apart so that the two
+pipe runs do not touch. Only those two faces take a pipe. On the model the cold water goes through the lower header into both plate
+exchangers and the warmed water comes back along the upper header and down to the front flange.
+
+**Old saves.** `formed=false`, the default state, is the **one-block skid** every world saved before this has. It loads as it was saved (an old
+block state has no `formed` and no `cell`), draws its old model, keeps its hydrogen, its pump switch, its FE, its coolant and its water, takes
+water on its two side flanges and FE on any face but the top and the flanges, takes cylinders and cools its generator exactly as before. It can
+no longer be placed. **Right-click it with a Generator Cooling Skid item** to rebuild it at full size in place: the old block becomes the
+controller cell, its back turns to the generator it stands against, the block entity (and so everything it holds, and its link to the
+generator) stays, and the item is not used up. If the other 27 blocks are not free (the old cooling water pipes on its two sides are in the
+way: take them off first) it says so and stays as it is. Nothing converts by itself. No NBT key was added or renamed.
+
 ## Readouts, signals and computers
 
 - **Oil Filter Housing screen**: the two cartridge slots, A and B (the one in service marked, its slot locked while it holds a
@@ -683,6 +746,8 @@ Every new key is written only when it is not its default: `AuxLinks`, `AuxRequir
 `StatorFlow` and the two cooling-water tanks on a skid. An Oil Filter Housing saves `Cartridge` (the cartridge item, with its load)
 only while it holds one. A skid or link in an unloaded chunk is kept, never loaded to look at. The Lube Oil Valve saves `Powered` only while its last redstone
 reading was powered; its position is the block state. Nothing about piping is saved anywhere else: the runs are found again from the blocks.
+The full-size Generator Cooling Skid saves the keys the one-block skid saved and no other; its block state gained `formed` and `cell`
+(`formed=false`, the default, is the one-block skid).
 
 ## Pictures
 
@@ -692,6 +757,10 @@ reading was powered; its position is the block state. Nothing about piping is sa
 housing in a pipe run, A in service) and `oil-filter-3x3-on-tank` (its inlet flange on a tank, B in service and A open for a change); copies of the
 last two are in `media/` beside the worktrees. The same check asserts on the client that the full-size housing is nine formed cells with a
 renderer, that its four bodies are baked and that the state shows the transfer valve and the cover.
+Two more, also copied to `media/`: `gen-cooling-skid` (the full-size Generator Cooling Skid on its own, from the front) and
+`gen-cooling-skid-on-generator` (across the free end of a second train's generator: the cooling water piped to its two flanges, the
+Shaft-Driven Main Oil Pump on the shaft end above it and its oil riser in the pipe chase). The check asserts on the client that the skid is
+28 formed cells with a renderer, that its body is baked, and that the one-block skid beside the first train is still drawn as a block model.
 
 The oil piping pictures are saved by the pipe shots check (`:mod:runTurbineModelCheck -PbwrPipeShots=<label>`, `PipeShots`), in
 `run/turbineModelCheck/pipe-shots/<label>/` and copied to `art/oil-piping/`: `oil-room` and `oil-room-tank-and-filter` (the basement lube
@@ -702,7 +771,7 @@ fine ones in parallel on the tank's return line, piped in the oil room).
 
 ## Models and sources
 
-Four Blender models (headless): the oil tank (3,892 triangles), the generator cooling skid (5,628), the shaft-driven pump (2,056)
+Four Blender models (headless): the oil tank (3,892 triangles), the one-block generator cooling skid of old saves (5,628; the full-size one is described below), the shaft-driven pump (2,056)
 and the one-block oil filter housing of old saves (the full-size one is described below) (4,828: two canisters; inlet and outlet nozzles as wide as the Lube Oil Pipe, each reducing onto a valve
 chest that runs between the canisters and is collared to both; the changeover valve's red bonnet standing on the chest with its
 bolted bonnet flange, quadrant and lever; a pressure-drop gauge beside the outlet; and on each of the inlet and outlet faces a
@@ -712,6 +781,49 @@ actuator, limit switch box with a green or red dome and a white bar, flanges at 
 (headless Blender) and `python tools-export-lube-oil-valve.py` (`--check` verifies); the **Lube Oil Pipe** models are the `oil` set of
 `art/models/pipes/build_pipes.py` (PIPES.md). `python tools-export-turbine-aux.py`
 bakes them (`--check` verifies); `python tools-make-turbine-aux-assets.py` makes the item textures (the cartridge's too).
+
+### The full-size Generator Cooling Skid: what it is modelled on
+
+Built from nothing but primitives in `build_models.py` (`big_cooling_skid`, 24,220 triangles; previews `generator_cooling_skid_big.png`,
+`_big_right`, `_big_back`, `_big_top`); no model, drawing or texture was copied, and no maker's name or logo is on it.
+`tools-export-turbine-aux.py` writes the body (`models/block/turbine_aux/generator_cooling_skid_big/`), a one-block copy for the item and the
+cell layout `data/bwr/offgas/generator_cooling_skid.json` (28 cells with their collision boxes, the two water ports), and checks that the two
+flanges end exactly on their blocks' faces at the pipe centre. The one-block model of old saves is unchanged.
+
+**The overall size is built up from the parts, not taken from a drawing.** No maker's general arrangement of a stator cooling water skid with
+its outside dimensions could be found online (several searches, in English and Chinese; see the list of what was refused below). What the
+sources do give is what is on such a skid and how big the main parts are, and the footprint is those parts set out with the space to walk
+between them: 5.0 m by 3.0 m, 2.0 m high.
+
+| Part | Real | Model |
+| --- | --- | --- |
+| Plate heat exchanger (two, each 100 %) | 1,941 mm high, 610 mm wide: Alfa Laval M15-FM frame (the leaflet's H and W) | frame plate 0.61 m wide, its top at 1.90 m (the carrying bar at 1.97 m), a 0.74 m plate pack between frame and pressure plate, eight tie bolts |
+| Hydrogen dryer | 43 x 36 x 78 in (1.10 x 0.92 x 1.99 m), 816 kg: Lectrodryer BAC-50, twin tower, blower, 4-way valves, a protective cage | cage 1.10 m x 0.92 m, top at 1.94 m; two towers, a four-way valve with its actuator at top and bottom, a blower, the control enclosure |
+| Gas cylinder | 9 in (229 mm) diameter, 51 in (1,295 mm) long: a size 200 high-pressure steel cylinder | 0.23 m diameter, 1.295 m to the top of the neck ring, the valve above it |
+| Stator water pumps | two 100 % AC pumps, one in service and one on standby (CANTEACH; the mod's pumps draw 90 kW) | two end-suction pump sets 1.25 m long on baseplates: motor, coupling guard, bearing frame, casing, a discharge valve each |
+| Stator water coolers | two 100 % heat exchangers in parallel on service water, vented at their high points (CANTEACH) | the two plate exchangers; cooling water on the frame plates, stator water on the pressure plates |
+| Filter and deionizer | a strainer and a filter with differential pressure indication; an ion exchange column holding the conductivity near 0.5 uS/cm (CANTEACH); filtration to 1 um (3M) | a duplex filter with a changeover lever and a differential pressure gauge; a mixed-bed vessel with a body flange, a resin fill nozzle and a sight glass; a conductivity cell and meter |
+| Stator water tank | a head tank that keeps the system full, with the make-up and the hydrogen vent (CANTEACH) | a 0.8 m by 1.3 m horizontal tank over the pumps with a level gauge and a vent |
+| The whole unit | "comes as a skid" with 2 x 100 % pumps, 2 x 100 % coolers, filters and the primary water tanks; only pipes and cables are connected on site (500 MW sets and larger) | one skid |
+| Gas station | a carbon dioxide manifold and a hydrogen manifold, a gas dryer, hydrogen pressure control and purity analysers (ABB) | the rack with its two manifolds, the control board with regulator, valves, gauges and the analyser, the dryer |
+
+References (viewed online; nothing is bundled):
+
+- CANTEACH, *Generator Auxiliary Systems* (course PI 30.23-2: the stator cooling system's pumps, coolers, strainer and filter, ion exchange
+  column, header tank, vents and gas detraining chamber; the hydrogen and seal oil systems): https://canteach.candu.org/Content%20Library/20050712.pdf
+- *ABC of thermal power plant: generator auxiliaries (primary water system)* (a 500 MW set's primary water system "comes as a skid": 2 x 100 %
+  pumps, 2 x 100 % coolers, filters, primary water tanks): http://dguha1952.blogspot.com/2014/09/generator-auxiliaries-primary-water.html
+- Lectrodryer, *BAC-50 Automatic Continuous Hydrogen Dryer* (dimensions, weight, twin towers, integral blowers, 4-way valves, cage): https://thermalproducts.com/PDF/Lectrodryer/BAC50Brochure4pages.pdf
+- Alfa Laval M15 product leaflet (M15-FM: H 1,941 mm, W 610 mm; from the search listing of the leaflet's table): https://www.alfalaval.co.uk/globalassets/documents/products/heat-transfer/plate-heat-exchangers/gasketed-plate-and-frame-heat-exchangers/industrial/productleaflet_m15_fr.pdf
+- Airgas, hydrogen in a size 200 cylinder (9 in by 51 in; from the search listing): https://www.airgas.com/Gases/Hydrogen/p/HY%20200
+- ABB, *Hydrogen purity and purge gas monitoring* application guide (CO2 manifold, H2 manifold, gas dryer, analyser panels, the purge with
+  carbon dioxide before hydrogen is let in; from the search listing): https://library.e.abb.com/public/1b575b8284f90746c125695800547625/AG_HPPGM.pdf
+- 3M, *Stator Cooling Water in Power Generation Plants* (demineralised water under 0.5 uS/cm, filtration to 1 um; from the search listing): https://multimedia.3m.com/mws/media/499622O/stator-cooling-water-in-power-generation-plants.pdf
+- Wabtec, stator water coolers (the stator water gives its heat up outside the generator in a stator water cooler; from the search listing): https://www.wabteccorp.com/heat-transfer-and-energy-solutions/generator-motor-transformer-coolers/generator-coolers/stator-water-coolers
+- Refused or missing, so not used: a power plant equipment maker's cooling water system page (national-power-equipment.com) and a turbine
+  generator training presentation on slideplayer.com (both: the host name did not resolve); the Scribd documents the searches listed were not
+  opened. A search listing of that presentation puts the stator cooling water skid "beneath generator"; of a set of plant flash cards, the
+  pumps at 300 gpm and 3,500 rpm. Neither could be read at the source, and neither is used for a dimension.
 
 ### The full-size Oil Filter Housing: what it is modelled on
 
@@ -758,6 +870,17 @@ References (viewed online; nothing is bundled):
   links (HTTP 404). That the TurboFlo duplex has its transfer valve welded between the housings is from a search listing of that catalogue.
 
 ## Tests
+
+`GeneratorCoolingSkidTests` (3 in `bwraux`) is the full-size Generator Cooling Skid: across the free end of the generator it is 28 formed
+cells with one block entity inside the 5 x 3 x 2 footprint, the pipe chase and the shaft end stay free and the shaft pump still bolts on, it
+is the generator's, four Hydrogen Cylinders on four different cells fill it and a fifth is kept, every cell resolves to it for panels and
+computers, FE goes in on every face of every cell but the two flange faces (166 faces) and water only on those two, a pipe joins each flange
+and none joins the cell between them, the warmed water leaves the front flange through a pipe, and it holds the winding under the alarm at
+rated load while with its pumps off the winding passes the limit; breaking any of six different cells removes all 28 and drops one skid and
+17 kg of hydrogen as three cylinders, and with a block in the way nothing is placed; an old save's block state loads as the one-block skid,
+which keeps its hydrogen, switch, FE, coolant and water, takes a cylinder, cools at rated load, stays as it is when there is no room and is
+rebuilt in place by the item (same block entity, back to the generator, nothing dropped, no new save key) and still cools. No existing
+assertion changed.
 
 `OilFilterTests` has three more for the full-size housing (`bwraux`): bolted on a tank it filters to a tenth, is nine cells with one
 block entity, every cell answers for it (hopper, redstone), the state shows side B, a housing with any cell against the tank is that

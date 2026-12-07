@@ -11,6 +11,25 @@
       ],
       "conditions": [
         {
+          "condition": "minecraft:any_of",
+          "terms": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "bwr:generator_cooling_skid",
+              "properties": {
+                "formed": "false"
+              }
+            },
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "bwr:generator_cooling_skid",
+              "properties": {
+                "cell": "11"
+              }
+            }
+          ]
+        },
+        {
           "condition": "minecraft:survives_explosion"
         }
       ]

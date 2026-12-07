@@ -99,7 +99,7 @@
       "text": [
         "A turbine you place new needs its auxiliaries. Set a Main Oil Tank against the train and fill it with Turbine Oil Drums. Bolt a Shaft-Driven Oil Pump on the generator's free shaft end. Pipe cooling water through the tank's two flanges.",
         "",
-        "Run the AC pump (FE) until the shaft is near speed; keep a battery on the tank's top face for the DC pump if AC is lost. Add a Generator Cooling Skid: stator pump FE, hydrogen, cooling water.",
+        "Run the AC pump (FE) until the shaft is near speed; a battery on the tank's top runs the DC pump if AC is lost. Set a Generator Cooling Skid (5 x 3 x 2) against the generator: FE, Hydrogen Cylinders, water on its left end.",
         "",
         "After shutdown, engage the turning gear on the generator screen (below 10 rpm) until the rotor is cold. Alarms only read; nothing trips."
       ]

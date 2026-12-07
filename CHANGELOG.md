@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### the Generator Cooling Skid at full size (5 x 3 x 2)
+
+- **A real-size skid.** The Generator Cooling Skid is now five blocks wide, three deep and two high: a stator cooling water unit (two 100 % pump sets under the stator water tank, two 100 % plate heat exchangers, a duplex filter, a mixed-bed deionizer, a local panel with gauges, meters, and a lamp and switch per pump) and a gas station (a rack of four hydrogen and two carbon dioxide cylinders on their manifolds, a gas control board with a purity analyser, a twin-tower hydrogen dryer in its cage). Modelled in Blender from what real stator cooling water and hydrogen equipment is and measures (TURBINE-AUX.md lists the references and the dimensions matched); nothing copied. No published outside dimensions of a whole skid were found, so the footprint is the real parts set out with walking room.
+- **Against the generator's end.** Its back row goes against the generator; the two blocks at the middle of the back are left free as a pipe chase, so across a generator's free end the Shaft-Driven Main Oil Pump still bolts on the shaft end above it and its suction pipe comes up through the gap. The skid is the generator's when any of its blocks stands against a generator block.
+- **Same function.** Stator water pumps, hydrogen charge and coolers, with the same numbers. Screen, Hydrogen Cylinders, FE (any face of any block but the two flange faces), panel links and computers work on any of its 28 blocks.
+- **Cooling water flanges** are on the left end seen from the front, at the pipe centre of their blocks: cold in on the back block, warmed out on the front block. Only those two faces take a pipe.
+- **Placing and breaking.** Aim at the block against the generator (the back row, second from the right as you face the skid's front); it builds out toward you and turns its back to the generator. A green outline shows the space (red if blocked) and a placement that does not fit is refused with a message. Breaking any block removes the whole skid and drops the skid and its hydrogen as whole cylinders.
+- **Old saves.** A one-block skid from an older world loads and works exactly as before, with its hydrogen, switch, FE and water; it can no longer be placed. Right-click it with a Generator Cooling Skid item to rebuild it at full size in place (same block entity, back to its generator, item not used up) when the other 27 blocks are free (take the old water pipes off its sides first); otherwise it says so and stays as it is. Nothing converts by itself. Block state: `formed` and `cell` added (`formed=false`, the default, is the old skid); no NBT key added or renamed.
+- Recipes unchanged. The item is now a full-size machine item (size and placement lines in its tooltip).
+- Code: `GeneratorCoolingSkidBlock` (a `TurbineAuxBlock`, as `OilFilterHousingBlock`); `TurbineAuxBlock.waterPort`, `hotOutPos` and `skidAt`; the train detection looks at every position against a skid (`touching`).
+- Tests: no existing assertion changed. Three new GameTests in `GeneratorCoolingSkidTests` (`bwraux`): the full-size skid across the generator end cools the winding and every cell answers; breaking any cell drops the hydrogen as cylinders; an old one-block save loads, cools, keeps its hydrogen and rebuilds in place. The turbine auxiliaries client check has two more pictures and checks the full-size skid on the client.
+
 ## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.

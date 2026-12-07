@@ -37,8 +37,22 @@ public final class TurbineAuxCapabilities {
             if (side == null) return null;
             var state = be.getBlockState();
             var block = (TurbineAuxBlock) state.getBlock();
-            if (!block.hasWater()) return null;
-            return side == block.coldInFace(state) ? be.coldInlet() : side == block.hotOutFace(state) ? be.hotOutlet() : null;
+            int port = block.waterPort(state, side);
+            return port == 1 ? be.coldInlet() : port == 2 ? be.hotOutlet() : null;
         });
+        // A full-size Generator Cooling Skid (only its controller cell has the block entity): FE on any face of any cell but the two flange
+        // faces, cooling water on the flange of its inlet cell and of its outlet cell.
+        event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, be, side) -> {
+            if (be != null || side == null || !(state.getBlock() instanceof TurbineAuxBlock block) || !block.acFace(state, side)) return null;
+            var skid = TurbineAuxBlock.skidAt(level, pos);
+            return skid == null ? null : skid.acEnergy;
+        }, dev.bwr.mod.registry.BwrBlocks.GENERATOR_COOLING_SKID.get());
+        event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, be, side) -> {
+            if (be != null || side == null || !(state.getBlock() instanceof TurbineAuxBlock block)) return null;
+            int port = block.waterPort(state, side);
+            if (port == 0) return null;
+            var skid = TurbineAuxBlock.skidAt(level, pos);
+            return skid == null ? null : port == 1 ? skid.coldInlet() : skid.hotOutlet();
+        }, dev.bwr.mod.registry.BwrBlocks.GENERATOR_COOLING_SKID.get());
     }
 }
