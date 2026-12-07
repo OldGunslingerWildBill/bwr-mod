@@ -4,6 +4,10 @@
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
+### Release-gate fixes (alpha.62 rc)
+
+- Test-only: the turbine assembly check expects no low-pressure steam inlet on RCIC/HPCI (owner decision); the server boot check no longer loads the client class `ConfigModel$FieldRow` (the annunciator mode test reads the editor column through a separate `ClientModelProbe`).
+
 ### the Oil Filter Housing at full size (3 x 3 x 1)
 
 - **A real-size duplex filter.** The Oil Filter Housing is now three blocks wide, three high and one deep: two 30 inch vertical filter vessels with hinged, swing-bolted covers, a six-port transfer valve between them, a pressure-equalising line with its valve, a vent and a drain valve on each vessel, a differential pressure gauge, inlet and outlet flanges, all on a skid. Modelled in Blender to the proportions of real turbine lube oil duplex filters (TURBINE-AUX.md lists the references and the dimensions matched); nothing copied.

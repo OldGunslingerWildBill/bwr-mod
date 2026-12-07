@@ -320,12 +320,10 @@ public final class AnnunciatorModeTests {
                 helper.assertTrue(data(c).tile(i).mode.equals("alarm"), "tile " + i + " is untouched");
             }
             // the settings column reads it back: what the editor shows for the tile
-            var column = new dev.bwr.mod.panel.client.ConfigModel(c, 1);
-            var row = column.fields.stream().filter(f -> f.field.key().equals("Mode")).findFirst().orElse(null);
-            helper.assertTrue(row != null && row.text.equals("silent") && column.toEdit().getCompound("Config").getString("Mode").equals("silent"),
+            String shown = ClientModelProbe.fieldText(c, 1, "Mode");
+            helper.assertTrue(shown != null && shown.equals("silent") && ClientModelProbe.editedMode(c, 1).equals("silent"),
                     "the editor's column shows the tile's mode and sends it");
-            var plain = new dev.bwr.mod.panel.client.ConfigModel(c, 3);
-            helper.assertTrue(plain.fields.stream().anyMatch(f -> f.field.key().equals("Mode") && f.text.equals("alarm")), "a tile with no saved mode shows ALARM");
+            helper.assertTrue("alarm".equals(ClientModelProbe.fieldText(c, 3, "Mode")), "a tile with no saved mode shows ALARM");
 
             // the old single window: saved only when not ALARM, loaded back, and edited as its own tile 0
             PanelComponent old = s.place(ComponentTypes.ANNUNCIATOR, 0, 8, Footprint.of(8, 6));
@@ -337,8 +335,7 @@ public final class AnnunciatorModeTests {
             helper.assertTrue(data(reloaded).mode.equals("silent") && !data(reloaded).sounds() && reloaded.save().equals(old.save()), "an old window's mode loads back");
             data(old).setMode(AnnunciatorData.MODE_INDICATOR);
             helper.assertTrue(data(PanelComponent.load(old.save())).logic.indicator(), "INDICATOR too");
-            var oldColumn = new dev.bwr.mod.panel.client.ConfigModel(old, 0);
-            helper.assertTrue(oldColumn.fields.stream().anyMatch(f -> f.field.key().equals("Mode") && f.text.equals("indicator")), "the editor shows an old window's mode");
+            helper.assertTrue("indicator".equals(ClientModelProbe.fieldText(old, 0, "Mode")), "the editor shows an old window's mode");
         });
     }
 
