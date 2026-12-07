@@ -122,7 +122,7 @@ MODE_PLATE = 3.40            # square plate side, shaft at its centre
 MODE_PLATE_TOP = 0.40        # plate's top edge below the footprint's top (room for the caption)
 MODE_SCREW_IN = 0.27         # corner screws in from each edge
 MODE_OCT_A, MODE_OCT_H = 1.52, 0.04   # raised octagonal centre: apothem, height (a flat per legend)
-MODE_DETENTS = (("pos1", -67.5), ("pos2", -22.5), ("pos3", 22.5), ("pos4", 67.5))  # SHUTDOWN REFUEL STARTUP RUN; nose bearing, clockwise from 12
+MODE_DETENTS = (("pos1", -67.5), ("pos2", -22.5), ("pos3", 22.5), ("pos4", 67.5))  # S/D (shutdown) REFUEL STARTUP RUN; nose bearing, clockwise from 12
 MODE_LABEL_R = 1.27          # legends, tangent to the arc, one per octagon flat
 MODE_LABEL_R2 = (1.36, 1.18) # a two-line legend: pos3 (first line, outer) and pos3b (second line, inner)
 MODE_HUB_R = 0.60            # hub of the casting
@@ -131,8 +131,8 @@ MODE_NECK = (1.20, 0.20)     # where the casting has tapered into the lever: dis
 MODE_ARM = 2.50              # lever tip from the shaft (about twice the hub's diameter)
 MODE_ARM_R = 0.17            # lever arm radius
 MODE_BODY_Z = (0.28, 0.72)   # casting bottom and top
-MODE_BOSS = (0.47, 0.84)     # raised round boss on the hub: radius, top
-MODE_LOCK = (0.08, 0.23, 0.90)   # lock cylinder: offset toward the nose, radius, face height
+MODE_RING = (0.46, 0.37, 0.02)   # shallow ring round the lock on the flat front: outer, inner radius, height
+MODE_LOCK = (0.08, 0.23, 0.724)  # lock cylinder, flush in the front face: offset toward the nose, radius, face height
 MODE_KEY_T = 0.045           # key half thickness (thicker than a real key so it reads at a distance)
 # key profile in (along the pointer axis from the cylinder centre, height above the cylinder face)
 MODE_KEY = ((-0.10, -0.01), (0.10, -0.01), (0.10, 0.14), (0.28, 0.25), (0.28, 0.50), (0.16, 0.64),
@@ -738,21 +738,24 @@ def mode_outline():
 
 
 def mode_handle(m, sx, sy):
-    """Bronze key-lock lever: shank, the flat teardrop casting (hub, nose, taper), a raised boss
-    with the bright lock cylinder face and its dark keyway, and the round lever arm."""
+    """Bronze key-lock lever: shank, the teardrop casting (hub, nose, taper) with one flat front
+    face, the lock cylinder flush in that face inside a shallow ring, and the round lever arm.
+    No pointer mark: the nose's shape is the pointer."""
     z0, z1 = MODE_BODY_Z
     cylinder(m, sx, sy, 0.42, STD_T + MODE_OCT_H - 0.01, z0, "bronze_dk", seg=12)
     body = ccw(shift(mode_outline(), sx, sy))
     m.add([(x, y, z0) for x, y in body][::-1], "bronze_dk", want=(0, 0, -1))
-    prism(m, body, z0, z1, "bronze", top="bronze", ch=0.07, ch_mat="bronze_hi")
-    m.add([(sx, sy + MODE_NOSE - 0.14, z1 + 0.004), (sx - 0.10, sy + MODE_NOSE - 0.36, z1 + 0.004),
-           (sx + 0.10, sy + MODE_NOSE - 0.36, z1 + 0.004)], "white", want=(0, 0, 1))      # pointer mark on the nose
-    br, bz = MODE_BOSS
-    prism(m, circle(sx, sy, br, 16), z1, bz, "bronze", top="bronze", ch=0.05, ch_mat="bronze_hi")
+    prism(m, body, z0, z1, "bronze", top="bronze", ch=0.025, ch_mat="bronze_hi")   # one flat front face
+    # on that face only: a shallow ring round the lock, and the lock cylinder flush in it
     off, lr, lz = MODE_LOCK
-    prism(m, circle(sx, sy + off, lr, 12), bz, lz, "trim", top="trim", ch=0.02)
-    m.add([(sx - 0.03, sy + off - 0.14, lz + 0.004), (sx + 0.03, sy + off - 0.14, lz + 0.004),
-           (sx + 0.03, sy + off + 0.14, lz + 0.004), (sx - 0.03, sy + off + 0.14, lz + 0.004)], "black", want=(0, 0, 1))
+    ro, ri = circle(sx, sy + off, MODE_RING[0], 16), circle(sx, sy + off, MODE_RING[1], 16)
+    walls(m, ro, z1, z1 + MODE_RING[2], "bronze_hi")
+    band(m, ro, z1 + MODE_RING[2], ri, z1 + MODE_RING[2], "bronze_hi")
+    walls(m, ri, z1, z1 + MODE_RING[2], "bronze_dk", inward=True)
+    cap(m, circle(sx, sy + off, lr + 0.03, 12), z1 + 0.002, "bronze_dk")   # the joint round the plug
+    cap(m, circle(sx, sy + off, lr, 12), lz, "bronze_hi")
+    m.add([(sx - 0.03, sy + off - 0.14, lz + 0.003), (sx + 0.03, sy + off - 0.14, lz + 0.003),
+           (sx + 0.03, sy + off + 0.14, lz + 0.003), (sx - 0.03, sy + off + 0.14, lz + 0.003)], "black", want=(0, 0, 1))
     # lever arm: an eight-sided rod out of the taper, slightly slimmer toward its domed tip
     zc, r = (z0 + z1) / 2, MODE_ARM_R
     sections = []
@@ -845,7 +848,7 @@ def build_mode_key(preview_on):
     pose(0)
     px.preview(os.path.join(out, name), fw, fh, res=res)
     closeup(os.path.join(out, f"{name}_closeup.png"), fw, fh, res=res)
-    words = {"pos1": "SHUTDOWN", "pos2": "REFUEL", "pos3": "START &", "pos3b": "HOT STBY", "pos4": "RUN",
+    words = {"pos1": "S/D", "pos2": "REFUEL", "pos3": "START &", "pos3b": "HOT STBY", "pos4": "RUN",
              "caption": "REACTOR MODE SWITCH"}
     names = {"pos1": "shutdown", "pos2": "refuel", "pos3": "startup", "pos4": "run"}
     for (label_id, deg) in MODE_DETENTS:
