@@ -43,13 +43,19 @@ public final class TurbineAuxClientCheck {
     private static PowerModuleBlockEntity gen, hp;
     private static TurbineAuxBlockEntity tank, skid, pump;
     private static final String[] NAMES = {"aux-overview", "aux-oil-tank", "aux-shaft-pump", "aux-cooling-skid", "gui-generator-aux", "gui-hp-aux",
-            "gui-oil-tank", "gui-cooling-skid", "gui-shaft-pump", "gui-generator-turning-gear", "oil-filter-3x3-front", "oil-filter-3x3-on-tank"};
+            "gui-oil-tank", "gui-cooling-skid", "gui-shaft-pump", "gui-generator-turning-gear", "oil-filter-3x3-front", "oil-filter-3x3-on-tank",
+            "gen-cooling-skid", "gen-cooling-skid-on-generator"};
     /** x, y, z, yaw, pitch of the camera relative to the root for the four pictures of the world. */
     private static final double[][] CAMERA = {{13, 6, 13, 135, 18}, {4, 2.5, 7.5, 142, 16}, {8.5, 2.5, 3.5, 135, 14}, {4, 2.5, -7.5, 38, 16},
             // the full-size Oil Filter Housing: in a pipe run seen from the front, and bolted on a tank seen from the tank's side
-            {-8, 2.1, 15.7, 180, 8}, {11.6, 2.9, 7.6, 51, 30}};
+            {-8, 2.1, 15.7, 180, 8}, {11.6, 2.9, 7.6, 51, 30},
+            // the full-size Generator Cooling Skid: on its own seen from the front, and across the free end of a second train's generator, piped
+            {-3.2, 3.0, -37.8, 203, 20}, {11.5, 4.2, -21.5, 133, 20}};
     /** The two full-size housings of the last two pictures: in-line (both covers shut, A in service) and on a tank (B in service, A open for a change). */
     private static final BlockPos BIG_LINE = ROOT.offset(-8, 0, 11), BIG_TANK = ROOT.offset(8, 0, 10);
+    /** The two full-size cooling skids of the last two pictures: one on its own (facing south) and one across the east end of a second generator. */
+    private static final BlockPos SKID_ALONE = ROOT.offset(0, 0, -44), TRAIN_2 = ROOT.offset(0, 0, -28), SKID_END = TRAIN_2.offset(5, 0, -1);
+    private static TurbineAuxBlockEntity bigSkid;
     private static int camera(int stage) { return stage < 4 ? stage : stage - 6; }
 
     /** The test supplies what a plant would: FE on the buses and water at the flanges, and holds the train at the speed of the stage. */
@@ -59,6 +65,10 @@ public final class TurbineAuxClientCheck {
         tank.acEnergy.receiveEnergy(100_000, false);
         tank.dcEnergy.receiveEnergy(1_000_000, false);
         skid.acEnergy.receiveEnergy(100_000, false);
+        if (bigSkid != null && !bigSkid.isRemoved()) {
+            bigSkid.acEnergy.receiveEnergy(100_000, false);
+            bigSkid.coldInlet().fill(ThermalWater.atTemperature(30, 13), IFluidHandler.FluidAction.EXECUTE);
+        }
         for (var s : new TurbineAuxBlockEntity[] {tank, skid}) s.coldInlet().fill(ThermalWater.atTemperature(30, 13), IFluidHandler.FluidAction.EXECUTE);
         if (stage < 9) {
             gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
@@ -137,6 +147,30 @@ public final class TurbineAuxClientCheck {
                     onTank.cartridgeSlot().setStackInSlot(1, half.copy());
                     onTank.selectSide(true);
                     if (onTank.tank() != l.getBlockEntity(BIG_TANK)) throw new IllegalStateException("The full-size Oil Filter Housing is not on its tank");
+                    // The full-size Generator Cooling Skid twice: on its own, and across the free end of a second train's generator with its
+                    // cooling water piped to the two flanges and the shaft pump's oil riser coming up through its pipe chase.
+                    for (var p : BlockPos.betweenClosed(ROOT.offset(-20, -1, -52), ROOT.offset(20, -1, -17))) l.setBlock(p, net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 3);
+                    var coolingSkid = (dev.bwr.mod.power.GeneratorCoolingSkidBlock) BwrBlocks.GENERATOR_COOLING_SKID.get();
+                    var gen2 = PowerModuleRuntimeCheck.place(l, BwrBlocks.NUCLEAR_GENERATOR.get(), TRAIN_2, Direction.EAST);
+                    PowerModuleRuntimeCheck.place(l, BwrBlocks.HP_TURBINE.get(), TRAIN_2.offset(-9, 0, 0), Direction.EAST);
+                    if (!coolingSkid.build(l, SKID_ALONE, Direction.SOUTH) || !coolingSkid.build(l, SKID_END, Direction.EAST)) throw new IllegalStateException("The full-size Generator Cooling Skid did not fit");
+                    bigSkid = (TurbineAuxBlockEntity) l.getBlockEntity(SKID_END);
+                    if (bigSkid.module() != gen2) throw new IllegalStateException("The full-size Generator Cooling Skid is not on its generator");
+                    bigSkid.addHydrogen(20);
+                    bigSkid.setStatorPumps(true);
+                    var end2 = gen2.block().shaft(TRAIN_2, gen2.getBlockState(), true).relative(gen2.block().shaftFace(gen2.getBlockState(), true));
+                    l.setBlock(end2, BwrBlocks.SHAFT_OIL_PUMP.get().defaultBlockState().setValue(dev.bwr.mod.power.TurbineAuxBlock.FACING, gen2.block().shaftFace(gen2.getBlockState(), true)), 3);
+                    dev.bwr.mod.power.TurbineAuxBlock.attach(l, end2);
+                    for (int d = 1; d <= 2; d++) l.setBlock(end2.below(d), BwrBlocks.LUBE_OIL_PIPE.get().defaultBlockState(), 3);
+                    for (int d = 1; d <= 2; d++) l.setBlock(end2.below(d), BwrBlocks.LUBE_OIL_PIPE.get().stateWithConnections(l, end2.below(d)), 3);
+                    var skidState = l.getBlockState(SKID_END);
+                    var flange = coolingSkid.coldInFace(skidState);
+                    for (var from : new BlockPos[] {coolingSkid.coldInPos(SKID_END, skidState), coolingSkid.hotOutPos(SKID_END, skidState)})
+                        for (int pass = 0; pass < 2; pass++)
+                            for (int d = 1; d <= 6; d++) {
+                                var at = from.relative(flange, d);
+                                l.setBlock(at, pass == 0 ? BwrBlocks.HIGH_PRESSURE_WATER_PIPE.get().defaultBlockState() : BwrBlocks.HIGH_PRESSURE_WATER_PIPE.get().stateWithConnections(l, at), 3);
+                            }
                     tank.setAcPump(true);
                     skid.addHydrogen(20);
                     skid.setStatorPumps(true);
@@ -190,7 +224,26 @@ public final class TurbineAuxClientCheck {
         if (world) {
             ready = mc.screen == null && mc.level.getBlockState(ROOT).is(BwrBlocks.NUCLEAR_GENERATOR.get())
                     && mc.level.getBlockState(ROOT.offset(0, 0, 3)).is(BwrBlocks.MAIN_OIL_TANK.get());
-            if (ready && stage >= 10) {
+            if (ready && stage >= 12) {
+                // The full-size skid on the client: 28 formed cells, the controller with its block entity and renderer, the body baked.
+                var big = (dev.bwr.mod.power.GeneratorCoolingSkidBlock) BwrBlocks.GENERATOR_COOLING_SKID.get();
+                var root = stage == 12 ? SKID_ALONE : SKID_END;
+                var rs = mc.level.getBlockState(root);
+                ready = rs.is(big) && big.isController(rs) && mc.level.getBlockEntity(root) instanceof TurbineAuxBlockEntity;
+                if (ready) {
+                    int formed = 0;
+                    for (var p : big.cells(root, rs))
+                        if (mc.level.getBlockState(p).is(big) && mc.level.getBlockState(p).getValue(dev.bwr.mod.power.GeneratorCoolingSkidBlock.FORMED)) formed++;
+                    if (formed != 28) throw new IllegalStateException("The full-size Generator Cooling Skid is not 28 formed cells on the client: " + formed);
+                    if (mc.getBlockEntityRenderDispatcher().getRenderer(mc.level.getBlockEntity(root)) == null) throw new IllegalStateException("The full-size Generator Cooling Skid has no renderer");
+                    if (mc.getModelManager().getModel(dev.bwr.mod.offgas.client.BigMachineRenderer.COOLING_SKID) == mc.getModelManager().getMissingModel())
+                        throw new IllegalStateException("Missing full-size Generator Cooling Skid model");
+                    // The one-block skid of old saves is still there beside the first train, drawn as a block model.
+                    var old = mc.level.getBlockState(ROOT.offset(0, 0, -3));
+                    if (!old.is(big) || old.getValue(dev.bwr.mod.power.GeneratorCoolingSkidBlock.FORMED) || old.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL)
+                        throw new IllegalStateException("The one-block Generator Cooling Skid is not drawn as a block model: " + old);
+                }
+            } else if (ready && stage >= 10) {
                 // The full-size housing on the client: nine formed cells, the controller with its block entity and renderer, the four bodies baked.
                 var big = (dev.bwr.mod.power.OilFilterHousingBlock) BwrBlocks.OIL_FILTER_HOUSING.get();
                 var root = stage == 10 ? BIG_LINE : BIG_TANK.south();

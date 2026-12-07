@@ -36,6 +36,9 @@ public final class BigMachineRenderer<T extends BlockEntity> implements BlockEnt
     public static final ModelResourceLocation[] OIL_FILTER = java.util.stream.Stream.of("a_closed", "a_open", "b_closed", "b_open")
             .map(n -> ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("bwr", "block/turbine_aux/oil_filter_housing_big/body_" + n))).toArray(ModelResourceLocation[]::new);
 
+    /** The full-size Generator Cooling Skid (TURBINE-AUX.md): one body. */
+    public static final ModelResourceLocation COOLING_SKID = ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath("bwr", "block/turbine_aux/generator_cooling_skid_big/body"));
+
     private final BigLayout layout;
     private final java.util.function.Function<T, ModelResourceLocation> pick;
 
@@ -47,6 +50,7 @@ public final class BigMachineRenderer<T extends BlockEntity> implements BlockEnt
     @SubscribeEvent public static void models(ModelEvent.RegisterAdditional event) {
         for (var m : new ModelResourceLocation[] {SJAE, CAR_OFF, CAR_ON, BED, STATION, RWCU_PUMP_OFF, RWCU_PUMP_ON}) event.register(m);
         for (var m : OIL_FILTER) event.register(m);
+        event.register(COOLING_SKID);
     }
 
     @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -58,10 +62,26 @@ public final class BigMachineRenderer<T extends BlockEntity> implements BlockEnt
                 (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<dev.bwr.mod.recovery.FissionGasStationBlockEntity>(BigLayout.STATION, b -> STATION));
         event.registerBlockEntityRenderer(BwrBlockEntities.RWCU_PUMP.get(), (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<dev.bwr.mod.rwcu.RwcuPumpBlockEntity>(BigLayout.RWCU_PUMP,
                 b -> b.getBlockState().getValue(dev.bwr.mod.rwcu.RwcuPumpBlock.RUNNING) ? RWCU_PUMP_ON : RWCU_PUMP_OFF));
-        // The turbine auxiliaries share one block entity type; only a formed Oil Filter Housing is drawn here (the one-block skids are block models).
-        event.registerBlockEntityRenderer(BwrBlockEntities.TURBINE_AUX.get(), (BlockEntityRendererProvider.Context c) -> new BigMachineRenderer<dev.bwr.mod.power.TurbineAuxBlockEntity>(
-                dev.bwr.mod.power.OilFilterHousingBlock.LAYOUT, b -> OIL_FILTER[(b.getBlockState().getValue(dev.bwr.mod.power.TurbineAuxBlock.SIDE_B) ? 2 : 0)
-                        + (b.getBlockState().getValue(dev.bwr.mod.power.TurbineAuxBlock.OFF_OPEN) ? 1 : 0)]));
+        // The turbine auxiliaries share one block entity type: a formed Oil Filter Housing and a formed Generator Cooling Skid are drawn here,
+        // each by its own layout (the one-block skids are block models).
+        event.registerBlockEntityRenderer(BwrBlockEntities.TURBINE_AUX.get(), (BlockEntityRendererProvider.Context c) -> {
+            var housing = new BigMachineRenderer<dev.bwr.mod.power.TurbineAuxBlockEntity>(
+                    dev.bwr.mod.power.OilFilterHousingBlock.LAYOUT, b -> OIL_FILTER[(b.getBlockState().getValue(dev.bwr.mod.power.TurbineAuxBlock.SIDE_B) ? 2 : 0)
+                            + (b.getBlockState().getValue(dev.bwr.mod.power.TurbineAuxBlock.OFF_OPEN) ? 1 : 0)]);
+            var skid = new BigMachineRenderer<dev.bwr.mod.power.TurbineAuxBlockEntity>(dev.bwr.mod.power.GeneratorCoolingSkidBlock.LAYOUT, b -> COOLING_SKID);
+            return new BlockEntityRenderer<dev.bwr.mod.power.TurbineAuxBlockEntity>() {
+                private BigMachineRenderer<dev.bwr.mod.power.TurbineAuxBlockEntity> of(dev.bwr.mod.power.TurbineAuxBlockEntity be) {
+                    return be.getBlockState().getBlock() instanceof dev.bwr.mod.power.GeneratorCoolingSkidBlock ? skid : housing;
+                }
+                @Override public void render(dev.bwr.mod.power.TurbineAuxBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+                    of(be).render(be, partial, pose, buffers, light, overlay);
+                }
+                @Override public AABB getRenderBoundingBox(dev.bwr.mod.power.TurbineAuxBlockEntity be) { return of(be).getRenderBoundingBox(be); }
+                @Override public int getViewDistance() { return housing.getViewDistance(); }
+                @Override public boolean shouldRenderOffScreen(dev.bwr.mod.power.TurbineAuxBlockEntity be) { return of(be).shouldRenderOffScreen(be); }
+                @Override public boolean shouldRender(dev.bwr.mod.power.TurbineAuxBlockEntity be, Vec3 camera) { return of(be).shouldRender(be, camera); }
+            };
+        });
     }
 
     private static boolean formed(BlockEntity be) {

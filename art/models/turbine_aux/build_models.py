@@ -936,6 +936,328 @@ box(scene, 'M|control station label', (1.70, .955, .2535), (1.78, .97, .255), PA
 export_scene(scene, 'rft_aux_oil_pump.json', {'size': [2, 1, 1], 'controller': [0, 0, 0], 'ports': []})
 
 
+# ---- generator cooling skid at full size: 5 blocks wide, 3 deep, 2 high (TURBINE-AUX.md, "The full-size Generator Cooling Skid").
+# A stator cooling water unit and a generator gas station on one U-shaped skid, after real equipment (the references are in TURBINE-AUX.md):
+#   the stator cooling water unit (the three eastern columns, on the left seen from the front): two 100 % pump sets under a horizontal
+#   stator water tank, two 100 % plate heat exchangers (1.94 m high, 0.61 m wide plates), a duplex filter, a mixed-bed deionizer vessel
+#   and the local panel; the two cooling water flanges are on the east face, cold in at the back cell and warmed out at the front cell;
+#   the gas station (the two western columns): a rack of four hydrogen and two carbon dioxide cylinders (229 mm x 1.3 m) on a manifold,
+#   the gas control board with the purity analyser, and a twin-tower hydrogen dryer (1.10 m x 0.92 m) in its cage.
+# The back row (+Z) stands against the generator; the cell missing at the middle of the back is the pipe chase under the shaft end.
+# It is drawn with the water unit at low X and mirrored at the end, so that the flanges are on the left seen from the front.
+CABINET = material('cabinet grey', (.50, .53, .52), .2)
+LAMPRED = material('running lamp red', (.85, .05, .03))
+LAMPGREEN = material('standby lamp green', (.05, .65, .15))
+CO2GREY = material('carbon dioxide cylinder', (.20, .22, .23), .4)
+SKID_W, SKID_D, SKID_H = 5, 3, 2
+
+
+def big_cooling_skid():
+    scene = new_scene('BWR | generator cooling skid big')
+    DK = .12
+
+    def gauge(name, x, y, z, r=.055):
+        """A dial gauge looking to the front (-Z), its back at z."""
+        cyl(scene, name + ' case', (x, y, z), (x, y, z - .035), r, YELLOW, 14)
+        cyl(scene, name + ' dial', (x, y, z - .035), (x, y, z - .04), r * .84, PALE, 14)
+        box(scene, name + ' needle', (x - .005, y, z - .045), (x + .005, y + r * .7, z - .04), RED)
+
+    def handwheel(name, x, y, z, axis, r=.06):
+        """A small valve with a red handwheel on a stem along axis (a unit vector), on a line through (x, y, z)."""
+        ax = Vector(axis)
+        p = Vector((x, y, z))
+        ball(scene, name + ' body', (x, y, z), r * .75, STEEL, 10, 5)
+        cyl(scene, name + ' stem', (x, y, z), tuple(p + ax * (r + .07)), .012, STEEL, 8)
+        sleeve(scene, name + ' handwheel', tuple(p + ax * (r + .06)), tuple(p + ax * (r + .075)), r, r * .72, RED, 12)
+        cyl(scene, name + ' handwheel hub', tuple(p + ax * (r + .06)), tuple(p + ax * (r + .075)), r * .3, RED, 8)
+
+    # -- the skid: three bays of channel with a deck plate, U-shaped in plan
+    for x0, x1, z1 in ((.04, 1.98, 2.96), (1.98, 3.02, 1.96), (3.02, 4.96, 2.96)):
+        box(scene, 'skid deck plate', (x0, .08, .04), (x1, DK, z1), BODY)
+        box(scene, 'skid channel (front)', (x0, 0, .04), (x1, .10, .12), GREY)
+        box(scene, 'skid channel (back)', (x0, 0, z1 - .08), (x1, .10, z1), GREY)
+    for x, z1 in ((.04, 2.96), (1.90, 2.96), (3.02, 2.96), (4.88, 2.96), (.98, 2.96), (3.96, 2.96), (2.46, 1.96)):
+        box(scene, 'skid cross channel', (x, 0, .12), (x + .08, .10, z1 - .08), GREY)
+    for x in (.10, 1.92, 3.08, 4.90):
+        for z in (.10, 2.90):
+            box(scene, 'lifting lug', (x - .04, .10, z - .015), (x + .04, .20, z + .015), YELLOW)
+            bolt(scene, 'anchor bolt', (x, .10, z + (.05 if z < 1 else -.05)), (x, .135, z + (.05 if z < 1 else -.05)), .02)
+
+    # -- the two plate heat exchangers (frame plate to the outside, the cooling water nozzles on it; the stator water on the pressure plate)
+    def plate_hx(name, zc, s):
+        x0 = .45
+        box(scene, name + ' frame plate', (x0, DK, zc - .305), (x0 + .06, 1.90, zc + .305), BLUE)
+        box(scene, name + ' plate pack', (x0 + .06, DK + .20, zc - .26), (x0 + .80, 1.80, zc + .26), STEEL)
+        for i in range(1, 10):
+            x = x0 + .06 + i * .074
+            box(scene, name + ' plate gasket', (x - .006, DK + .195, zc - .265), (x + .006, 1.805, zc + .265), DARK)
+        box(scene, name + ' pressure plate', (x0 + .80, DK + .10, zc - .305), (x0 + .86, 1.86, zc + .305), BLUE)
+        box(scene, name + ' carrying bar', (x0, 1.90, zc - .04), (x0 + 1.20, 1.97, zc + .04), GREY)
+        box(scene, name + ' guide bar', (x0 + .06, DK + .10, zc - .03), (x0 + 1.14, DK + .15, zc + .03), GREY)
+        box(scene, name + ' support column', (x0 + 1.14, DK, zc - .05), (x0 + 1.20, 1.97, zc + .05), GREY)
+        box(scene, name + ' name plate', (x0 - .006, 1.05, zc - .10), (x0, 1.20, zc + .10), YELLOW)
+        for dz in (-.285, .285):
+            for y in (.42, .80, 1.18, 1.56):
+                cyl(scene, name + ' tie bolt', (x0 - .04, y, zc + dz), (x0 + .93, y, zc + dz), .014, STEEL, 8)
+                cyl(scene, name + ' tie bolt nut', (x0 - .03, y, zc + dz), (x0, y, zc + dz), .028, STEEL, 6)
+                cyl(scene, name + ' tie bolt nut', (x0 + .86, y, zc + dz), (x0 + .89, y, zc + dz), .028, STEEL, 6)
+        for y in (.5, 1.55):
+            # cooling water, on the frame plate
+            sleeve(scene, name + ' cooling water nozzle', (.22, y, zc + s * .15), (x0, y, zc + s * .15), .085, .06, BODY, 14)
+            sleeve(scene, name + ' cooling water nozzle flange', (x0 - .05, y, zc + s * .15), (x0 - .02, y, zc + s * .15), .12, .08, STEEL, 14)
+            # stator water, on the pressure plate
+            sleeve(scene, name + ' stator water nozzle', (x0 + .86, y, zc - s * .15), (1.48, y, zc - s * .15), .07, .05, STEEL, 14)
+            sleeve(scene, name + ' stator water nozzle flange', (x0 + .88, y, zc - s * .15), (x0 + .91, y, zc - s * .15), .105, .07, STEEL, 14)
+
+    plate_hx('cooler A', 2.60, 1)
+    plate_hx('cooler B', 1.90, -1)
+    # the cooling water: cold in at the back cell's flange into the lower header, warmed out of the upper header, forward and down to the front cell's flange
+    for name, z in (('cold water in', 2.5), ('warm water out', .5)):
+        sleeve(scene, name + ' bore', (0, .5, z), (.20, .5, z), .225, .19, BODY)
+        cyl(scene, name + ' header box', (.20, .5, z), (.34, .5, z), .235, BLUE, 20)
+        flange(scene, name, (0, .5, z), (-1, 0, 0), radius=.30, bolts=8, band=TEAL)
+    pipe_run(scene, 'cold water header', ((.22, .5, 1.75), (.22, .5, 2.75)), .10, BODY, 14)
+    for z in (1.75, 2.75):
+        ball(scene, 'cold water header end', (.22, .5, z), .10, BODY, 12, 6)
+    pipe_run(scene, 'warm water header', ((.22, 1.55, 2.75), (.22, 1.55, .5), (.22, .72, .5)), .10, BODY, 14)
+    ball(scene, 'warm water header end', (.22, 1.55, 2.75), .10, BODY, 12, 6)
+    for z in (2.2, 1.2):
+        sleeve(scene, 'cooling water band', (.22, 1.55, z - .06), (.22, 1.55, z + .06), .106, .09, TEAL, 14)
+    sleeve(scene, 'cooling water band', (.22, .5, 2.19), (.22, .5, 2.31), .106, .09, TEAL, 14)
+    handwheel('cold water isolating valve', .22, .5, 2.10, (0, 1, 0), .07)
+    handwheel('warm water isolating valve', .22, 1.55, .95, (0, 1, 0), .07)
+    for z in (.5, 1.45, 2.4):
+        box(scene, 'header support', (.19, DK, z + .13), (.25, 1.45 if z < 2 else .40, z + .17), GREY)
+
+    # -- the two 100 % stator water pump sets, motor to the outside
+    def pump_set(name, zc, running):
+        box(scene, name + ' baseplate', (.55, DK, zc - .20), (1.80, DK + .06, zc + .20), GREY)
+        cyl(scene, name + ' motor', (.64, .5, zc), (1.12, .5, zc), .17, BLUE, 20)
+        for x in (.72, .80, .88, .96, 1.04):
+            sleeve(scene, name + ' motor fin', (x - .012, .5, zc), (x + .012, .5, zc), .182, .16, BLUE, 20)
+        cyl(scene, name + ' motor fan cover', (.57, .5, zc), (.64, .5, zc), .155, STEEL, 20)
+        cyl(scene, name + ' motor end shield', (1.12, .5, zc), (1.15, .5, zc), .15, STEEL, 20)
+        box(scene, name + ' motor terminal box', (.80, .64, zc - .08), (1.00, .76, zc + .08), BLUE)
+        box(scene, name + ' terminal box lid', (.795, .76, zc - .085), (1.005, .775, zc + .085), STEEL)
+        for x in (.70, 1.06):
+            box(scene, name + ' motor foot', (x - .04, DK + .06, zc - .16), (x + .04, .36, zc + .16), BLUE)
+        box(scene, name + ' coupling guard', (1.15, .38, zc - .11), (1.30, .62, zc + .11), YELLOW)
+        cyl(scene, name + ' bearing frame', (1.30, .5, zc), (1.50, .5, zc), .095, BODY, 16)
+        box(scene, name + ' bearing pedestal', (1.34, DK + .06, zc - .08), (1.46, .42, zc + .08), BODY)
+        cyl(scene, name + ' pump casing', (1.50, .5, zc), (1.66, .5, zc), .21, STEEL, 24)
+        sleeve(scene, name + ' casing cover ring', (1.50, .5, zc), (1.53, .5, zc), .225, .10, BODY, 24)
+        box(scene, name + ' casing foot', (1.52, DK + .06, zc - .13), (1.64, .32, zc + .13), BODY)
+        sleeve(scene, name + ' suction nozzle', (1.66, .5, zc), (1.93, .5, zc), .075, .055, STEEL, 14)
+        sleeve(scene, name + ' suction flange', (1.74, .5, zc), (1.77, .5, zc), .115, .07, STEEL, 14)
+        cyl(scene, name + ' discharge nozzle', (1.58, .66, zc), (1.58, .98, zc), .062, STEEL, 14)
+        sleeve(scene, name + ' discharge flange', (1.58, .76, zc), (1.58, .79, zc), .105, .06, STEEL, 14)
+        handwheel(name + ' discharge valve', 1.58, .88, zc, (0, 0, -1), .055)
+        box(scene, name + ' rating plate', (.84, .50, zc - .178), (.98, .58, zc - .172), PALE)
+
+    pump_set('stator pump A', .45, True)
+    pump_set('stator pump B', 1.10, False)
+    pipe_run(scene, 'pump suction header', ((1.93, .5, .45), (1.93, .5, 1.10)), .075, STEEL, 14)
+    for z in (.45, 1.10):
+        ball(scene, 'pump suction header end', (1.93, .5, z), .078, STEEL, 12, 6)
+    cyl(scene, 'tank outlet to the pumps', (1.93, .5, .775), (1.93, 1.36, .775), .075, STEEL, 14)
+    pipe_run(scene, 'pump discharge header', ((1.58, .98, .45), (1.58, .98, 1.42), (1.58, 1.55, 1.42), (1.48, 1.55, 1.42), (1.48, 1.55, 2.45)), .062, STEEL, 12)
+    ball(scene, 'pump discharge header end', (1.58, .98, .45), .066, STEEL, 12, 6)
+    ball(scene, 'pump discharge header end', (1.48, 1.55, 2.45), .066, STEEL, 12, 6)
+    # cooled water from the lower nozzles to the duplex filter
+    pipe_run(scene, 'cooled stator water line', ((1.48, .5, 2.45), (1.48, .5, 1.62), (2.16, .5, 1.62)), .062, STEEL, 12)
+    ball(scene, 'cooled stator water line end', (1.48, .5, 2.45), .066, STEEL, 12, 6)
+
+    # -- the stator water tank over the pumps, on a frame
+    for x in (.80, 1.76):
+        for z in (.16, 1.40):
+            box(scene, 'tank frame post', (x - .03, DK, z - .03), (x + .03, 1.06, z + .03), GREY)
+        box(scene, 'tank frame beam', (x - .04, 1.06, .12), (x + .04, 1.12, 1.44), GREY)
+        box(scene, 'tank saddle', (x - .04, 1.12, .50), (x + .04, 1.24, 1.05), GREY)
+    for z in (.16, 1.40):
+        box(scene, 'tank frame tie', (.80, .98, z - .02), (1.76, 1.02, z + .02), GREY)
+    cyl(scene, 'stator water tank', (.66, 1.5, .775), (1.90, 1.5, .775), .40, STEEL, 28)
+    for x0, x1 in ((.66, .60), (1.90, 1.96)):
+        cone(scene, 'tank dished head', (x0, 1.5, .775), (x1, 1.5, .775), .40, .30, STEEL, 28)
+    for x in (.86, 1.70):
+        sleeve(scene, 'tank band', (x - .02, 1.5, .775), (x + .02, 1.5, .775), .408, .39, BLUE, 28)
+    sleeve(scene, 'tank manhole', (1.28, 1.88, .775), (1.28, 1.95, .775), .13, .0, STEEL, 16)
+    cyl(scene, 'tank vent (gas detraining)', (.95, 1.88, .775), (.95, 1.98, .775), .035, STEEL, 10)
+    box(scene, 'tank level gauge frame', (1.20, 1.20, .355), (1.30, 1.80, .385), STEEL)
+    box(scene, 'tank level gauge glass', (1.225, 1.23, .345), (1.275, 1.77, .36), GLASS)
+    box(scene, 'tank level (water)', (1.23, 1.23, .342), (1.27, 1.58, .347), TEAL)
+    box(scene, 'tank name plate', (1.45, 1.42, .368), (1.70, 1.56, .376), YELLOW)
+
+    # -- the middle bay: the local panel at the front, the deionizer behind it, the duplex filter behind that
+    box(scene, 'local panel cabinet', (2.10, DK + .10, .10), (2.90, 1.92, .42), CABINET)
+    box(scene, 'local panel plinth', (2.12, DK, .12), (2.88, DK + .10, .40), DARK)
+    box(scene, 'local panel door', (2.13, .30, .09), (2.87, 1.88, .10), PALE)
+    box(scene, 'local panel rain hood', (2.08, 1.92, .06), (2.92, 1.94, .44), STEEL)
+    box(scene, 'local panel door handle', (2.16, .95, .075), (2.19, 1.15, .09), DARK)
+    for i, x in enumerate((2.70, 2.50, 2.30)):
+        gauge('panel gauge ' + 'ABC'[i], x, 1.66, .09, .075)
+    box(scene, 'conductivity meter', (2.52, 1.30, .08), (2.78, 1.48, .09), DARK)
+    box(scene, 'conductivity meter display', (2.55, 1.33, .074), (2.75, 1.45, .08), GLASS)
+    box(scene, 'flow meter', (2.22, 1.30, .08), (2.44, 1.48, .09), DARK)
+    box(scene, 'flow meter display', (2.25, 1.33, .074), (2.41, 1.45, .08), GLASS)
+    # pump A running (red lamp), pump B on standby (green lamp): right is start, left is stop (the mod's control switch convention)
+    for x, lamp, name in ((2.66, LAMPRED, 'pump A'), (2.34, LAMPGREEN, 'pump B')):
+        cyl(scene, name + ' lamp', (x, 1.14, .09), (x, 1.14, .065), .035, lamp, 12)
+        sleeve(scene, name + ' lamp bezel', (x, 1.14, .09), (x, 1.14, .078), .045, .033, STEEL, 12)
+        cyl(scene, name + ' switch collar', (x, .98, .09), (x, .98, .078), .05, STEEL, 12)
+        yaw_box(scene, name + ' switch handle', (x, .98, .062), (.012, .045, .016), 0, DARK)
+        box(scene, name + ' label', (x - .07, .86, .086), (x + .07, .90, .09), YELLOW)
+    box(scene, 'panel name plate', (2.36, 1.76, .086), (2.64, 1.83, .09), YELLOW)
+    cyl(scene, 'panel supply conduit', (2.80, DK, .47), (2.80, 1.60, .47), .025, DARK, 10)
+    cyl(scene, 'panel supply conduit to the cabinet', (2.80, 1.60, .47), (2.80, 1.60, .42), .025, DARK, 10)
+    box(scene, 'FE terminal box', (2.70, .30, .42), (2.90, .60, .52), BLUE)
+    box(scene, 'FE terminal box lid', (2.695, .295, .52), (2.905, .605, .532), STEEL)
+    # the mixed-bed deionizer
+    for a in range(3):
+        ang = a * math.tau / 3 + .5
+        lx, lz = 2.5 + .22 * math.cos(ang), .98 + .22 * math.sin(ang)
+        box(scene, 'deionizer leg', (lx - .025, DK, lz - .025), (lx + .025, .50, lz + .025), GREY)
+    cone(scene, 'deionizer bottom head', (2.5, .36, .98), (2.5, .46, .98), .12, .27, STEEL, 24)
+    cyl(scene, 'deionizer vessel', (2.5, .46, .98), (2.5, 1.58, .98), .27, STEEL, 24)
+    sleeve(scene, 'deionizer body flange', (2.5, 1.58, .98), (2.5, 1.63, .98), .32, .0, BODY, 24)
+    cone(scene, 'deionizer top head', (2.5, 1.63, .98), (2.5, 1.74, .98), .27, .12, STEEL, 24)
+    for i in range(10):
+        ang = i * math.tau / 10
+        bolt(scene, 'deionizer flange bolt', (2.5 + .295 * math.cos(ang), 1.56, .98 + .295 * math.sin(ang)), (2.5 + .295 * math.cos(ang), 1.655, .98 + .295 * math.sin(ang)), .014)
+    cyl(scene, 'deionizer resin fill nozzle', (2.5, 1.74, .98), (2.5, 1.84, .98), .06, STEEL, 12)
+    cyl(scene, 'deionizer resin fill cap', (2.5, 1.84, .98), (2.5, 1.87, .98), .085, BODY, 12)
+    box(scene, 'deionizer sight glass frame', (2.44, .80, .70), (2.56, 1.20, .72), STEEL)
+    box(scene, 'deionizer sight glass', (2.46, .82, .695), (2.54, 1.18, .705), GLASS)
+    box(scene, 'deionizer name plate', (2.42, 1.30, .704), (2.58, 1.40, .712), YELLOW)
+    pipe_run(scene, 'deionizer feed line', ((2.50, 1.30, 1.62), (2.50, 1.30, 1.36), (2.50, 1.68, 1.36), (2.50, 1.68, 1.14)), .028, STEEL, 8)
+    pipe_run(scene, 'deionizer return line', ((2.5, .40, .98), (2.5, .26, .98), (2.02, .26, .98), (2.02, .26, .775), (1.93, .26, .775)), .028, STEEL, 8)
+    handwheel('deionizer feed valve', 2.50, 1.50, 1.36, (0, 0, 1), .045)
+    box(scene, 'conductivity cell', (2.20, .20, .93), (2.32, .32, 1.03), BLUE)
+    # the duplex filter with its changeover lever and differential pressure gauge
+    for i, x in enumerate((2.26, 2.74)):
+        box(scene, 'filter pedestal', (x - .10, DK, 1.52), (x + .10, .32, 1.72), GREY)
+        cyl(scene, 'filter housing', (x, .32, 1.62), (x, 1.22, 1.62), .15, STEEL, 20)
+        sleeve(scene, 'filter cover flange', (x, 1.22, 1.62), (x, 1.27, 1.62), .185, .0, BODY, 20)
+        cone(scene, 'filter cover', (x, 1.27, 1.62), (x, 1.34, 1.62), .15, .07, STEEL, 20)
+        cyl(scene, 'filter vent', (x, 1.34, 1.62), (x, 1.40, 1.62), .02, STEEL, 8)
+        for k in range(6):
+            ang = k * math.tau / 6
+            bolt(scene, 'filter cover bolt', (x + .168 * math.cos(ang), 1.20, 1.62 + .168 * math.sin(ang)), (x + .168 * math.cos(ang), 1.30, 1.62 + .168 * math.sin(ang)), .012)
+    cyl(scene, 'filter changeover valve', (2.41, .5, 1.62), (2.59, .5, 1.62), .075, BODY, 14)
+    cyl(scene, 'filter changeover stem', (2.5, .5, 1.62), (2.5, .5, 1.44), .018, STEEL, 8)
+    box(scene, 'filter changeover lever', (2.48, .49, 1.42), (2.66, .51, 1.45), RED)
+    cyl(scene, 'filter outlet manifold', (2.41, 1.02, 1.62), (2.59, 1.02, 1.62), .05, STEEL, 12)
+    gauge('filter differential pressure gauge', 2.5, 1.02, 1.56, .06)
+    # filtered water to the generator and the return from it: two nozzles on the back face
+    pipe_run(scene, 'stator water supply to the generator', ((2.26, 1.02, 1.62), (2.08, 1.02, 1.62), (2.08, 1.02, 1.86), (1.85, 1.02, 1.86), (1.85, 1.02, 2.94)), .058, STEEL, 12)
+    pipe_run(scene, 'stator water return from the generator', ((1.85, 1.78, 2.94), (1.85, 1.78, 1.04)), .058, STEEL, 12)
+    for y in (1.02, 1.78):
+        sleeve(scene, 'stator water nozzle flange', (1.85, y, 2.93), (1.85, y, 2.97), .11, .05, STEEL, 14)
+        sleeve(scene, 'stator water band', (1.85, y, 2.70), (1.85, y, 2.80), .064, .05, BLUE, 12)
+
+    # -- the gas station: the cylinder rack with its manifold at the front
+    box(scene, 'cylinder rack tray', (3.12, DK, .14), (4.94, DK + .04, .52), GREY)
+    for x in (3.14, 4.33, 4.92):
+        box(scene, 'cylinder rack post', (x - .025, DK, .50), (x + .025, 1.74, .55), GREY)
+    box(scene, 'cylinder rack top rail', (3.115, 1.70, .50), (4.945, 1.74, .55), GREY)
+    for y in (.55, 1.05):
+        box(scene, 'cylinder rack back rail', (3.115, y, .50), (4.945, y + .04, .53), GREY)
+        box(scene, 'cylinder restraint bar', (3.115, y, .17), (4.945, y + .025, .185), STEEL)
+        for x in (3.14, 4.33, 4.92):
+            box(scene, 'restraint bar bracket', (x - .012, y, .185), (x + .012, y + .025, .50), STEEL)
+    cylinders = [(3.30, True), (3.58, True), (3.86, True), (4.14, True), (4.52, False), (4.78, False)]
+    for cx, hydrogen in cylinders:
+        mat = PALE if hydrogen else CO2GREY
+        name = 'hydrogen cylinder' if hydrogen else 'carbon dioxide cylinder'
+        cyl(scene, name, (cx, DK + .04, .32), (cx, 1.33, .32), .115, mat, 20)
+        cone(scene, name + ' shoulder', (cx, 1.33, .32), (cx, 1.43, .32), .115, .045, mat, 20)
+        cyl(scene, name + ' neck ring', (cx, 1.43, .32), (cx, 1.455, .32), .05, mat, 12)
+        cyl(scene, name + ' valve', (cx, 1.455, .32), (cx, 1.53, .32), .028, STEAMBAND, 10)
+        cyl(scene, name + ' valve handwheel', (cx, 1.53, .32), (cx, 1.545, .32), .04, RED if hydrogen else STEEL, 10)
+        pipe_run(scene, name + ' pigtail', ((cx, 1.49, .32), (cx, 1.49, .40), (cx, 1.62, .40), (cx, 1.62, .47)), .010, STEEL, 6)
+    cyl(scene, 'hydrogen manifold', (3.20, 1.62, .47), (4.24, 1.62, .47), .03, STEEL, 10)
+    cyl(scene, 'carbon dioxide manifold', (4.42, 1.62, .47), (4.86, 1.62, .47), .03, STEEL, 10)
+    sleeve(scene, 'hydrogen manifold band', (3.70, 1.62, .47), (3.76, 1.62, .47), .034, .02, RED, 10)
+    box(scene, 'hydrogen rack sign', (3.42, 1.76, .51), (4.02, 1.92, .525), YELLOW)
+    box(scene, 'hydrogen rack sign post', (3.70, 1.74, .515), (3.74, 1.77, .535), GREY)
+    # the gas control board: regulators, the purge line, the purity analyser
+    for x in (3.34, 4.46):
+        box(scene, 'gas board post', (x - .025, DK, 1.20), (x + .025, 1.80, 1.25), GREY)
+    box(scene, 'gas control board', (3.30, .55, 1.185), (4.50, 1.80, 1.20), CABINET)
+    pipe_run(scene, 'hydrogen feed line', ((3.22, 1.62, .47), (3.22, 1.62, 1.14), (3.22, 1.35, 1.14), (3.22, 1.35, 2.94)), .026, STEEL, 8)
+    sleeve(scene, 'hydrogen feed nozzle flange', (3.22, 1.35, 2.93), (3.22, 1.35, 2.97), .07, .02, STEEL, 12)
+    sleeve(scene, 'hydrogen feed band', (3.22, 1.35, 2.60), (3.22, 1.35, 2.70), .031, .02, RED, 10)
+    pipe_run(scene, 'carbon dioxide purge line', ((4.42, 1.62, .47), (4.42, 1.62, 1.14), (4.42, 1.10, 1.14), (3.22, 1.10, 1.14), (3.22, 1.35, 1.14)), .026, STEEL, 8)
+    handwheel('carbon dioxide purge valve', 4.20, 1.10, 1.14, (0, 0, -1), .05)
+    handwheel('carbon dioxide stop valve', 3.50, 1.10, 1.14, (0, 0, -1), .05)
+    handwheel('hydrogen feed valve', 3.22, 1.35, 1.70, (0, 1, 0), .05)
+    cyl(scene, 'hydrogen pressure regulator', (3.22, 1.48, 1.14), (3.22, 1.48, 1.04), .055, YELLOW, 12)
+    gauge('hydrogen supply pressure gauge', 3.42, 1.66, 1.185, .05)
+    gauge('casing pressure gauge', 4.36, 1.66, 1.185, .05)
+    box(scene, 'purity analyser', (3.62, 1.26, 1.03), (4.14, 1.74, 1.185), DARK)
+    box(scene, 'purity analyser display', (3.68, 1.50, 1.022), (4.08, 1.68, 1.03), GLASS)
+    box(scene, 'purity analyser name plate', (3.68, 1.32, 1.024), (3.92, 1.38, 1.03), YELLOW)
+    cyl(scene, 'purity analyser lamp', (4.02, 1.36, 1.03), (4.02, 1.36, 1.01), .025, LAMPGREEN, 10)
+    pipe_run(scene, 'analyser sample line', ((3.62, 1.30, 1.10), (3.30, 1.30, 1.10), (3.30, 1.35, 1.10)), .008, STEEL, 6)
+    box(scene, 'gas board sign', (3.62, .70, 1.177), (4.14, .86, 1.185), YELLOW)
+
+    # -- the twin-tower hydrogen dryer in its cage (1.10 m wide, 0.92 m deep), at the back
+    X0, X1, Z0, Z1 = 3.50, 4.60, 1.95, 2.87
+    box(scene, 'dryer base frame', (X0, DK, Z0), (X1, DK + .08, Z1), GREY)
+    for x in (X0 + .02, X1 - .02):
+        for z in (Z0 + .02, Z1 - .02):
+            box(scene, 'dryer cage post', (x - .02, DK + .08, z - .02), (x + .02, 1.94, z + .02), GREY)
+    for y in (1.02, 1.90):
+        box(scene, 'dryer cage rail (front)', (X0, y, Z0), (X1, y + .04, Z0 + .04), GREY)
+        box(scene, 'dryer cage rail (back)', (X0, y, Z1 - .04), (X1, y + .04, Z1), GREY)
+        box(scene, 'dryer cage rail (side)', (X0, y, Z0), (X0 + .04, y + .04, Z1), GREY)
+        box(scene, 'dryer cage rail (side)', (X1 - .04, y, Z0), (X1, y + .04, Z1), GREY)
+    for i, x in enumerate((3.80, 4.30)):
+        for dz in (-.13, .13):
+            box(scene, 'dryer tower leg', (x - .02, DK + .08, 2.50 + dz - .02), (x + .02, .52, 2.50 + dz + .02), GREY)
+        cone(scene, 'dryer tower bottom head', (x, .40, 2.50), (x, .50, 2.50), .08, .19, BLUE, 20)
+        cyl(scene, 'dryer tower', (x, .50, 2.50), (x, 1.58, 2.50), .19, BLUE, 20)
+        cone(scene, 'dryer tower top head', (x, 1.58, 2.50), (x, 1.68, 2.50), .19, .08, BLUE, 20)
+        sleeve(scene, 'dryer tower band', (x, 1.00, 2.50), (x, 1.05, 2.50), .196, .18, STEEL, 20)
+        box(scene, 'dryer heater terminal box', (x - .07, .62, 2.27), (x + .07, .80, 2.32), CABINET)
+        cyl(scene, 'dryer tower pipe (top)', (x, 1.68, 2.50), (x, 1.76, 2.50), .04, STEEL, 10)
+        cyl(scene, 'dryer tower pipe (bottom)', (x, .30, 2.50), (x, .40, 2.50), .04, STEEL, 10)
+        box(scene, 'dryer tower name plate', (x - .06, 1.20, 2.302), (x + .06, 1.30, 2.312), YELLOW)
+    for y, name in ((1.76, 'top'), (.30, 'bottom')):
+        cyl(scene, 'dryer cross pipe (' + name + ')', (3.80, y, 2.50), (4.30, y, 2.50), .04, STEEL, 10)
+        for x in (3.80, 4.30):
+            ball(scene, 'dryer cross pipe elbow', (x, y, 2.50), .046, STEEL, 8, 4)
+        cyl(scene, 'dryer four-way valve (' + name + ')', (3.98, y, 2.50), (4.12, y, 2.50), .07, BODY, 12)
+        cyl(scene, 'dryer valve actuator (' + name + ')', (4.05, y, 2.50), (4.05, y, 2.30), .045, YELLOW, 12)
+        pipe_run(scene, 'dryer line to the generator (' + name + ')', ((4.05, y, 2.50), (4.05, y, 2.94)), .035, STEEL, 10)
+        sleeve(scene, 'dryer nozzle flange (' + name + ')', (4.05, y, 2.93), (4.05, y, 2.97), .075, .03, STEEL, 12)
+    cyl(scene, 'dryer blower', (3.92, .30, 2.14), (4.18, .30, 2.14), .09, BODY, 14)
+    cyl(scene, 'dryer blower motor', (4.18, .30, 2.14), (4.38, .30, 2.14), .07, BLUE, 12)
+    cyl(scene, 'dryer blower duct', (4.05, .30, 2.14), (4.05, .30, 2.44), .03, STEEL, 8)
+    box(scene, 'dryer control enclosure', (3.56, 1.10, 1.99), (3.96, 1.62, 2.14), CABINET)
+    box(scene, 'dryer control display', (3.62, 1.36, 1.983), (3.84, 1.52, 1.99), GLASS)
+    cyl(scene, 'dryer run lamp', (3.90, 1.44, 1.99), (3.90, 1.44, 1.975), .02, LAMPRED, 10)
+    box(scene, 'dryer name plate', (3.62, 1.16, 1.984), (3.90, 1.24, 1.99), YELLOW)
+
+    # mirror in X: the water unit to the east (the left seen from the front), every face turned back outward
+    for o in scene.objects:
+        if o.type != 'MESH':
+            continue
+        for v in o.data.vertices:
+            v.co.x = SKID_W - v.co.x
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+        bm.to_mesh(o.data)
+        bm.free()
+        o.data.update()
+    export_scene(scene, 'generator_cooling_skid_big.json', {'size': [SKID_W, SKID_H, SKID_D], 'controller': [1, 0, 2], 'ports': [
+        {'role': 'COLD_IN', 'cell': [4, 0, 2], 'face': 'east', 'pipe': 'water'}, {'role': 'HOT_OUT', 'cell': [4, 0, 0], 'face': 'east', 'pipe': 'water'}]})
+    return scene
+
+
+BIG_SKID = big_cooling_skid()
+
+
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'turbine_aux.blend'))
 print('Saved the editable Blender scenes and exported their meshes.')
 
@@ -1011,6 +1333,11 @@ if '--no-preview' not in __import__('sys').argv:
     preview(big[:1], 'oil_filter_housing_big_back.png', [(0, 0, 0)], eye=(1.4, -2.3, 1.1))
     preview(big, 'oil_filter_housing_big_states.png', [(0, 0, 0), (-3.4, 0, 0), (-6.8, 0, 0), (-10.2, 0, 0)], size=(2600, 700), eye=(-0.6, 2.4, 1.2))
     preview(big[1:2], 'oil_filter_housing_big_top.png', [(0, 0, 0)], size=(1400, 800), eye=(-0.2, 1.3, 2.2))
+    skid = [named('generator cooling skid big')]
+    preview(skid, 'generator_cooling_skid_big.png', [(0, 0, 0)], size=(1600, 900), eye=(-1.3, 2.4, 1.3))
+    preview(skid, 'generator_cooling_skid_big_right.png', [(0, 0, 0)], size=(1600, 900), eye=(1.5, 2.2, 1.3))
+    preview(skid, 'generator_cooling_skid_big_back.png', [(0, 0, 0)], size=(1600, 900), eye=(1.4, -2.3, 1.4))
+    preview(skid, 'generator_cooling_skid_big_top.png', [(0, 0, 0)], size=(1600, 1000), eye=(-0.1, 0.5, 3))
     states = [named('oil filter housing ' + n) for n in ('a_closed', 'a_open', 'b_closed', 'b_open')]
     preview(states, 'oil_filter_housing_states.png', [(0, 0, 0), (-1.3, 0, 0), (-2.6, 0, 0), (-3.9, 0, 0)], size=(1900, 560), eye=(-0.9, 2.2, 1.5))
     preview(states[:2] + states[2:3], 'oil_filter_housing_levers.png', [(0, 0, 0), (-1.3, 0, 0), (-2.6, 0, 0)], size=(1900, 700), eye=(-0.1, 1.2, 2.6))

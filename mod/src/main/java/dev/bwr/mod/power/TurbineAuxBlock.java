@@ -92,9 +92,19 @@ public class TurbineAuxBlock extends BaseEntityBlock {
     /** The flange the warmed water leaves on: the right of the front. */
     public Direction hotOutFace(BlockState s) { return s.getValue(FACING).getClockWise(); }
 
-    public boolean acceptsWaterLineOn(BlockState s, Direction face) {
-        return hasWater() && face != null && (face == coldInFace(s) || face == hotOutFace(s));
+    /**
+     * The cooling water port on {@code face} of this block: 1 the cold inlet, 2 the warmed outlet, 0 none (a full-size Generator Cooling
+     * Skid has each on one cell only, both on the same side, so the face alone does not tell them apart).
+     */
+    public int waterPort(BlockState s, Direction face) {
+        if (!hasWater() || face == null) return 0;
+        return face == coldInFace(s) ? 1 : face == hotOutFace(s) ? 2 : 0;
     }
+
+    public boolean acceptsWaterLineOn(BlockState s, Direction face) { return waterPort(s, face) != 0; }
+
+    /** The block the warmed water leaves from, for the skid with its block entity at {@code root}: itself (a full-size skid: its outlet cell). */
+    public BlockPos hotOutPos(BlockPos root, BlockState s) { return root; }
 
     /**
      * The Oil Filter Housing's flow axis: oil comes in on the back (against the tank today, a Lube Oil Pipe later) and leaves on the front,
@@ -125,9 +135,14 @@ public class TurbineAuxBlock extends BaseEntityBlock {
     }
 
     /** The Oil Filter Housing that has a block at {@code pos} (any cell of a full-size one), or null. Never loads a chunk. */
-    public static TurbineAuxBlockEntity housingAt(Level level, BlockPos pos) {
+    public static TurbineAuxBlockEntity housingAt(Level level, BlockPos pos) { return ownerAt(level, pos, Kind.OIL_FILTER); }
+
+    /** The skid that has a block at {@code pos} (any cell of a full-size one: its controller's block entity), or null. Never loads a chunk. */
+    public static TurbineAuxBlockEntity skidAt(Level level, BlockPos pos) { return ownerAt(level, pos, null); }
+
+    private static TurbineAuxBlockEntity ownerAt(Level level, BlockPos pos, Kind only) {
         var s = dev.bwr.mod.world.LoadedWorld.state(level, pos);
-        if (s == null || !(s.getBlock() instanceof TurbineAuxBlock b) || b.kind != Kind.OIL_FILTER) return null;
+        if (s == null || !(s.getBlock() instanceof TurbineAuxBlock b) || only != null && b.kind != only) return null;
         BlockPos root = b.rootOf(pos, s);
         if (!root.equals(pos)) {
             var rs = dev.bwr.mod.world.LoadedWorld.state(level, root);
@@ -222,12 +237,20 @@ public class TurbineAuxBlock extends BaseEntityBlock {
 
     /** The module this skid belongs against, if it is standing against one it may serve. */
     static PowerModuleBlockEntity find(Level level, BlockPos pos, Kind kind) {
-        for (Direction d : Direction.values()) {
-            if (kind == Kind.SHAFT_PUMP) {
+        if (kind == Kind.SHAFT_PUMP) {
+            for (Direction d : Direction.values())
                 if (d.getAxis().isHorizontal() && generatorEndAt(level, pos, d) instanceof PowerModuleBlockEntity m) return m;
-                continue;
-            }
-            BlockPos np = pos.relative(d);
+            return null;
+        }
+        // Every position against the skid: its six neighbours (a full-size skid: those of its controller cell first, then of its other cells).
+        var own = dev.bwr.mod.world.LoadedWorld.state(level, pos);
+        List<BlockPos> around;
+        if (own != null && own.getBlock() instanceof TurbineAuxBlock skid) around = skid.touching(pos, own);
+        else {
+            around = new java.util.ArrayList<>(6);
+            for (Direction d : Direction.values()) around.add(pos.relative(d));
+        }
+        for (BlockPos np : around) {
             var s = dev.bwr.mod.world.LoadedWorld.state(level, np);
             if (s == null || !(s.getBlock() instanceof PowerModuleBlock b)) continue;
             if (kind == Kind.GEN_COOLING && !b.generator()) continue;
@@ -238,7 +261,17 @@ public class TurbineAuxBlock extends BaseEntityBlock {
 
     /** Attaches the skid at {@code pos} to the module it stands against, if it is not attached already. */
     public static void attach(Level level, BlockPos pos) {
-        if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)) return;
+        if (level.isClientSide()) return;
+        // Any cell of a full-size skid stands for it: the link is the controller cell's.
+        var own = level.getBlockState(pos);
+        if (own.getBlock() instanceof TurbineAuxBlock skid) {
+            BlockPos root = skid.rootOf(pos, own);
+            if (!root.equals(pos)) {
+                if (!level.isLoaded(root)) return;
+                pos = root;
+            }
+        }
+        if (!(level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)) return;
         if (be.kind() == Kind.OIL_FILTER || be.kind() == Kind.CONDITIONER || be.kind() == Kind.RFT_OIL_PUMP) return; // a housing or a conditioner belongs to a tank, not to the train
         if (be.module() != null) return;
         var m = find(level, pos, be.kind());
@@ -360,8 +393,9 @@ public class TurbineAuxBlock extends BaseEntityBlock {
                 lines.add(BwrText.tr("tooltip.bwr.shaft_oil_pump.2", "Lube Oil Pipe ports: suction below (from a tank), discharge on top. With no tank on its train and no suction pipe it delivers nothing."));
             }
             case GEN_COOLING -> {
-                lines.add(BwrText.tr("tooltip.bwr.generator_cooling_skid.1", "Set against the generator. Stator water pumps (FE on any face but the flanges), a hydrogen charge (Hydrogen Cylinders) and coolers on cooling water."));
-                lines.add(BwrText.tr("tooltip.bwr.generator_cooling_skid.2", "Without cooling the winding heats with load; nothing trips. Cut the load."));
+                lines.add(BwrText.tr("tooltip.bwr.generator_cooling_skid.1", "A full-size stator cooling water unit and hydrogen station on one skid. Set its back row against the generator: aim at the block against it and the skid builds out toward you."));
+                lines.add(BwrText.tr("tooltip.bwr.generator_cooling_skid.2", "Stator water pumps (FE on any block of it), a hydrogen charge (Hydrogen Cylinders on any block of it) and coolers: cooling water in at the back flange of its left end, warmed water out at the front flange."));
+                lines.add(BwrText.tr("tooltip.bwr.generator_cooling_skid.3", "Without cooling the winding heats with load; nothing trips. Cut the load. Right-click an old one-block skid with this item to rebuild it at full size."));
             }
         }
         super.appendHoverText(stack, context, lines, flag);

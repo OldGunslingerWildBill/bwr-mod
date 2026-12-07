@@ -415,7 +415,8 @@ public final class BwrItems {
     public static final DeferredItem<BlockItem> MOTOR_OPERATED_WATER_VALVE = ITEMS.registerSimpleBlockItem(BwrBlocks.MOTOR_OPERATED_WATER_VALVE);
     public static final DeferredItem<BlockItem> MAIN_OIL_TANK = ITEMS.registerSimpleBlockItem(BwrBlocks.MAIN_OIL_TANK);
     public static final DeferredItem<BlockItem> SHAFT_OIL_PUMP = ITEMS.registerSimpleBlockItem(BwrBlocks.SHAFT_OIL_PUMP);
-    public static final DeferredItem<BlockItem> GENERATOR_COOLING_SKID = ITEMS.registerSimpleBlockItem(BwrBlocks.GENERATOR_COOLING_SKID);
+    public static final DeferredItem<BlockItem> GENERATOR_COOLING_SKID = ITEMS.register("generator_cooling_skid",
+            () -> new dev.bwr.mod.offgas.BigMachineItem((dev.bwr.mod.power.GeneratorCoolingSkidBlock) BwrBlocks.GENERATOR_COOLING_SKID.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> OIL_FILTER_HOUSING = ITEMS.register("oil_filter_housing",
             () -> new dev.bwr.mod.offgas.BigMachineItem((dev.bwr.mod.power.OilFilterHousingBlock) BwrBlocks.OIL_FILTER_HOUSING.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> LUBE_OIL_PIPE = ITEMS.registerSimpleBlockItem(BwrBlocks.LUBE_OIL_PIPE);

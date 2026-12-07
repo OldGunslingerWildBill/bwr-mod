@@ -674,7 +674,7 @@ public final class BwrBlocks {
     public static final DeferredBlock<dev.bwr.mod.power.TurbineAuxBlock> SHAFT_OIL_PUMP =
             BLOCKS.register("shaft_oil_pump", () -> new dev.bwr.mod.power.TurbineAuxBlock(machine(), dev.bwr.mod.power.TurbineAuxBlock.Kind.SHAFT_PUMP));
     public static final DeferredBlock<dev.bwr.mod.power.TurbineAuxBlock> GENERATOR_COOLING_SKID =
-            BLOCKS.register("generator_cooling_skid", () -> new dev.bwr.mod.power.TurbineAuxBlock(machine(), dev.bwr.mod.power.TurbineAuxBlock.Kind.GEN_COOLING));
+            BLOCKS.register("generator_cooling_skid", () -> new dev.bwr.mod.power.GeneratorCoolingSkidBlock(machine()));
     /** The duplex full-flow filter housing that mounts against a Main Oil Tank and takes one Oil Filter Cartridge (TURBINE-AUX.md). */
     public static final DeferredBlock<dev.bwr.mod.power.TurbineAuxBlock> OIL_FILTER_HOUSING =
             BLOCKS.register("oil_filter_housing", () -> new dev.bwr.mod.power.OilFilterHousingBlock(machine()));

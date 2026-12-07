@@ -1,6 +1,6 @@
-"""Export the Blender turbine auxiliary meshes (main oil tank, generator cooling skid, shaft oil pump, the duplex oil filter housing in four
-states as one block and four at full size (3 x 3 x 1), the lube oil conditioner, the feed pump turbine auxiliary oil pump set in its two
-cells); --check verifies without writes.
+"""Export the Blender turbine auxiliary meshes (main oil tank, generator cooling skid as one block and at full size (5 x 3 x 2), shaft oil
+pump, the duplex oil filter housing in four states as one block and four at full size (3 x 3 x 1), the lube oil conditioner, the feed pump
+turbine auxiliary oil pump set in its two cells); --check verifies without writes.
 
 Blender side:  blender --background --python art/models/turbine_aux/build_models.py
 This tool turns the exported meshes into the OBJ models, blockstates, item models, loot tables and recipes.
@@ -130,6 +130,48 @@ def duplex_housing(recipe):
     m.put(m.RES / f'data/bwr/recipe/{id}.json', dict(recipe, result={'id': 'bwr:' + id, 'count': 1}))
 
 
+def cooling_skid(recipe):
+    """The Generator Cooling Skid: the one-block body of old saves (formed=false) and the full-size skid, 5 wide, 3 deep and 2 high: one
+    body drawn by the controller's renderer (BigMachineRenderer), the cell layout (data/bwr/offgas/generator_cooling_skid.json) with the
+    two cooling water ports, and a held-item copy scaled into one block."""
+    id = 'generator_cooling_skid'
+    block(id, {}, recipe)
+    src = m.read(f'{id}_big.json')
+    folder = m.RES / f'assets/bwr/models/block/turbine_aux/{id}_big'
+    mats = m.materials(src, folder)
+    b = m.bounds([p for f in src['faces'] for p in f['vertices']])
+    assert all(b[a] >= -1e-6 and b[a + 3] <= src['size'][a] + 1e-6 for a in range(3)), b
+    m.put(folder / 'body.obj', m.obj(src['faces'], mats))
+    m.put(folder / 'body.json', m.model(f'bwr:models/block/turbine_aux/{id}_big/body.obj'))
+    scale = .9 / max(b[a + 3] - b[a] for a in range(3))
+    compact = [dict(f, vertices=[[(p[a] - (b[a] + b[a + 3]) / 2) * scale + .5 for a in range(3)] + p[3:] for p in f['vertices']]) for f in src['faces']]
+    m.put(folder / 'compact.obj', m.obj(compact, mats))
+    m.put(folder / 'compact.json', m.model(f'bwr:models/block/turbine_aux/{id}_big/compact.obj'))
+    lay = big_layout(src)
+    # 5 x 3 x 2 less the pipe chase at the middle of the back (two cells): the layout is U-shaped in plan.
+    assert len(lay['cells']) == 28 and not any(c['cell'][0] == 2 and c['cell'][2] == 2 for c in lay['cells']), [c['cell'] for c in lay['cells']]
+    # The cooling water flanges end exactly on the east face of their cells, centred on the pipe (0.5, 0.5).
+    for port, z in (('cold water in', 2), ('warm water out', 0)):
+        ring = [p for f in src['faces'] if f['part'] == port + ' gasket' for p in f['vertices'] if abs(p[0] - 5) < 1e-6]
+        rb = m.bounds(ring)
+        assert ring and abs(rb[1] + rb[4] - 1) < 1e-5 and abs(rb[2] + rb[5] - (2 * z + 1)) < 1e-5, (port, rb)
+    m.put(m.RES / f'data/bwr/offgas/{id}.json', lay)
+    ordinal = next(c['ordinal'] for c in lay['cells'] if c['cell'] == lay['controller'])
+    variants = {f'formed=false,facing={d}': {'model': f'bwr:block/turbine_aux/{id}/body', 'y': a}
+                for d, a in zip(('north', 'east', 'south', 'west'), (0, 90, 180, 270))}
+    variants['formed=true'] = {'model': 'bwr:block/vacuum/empty'}
+    m.put(m.RES / f'assets/bwr/blockstates/{id}.json', {'variants': variants})
+    m.put(m.RES / f'assets/bwr/models/item/{id}.json',
+          {'parent': f'bwr:block/turbine_aux/{id}_big/compact', 'display': {'gui': {'rotation': [25, 225, 0], 'scale': [1.0, 1.0, 1.0]}}})
+    m.put(m.RES / f'data/bwr/loot_table/blocks/{id}.json', {
+        'type': 'minecraft:block',
+        'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'bwr:' + id}],
+                   'conditions': [{'condition': 'minecraft:any_of', 'terms': [
+                       {'condition': 'minecraft:block_state_property', 'block': 'bwr:' + id, 'properties': {'formed': 'false'}},
+                       {'condition': 'minecraft:block_state_property', 'block': 'bwr:' + id, 'properties': {'cell': str(ordinal)}}]},
+                       {'condition': 'minecraft:survives_explosion'}]}]})
+
+
 def big_layout(s):
     """The cells a full-size model occupies, each with the collision box of what is in it, and its ports (tools-export-rwcu-pump.py's layout)."""
     w, h, d = s['size']
@@ -222,8 +264,7 @@ def shaped(pattern, key):
 IRON, COPPER = 'minecraft:iron_ingot', 'minecraft:copper_ingot'
 block('main_oil_tank', dict(HORIZONTAL_VARIANTS),
       shaped(['ITI', 'PBP', 'III'], {'I': IRON, 'T': 'minecraft:cauldron', 'P': 'bwr:high_pressure_water_pipe', 'B': 'minecraft:bucket'}))
-block('generator_cooling_skid', dict(HORIZONTAL_VARIANTS),
-      shaped(['ICI', 'PTP', 'III'], {'I': IRON, 'C': COPPER, 'P': 'bwr:high_pressure_water_pipe', 'T': 'minecraft:cauldron'}))
+cooling_skid(shaped(['ICI', 'PTP', 'III'], {'I': IRON, 'C': COPPER, 'P': 'bwr:high_pressure_water_pipe', 'T': 'minecraft:cauldron'}))
 duplex_housing(shaped(['ILI', 'BPB', 'III'], {'I': IRON, 'L': 'minecraft:lever', 'B': 'minecraft:bucket', 'P': 'bwr:high_pressure_water_pipe'}))
 conditioner()
 # The feed pump turbine's AC auxiliary oil pump (TURBINE-DRIVEN-PUMPS.md); its recipes are the recipe tools' (plain and Mekanism).

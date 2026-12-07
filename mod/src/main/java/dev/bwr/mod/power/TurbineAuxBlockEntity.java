@@ -671,8 +671,9 @@ public final class TurbineAuxBlockEntity extends BlockEntity {
 
     private void pushHot() {
         if (level == null || hot.getFluidAmount() <= 0) return;
-        Direction face = ((TurbineAuxBlock) getBlockState().getBlock()).hotOutFace(getBlockState());
-        BlockPos next = worldPosition.relative(face);
+        var block = (TurbineAuxBlock) getBlockState().getBlock();
+        Direction face = block.hotOutFace(getBlockState());
+        BlockPos next = block.hotOutPos(worldPosition, getBlockState()).relative(face);
         if (!level.isLoaded(next)) return;
         var target = level.getCapability(Capabilities.FluidHandler.BLOCK, next, face.getOpposite());
         if (target == null) return;
