@@ -359,6 +359,14 @@ public abstract class ComponentType {
         return item();
     }
 
+    /**
+     * Items besides {@link #itemFor} that a removed {@code component} drops: what it was holding (the key left in a Reactor Mode
+     * Switch). None by default.
+     */
+    public List<net.minecraft.world.item.ItemStack> extraDrops(PanelComponent component) {
+        return List.of();
+    }
+
     /** Server-side handle for {@link #operate}. */
     public record OperateContext(ServerLevel level, ServerPlayer player, PanelBlockEntity owner,
                                  PanelComponent component) {

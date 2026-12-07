@@ -107,4 +107,10 @@ public final class BwrDataComponents {
             DATA_COMPONENTS.register("cask_payload", () -> DataComponentType.<dev.bwr.mod.cask.CaskPayload>builder()
                     .persistent(dev.bwr.mod.cask.CaskPayload.CODEC)
                     .networkSynchronized(dev.bwr.mod.cask.CaskPayload.STREAM_CODEC).build());
+
+    /** The bitting code and tag of a key cut on a Key Machine (a panel key without it is an old, anvil-named key). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<dev.bwr.mod.panel.component.KeyCut>> KEY_CUT =
+            DATA_COMPONENTS.register("key_cut", () -> DataComponentType.<dev.bwr.mod.panel.component.KeyCut>builder()
+                    .persistent(dev.bwr.mod.panel.component.KeyCut.CODEC)
+                    .networkSynchronized(dev.bwr.mod.panel.component.KeyCut.STREAM_CODEC).build());
 }

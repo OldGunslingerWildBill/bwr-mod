@@ -57,5 +57,6 @@ public final class BwrScreens {
         event.register(BwrMenus.RADWASTE.get(), RadwasteScreen::new);
         event.register(BwrMenus.FABRICATION_DESK.get(), FabricationDeskScreen::new);
         event.register(BwrMenus.FLOODLIGHT_AIM.get(), FloodlightAimScreen::new);
+        event.register(BwrMenus.KEY_MACHINE.get(), KeyMachineScreen::new);
     }
 }

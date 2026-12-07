@@ -896,6 +896,12 @@ public final class BwrBlocks {
                     () -> new dev.bwr.mod.fabrication.FabricationDeskBlock(BlockBehaviour.Properties.of()
                             .mapColor(MapColor.COLOR_GRAY).strength(2.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
 
+    /** Cuts panel keys: a blank and, to copy a key, the original go in; a key with its own bitting code comes out. */
+    public static final DeferredBlock<dev.bwr.mod.panel.KeyMachineBlock> KEY_MACHINE =
+            BLOCKS.register("key_machine",
+                    () -> new dev.bwr.mod.panel.KeyMachineBlock(BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.COLOR_GRAY).strength(2.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+
     // --- Industrial lamps (LIGHTING.md): redstone-controlled HID lamps, warm-up and restrike on scheduled ticks ---
     /** Lamp housing: painted steel that does not take the panel finish. The light is the lens. */
     private static BlockBehaviour.Properties lamp() {

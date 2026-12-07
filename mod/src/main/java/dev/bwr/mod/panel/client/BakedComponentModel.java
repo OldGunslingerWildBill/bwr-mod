@@ -5,6 +5,7 @@ import dev.bwr.mod.panel.component.ControlSwitchData;
 import dev.bwr.mod.panel.component.GaugeData;
 import dev.bwr.mod.panel.component.KeySwitchData;
 import dev.bwr.mod.panel.component.LampData;
+import dev.bwr.mod.panel.component.ModeSwitchData;
 import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.component.PanelStyles;
 import dev.bwr.mod.panel.component.PushbuttonData;
@@ -65,7 +66,9 @@ final class BakedComponentModel {
         /** The RPS trip assembly: two caps, {@code cap_a} and {@code cap_b}, each slides while its output is 1. */
         RPS_TRIP,
         /** The push-to-turn switch: one knob that turns to AUTO or ARM and slides in while pushed. */
-        PUSH_TURN
+        PUSH_TURN,
+        /** The Reactor Mode Switch: a handle turning to one of four detents ({@link ModeSwitchData#DETENT_DEGREES}), and a {@code key} part shown while a key is in. */
+        MODE_SWITCH
     }
 
     /** Brightness of an unlit lamp lens (the classic models use the same factor). */
@@ -77,6 +80,10 @@ final class BakedComponentModel {
     /** Name of a tumbler lock's plug: turns 0 locked, 90 degrees unlocked (the key switch is on). */
     static final String PLUG = "plug";
     static final float PLUG_UNLOCKED_DEG = 90.0f;
+    /** Name of the Reactor Mode Switch's key part: drawn only while a key is in the switch. */
+    static final String KEY = "key";
+    /** The model a Reactor Mode Switch draws until its own ({@code ge_sb_mode_key}) is in the mod: the GE keyed escutcheon. */
+    static final String MODE_SWITCH_FALLBACK = "ge_sb_keyed";
     /** Lift of legends above the surface under them, cells. */
     private static final float TEXT_LIFT = 0.05f;
 
@@ -145,7 +152,7 @@ final class BakedComponentModel {
             if (part.role == BakedPanelModel.Role.GLASS) {
                 glass.add(part);
             } else if (part.moving() || part.role == BakedPanelModel.Role.LAMP || part.role == BakedPanelModel.Role.FLAG
-                    || part.name.equals(DEMAND)) {
+                    || part.name.equals(DEMAND) || kind == Kind.MODE_SWITCH && part.name.equals(KEY)) {
                 dynamics.add(part);
             } else if (data instanceof GaugeData gauge && face == null) {
                 // A meter's graduations are faces of its body: the Tick size resizes them (GaugeScale).
@@ -202,6 +209,7 @@ final class BakedComponentModel {
         this.itemWidth = new float[items.length];
         this.detents = switch (kind) {
             case ROTARY_SELECTOR -> Detents.angles(model, ((RotarySelectorData) data).positions);
+            case MODE_SWITCH -> ModeSwitchData.DETENT_DEGREES;
             case KEY_SWITCH -> resolved.key() != null
                     ? new float[] {resolved.key().offDegrees(), resolved.key().onDegrees()}
                     : new float[] {Poses.keyAngle(false), Poses.keyAngle(true)};
@@ -216,6 +224,9 @@ final class BakedComponentModel {
      */
     static BakedComponentModel createFixed(PanelComponent component, Kind kind, String type, String modelId, float rowAspect) {
         BakedPanelModel model = PanelModels.get(modelId);
+        if (model == null && kind == Kind.MODE_SWITCH) {
+            model = PanelModels.get(MODE_SWITCH_FALLBACK);
+        }
         return model == null ? null
                 : new BakedComponentModel(model, new PanelStyles.Resolved(modelId, PanelStyles.NO_COLOUR, null), component, kind,
                         type, rowAspect);
@@ -329,6 +340,10 @@ final class BakedComponentModel {
                 lit = component.output(0) > 0.5;
                 angle = detents[lit ? 1 : 0];
             }
+            case MODE_SWITCH -> {
+                angle = detents[Math.max(0, Math.min(detents.length - 1, (int) component.output(0)))];
+                lit = component.data() instanceof ModeSwitchData data && data.keyIn; // "lit": a key is in the switch
+            }
             case PUSHBUTTON -> {
                 lit = component.output(0) > 0.5;
                 slide = Poses.capSlide(lit);
@@ -427,6 +442,9 @@ final class BakedComponentModel {
                 PartDraw.emitTurnedAboutX(sink, part, place, poseAngle, face.arcY(), face.arcZ(), dynamicBase[i], 1.0f, false,
                         scratch);
                 continue;
+            }
+            if (kind == Kind.MODE_SWITCH && part.name.equals(KEY) && !poseLit) {
+                continue; // no key in the switch: its key part is not drawn
             }
             float partSlide = part.hasTravel ? (kind == Kind.RPS_TRIP && part.name.equals(CAP_B) ? poseSlideB : poseSlide) : 0.0f;
             if (part.name.equals(DEMAND)) {

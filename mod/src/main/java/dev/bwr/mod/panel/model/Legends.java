@@ -2,6 +2,7 @@ package dev.bwr.mod.panel.model;
 
 import dev.bwr.mod.panel.component.ControlSwitchData;
 import dev.bwr.mod.panel.component.GaugeData;
+import dev.bwr.mod.panel.component.ModeSwitchData;
 import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.component.PanelStyles;
 import dev.bwr.mod.panel.component.PushTurnData;
@@ -384,6 +385,10 @@ public final class Legends {
                 case "center", "normal", "top" -> data.normalText; // "top": the Westinghouse W-2 legend at 12 o'clock, the middle position
                 default -> null;
             };
+        }
+        if (component.data() instanceof ModeSwitchData data) {
+            int index = positionIndex(lower);
+            return index >= 0 && index < ModeSwitchData.POSITIONS ? data.nameAt(index) : null;
         }
         if (component.data() instanceof RotarySelectorData data) {
             int index = positionIndex(lower);
