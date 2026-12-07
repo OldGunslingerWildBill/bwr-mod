@@ -1,5 +1,5 @@
 {
-  "parent": "bwr:block/water_valves/motor_operated_water_valve/body",
+  "parent": "bwr:block/water_valves/motor_operated_water_valve/item",
   "display": {
     "gui": {
       "rotation": [
