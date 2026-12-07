@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
+
+Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
 ### the Generator Cooling Skid at full size (5 x 3 x 2)
 
@@ -21,10 +23,6 @@
 - **Readouts.** The screen shows each side's flow in kg/s and gpm (plus its in and out temperatures and the heat moved, as before); the CC peripheral adds `primaryFlowGpm` and `secondaryFlowGpm` next to the existing fields. The block tooltip no longer says "Up to 27.1 MW".
 - **Spent Fuel Pool cooler and RWCU Non-Regenerative Heat Exchanger, same rule.** Their 6 MW and 8 MW caps are gone; each moves what its two flows and inlet temperatures allow (new `CounterflowHx`). Fuel pool: 150 kg/s of pool water, 4,000 gpm cooling water at design, K 320 kW/K fitted to McGuire UFSAR Table 9-1 (ML20093E698: 15 million Btu/h per exchanger, 2,310-2,900 gpm pumps) and another unit's 4,000 gpm / 17.4 million Btu/h (ML20151S969). RWCU: no public UFSAR figures found, so the design point (60 kg/s process, 150 kg/s cooling water, UA 780 kW/K) is an estimate and says so in the code; the cooler passes only the share of its water the duty needs. The RWCU Regenerative exchanger has a fixed effectiveness of 0.92 and no MW cap, so it is unchanged.
 - **Tests.** Core `RhrHeatExchangerTest` test07 (K, design duty, flow and temperature response, outlet never above the inlet) and test08 (step by actual flow, flow-limited, no water).
-
-## 0.1.0-alpha.62 — 2026-12-06 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
-
-Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
 ### the Pipe Process Monitor
 
@@ -134,7 +132,6 @@ Confirmed with a plant operator: the moisture separator reheater does not drain 
 - **CC:Tweaked:** desk-corner peripherals attach at the face block entity; a machine without a signal provider gives a truthful error; incomplete port refreshes are limited to one per tick; the attachment set is cleared on server stop; suppression pool ports offer the peripheral only when the pool resolves; chemical pushers draw only what was taken; missing method rows added to the docs.
 - **Data and tools:** Mekanism recipe generator knows `annunciator_box`, classifies the cask and desk recipes and passes `--check` (45 desk parts); the recipe audit lists the retired annunciator as uncraftable; the asset audit checks empty loot pools and mineable tags; the advancement audit compares the milestone enum; the translation audit sweeps key-shaped literals (one missing key added); 18 unused lang keys removed; guide page for the bar gauge fixed; mesh cache raised to 1024; long dynamic menu strings are cut; radwaste discharge limits cite 10 CFR 20 App. B Table 2 Col. 2.
 - Tests: no existing assertion changed. New core test for the off-gas stack release.
-
 
 ### panel, annunciator and converter fixes (a66 hunt)
 
@@ -551,7 +548,6 @@ Pictures of every screen: `docs/gui-makeover/after/`; before and after, side by 
   the auxiliaries on the turning gear; the connection notes) and writes `gui-check/panels.txt`, which
   `docs/gui-makeover/tools/after.py` uses to crop the pictures and build the sheets.
   `docs/gui-makeover/tools/GaugePreview.java` draws the dial outside the game.
-
 
 ### GUI makeover (phase 2)
 
@@ -1519,7 +1515,6 @@ The external recirculation pump, the paired jet pump and the reactor internal pu
 - **Old saves.** The legacy 3 x 6 x 3 DVSS, the two-column jets and every one-cell compact model are untouched. Items show the new models.
 - **Tools.** `art/models/recirc/` (`make_atlas.py`, `build_recirc.py`, `preview_cells.py`, `.blend` and source JSON) and `python tools-export-recirc.py [--check]`. `tools-export-dvss.py` and `tools-narrow-jet.py` now generate only the legacy and compact assets. The new client pictures are `:mod:runRecircRemodelCheck` (`RecircRemodelClientCheck`, 10 pictures at 1920 x 1080).
 
-
 ## Unreleased: reactor water cleanup (RWCU) and coolant chemistry
 
 The reactor coolant now has chemistry, and there is a cleanup skid to take it out and to drain the vessel in a controlled way (see [RWCU.md](RWCU.md)). Nothing acts by itself: the pump starts when told, nothing isolates anything, and an overheated resin bed is a consequence with alarms on the readouts, not a trip.
@@ -1570,7 +1565,6 @@ Until now the physics did not see the height of a built vessel at all: the steam
 - **Saves.** Nothing new except `WellInventoryScale` beside `WellInventoryKg` when the scale is not 1. The reactor save holds the level, so older saves keep their level in a vessel of any height.
 - **APRM test margin.** `AprmCalibrationTests.miscalibratedAprms...`: "APRM 5 reads well high" was `error > 0.2 x heat balance` (3.014 against 3.108 at the squashed fixture's 15.4 % natural-circulation power, 21.4 % before); now `error > (baseline error) + 0.5 x 0.45 x baseline indication`, the gain's own shift, which follows the plant's power.
 - **Tests.** Core `VesselHeightTest` (17 tests: moisture and carryunder vs scale, the band, wet steam work and wear, natural circulation at the reference bit for bit and vs chimney, subcooling, dome swing, inventory, heat-up, uncovery inventory, hydrostatic head, the table); GameTests `bwrheight` (`VesselHeightTests`): the builds match the core, a formed vessel takes its build, saved levels in any height, wet steam through a real HP turbine and from a vessel at a high level.
-
 
 ## Unreleased: reactor building crane, stud tensioner and head stand
 
@@ -2277,7 +2271,6 @@ Fixes from the read-only audit of 2026-10-21 (`AUDIT-2026-10-21.md`). Nothing sa
 - Feedwater and steam-line breaks vent exposed vessel nozzles; multiple openings and their locations survive reload.
 - Pipe failures become possible above 1,250 psig after accumulated wear; vessel-head failures retain the separate 1,375-psig gate.
 - Added physics and Minecraft regression coverage for port elevation, flow scaling, conservation, pipe removal and save compatibility.
-
 
 ## 0.1.0-alpha.25 — 2026-09-27 — Jet-pump proportions
 
