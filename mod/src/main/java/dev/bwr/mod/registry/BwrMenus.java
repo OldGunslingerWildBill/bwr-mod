@@ -57,6 +57,11 @@ public final class BwrMenus {
             MENUS.register("suppression_pool",
                     () -> IMenuTypeExtension.create(SuppressionPoolMenu::new));
 
+    /** The key machine: a blank, an optional original key to copy, the cut key, and a tag name. */
+    public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.panel.KeyMachineMenu>> KEY_MACHINE =
+            MENUS.register("key_machine",
+                    () -> IMenuTypeExtension.create(dev.bwr.mod.panel.KeyMachineMenu::new));
+
     /** Fuel fabricator: feed status, batch progress, output slot. */
     public static final DeferredHolder<MenuType<?>, MenuType<FuelFabricatorMenu>> FUEL_FABRICATOR =
             MENUS.register("fuel_fabricator",

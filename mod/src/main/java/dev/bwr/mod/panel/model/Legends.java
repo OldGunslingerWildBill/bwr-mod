@@ -2,6 +2,7 @@ package dev.bwr.mod.panel.model;
 
 import dev.bwr.mod.panel.component.ControlSwitchData;
 import dev.bwr.mod.panel.component.GaugeData;
+import dev.bwr.mod.panel.component.ModeSwitchData;
 import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.component.PanelStyles;
 import dev.bwr.mod.panel.component.PushTurnData;
@@ -88,6 +89,7 @@ public final class Legends {
     public static List<Item> items(BakedPanelModel model, Placement place, String type, PanelComponent component,
                                    PanelStyles.KeyPose key) {
         List<Item> items = new ArrayList<>();
+        SECOND_ROWS.set(model.label("pos3b") != null);
         boolean outer = component.data() instanceof RotarySelectorData selector && Detents.outerPair(model, selector.positions);
         for (int i = 0; i < model.labelCount(); i++) {
             BakedPanelModel.Label label = model.label(i);
@@ -369,7 +371,7 @@ public final class Legends {
      */
     public static String text(String type, String id, PanelComponent component, PanelStyles.KeyPose key) {
         String lower = id.toLowerCase(Locale.ROOT);
-        if (lower.equals("caption")) {
+        if (lower.equals("caption") && !(component.data() instanceof ModeSwitchData)) { // the mode switch carries no title lettering
             return component.label();
         }
         // A plate that has nothing but its legend (a pushbutton, an indicating light) shows the label there.
@@ -384,6 +386,21 @@ public final class Legends {
                 case "center", "normal", "top" -> data.normalText; // "top": the Westinghouse W-2 legend at 12 o'clock, the middle position
                 default -> null;
             };
+        }
+        if (component.data() instanceof ModeSwitchData data) {
+            // A bar in a legend splits it over two anchors: posN prints the first row, posNb the second ("START &|HOT STBY").
+            // Without a bar the legend is one row on posN and posNb prints nothing; a model with no posNb prints the bar as a space.
+            boolean second = lower.length() == 5 && lower.endsWith("b");
+            int index = positionIndex(second ? lower.substring(0, 4) : lower);
+            if (index < 0 || index >= ModeSwitchData.POSITIONS) {
+                return null;
+            }
+            String name = data.nameAt(index);
+            int bar = name.indexOf('|');
+            if (second) {
+                return bar < 0 ? null : name.substring(bar + 1).strip();
+            }
+            return bar < 0 ? name : modelHasSecondRow(component) ? name.substring(0, bar).strip() : name.replace('|', ' ');
         }
         if (component.data() instanceof RotarySelectorData data) {
             int index = positionIndex(lower);
@@ -427,6 +444,13 @@ public final class Legends {
             };
         }
         return null;
+    }
+
+    /** Set while the legends of a model that has second-row anchors ({@code pos3b}) are built. */
+    private static final ThreadLocal<Boolean> SECOND_ROWS = ThreadLocal.withInitial(() -> false);
+
+    private static boolean modelHasSecondRow(PanelComponent component) {
+        return SECOND_ROWS.get();
     }
 
     /** {@code pos3} to 2; -1 for anything else. */

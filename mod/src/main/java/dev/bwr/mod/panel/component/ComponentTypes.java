@@ -67,6 +67,8 @@ public final class ComponentTypes {
     public static final ComponentType ANNUNCIATOR_CONTROL = register(new AnnunciatorControlType());
     // -- the player-built interlock relay --
     public static final ComponentType INTERLOCK_RELAY = register(new RelayType());
+    /** The keyed four position reactor mode switch (SHUTDOWN, REFUEL, STARTUP, RUN); outputs only. */
+    public static final ComponentType REACTOR_MODE_SWITCH = register(new ModeSwitchType());
     // ----------------------------------------------------------------------------
 
     /** Forces class initialisation. */

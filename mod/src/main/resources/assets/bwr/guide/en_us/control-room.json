@@ -99,9 +99,9 @@
     {
       "title": "Switches, buttons and knobs",
       "text": [
-        "A control commands the plant only when someone operates it. A pushbutton under a SCRAM nameplate, wired to the reactor's scram command, fires once per press. Read the chosen line before Apply: a scram channel A or B command is only half a scram. The RPS trip is a guarded two-button version with outputs A and B.",
+        "A control acts only when someone operates it. A pushbutton under a SCRAM nameplate, wired to the reactor's scram command, fires once per press. Check the line: a scram channel A or B command is only half a scram. The RPS trip is a guarded two-button version with outputs A and B.",
         "",
-        "A control switch turns right to CLOSE, left to OPEN. Its Device sets the lamps: Breaker red CLOSE, green OPEN; Valve red OPEN, green CLOSED. Bind a valve twice: Open output to command open, momentary 1, Close output to open, 0. Knobs turn with the wheel while you hold the wheel key."
+        "A control switch turns right to CLOSE, left to OPEN. Device sets the lamps: Breaker red CLOSE, green OPEN; Valve red OPEN, green CLOSED. Bind a valve twice: Open output to command open, momentary 1, Close output to open, 0. Knobs turn with the wheel while you hold the wheel key. Keyed: use a Key Machine key."
       ],
       "icons": [
         "bwr:control_switch",

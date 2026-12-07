@@ -22,7 +22,8 @@ public final class KeySwitchType extends PanelInputType {
     private static final java.util.Set<Integer> RETIRED = Footprints.indices(FOOTPRINTS, Footprint.of(1, 2));
     private static final List<ConfigField> SCHEMA = PanelStyles.withLook(KeySwitchData.TYPE, List.of(
             ConfigField.bool("RequireKey", "component.bwr.field.require_key"),
-            ConfigField.text("KeyCode", "component.bwr.field.key_code", KeySwitchData.MAX_CODE)));
+            ConfigField.text("KeyCode", "component.bwr.field.key_code", KeySwitchData.MAX_CODE),
+            ConfigField.bool("ResetLock", "component.bwr.field.reset_lock")));
     private static final List<PortSpec> OUTPUTS = List.of(PortSpec.of("state"));
 
     KeySwitchType() {
@@ -88,11 +89,23 @@ public final class KeySwitchType extends PanelInputType {
                 return false;
             }
         }
-        if (data.requireKey && !PanelKeyItem.holdsKey(context.player(), data.keyCode)) {
-            if (context.player() != null) {
-                context.player().displayClientMessage(Component.translatable("message.bwr.panel.key_required"), true);
+        if (data.requireKey) {
+            if (action == OperateAction.PRESS) {
+                // Sneak with a cut key: key an unkeyed lock to it, or re-key a keyed one while holding its current key too.
+                KeyLockData.Keyed keyed = KeyLockData.sneakKey(context.player(), data);
+                if (keyed != KeyLockData.Keyed.NONE) {
+                    markSaved(context);
+                    context.syncFull();
+                    KeyLockData.tell(context.player(), keyed, data.lockCode);
+                    return true;
+                }
             }
-            return false;
+            if (!PanelKeyItem.holdsKey(context.player(), data.lockCode, data.keyCode)) {
+                if (context.player() != null) {
+                    context.player().displayClientMessage(Component.translatable("message.bwr.panel.key_required"), true);
+                }
+                return false;
+            }
         }
         data.on = next;
         markSaved(context);

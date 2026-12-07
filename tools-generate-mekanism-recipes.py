@@ -114,6 +114,10 @@ for n in ("annunciator_control", "board_blueprint", "character_lcd", "paperless_
           "irradiation_casing"):
     e(n)
 e("lamp", sub={IRON: STEEL_NUGGET})
+# the key machine, its blanks and the reactor mode switch (alpha.67): the blank is steel, the machine takes a circuit for the redstone
+e("key_blank")
+e("key_machine", sub={RS: C1})
+e("reactor_mode_switch")
 for n in ("hps_flat_panel", "hps_high_bay", "hps_wall_pack"):
     e(n, sub={GLOWSTONE: REF_GLOWSTONE})
 for n in ("lps_high_bay", "lps_wall_pack", "mercury_high_bay", "mercury_wall_pack"):

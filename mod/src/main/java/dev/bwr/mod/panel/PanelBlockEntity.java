@@ -619,6 +619,11 @@ public final class PanelBlockEntity extends BlockEntity {
         ItemEntity entity = new ItemEntity(server, x, y, z, stack);
         entity.setDefaultPickUpDelay();
         server.addFreshEntity(entity);
+        for (ItemStack extra : component.type().extraDrops(component)) {
+            ItemEntity more = new ItemEntity(server, x, y, z, extra);
+            more.setDefaultPickUpDelay();
+            server.addFreshEntity(more);
+        }
     }
 
     /**

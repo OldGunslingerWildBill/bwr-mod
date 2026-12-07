@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class BwrGuiNetwork {
 
     /** Bumped when required menu payloads or their wire formats change. */
-    private static final String VERSION = "29";
+    private static final String VERSION = "30";
 
     private BwrGuiNetwork() {
     }
@@ -43,6 +43,14 @@ public final class BwrGuiNetwork {
                 BwrGuiNetwork::handleSync);
         registrar.playToServer(MenuCommandPayload.TYPE, MenuCommandPayload.STREAM_CODEC,
                 BwrGuiNetwork::handleCommand);
+        registrar.playToServer(KeyMachineTagPayload.TYPE, KeyMachineTagPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer sender
+                            && sender.containerMenu instanceof dev.bwr.mod.panel.KeyMachineMenu menu
+                            && menu.containerId == payload.containerId() && menu.stillValid(sender)) {
+                        menu.setTag(payload.tag());
+                    }
+                });
         registrar.playToServer(RefuellingBatchPayload.TYPE, RefuellingBatchPayload.STREAM_CODEC,
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer sender

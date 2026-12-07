@@ -89,6 +89,9 @@ public final class ComponentModels {
         register(ComponentTypes.PLANT_COMPUTER.id(), new PlantComputerModel());
         register(ComponentTypes.ANNUNCIATOR_CONTROL.id(), new AnnunciatorControlModel());
         register(ComponentTypes.INTERLOCK_RELAY.id(), new RelayModel());
+        // the reactor mode switch: one fixed baked model (ge_sb_mode_key; the procedural look when it is missing), no styles
+        register(ComponentTypes.REACTOR_MODE_SWITCH.id(), new StyledComponentModel(new ModeSwitchModel(),
+                BakedComponentModel.Kind.MODE_SWITCH, ComponentTypes.REACTOR_MODE_SWITCH.id().getPath(), "ge_sb_mode_key"));
     }
 
     /**

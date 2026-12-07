@@ -173,6 +173,13 @@ public final class BwrItems {
             ITEMS.register("mimic_tape", () -> new dev.bwr.mod.panel.mimic.MimicTapeItem(new Item.Properties()));
     public static final DeferredItem<dev.bwr.mod.panel.component.PanelKeyItem> PANEL_KEY =
             ITEMS.register("panel_key", () -> new dev.bwr.mod.panel.component.PanelKeyItem(new Item.Properties().stacksTo(1)));
+    /** An uncut key: the Key Machine cuts it into a panel key with a bitting code. */
+    public static final DeferredItem<Item> KEY_BLANK = ITEMS.registerSimpleItem("key_blank", new Item.Properties());
+    /** The keyed four position reactor mode switch (SHUTDOWN, REFUEL, STARTUP, RUN). */
+    public static final DeferredItem<dev.bwr.mod.panel.component.ComponentItem> REACTOR_MODE_SWITCH = ITEMS.register("reactor_mode_switch", () -> new dev.bwr.mod.panel.component.ComponentItem(new Item.Properties(),
+                    dev.bwr.mod.panel.component.ComponentTypes.REACTOR_MODE_SWITCH.id()));
+    /** Cuts panel keys from blanks (KEY MACHINE in CONTROL-PANELS.md). */
+    public static final DeferredItem<BlockItem> KEY_MACHINE = ITEMS.registerSimpleBlockItem(BwrBlocks.KEY_MACHINE);
 
 
     // Gauges, displays and mimic (spec 2.1, 2.2)
@@ -892,6 +899,9 @@ public final class BwrItems {
                         output.accept(CONTROL_SWITCH.get());
                         output.accept(KEY_SWITCH.get());
                         output.accept(PANEL_KEY.get());
+                        output.accept(KEY_BLANK.get());
+                        output.accept(REACTOR_MODE_SWITCH.get());
+                        output.accept(KEY_MACHINE.get());
                         output.accept(SETPOINT_KNOB.get());
                         output.accept(THUMBWHEEL.get());
                         output.accept(ANNUNCIATOR_BOX.get());
