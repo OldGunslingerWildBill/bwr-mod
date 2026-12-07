@@ -237,8 +237,30 @@ final class ReactorSignals {
         return specs;
     }
 
+    /**
+     * Parsed keys, remembered: a panel input or CC script reads the same few keys over and over, and the parse
+     * (substring, parseInt, a result array) was the main allocation of a per-rod read. Bounded, so keys made up by a
+     * script cannot grow it without limit; the parse is a pure function of the key, so a hit is always the same answer.
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Object[]> ROD_KEYS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<String, int[]> LPRM_KEYS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Object[] NO_ROD = new Object[0];
+    private static final int[] NO_LPRM = new int[0];
+    private static final int MAX_CACHED_KEYS = 8192;
+
     /** Parses {@code rod_<n>_<field>}; returns {n, field} or null. */
     private static Object[] parseRod(String key) {
+        Object[] cached = ROD_KEYS.get(key);
+        if (cached == null) {
+            Object[] parsed = parseRodUncached(key);
+            if (ROD_KEYS.size() >= MAX_CACHED_KEYS) ROD_KEYS.clear();
+            ROD_KEYS.put(key, parsed == null ? NO_ROD : parsed);
+            return parsed;
+        }
+        return cached == NO_ROD ? null : cached;
+    }
+
+    private static Object[] parseRodUncached(String key) {
         if (!key.startsWith("rod_")) return null;
         int end = key.indexOf('_', 4);
         if (end < 0) return null;
@@ -305,6 +327,17 @@ final class ReactorSignals {
 
     /** Parses the string number of {@code lprm_<s>_...}; returns {s} or null. */
     private static int[] parseLprm(String key) {
+        int[] cached = LPRM_KEYS.get(key);
+        if (cached == null) {
+            int[] parsed = parseLprmUncached(key);
+            if (LPRM_KEYS.size() >= MAX_CACHED_KEYS) LPRM_KEYS.clear();
+            LPRM_KEYS.put(key, parsed == null ? NO_LPRM : parsed);
+            return parsed;
+        }
+        return cached == NO_LPRM ? null : cached;
+    }
+
+    private static int[] parseLprmUncached(String key) {
         int end = key.indexOf('_', 5);
         if (end < 0) return null;
         try {

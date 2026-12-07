@@ -90,6 +90,8 @@ public final class FuelAssembly {
     private boolean valved;
     private boolean degassed;
     private double gasReleasedFraction;
+    /** Bumped whenever burnup or gadolinia changes, so {@link CoreLoading} can tell when its memoised aggregates are stale. */
+    private int reactivityRevision;
 
     /** A fresh assembly of this fuel at its nominal enrichment and standard mass. */
     public FuelAssembly(FuelType fuelType) {
@@ -196,6 +198,7 @@ public final class FuelAssembly {
             throw new IllegalArgumentException("burnupMwdPerTonne must be >= 0, was " + value);
         }
         this.burnupMwdPerTonne = value;
+        reactivityRevision++;
     }
 
     public void setGadoliniaRemainingFraction(double value) {
@@ -203,7 +206,11 @@ public final class FuelAssembly {
             throw new IllegalArgumentException("gadoliniaRemainingFraction must be a number");
         }
         this.gadoliniaRemainingFraction = clamp(value, 0.0, 1.0);
+        reactivityRevision++;
     }
+
+    /** Count of burnup or gadolinia changes; see {@link CoreLoading#isEndOfCycle()}. */
+    int reactivityRevision() { return reactivityRevision; }
 
     // ---------------------------------------------------------------
     // Reactivity — SPEC 2.3
@@ -326,6 +333,7 @@ public final class FuelAssembly {
             return;
         }
         burnupMwdPerTonne += deltaMwdPerTonne;
+        reactivityRevision++;
         if (fuelType.gadContentWeightFraction() > 0.0 && gadoliniaRemainingFraction > 0.0) {
             gadoliniaRemainingFraction = Math.max(0.0,
                     gadoliniaRemainingFraction - deltaMwdPerTonne / GAD_BURNOUT_MWD_PER_TONNE);

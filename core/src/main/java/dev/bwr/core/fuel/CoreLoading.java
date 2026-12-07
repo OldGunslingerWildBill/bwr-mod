@@ -332,7 +332,7 @@ public final class CoreLoading {
     }
 
     /** Counts {@link #invalidateWeights()} calls, so a caller can tell whether the loading changed since it looked. */
-    private long weightsRevision;
+    private volatile long weightsRevision;
 
     public long weightsRevision() {
         synchronized (weightLock) {
@@ -448,6 +448,19 @@ public final class CoreLoading {
      */
     public double geometricFluxShape(int index) {
         checkIndex(index);
+        double[] table = shapeTable;
+        if (table == null) {
+            table = new double[positions.length];
+            for (int i = 0; i < table.length; i++) table[i] = computeGeometricFluxShape(i);
+            shapeTable = table;
+        }
+        return table[index];
+    }
+
+    /** The shape depends only on the lattice width, so it is computed once per position (the Bessel series is not free). */
+    private volatile double[] shapeTable;
+
+    private double computeGeometricFluxShape(int index) {
         double centre = (latticeWidth - 1) / 2.0;
         double x = columnOf(index) - centre;
         double y = rowOf(index) - centre;
@@ -655,6 +668,28 @@ public final class CoreLoading {
      * because this is an inventory figure rather than a reactivity one.
      */
     public double averageBurnupMwdPerTonne() {
+        // Remembered until a load, unload, swap or any assembly's burnup changes (panels read it every few ticks).
+        long wr = weightsRevision;
+        int sum = reactivityRevisionSum();
+        BurnupMemo memo = burnupMemo;
+        if (memo != null && memo.weightsRevision == wr && memo.revisionSum == sum) return memo.value;
+        double value = computeAverageBurnupMwdPerTonne();
+        burnupMemo = new BurnupMemo(wr, sum, value);
+        return value;
+    }
+
+    private record BurnupMemo(long weightsRevision, int revisionSum, double value) {}
+    private volatile BurnupMemo burnupMemo;
+
+    private int reactivityRevisionSum() {
+        int sum = 0;
+        for (FuelAssembly assembly : positions) {
+            if (assembly != null) sum += assembly.reactivityRevision();
+        }
+        return sum;
+    }
+
+    private double computeAverageBurnupMwdPerTonne() {
         double mass = 0.0;
         double exposure = 0.0;
         for (FuelAssembly assembly : positions) {
@@ -823,8 +858,27 @@ public final class CoreLoading {
      * the player's job.
      */
     public boolean isEndOfCycle() {
-        return kEffAllRodsOut() <= 1.0;
+        // k-eff depends on the loading, every assembly's burnup and gadolinia, the non-leakage, the inserts and (when the
+        // assemblies differ) the power weights. Each of those either bumps weightsRevision or a reactivity revision, or
+        // replaces the cached weights array, so the answer is remembered against exactly that. A cold weights cache
+        // (null) takes the plain path, which fills it, and the next read can then be remembered.
+        double[] weights = cachedWeights;
+        if (weights == null) return kEffAllRodsOut() <= 1.0;
+        long wr = weightsRevision;
+        int sum = reactivityRevisionSum();
+        EocMemo memo = eocMemo;
+        if (memo != null && memo.weights == weights && memo.weightsRevision == wr && memo.revisionSum == sum
+                && memo.source == powerWeightSource && memo.nonLeakage == nonLeakageProbability) return memo.value;
+        boolean value = kEffAllRodsOut() <= 1.0;
+        if (cachedWeights == weights && weightsRevision == wr) {
+            eocMemo = new EocMemo(weights, wr, sum, powerWeightSource, nonLeakageProbability, value);
+        }
+        return value;
     }
+
+    private record EocMemo(double[] weights, long weightsRevision, int revisionSum, PowerWeightSource source,
+                           double nonLeakage, boolean value) {}
+    private volatile EocMemo eocMemo;
 
     // ---------------------------------------------------------------
     // Helpers
