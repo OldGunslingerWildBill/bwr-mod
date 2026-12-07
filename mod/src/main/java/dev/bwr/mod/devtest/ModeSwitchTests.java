@@ -7,7 +7,12 @@ import dev.bwr.mod.panel.PanelBlock;
 import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelGroup;
 import dev.bwr.mod.panel.PanelOps;
+import dev.bwr.mod.fuel.BwrDataComponents;
+import dev.bwr.mod.panel.component.ComponentItem;
+import dev.bwr.mod.panel.component.ComponentType;
 import dev.bwr.mod.panel.component.ComponentTypes;
+import dev.bwr.mod.panel.component.Footprint;
+import dev.bwr.mod.panel.component.Footprints;
 import dev.bwr.mod.panel.component.KeySwitchData;
 import dev.bwr.mod.panel.component.ModeSwitchData;
 import dev.bwr.mod.panel.component.OperateAction;
@@ -503,5 +508,40 @@ public final class ModeSwitchTests {
                 return s.operate(sw, OperateAction.PRESS, 1);
             });
         });
+    }
+
+    // ---- sizes
+
+    private static Footprint sq(int side) {
+        return Footprint.of(side, side);
+    }
+
+    /** The plate is square, so the sizes on offer are squares; the taller sizes of the first list still place from an old stack. */
+    @GameTest(template = "empty")
+    public static void modeSwitchOffersSquareSizesAndKeepsTheOldOnes(GameTestHelper helper) {
+        ComponentType type = ComponentTypes.REACTOR_MODE_SWITCH;
+        List<Footprint> list = type.footprints();
+        List<Footprint> first = List.of(Footprint.of(8, 10), Footprint.of(12, 14), Footprint.of(2, 3), Footprint.of(3, 4),
+                Footprint.of(4, 6), Footprint.of(6, 8), sq(11), sq(12));
+        check(helper, list.subList(0, first.size()).equals(first), "the first sizes kept their indices: " + list);
+        List<Footprint> offered = java.util.Arrays.stream(Footprints.offered(type)).mapToObj(list::get).toList();
+        check(helper, offered.equals(List.of(sq(4), sq(6), sq(8), sq(10), sq(11), sq(12), sq(14), sq(16))), "offered sizes: " + offered);
+        ItemStack bare = new ItemStack(BwrItems.REACTOR_MODE_SWITCH.get());
+        check(helper, ComponentItem.footprint(bare).equals(sq(11)), "a new item starts at 11 x 11, not " + ComponentItem.footprint(bare));
+        FakePlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.nameUUIDFromBytes("mode-sizes".getBytes()), "mode-sizes"));
+        java.util.Set<Footprint> seen = new java.util.HashSet<>();
+        for (int i = 0; i < offered.size(); i++) {
+            ComponentItem.cycle(bare, player);
+            seen.add(ComponentItem.footprint(bare));
+        }
+        check(helper, seen.equals(java.util.Set.copyOf(offered)), "cycling reaches exactly the offered sizes: " + seen);
+        for (int i = 0; i < first.size(); i++) {
+            ItemStack old = new ItemStack(BwrItems.REACTOR_MODE_SWITCH.get());
+            old.set(BwrDataComponents.COMPONENT_VARIANT.get(), i);
+            check(helper, ComponentItem.footprint(old).equals(first.get(i)), "a stack holding index " + i + " still places " + first.get(i));
+            PanelComponent loaded = PanelComponent.load(new PanelComponent(1, type, 0, 0, first.get(i), "OLD").save());
+            check(helper, loaded.w() == first.get(i).w() && loaded.h() == first.get(i).h(), "a placed " + first.get(i) + " switch keeps its size");
+        }
+        helper.succeed();
     }
 }

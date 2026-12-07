@@ -5,6 +5,7 @@ import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelOps;
 import dev.bwr.mod.panel.component.ComponentTypes;
 import dev.bwr.mod.panel.component.Footprint;
+import dev.bwr.mod.panel.component.Footprints;
 import dev.bwr.mod.panel.component.ModeSwitchData;
 import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.model.PanelModels;
@@ -18,7 +19,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Reactor Mode Switch and the Key Machine in the panel client check: the switch at each of its four positions with the key
- * out and with the key in (a block each, in a row), a view of the whole row, and the machine. Every picture is 1920 x 1080.
+ * out and with the key in (a block each, in a row), a view of the whole row, the machine, and a row above with the switch at
+ * every size it offers (smallest to biggest, left to right) next to a standard 8 x 12 control switch. Every picture is 1920 x 1080.
  * The check confirms that the client holds each switch at the position and key state it was built with and that the baked
  * model {@code ge_sb_mode_key} is loaded (otherwise the pictures would show the procedural fallback).
  */
@@ -32,7 +34,8 @@ final class PanelModeSwitchShowcase {
     private static final long KEY_CODE = 0x4F2A_1111_2222_3333L;
     static final String[] NAMES = {"mode-switch-sd-key-out", "mode-switch-refuel-key-out", "mode-switch-start-key-out",
             "mode-switch-run-key-out", "mode-switch-sd-key-in", "mode-switch-refuel-key-in", "mode-switch-start-key-in",
-            "mode-switch-run-key-in", "mode-switch-row", "key-machine"};
+            "mode-switch-run-key-in", "mode-switch-row", "key-machine", "mode-switch-sizes"};
+    private static final int SIZES_STAGE = 10;
 
     private static BlockPos panel(int i) {
         return new BlockPos(BASE_X + 2 * i, Y, Z);
@@ -42,7 +45,23 @@ final class PanelModeSwitchShowcase {
         return new BlockPos(BASE_X + 2 * 8, Y, Z);
     }
 
+    /** The block of size {@code j} (in offered order) of the sizes row; the viewer looks south, so a lower x is further right. */
+    private static BlockPos sizePanel(int j) {
+        return new BlockPos(BASE_X + 12 - j, Y + 2, Z);
+    }
+
+    private static Footprint size(int j) {
+        return ComponentTypes.REACTOR_MODE_SWITCH.footprints().get(Footprints.offered(ComponentTypes.REACTOR_MODE_SWITCH)[j]);
+    }
+
+    private static int sizes() {
+        return Footprints.offered(ComponentTypes.REACTOR_MODE_SWITCH).length;
+    }
+
     static Vec3 target(int stage) {
+        if (stage == SIZES_STAGE) {
+            return new Vec3(BASE_X + 13 - sizes() / 2.0, Y + 2.5, Z);
+        }
         if (stage == 8) {
             return new Vec3(BASE_X + 8.0, Y + 0.5, Z);
         }
@@ -52,6 +71,9 @@ final class PanelModeSwitchShowcase {
 
     static Vec3 camera(int stage) {
         Vec3 target = target(stage);
+        if (stage == SIZES_STAGE) {
+            return new Vec3(target.x, target.y - 1.62, Z - 4.4);
+        }
         if (stage == 8) {
             return new Vec3(target.x, target.y - 1.62 + 0.5, Z - 12.0);
         }
@@ -88,6 +110,28 @@ final class PanelModeSwitchShowcase {
             }
         }
         level.setBlock(machine(), BwrBlocks.KEY_MACHINE.get().defaultBlockState(), 3);
+        // The sizes row: one block per offered size, the switch centred on it and standing on its bottom edge, then a control switch.
+        for (int j = 0; j <= sizes(); j++) {
+            level.setBlock(sizePanel(j), BwrBlocks.CONTROL_PANEL_VERTICAL.get().defaultBlockState().setValue(PanelBlock.FACING, Direction.NORTH), 3);
+        }
+        for (int j = 0; j < sizes(); j++) {
+            Footprint f = size(j);
+            PanelComponent sw = PanelOps.placeDirect(level, sizePanel(j), (16 - f.w()) / 2, 16 - f.h(), ComponentTypes.REACTOR_MODE_SWITCH, f);
+            if (sw == null) {
+                throw new IllegalStateException("the " + f + " mode switch does not fit its block");
+            }
+            ((ModeSwitchData) sw.data()).position = 3;
+            sw.type().onLoaded(sw);
+        }
+        if (PanelOps.placeDirect(level, sizePanel(sizes()), 4, 4, ComponentTypes.CONTROL_SWITCH, Footprint.of(8, 12)) == null) {
+            throw new IllegalStateException("the control switch does not fit its block");
+        }
+        for (int j = 0; j <= sizes(); j++) {
+            if (level.getBlockEntity(sizePanel(j)) instanceof PanelBlockEntity be) {
+                be.setChanged();
+                be.syncFull();
+            }
+        }
     }
 
     static String verify(Minecraft mc, int stage) {
@@ -108,6 +152,17 @@ final class PanelModeSwitchShowcase {
         }
         if (mc.level.getBlockState(machine()).getBlock() != BwrBlocks.KEY_MACHINE.get()) {
             throw new AssertionError("the key machine is not on the client");
+        }
+        for (int j = 0; j < sizes(); j++) {
+            Footprint f = size(j);
+            if (!(mc.level.getBlockEntity(sizePanel(j)) instanceof PanelBlockEntity be) || be.owned().size() != 1
+                    || be.owned().get(0).w() != f.w() || be.owned().get(0).h() != f.h()) {
+                throw new AssertionError("the " + f + " mode switch of the sizes row is not on the client");
+            }
+            if (f.w() != f.h()) {
+                throw new AssertionError("the switch offers " + f + ", which its square plate does not fill");
+            }
+            checked++;
         }
         return checked + " mode switches and the key machine";
     }

@@ -26,7 +26,15 @@ public final class ModeSwitchType extends PanelInputType {
             // real size: a four position selector escutcheon, about 7.5 x 11 cm, and twice that
             Footprint.of(2, 3), Footprint.of(3, 4), Footprint.of(4, 6),
             // an intermediate size, then the 4.8 x 4.8 in lever plate at the scale of the standard selectors (11 x 11, the default) and a 12 x 12
-            Footprint.of(6, 8), Footprint.of(11, 11), Footprint.of(12, 12));
+            Footprint.of(6, 8), Footprint.of(11, 11), Footprint.of(12, 12),
+            // the square sizes: the lever plate is square, so it fills these from a quarter of a block to a whole one
+            Footprint.of(4, 4), Footprint.of(6, 6), Footprint.of(8, 8), Footprint.of(10, 10), Footprint.of(14, 14), Footprint.of(16, 16));
+    /**
+     * The sizes that are taller than they are wide. The plate is square, so each of them drew the switch of the square size of
+     * its width with empty panel above and below it (12 x 14 looked exactly like 12 x 12). They still place and load.
+     */
+    private static final java.util.Set<Integer> RETIRED = Footprints.indices(FOOTPRINTS, Footprint.of(8, 10), Footprint.of(12, 14),
+            Footprint.of(2, 3), Footprint.of(3, 4), Footprint.of(4, 6), Footprint.of(6, 8));
     private static final List<ConfigField> SCHEMA = List.of(
             ConfigField.text("Names", "component.bwr.field.names", ModeSwitchData.MAX_NAMES),
             ConfigField.bool("RequireKey", "component.bwr.field.require_key"),
@@ -60,7 +68,13 @@ public final class ModeSwitchType extends PanelInputType {
 
     @Override
     public int appendedSizes() {
-        return 3;
+        return 9;
+    }
+
+    /** Retired sizes stay on the list (stored indices and saved panels keep their size) but are not offered: {@link Footprints}. */
+    @Override
+    public java.util.Set<Integer> retiredFootprints() {
+        return RETIRED;
     }
 
     @Override
