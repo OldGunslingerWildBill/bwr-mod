@@ -121,13 +121,14 @@ FP_MODE = (4.8, 4.8)         # square: the lever sweeps wider than the plate (11
 MODE_PLATE = 3.40            # square plate side, shaft at its centre
 MODE_PLATE_TOP = 0.40        # plate's top edge below the footprint's top
 MODE_SCREW_IN = 0.27         # corner screws in from each edge
-MODE_OCT_A, MODE_OCT_H = 1.52, 0.04   # raised octagonal centre: apothem, height (a flat per legend)
+MODE_OCT_A, MODE_OCT_H = 1.30, 0.04   # raised octagonal centre: apothem, height (a flat per legend; corners 0.29 inside the plate edge)
 MODE_DETENTS = (("pos1", -67.5), ("pos2", -22.5), ("pos3", 22.5), ("pos4", 67.5))  # S/D (shutdown) REFUEL STARTUP RUN; nose bearing, clockwise from 12
-MODE_LABEL_R = 1.27          # legends, tangent to the arc, one per octagon flat
-MODE_LABEL_R2 = (1.36, 1.18) # a two-line legend: pos3 (first line, outer) and pos3b (second line, inner)
+MODE_LABEL_R = 1.11          # legends, tangent to the arc, one per octagon flat
+MODE_LABEL_H = (0.11, 0.10)  # cap height: one-line legends, the two-line legend
+MODE_LABEL_R2 = (1.185, 1.035)  # a two-line legend: pos3 (first line, outer) and pos3b (second line, inner)
 MODE_HUB_R = 0.60            # hub of the casting
-MODE_NOSE = 1.25             # where the nose's two sides would meet, from the shaft
-MODE_NOSE_END = 0.16         # half width of the flat end that cuts the nose off square (ends 0.96 from the shaft)
+MODE_NOSE = 1.12             # where the nose's two sides would meet, from the shaft
+MODE_NOSE_END = 0.16         # half width of the flat end that cuts the nose off square (ends 0.87 from the shaft)
 MODE_NECK = (1.20, 0.20)     # where the casting has tapered into the lever: distance from the shaft, half width
 MODE_ARM = 2.50              # lever tip from the shaft (about twice the hub's diameter)
 MODE_ARM_R = 0.17            # lever arm radius
@@ -822,10 +823,10 @@ def build_mode_key(preview_on):
     lz = STD_T + MODE_OCT_H + 0.002
     for label_id, deg in MODE_DETENTS:
         x, y = clock(MODE_LABEL_R2[0] if label_id == "pos3" else MODE_LABEL_R, deg)
-        px.label(label_id, sx + x, sy + y, lz, 0.11, rot_deg=-deg)
+        px.label(label_id, sx + x, sy + y, lz, MODE_LABEL_H[label_id == "pos3"], rot_deg=-deg)
         if label_id == "pos3":
             x, y = clock(MODE_LABEL_R2[1], deg)
-            px.label("pos3b", sx + x, sy + y, lz, 0.11, rot_deg=-deg)
+            px.label("pos3b", sx + x, sy + y, lz, MODE_LABEL_H[1], rot_deg=-deg)
     # (no caption anchor: the switch carries no title, the mod's nameplate component does that)
     parts = [o_body, o_handle, o_key]
     blender_angles = [-deg for _, deg in MODE_DETENTS] + [0]   # Blender +Z is counter-clockwise on the face
