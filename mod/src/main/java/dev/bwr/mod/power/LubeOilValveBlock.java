@@ -35,8 +35,8 @@ import java.util.List;
 
 /**
  * The Lube Oil Valve (TURBINE-AUX.md): a <b>gear-operated quarter-turn valve</b> in a lube oil line. A worm gear operator is bolted on
- * the valve body, with a handwheel on its side (its shaft across the pipe), a position scale on the gearbox (0 / 50 / 100 % and a
- * pointer) and, on top, a limit switch box with a dome indicator that turns with the stem and reads SHUT or OPEN. A worm gear because
+ * the valve body, with a handwheel on its side (its shaft across the pipe) and, on top, on a bracket, a valve limit switch box whose
+ * indicator drum turns with the stem under a clear dome and reads SHUT or OPEN (the valve's only position display). A worm gear because
  * it is what lets a hand valve throttle: the gear is self-locking, so the valve stays at whatever part-open position it is left in
  * (a lever-operated ball valve would be pushed round by the flow), and it gives the fine movement a throttling valve needs.
  *
@@ -161,7 +161,7 @@ public class LubeOilValveBlock extends BaseEntityBlock {
     }
 
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.1", "A gear-operated hand valve for a Lube Oil Pipe run, 12 positions from shut to wide open: it throttles the oil. The scale on the gearbox reads 0 to 100 percent and the dome on the switch box reads SHUT or OPEN."));
+        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.1", "A gear-operated hand valve for a Lube Oil Pipe run, 12 positions from shut to wide open: it throttles the oil. The valve limit switch box on top shows the position: the drum under its clear dome turns from SHUT to OPEN with the valve."));
         lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.2", "Hold the wheel key and scroll to turn the handwheel one step; right-click runs it fully open or shut. Redstone power opens it and losing the power shuts it; also a panel, the Networking Wrench or a computer."));
         super.appendHoverText(stack, context, lines, flag);
     }
