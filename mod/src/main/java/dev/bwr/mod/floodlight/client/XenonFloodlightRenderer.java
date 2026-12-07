@@ -59,6 +59,9 @@ public final class XenonFloodlightRenderer implements BlockEntityRenderer<BeamLa
         event.register(LENS_OFF);
     }
 
+    /** Render thread only; reseeded before every use, so one instance serves every lamp. */
+    private static final RandomSource RANDOM = RandomSource.create(42);
+
     @Override
     public void render(BeamLampBlockEntity lamp, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (!lamp.floodlight()) {
@@ -76,10 +79,9 @@ public final class XenonFloodlightRenderer implements BlockEntityRenderer<BeamLa
             // lens goes into the terrain cutout layer, whose program has no diffuse shading (the light map at full bright only).
             var vertices = buffers.getBuffer(RenderType.cutout());
             var model = Minecraft.getInstance().getModelManager().getModel(LENS_ON);
-            RandomSource random = RandomSource.create(42);
             for (Direction side : SIDES) {
-                random.setSeed(42);
-                for (BakedQuad quad : model.getQuads(null, side, random, ModelData.EMPTY, RenderType.solid())) {
+                RANDOM.setSeed(42);
+                for (BakedQuad quad : model.getQuads(null, side, RANDOM, ModelData.EMPTY, RenderType.solid())) {
                     vertices.putBulkData(pose.last(), quad, 1f, 1f, 1f, 1f, LightTexture.FULL_BRIGHT, overlay);
                 }
             }
