@@ -98,17 +98,26 @@ final class VesselGpuVisuals {
         return Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
+    private static final int DISK_N = 112;
+    private static final double[] DISK_COS = new double[DISK_N + 1], DISK_SIN = new double[DISK_N + 1];
+    static {
+        for (int i = 0; i <= DISK_N; i++) {
+            DISK_COS[i] = Math.cos(-i * Math.PI * 2 / DISK_N);
+            DISK_SIN[i] = Math.sin(-i * Math.PI * 2 / DISK_N);
+        }
+    }
+
     private static void waterDisk(PoseStack pose, VesselAppearance.Envelope e, double y, double radius, TextureAtlasSprite sprite) {
         var out = triangles();
         var matrix = pose.last().pose();
-        int n = 112;
+        int n = DISK_N;
         for (int i = 0; i < n; i++) {
-            double a = -i * Math.PI * 2 / n, b = -(i + 1) * Math.PI * 2 / n;
+            double ca = DISK_COS[i], sa = DISK_SIN[i], cb = DISK_COS[i + 1], sb = DISK_SIN[i + 1];
             waterVertex(out, matrix, 0, y, 0, sprite, .5, .5);
-            waterVertex(out, matrix, radius * e.width() * Math.cos(a), y, radius * e.depth() * Math.sin(a), sprite,
-                    .5 + .5 * Math.cos(a), .5 + .5 * Math.sin(a));
-            waterVertex(out, matrix, radius * e.width() * Math.cos(b), y, radius * e.depth() * Math.sin(b), sprite,
-                    .5 + .5 * Math.cos(b), .5 + .5 * Math.sin(b));
+            waterVertex(out, matrix, radius * e.width() * ca, y, radius * e.depth() * sa, sprite,
+                    .5 + .5 * ca, .5 + .5 * sa);
+            waterVertex(out, matrix, radius * e.width() * cb, y, radius * e.depth() * sb, sprite,
+                    .5 + .5 * cb, .5 + .5 * sb);
         }
         BufferUploader.draw(out.buildOrThrow());
     }
@@ -122,40 +131,39 @@ final class VesselGpuVisuals {
     private static void glowVolume(PoseStack pose, VesselAppearance.Envelope e, double radius, double top, double surface) {
         var out = triangles();
         var matrix = pose.last().pose();
-        int n = 48;
+        int n = VesselCherenkovGlow.N;
         double[] radii = {0, .55, .82, 1};
         float[] alpha = {.72f, .65f, .26f, 0};
         for (double y : new double[]{top, surface - .001}) {
             for (int ring = 0; ring < radii.length - 1; ring++) for (int i = 0; i < n; i++) {
-                double a = -i * Math.PI * 2 / n, b = -(i + 1) * Math.PI * 2 / n;
-                glowTriangle(out, matrix, e, radius, y, radii[ring], a, alpha[ring], radii[ring+1], a, alpha[ring+1], radii[ring+1], b, alpha[ring+1]);
-                glowTriangle(out, matrix, e, radius, y, radii[ring], a, alpha[ring], radii[ring+1], b, alpha[ring+1], radii[ring], b, alpha[ring]);
+                glowTriangle(out, matrix, e, radius, y, radii[ring], i, alpha[ring], radii[ring+1], i, alpha[ring+1], radii[ring+1], i + 1, alpha[ring+1]);
+                glowTriangle(out, matrix, e, radius, y, radii[ring], i, alpha[ring], radii[ring+1], i + 1, alpha[ring+1], radii[ring], i + 1, alpha[ring]);
             }
         }
         for (int i = 0; i < n; i++) {
-            double a = -i * Math.PI * 2 / n, b = -(i + 1) * Math.PI * 2 / n;
-            glowVertex(out, matrix, e, radius, 1, a, 2.02, .10f);
-            glowVertex(out, matrix, e, radius, 1, b, 2.02, .10f);
-            glowVertex(out, matrix, e, radius, 1, b, top, .035f);
-            glowVertex(out, matrix, e, radius, 1, a, 2.02, .10f);
-            glowVertex(out, matrix, e, radius, 1, b, top, .035f);
-            glowVertex(out, matrix, e, radius, 1, a, top, .035f);
+            glowVertex(out, matrix, e, radius, 1, i, 2.02, .10f);
+            glowVertex(out, matrix, e, radius, 1, i + 1, 2.02, .10f);
+            glowVertex(out, matrix, e, radius, 1, i + 1, top, .035f);
+            glowVertex(out, matrix, e, radius, 1, i, 2.02, .10f);
+            glowVertex(out, matrix, e, radius, 1, i + 1, top, .035f);
+            glowVertex(out, matrix, e, radius, 1, i, top, .035f);
         }
         BufferUploader.draw(out.buildOrThrow());
     }
 
     private static void glowTriangle(BufferBuilder out, org.joml.Matrix4f matrix, VesselAppearance.Envelope e,
-                                     double radius, double y, double r1, double a1, float alpha1,
-                                     double r2, double a2, float alpha2, double r3, double a3, float alpha3) {
+                                     double radius, double y, double r1, int a1, float alpha1,
+                                     double r2, int a2, float alpha2, double r3, int a3, float alpha3) {
         glowVertex(out, matrix, e, radius, r1, a1, y, alpha1);
         glowVertex(out, matrix, e, radius, r2, a2, y, alpha2);
         glowVertex(out, matrix, e, radius, r3, a3, y, alpha3);
     }
 
+    /** {@code step} indexes the shared unit-circle table (angle -step*2pi/48). */
     private static void glowVertex(BufferBuilder out, org.joml.Matrix4f matrix, VesselAppearance.Envelope e,
-                                   double radius, double ring, double angle, double y, float alpha) {
-        out.addVertex(matrix, (float)(e.width() * radius * ring * Math.cos(angle)), (float)y,
-                (float)(e.depth() * radius * ring * Math.sin(angle))).setColor(1f, 1f, 1f, alpha)
+                                   double radius, double ring, int step, double y, float alpha) {
+        out.addVertex(matrix, (float)(e.width() * radius * ring * VesselCherenkovGlow.X[step]), (float)y,
+                (float)(e.depth() * radius * ring * VesselCherenkovGlow.Z[step])).setColor(1f, 1f, 1f, alpha)
                 .setUv((float)(radius * ring), (float)y);
     }
 }
