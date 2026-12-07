@@ -61,7 +61,7 @@ shape and layout follow a reference render the owner supplied.
   screws, so there is a border of plate all round it. The shaft is at the
   plate's centre.
 - `handle`: one bronze casting with **one flat front face**. A round hub
-  (1.2" diameter) over the shaft, a short tapered nose cut off square (a flat end 0.32" wide, 0.87" from
+  (1.2" diameter) over the shaft, a short tapered nose cut off square (a flat end 0.32" wide, 0.79" from
   the shaft, facing the selected legend) that is the pointer by its shape alone, and opposite it the casting
   tapers into a long round lever arm that ends 2.5" from the shaft, about
   twice the hub's diameter. On the flat face there is only a shallow ring
@@ -142,10 +142,11 @@ These are text anchors only; the game draws the legends.
   +22.5, +67.5) so the text lies along the arc, parallel to its octagon flat,
   as in the reference. `pos1`, `pos2`, `pos4` are at radius 1.11", h 0.11.
   Every legend lies wholly on the octagon and clear of the nose (whose end is
-  0.87" out). Each has about 0.9" of length on its flat.
+  0.79" out; in the game's font a legend is taller than its `h`, so the gap
+  was set from in-game screenshots). Each has about 0.9" of length on its flat.
   For a two-line legend ("START &" / "HOT STBY") there are two anchors on the
-  same bearing, both h 0.10: `pos3` at radius 1.185" is the first (outer)
-  line and `pos3b` at radius 1.035" the second. A one-line STARTUP goes on
+  same bearing, both h 0.10: `pos3` at radius 1.20" is the first (outer)
+  line and `pos3b` at radius 1.05" the second. A one-line STARTUP goes on
   `pos3` alone. The
   label format has no line break, hence the second anchor. There is **no
   `caption` anchor**: the switch carries no title (the mod's nameplate
@@ -168,8 +169,8 @@ The keyed opening's floor, seen through the notches, is grey metal `6E7276`.
 The mode switch handle is cast bronze `BE8E30` (yellower than a statuary
 bronze, toward the reference), with polished edges `E0B455` and shadowed
 faces `86601F`; the key is brass
-`EFD070` with lighter edges `FAE9A0`. The lock cylinder face is the polished
-bronze with a darker joint round it. The octagon's edge is `4A4A4A`.
+`EFD070` with pale edges `FFF2B4`. The lock cylinder face is the casting's
+bronze with a darker joint round it, so the key's pale edge shows on it. The octagon's edge is `4A4A4A`.
 
 ## Red handle variant: not built
 
@@ -207,8 +208,8 @@ separate indicating lamps.
   from the reference: the plate keeps the family's bright edge and screw heads
   where the reference has plain recessed holes; the lever lies parallel to the
   panel rather than raked outward; the
-  legends are on the mod's four detent bearings. The key is 0.09" thick, about
-  three times a real key, so its edge can be seen from the front. The four
+  legends are on the mod's four detent bearings. The key is 0.12" thick, about
+  four times a real key, so its edge can be seen from the front. The four
   positions and their order are the BWR mode switch's (NRC IN 83-42 names the
   SB-1 as the mode switch of BWR/2 to BWR/5 plants). No logo, nameplate text
   or part number is modelled.
