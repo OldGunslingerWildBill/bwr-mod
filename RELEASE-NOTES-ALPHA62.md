@@ -83,6 +83,7 @@ Read **Upgrade notes / behaviour changes** (near the end) before you load a worl
 ## Instruments
 
 - **Pipe Process Monitor.** A water-line spool with a strap-on radiation detector and an instrument box. Drop it into a water line and it reads the water's temperature, flow (kg/s and gpm) and radiation (the reactor water's activity on lines joined to the vessel, plus the local field). High-radiation (water in the line only) and high-temperature alarms with your own setpoints; CC peripheral `bwr_pipe_monitor` and Networking Wrench signals. Alarms are signals only.
+- **Lube Oil Pipe Monitor.** The same idea for the turbine oil lines: a lube oil pipe spool with an instrument box, a pressure gauge and a thermowell. It passes oil like plain pipe and reads the oil temperature, pressure (psig) and pump flow of the oil equipment its line reaches; a shut valve cuts the run. High oil temperature (default 65 C) and low oil pressure (default 15 psig) flags with your own setpoints; the low-pressure flag is up while the oil pumps are off. CC peripheral `bwr_oil_pipe_monitor` and Networking Wrench signals. Flags are signals only.
 
 ## Performance
 
