@@ -125,20 +125,20 @@ MODE_OCT_A, MODE_OCT_H = 1.30, 0.04   # raised octagonal centre: apothem, height
 MODE_DETENTS = (("pos1", -67.5), ("pos2", -22.5), ("pos3", 22.5), ("pos4", 67.5))  # S/D (shutdown) REFUEL STARTUP RUN; nose bearing, clockwise from 12
 MODE_LABEL_R = 1.11          # legends, tangent to the arc, one per octagon flat
 MODE_LABEL_H = (0.11, 0.10)  # cap height: one-line legends, the two-line legend
-MODE_LABEL_R2 = (1.185, 1.035)  # a two-line legend: pos3 (first line, outer) and pos3b (second line, inner)
+MODE_LABEL_R2 = (1.20, 1.05)  # a two-line legend: pos3 (first line, outer) and pos3b (second line, inner)
 MODE_HUB_R = 0.60            # hub of the casting
-MODE_NOSE = 1.12             # where the nose's two sides would meet, from the shaft
-MODE_NOSE_END = 0.16         # half width of the flat end that cuts the nose off square (ends 0.87 from the shaft)
+MODE_NOSE = 1.00             # where the nose's two sides would meet, from the shaft
+MODE_NOSE_END = 0.16         # half width of the flat end that cuts the nose off square (ends 0.79 from the shaft; the game's font needs the gap to the legends)
 MODE_NECK = (1.20, 0.20)     # where the casting has tapered into the lever: distance from the shaft, half width
 MODE_ARM = 2.50              # lever tip from the shaft (about twice the hub's diameter)
 MODE_ARM_R = 0.17            # lever arm radius
 MODE_BODY_Z = (0.28, 0.72)   # casting bottom and top
 MODE_RING = (0.46, 0.37, 0.02)   # shallow ring round the lock on the flat front: outer, inner radius, height
 MODE_LOCK = (0.08, 0.23, 0.724)  # lock cylinder, flush in the front face: offset toward the nose, radius, face height
-MODE_KEY_T = 0.045           # key half thickness (thicker than a real key so it reads at a distance)
+MODE_KEY_T = 0.06            # key half thickness (thicker than a real key so it reads at a distance)
 # key profile in (along the pointer axis from the cylinder centre, height above the cylinder face)
-MODE_KEY = ((-0.10, -0.01), (0.10, -0.01), (0.10, 0.14), (0.28, 0.25), (0.28, 0.50), (0.16, 0.64),
-            (-0.16, 0.64), (-0.28, 0.50), (-0.28, 0.25), (-0.10, 0.14))
+MODE_KEY = ((-0.10, -0.01), (0.10, -0.01), (0.10, 0.14), (0.32, 0.25), (0.32, 0.50), (0.18, 0.64),
+            (-0.18, 0.64), (-0.32, 0.50), (-0.32, 0.25), (-0.10, 0.14))
 
 PALETTE = {  # spec palette (sRGB)
     "black": ("141414", 0.45),
@@ -153,7 +153,7 @@ PALETTE = {  # spec palette (sRGB)
     "bronze_hi": ("E0B455", 0.30),   # polished edges of the casting
     "bronze_dk": ("86601F", 0.40),   # shank and skirt walls
     "brass": ("EFD070", 0.30),       # the key
-    "brass_hi": ("FAE9A0", 0.25),
+    "brass_hi": ("FFF2B4", 0.25),
 }
 FLAG_RED, FLAG_GREEN = "E02020", "20B040"
 MATS = {}
@@ -756,7 +756,7 @@ def mode_handle(m, sx, sy):
     band(m, ro, z1 + MODE_RING[2], ri, z1 + MODE_RING[2], "bronze_hi")
     walls(m, ri, z1, z1 + MODE_RING[2], "bronze_dk", inward=True)
     cap(m, circle(sx, sy + off, lr + 0.03, 12), z1 + 0.002, "bronze_dk")   # the joint round the plug
-    cap(m, circle(sx, sy + off, lr, 12), lz, "bronze_hi")
+    cap(m, circle(sx, sy + off, lr, 12), lz, "bronze")   # (not the polished colour: the key's pale edge must show on it)
     m.add([(sx - 0.03, sy + off - 0.14, lz + 0.003), (sx + 0.03, sy + off - 0.14, lz + 0.003),
            (sx + 0.03, sy + off + 0.14, lz + 0.003), (sx - 0.03, sy + off + 0.14, lz + 0.003)], "black", want=(0, 0, 1))
     # lever arm: an eight-sided rod out of the taper, slightly slimmer toward its domed tip
