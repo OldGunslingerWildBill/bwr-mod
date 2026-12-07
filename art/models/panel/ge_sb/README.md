@@ -59,8 +59,8 @@ shape and layout follow a reference render the owner supplied.
   1.52", 0.04" high, a corner at 12 o'clock so each detent faces a flat). The
   shaft is at the plate's centre.
 - `handle`: one bronze casting with **one flat front face**. A round hub
-  (1.2" diameter) over the shaft, a short pointed nose (tip 0.95" from the
-  shaft) that is the pointer by its shape alone, and opposite it the casting
+  (1.2" diameter) over the shaft, a short tapered nose cut off square (a flat end 0.32" wide, 0.96" from
+  the shaft, facing the selected legend) that is the pointer by its shape alone, and opposite it the casting
   tapers into a long round lever arm that ends 2.5" from the shaft, about
   twice the hub's diameter. On the flat face there is only a shallow ring
   (0.02" high) and, inside it, the lock cylinder set flush with its dark
@@ -145,8 +145,9 @@ These are text anchors only; the game draws the legends.
   For a two-line legend ("START &" / "HOT STBY") there are two anchors on the
   same bearing: `pos3` at radius 1.36" is the first (outer) line and `pos3b`
   at radius 1.18" the second. A one-line STARTUP goes on `pos3` alone. The
-  label format has no line break, hence the second anchor. `caption` is above
-  the plate (h 0.15, not rotated).
+  label format has no line break, hence the second anchor. There is **no
+  `caption` anchor**: the switch carries no title (the mod's nameplate
+  component does that).
 
 ## Colours
 

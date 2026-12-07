@@ -113,20 +113,21 @@ FP_SELECTOR = (3.5, 4.375)    # rotary_selector 8 x 10 cells (4:5)
 FP_KEY = (3.0, 4.0)           # key_switch 6 x 8 cells (3:4)
 
 # Reactor mode switch (ge_sb_mode_key). An SB-1 with a square escutcheon and a cast bronze
-# key-lock lever handle: round hub with the lock cylinder in its face, a short pointed nose
+# key-lock lever handle: round hub with the lock cylinder in its face, a short blunt nose
 # (the pointer) and a long round lever arm opposite it. Shape and layout follow a reference
 # render the owner supplied ("it sort of looks like this"); nothing is from a dimensioned
 # drawing, the sizes are proportioned to the family's standard plate (README).
 FP_MODE = (4.8, 4.8)         # square: the lever sweeps wider than the plate (11 x 11 cells = the selectors' scale)
 MODE_PLATE = 3.40            # square plate side, shaft at its centre
-MODE_PLATE_TOP = 0.40        # plate's top edge below the footprint's top (room for the caption)
+MODE_PLATE_TOP = 0.40        # plate's top edge below the footprint's top
 MODE_SCREW_IN = 0.27         # corner screws in from each edge
 MODE_OCT_A, MODE_OCT_H = 1.52, 0.04   # raised octagonal centre: apothem, height (a flat per legend)
 MODE_DETENTS = (("pos1", -67.5), ("pos2", -22.5), ("pos3", 22.5), ("pos4", 67.5))  # S/D (shutdown) REFUEL STARTUP RUN; nose bearing, clockwise from 12
 MODE_LABEL_R = 1.27          # legends, tangent to the arc, one per octagon flat
 MODE_LABEL_R2 = (1.36, 1.18) # a two-line legend: pos3 (first line, outer) and pos3b (second line, inner)
 MODE_HUB_R = 0.60            # hub of the casting
-MODE_NOSE = 0.95             # nose tip from the shaft
+MODE_NOSE = 1.25             # where the nose's two sides would meet, from the shaft
+MODE_NOSE_END = 0.16         # half width of the flat end that cuts the nose off square (ends 0.96 from the shaft)
 MODE_NECK = (1.20, 0.20)     # where the casting has tapered into the lever: distance from the shaft, half width
 MODE_ARM = 2.50              # lever tip from the shaft (about twice the hub's diameter)
 MODE_ARM_R = 0.17            # lever arm radius
@@ -734,7 +735,8 @@ def mode_outline():
     q = math.hypot(nw, nd)
     low = 180 - math.degrees(math.atan2(nw, nd)) - math.degrees(math.acos(MODE_HUB_R / q))   # neck tangent
     right = [clock(MODE_HUB_R, up + (low - up) * i / 5) for i in range(6)]
-    return [(0.0, MODE_NOSE)] + right + [(nw, -nd), (-nw, -nd)] + [(-x, y) for x, y in right[::-1]]
+    end = MODE_NOSE - MODE_NOSE_END / math.tan(math.asin(MODE_HUB_R / MODE_NOSE))   # the blunt end's distance
+    return [(-MODE_NOSE_END, end), (MODE_NOSE_END, end)] + right + [(nw, -nd), (-nw, -nd)] + [(-x, y) for x, y in right[::-1]]
 
 
 def mode_handle(m, sx, sy):
@@ -824,7 +826,7 @@ def build_mode_key(preview_on):
         if label_id == "pos3":
             x, y = clock(MODE_LABEL_R2[1], deg)
             px.label("pos3b", sx + x, sy + y, lz, 0.11, rot_deg=-deg)
-    px.label("caption", sx, sy + MODE_PLATE / 2 + 0.20, 0.002, 0.15)
+    # (no caption anchor: the switch carries no title, the mod's nameplate component does that)
     parts = [o_body, o_handle, o_key]
     blender_angles = [-deg for _, deg in MODE_DETENTS] + [0]   # Blender +Z is counter-clockwise on the face
     check_sweep(o_handle, blender_angles, fw, fh)
@@ -848,8 +850,7 @@ def build_mode_key(preview_on):
     pose(0)
     px.preview(os.path.join(out, name), fw, fh, res=res)
     closeup(os.path.join(out, f"{name}_closeup.png"), fw, fh, res=res)
-    words = {"pos1": "S/D", "pos2": "REFUEL", "pos3": "START &", "pos3b": "HOT STBY", "pos4": "RUN",
-             "caption": "REACTOR MODE SWITCH"}
+    words = {"pos1": "S/D", "pos2": "REFUEL", "pos3": "START &", "pos3b": "HOT STBY", "pos4": "RUN"}
     names = {"pos1": "shutdown", "pos2": "refuel", "pos3": "startup", "pos4": "run"}
     for (label_id, deg) in MODE_DETENTS:
         pose(deg)
