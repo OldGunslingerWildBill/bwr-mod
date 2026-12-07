@@ -80,7 +80,7 @@ public final class OilLineNetwork {
         var b = s.getBlock();
         if (b instanceof LubeOilPipeBlock) return Conduit.PIPE;
         if (b instanceof LubeOilValveBlock) return Conduit.VALVE;
-        if (b instanceof TurbineAuxBlock a && a.kind() == TurbineAuxBlock.Kind.OIL_FILTER) return Conduit.FILTER;
+        if (b instanceof TurbineAuxBlock a && a.kind() == TurbineAuxBlock.Kind.OIL_FILTER && a.oilConduit(s)) return Conduit.FILTER; // of a full-size housing only the flange cell
         return Conduit.NONE;
     }
 

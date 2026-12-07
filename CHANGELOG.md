@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: the Oil Filter Housing at full size (3 x 3 x 1)
+
+- **A real-size duplex filter.** The Oil Filter Housing is now three blocks wide, three high and one deep: two 30 inch vertical filter vessels with hinged, swing-bolted covers, a six-port transfer valve between them, a pressure-equalising line with its valve, a vent and a drain valve on each vessel, a differential pressure gauge, inlet and outlet flanges, all on a skid. Modelled in Blender to the proportions of real turbine lube oil duplex filters (TURBINE-AUX.md lists the references and the dimensions matched); nothing copied.
+- **It shows its state.** The transfer valve's red lever points at the vessel in service, which has a green band and lamp (amber on the other), and the cover of the vessel out of service stands open when its slot is empty.
+- **Same function, both placements.** The bottom middle block has the two flanges (inlet on the back, outlet on the front). Its back on a Main Oil Tank, or in-line on a Lube Oil Pipe return line: the rules are those of the old housing at that block. A tank that touches any other block of the housing also counts. Screen, cartridges, hoppers, redstone, panel links and computers work on any of its nine blocks.
+- **Placing and breaking.** The item shows a green outline of the space (red if blocked) and a placement that does not fit is refused with a message. Breaking any block removes the whole housing and drops the housing and both cartridges with their loads.
+- **Old saves.** A one-block housing from an older world loads and works exactly as before, with its cartridges, their loads and the side in service; it can no longer be placed. Right-click it with an Oil Filter Housing item to rebuild it at full size in place (same cartridges and transfer valve, item not used up) when the block on each side and the two rows above are free; otherwise it says so and stays as it is. Nothing converts by itself. Block state: `formed` and `cell` added (`formed=false`, the default, is the old housing); no NBT key added or renamed.
+- Recipes unchanged. The item is now a full-size machine item (size and placement lines in its tooltip).
+- Tests: no existing assertion changed. Three new GameTests in `OilFilterTests` (bolted on a tank it filters; an old one-block save loads, keeps its cartridges and rebuilds in place; breaking any cell drops the block and the cartridges) and one in `OilPipingTests` (in-line on the return line). The turbine auxiliaries client check has two more pictures and checks the full-size housing on the client.
+
 ## Unreleased: the feed pump turbine's lube oil, steam sources and exhaust
 
 - **Lube oil from the main turbine oil system.** A Turbine-Driven Reactor Feed Pump (current model) has two Lube Oil Pipe connections on its console: **supply** (blue) and **drain** (brown). Pipe a Main Oil Tank's suction outlet to the new **Feed Pump Turbine Auxiliary Oil Pump** (`rft_aux_oil_pump`: AC, 15 kW, switched by its screen, redstone, a panel or CC `bwr_rft_aux_oil_pump`), the pump to the supply connection, and the drain into the main turbine's return line upstream of the filter housings.

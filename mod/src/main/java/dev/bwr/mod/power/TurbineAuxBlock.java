@@ -74,7 +74,7 @@ public class TurbineAuxBlock extends BaseEntityBlock {
     }
 
     public Kind kind() { return kind; }
-    @Override protected MapCodec<TurbineAuxBlock> codec() { return CODEC; }
+    @Override protected MapCodec<? extends TurbineAuxBlock> codec() { return CODEC; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, SIDE_B, OFF_OPEN, LIT); }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return Shapes16.FULL; }
@@ -107,6 +107,37 @@ public class TurbineAuxBlock extends BaseEntityBlock {
     public boolean acceptsOilLineOn(BlockState s, Direction face) {
         return kind == Kind.OIL_FILTER && face != null && (face == oilInFace(s) || face == oilOutFace(s));
     }
+
+    /** Whether this block is a conduit of a Lube Oil Pipe run: an Oil Filter Housing (of a full-size one, only the cell with the two flanges). */
+    public boolean oilConduit(BlockState s) { return kind == Kind.OIL_FILTER; }
+
+    /** The position of the block entity of the skid this block belongs to: itself (a cell of a full-size Oil Filter Housing: its controller cell). */
+    public BlockPos rootOf(BlockPos pos, BlockState s) { return pos; }
+
+    /**
+     * The positions that touch the skid with its block entity at {@code root}: its six neighbours in the order of {@link Direction#values()}
+     * (a full-size Oil Filter Housing: those of its controller cell first, then every other position against one of its cells).
+     */
+    public List<BlockPos> touching(BlockPos root, BlockState s) {
+        var out = new java.util.ArrayList<BlockPos>(6);
+        for (Direction d : Direction.values()) out.add(root.relative(d));
+        return out;
+    }
+
+    /** The Oil Filter Housing that has a block at {@code pos} (any cell of a full-size one), or null. Never loads a chunk. */
+    public static TurbineAuxBlockEntity housingAt(Level level, BlockPos pos) {
+        var s = dev.bwr.mod.world.LoadedWorld.state(level, pos);
+        if (s == null || !(s.getBlock() instanceof TurbineAuxBlock b) || b.kind != Kind.OIL_FILTER) return null;
+        BlockPos root = b.rootOf(pos, s);
+        if (!root.equals(pos)) {
+            var rs = dev.bwr.mod.world.LoadedWorld.state(level, root);
+            if (rs == null || rs.getBlock() != b || !root.equals(b.rootOf(root, rs)) || rs.getValue(FACING) != s.getValue(FACING)) return null;
+        }
+        return dev.bwr.mod.world.LoadedWorld.blockEntity(level, root) instanceof TurbineAuxBlockEntity h && !h.isRemoved() ? h : null;
+    }
+
+    /** The redstone reading of a housing's transfer valve (a full-size housing reads every one of its cells). */
+    protected boolean housingPowered(Level level, BlockPos pos, BlockState s) { return level.getBestNeighborSignal(pos) > 0; }
 
     /** The Lube Oil Conditioner's inlet (oil from the tank's suction outlet): its back; its outlet (back to the tank's fill connection) is its front. */
     public Direction conditionerInFace(BlockState s) { return s.getValue(FACING).getOpposite(); }
@@ -226,7 +257,7 @@ public class TurbineAuxBlock extends BaseEntityBlock {
         if (state == old) return;
         dev.bwr.mod.piping.OilLineNetwork.changed(level, pos);
         if (kind == Kind.OIL_FILTER && !level.isClientSide() && !old.is(this) && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
-            be.transferRedstone(level.getBestNeighborSignal(pos) > 0);
+            be.transferRedstone(housingPowered(level, pos, state));
         if (kind == Kind.RFT_OIL_PUMP && !level.isClientSide() && !old.is(this) && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
             be.rftPumpRedstone(level.hasNeighborSignal(pos));
     }
@@ -246,8 +277,8 @@ public class TurbineAuxBlock extends BaseEntityBlock {
         super.neighborChanged(state, level, pos, neighbor, changed, moving);
         attach(level, pos);
         // The housing's transfer valve by redstone: power selects side B, losing it side A; only a change of the power is a command.
-        if (kind == Kind.OIL_FILTER && !level.isClientSide() && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
-            be.transferRedstone(level.getBestNeighborSignal(pos) > 0);
+        if (kind == Kind.OIL_FILTER && !level.isClientSide() && housingAt(level, pos) instanceof TurbineAuxBlockEntity be)
+            be.transferRedstone(housingPowered(level, pos, state));
         // The auxiliary oil pump by redstone: power starts it, losing the power stops it; only a change of the power is a command.
         if (kind == Kind.RFT_OIL_PUMP && !level.isClientSide() && level.getBlockEntity(pos) instanceof TurbineAuxBlockEntity be)
             be.rftPumpRedstone(level.hasNeighborSignal(pos));
@@ -313,9 +344,9 @@ public class TurbineAuxBlock extends BaseEntityBlock {
                 lines.add(BwrText.tr("tooltip.bwr.lube_oil_conditioner.2", "Runs on FE (any face but its two flanges) when you start it. With a clean filter cartridge too, a 20,000 L tank's oil lasts about one refuelling cycle."));
             }
             case OIL_FILTER -> {
-                lines.add(BwrText.tr("tooltip.bwr.oil_filter_housing.1", "Bolts on a Main Oil Tank. A duplex full-flow lube oil filter: sides A and B, one Oil Filter Cartridge each, a transfer valve (an A/B switch on its screen)."));
+                lines.add(BwrText.tr("tooltip.bwr.oil_filter_housing.1", "A full-size duplex lube oil filter: its back flange bolts on a Main Oil Tank. Sides A and B, one Oil Filter Cartridge each, a transfer valve (an A/B switch on its screen)."));
                 lines.add(BwrText.tr("tooltip.bwr.oil_filter_housing.2", "A clean cartridge makes the tank's oil last ten times as long. With the slot empty, or the cartridge full, the oil goes round it."));
-                lines.add(BwrText.tr("tooltip.bwr.oil_filter_housing.3", "Or in-line in a Lube Oil Pipe run on a tank's discharge: inlet on its back, outlet on its front. The transfer valve is the A/B switch on its screen: the other side can be changed while the plant runs."));
+                lines.add(BwrText.tr("tooltip.bwr.oil_filter_housing.3", "Or in-line in a Lube Oil Pipe run on a tank's return line: inlet flange on the back of its bottom middle block, outlet on the front. Right-click an old one-block housing with this item to rebuild it at full size."));
             }
             case RFT_OIL_PUMP -> {
                 lines.add(BwrText.tr("tooltip.bwr.rft_aux_oil_pump.1", "The feed pump turbine's AC auxiliary oil pump. Lube Oil Pipe: suction on its back from a Main Oil Tank's suction outlet, discharge on its front to the turbine's oil supply connection (blue)."));

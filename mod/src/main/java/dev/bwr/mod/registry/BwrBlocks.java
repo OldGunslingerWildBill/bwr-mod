@@ -677,7 +677,7 @@ public final class BwrBlocks {
             BLOCKS.register("generator_cooling_skid", () -> new dev.bwr.mod.power.TurbineAuxBlock(machine(), dev.bwr.mod.power.TurbineAuxBlock.Kind.GEN_COOLING));
     /** The duplex full-flow filter housing that mounts against a Main Oil Tank and takes one Oil Filter Cartridge (TURBINE-AUX.md). */
     public static final DeferredBlock<dev.bwr.mod.power.TurbineAuxBlock> OIL_FILTER_HOUSING =
-            BLOCKS.register("oil_filter_housing", () -> new dev.bwr.mod.power.TurbineAuxBlock(machine(), dev.bwr.mod.power.TurbineAuxBlock.Kind.OIL_FILTER));
+            BLOCKS.register("oil_filter_housing", () -> new dev.bwr.mod.power.OilFilterHousingBlock(machine()));
     /** The side-stream oil cleanup plant for a Main Oil Tank: a centrifuge and a vacuum dehydrator on one skid (TURBINE-AUX.md). */
     public static final DeferredBlock<dev.bwr.mod.power.TurbineAuxBlock> LUBE_OIL_CONDITIONER =
             BLOCKS.register("lube_oil_conditioner", () -> new dev.bwr.mod.power.TurbineAuxBlock(machine(), dev.bwr.mod.power.TurbineAuxBlock.Kind.CONDITIONER));

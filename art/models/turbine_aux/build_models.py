@@ -470,6 +470,215 @@ HOUSING = {label: filter_housing(label, side_a, off_open)
            for label, side_a, off_open in (('a_closed', True, False), ('a_open', True, True), ('b_closed', False, False), ('b_open', False, True))}
 
 
+# ---- oil filter housing, full size (TURBINE-AUX.md, "The full-size duplex filter"): a duplex full-flow turbine lube oil filter three blocks
+# wide, three high and one deep, authored facing NORTH in the cells x 0..3, y 0..3, z 0..1; the controller cell is the bottom middle one
+# (1, 0, 0), which carries both oil flanges at its pipe centre (1.5, 0.5): the inlet on the back (+Z), the outlet on the front (-Z).
+# Proportions after real equipment (the references are listed in TURBINE-AUX.md): two 30 inch (0.76 m) vertical filter vessels 67 inches
+# (1.70 m) apart, 106 inches (2.69 m) over all, with 8 inch (0.22 m) pipework and a cover top 84 inches (2.14 m) above the floor (a vessel
+# for 40 inch elements); a vertical six-port transfer valve between them (the clean outlet tier below, the dirty inlet tier above), its
+# lever on top pointing at the vessel in service; hinged covers held by swing bolts; a pressure-equalising (fill) line with a small valve
+# across the front; a vent valve on each vessel into a common vent return line with a sight flow glass; a drain valve under each vessel;
+# a differential pressure gauge across the two tiers; all on one skid with a drip pan. Vessel A is on the left seen from the front (+X).
+# The in-service vessel has a green band and lamp, the other an amber one; with its cartridge slot empty the off-service vessel's cover
+# stands open on its hinge with its swing bolts dropped. Four baked models, as for the one-block housing.
+BIG_R, BIG_XB, BIG_XA = .381, .65, 2.35
+
+
+def ball(scene, name, centre, radius, mat, segments=12, rings=6):
+    """A small sphere (a pipe bend's elbow), game coordinates."""
+    cx, cy, cz = centre
+    vs = [(cx, cy - radius, cz)]
+    for i in range(1, rings):
+        a = -math.pi / 2 + i * math.pi / rings
+        for t in range(segments):
+            b = t * math.tau / segments
+            vs.append((cx + radius * math.cos(a) * math.cos(b), cy + radius * math.sin(a), cz + radius * math.cos(a) * math.sin(b)))
+    vs.append((cx, cy + radius, cz))
+    top = len(vs) - 1
+    fs = [(0, 1 + (t + 1) % segments, 1 + t) for t in range(segments)]
+    for i in range(rings - 2):
+        r0, r1 = 1 + i * segments, 1 + (i + 1) * segments
+        fs += [(r0 + t, r0 + (t + 1) % segments, r1 + (t + 1) % segments, r1 + t) for t in range(segments)]
+    r0 = 1 + (rings - 2) * segments
+    fs += [(r0 + t, r0 + (t + 1) % segments, top) for t in range(segments)]
+    return mesh_object(scene, name, vs, fs, mat)
+
+
+def pipe_run(scene, name, points, radius, mat, segments=12):
+    """A small-bore line through the given points (game coordinates), an elbow at every bend."""
+    for a, b in zip(points, points[1:]):
+        cyl(scene, name, a, b, radius, mat, segments)
+    for p in points[1:-1]:
+        ball(scene, name + ' elbow', p, radius * 1.25, mat, 8, 4)
+
+
+def big_flange(scene, name, z, out):
+    """The inlet or outlet flange on the controller cell's face, the mate of the Lube Oil Pipe's machine flange (as housing_flange, at x 1.5)."""
+    p, d = Vector((1.5, .5, z)), Vector((0, 0, out))
+    sleeve(scene, name + ' flange', p - d * .105, p - d * .015, .25, .10, STEEL)
+    sleeve(scene, name + ' gasket', p - d * .015, p, .245, .20, DARK)
+    sleeve(scene, name + ' band', p - d * .085, p - d * .045, .257, .24, BROWN)
+    for i in range(4):
+        a = (i + .5) * math.tau / 4
+        c = p + .219 * Vector((math.cos(a), math.sin(a), 0))
+        bolt(scene, name + ' stud ' + str(i), c - d * .15, c - d * .005, .022)
+
+
+def big_vessel(scene, x, ch, in_service, lid_open):
+    R, z = BIG_R, .5
+    for dx in (-.27, .27):
+        for dz in (-.27, .27):
+            box(scene, 'vessel leg', (x + dx - .03, .08, z + dz - .03), (x + dx + .03, .45, z + dz + .03), GREY)
+            box(scene, 'vessel leg foot', (x + dx - .06, .08, z + dz - .06), (x + dx + .06, .10, z + dz + .06), STEEL)
+    for (y0, r0), (y1, r1) in zip(((.24, .14), (.28, .27), (.33, .35)), ((.28, .27), (.33, .35), (.38, R))):
+        cone(scene, 'vessel bottom head', (x, y0, z), (x, y1, z), r0, r1, BODY, 32)
+    cyl(scene, 'filter vessel shell', (x, .38, z), (x, 1.86, z), R, BODY, 32)
+    sleeve(scene, 'vessel girth seam', (x, 1.08, z), (x, 1.11, z), R + .008, R - .02, STEEL, 32)
+    sleeve(scene, 'service band', (x, 1.62, z), (x, 1.68, z), R + .012, R - .02, GREENBAND if in_service else AMBER, 32)
+    sleeve(scene, 'vessel body flange', (x, 1.83, z), (x, 1.90, z), R + .055, R - .02, STEEL, 32)
+    for s in (-1, 1):
+        box(scene, 'vessel lifting lug', (x + s * (R - .01) - .02, 1.70, z - .05), (x + s * (R - .01) + .02, 1.80, z + .05), STEEL)
+    # the letter plate, the service lamp and the name plate on the front
+    zf = z - R
+    box(scene, 'letter plate', (x - .17, 1.20, zf - .012), (x + .17, 1.56, zf + .06), DARK)
+    letter_front(scene, ch, x, 1.38, zf - .012, .042, .012)
+    sleeve(scene, 'service lamp bezel', (x, 1.76, zf + .03), (x, 1.76, zf - .03), .055, .04, STEEL, 12)
+    cyl(scene, 'service lamp', (x, 1.76, zf + .03), (x, 1.76, zf - .042), .04, GREENLAMP if in_service else AMBERLAMP, 12)
+    box(scene, 'vessel name plate', (x - .09, .92, zf - .006), (x + .09, 1.0, zf + .03), YELLOW)
+    # the drain: out of the bottom head, forward to a drain valve over the drip pan
+    pipe_run(scene, 'vessel drain line', ((x, .26, z), (x, .17, z), (x, .17, .20)), .028, STEEL)
+    cyl(scene, 'drain valve body', (x, .17, .25), (x, .17, .17), .045, STEEL, 12)
+    cyl(scene, 'drain valve stem', (x, .17, .21), (x, .25, .21), .012, STEEL, 8)
+    box(scene, 'drain valve handle', (x - .07, .25, .195), (x + .07, .265, .225), YELLOW)
+    # the cover: hinged at the back, held by twelve swing bolts in slotted lugs
+    hz, hy, reach, top = z + R + .06, 1.925, R + .06, R + .055
+    box(scene, 'cover hinge bracket', (x - .09, 1.80, hz - .035), (x + .09, 1.925, hz + .03), STEEL)
+    cyl(scene, 'cover hinge pin', (x - .11, hy, hz), (x + .11, hy, hz), .018, DARK, 8)
+    phi = math.radians(70)
+    if lid_open:
+        centre, normal = Vector((x, hy, hz)) + reach * Vector((0, math.sin(phi), -math.cos(phi))), Vector((0, math.cos(phi), math.sin(phi)))
+        sleeve(scene, 'vessel rim', (x, 1.90, z), (x, 1.915, z), R + .02, R - .03, DARK, 32)
+        cyl(scene, 'empty bore', (x, 1.895, z), (x, 1.903, z), R - .028, DARK, 32)
+    else:
+        centre, normal = Vector((x, hy, z)), Vector((0, 1, 0))
+    at = lambda h: tuple(centre + normal * h)
+    cyl(scene, 'vessel cover', at(-.022), at(.03), top, STEEL, 32)
+    for (h0, r0), (h1, r1) in zip(((.03, R + .01), (.085, .30), (.125, .18)), ((.085, .30), (.125, .18), (.14, .06))):
+        cone(scene, 'vessel cover dome', at(h0), at(h1), r0, r1, BODY, 32)
+    cyl(scene, 'cover lifting eye', at(.135), at(.165), .035, STEEL, 8)
+    for i in range(12):
+        a = (i + .5) * math.tau / 12
+        ca, sa = math.cos(a), math.sin(a)
+        if abs(sa) > .96 and sa > 0:
+            continue  # the hinge is here
+        px, pz = x + (R + .075) * ca, z + (R + .075) * sa
+        box(scene, 'swing bolt lug', (px - .018, 1.775, pz - .018), (px + .018, 1.83, pz + .018), STEEL)
+        if lid_open:
+            ox, oz = x + (R + .10) * ca, z + (R + .10) * sa
+            bolt(scene, 'swing bolt (dropped)', (px, 1.80, pz), (ox, 1.60, oz), .012)
+            bolt(scene, 'swing bolt nut', (ox, 1.60, oz), (ox + .012 * ca, 1.57, oz + .012 * sa), .022)
+        else:
+            bolt(scene, 'swing bolt', (px, 1.80, pz), (px, 1.985, pz), .012)
+            bolt(scene, 'swing bolt nut', (px, 1.955, pz), (px, 1.99, pz), .024)
+            box(scene, 'cover bolt lug', (px - .02, 1.925, pz - .02), (px + .02, 1.955, pz + .02), STEEL)
+
+
+def big_filter_housing(label, side_a, off_open):
+    scene = new_scene('BWR | oil filter housing big ' + label)
+    R, z = BIG_R, .5
+    # the skid: two channels, cross members and a drip pan
+    for z0, z1 in ((.06, .14), (.86, .94)):
+        box(scene, 'skid channel', (.10, 0, z0), (2.90, .08, z1), GREY)
+    for x in (.12, .98, 1.94, 2.80):
+        box(scene, 'skid cross member', (x, 0, .14), (x + .08, .08, .86), GREY)
+    box(scene, 'drip pan', (.14, .03, .14), (2.86, .05, .86), BODY)
+    for x in (.16, 2.84):
+        for zz in (.10, .90):
+            bolt(scene, 'anchor bolt', (x, .08, zz), (x, .11, zz), .02)
+    big_vessel(scene, BIG_XA, 'A', side_a, off_open and not side_a)
+    big_vessel(scene, BIG_XB, 'B', not side_a, off_open and side_a)
+    # the six-port transfer valve: one vertical body, the outlet tier at y .5 and the inlet tier at y 1.25
+    box(scene, 'transfer valve pedestal', (1.40, .08, .40), (1.60, .28, .60), GREY)
+    cyl(scene, 'transfer valve bottom cover', (1.5, .27, z), (1.5, .31, z), .195, STEEL, 24)
+    cyl(scene, 'transfer valve body', (1.5, .31, z), (1.5, 1.46, z), .17, BODY, 24)
+    sleeve(scene, 'transfer valve body joint', (1.5, .85, z), (1.5, .90, z), .20, .15, STEEL, 24)
+    cyl(scene, 'transfer valve bonnet flange', (1.5, 1.46, z), (1.5, 1.51, z), .20, RED, 24)
+    cyl(scene, 'transfer valve bonnet', (1.5, 1.51, z), (1.5, 1.58, z), .11, RED, 16)
+    for i in range(8):
+        a = (i + .5) * math.tau / 8
+        bolt(scene, 'bonnet bolt', (1.5 + .165 * math.cos(a), 1.51, z + .165 * math.sin(a)), (1.5 + .165 * math.cos(a), 1.535, z + .165 * math.sin(a)), .016)
+    for y in (.5, 1.25):
+        for s in (-1, 1):
+            cyl(scene, 'vessel branch', (1.5 + s * .16, y, z), (1.5 + s * (.85 - R + .02), y, z), .11, BODY, 20)
+            sleeve(scene, 'branch flange', (1.5 + s * .29, y, z), (1.5 + s * .34, y, z), .16, .10, STEEL, 20)
+            for i in range(8):
+                a = i * math.tau / 8
+                bolt(scene, 'branch flange bolt', (1.5 + s * .275, y + .135 * math.cos(a), z + .135 * math.sin(a)), (1.5 + s * .355, y + .135 * math.cos(a), z + .135 * math.sin(a)), .012)
+    # the position plate, the stem and the lever: it points at the vessel in service (A at +X, B at -X)
+    cyl(scene, 'position plate', (1.5, 1.58, z), (1.5, 1.60, z), .20, STEEL, 24)
+    letter_top(scene, 'A', 1.5 + .13, z + .05, 1.60, .013, .008)
+    letter_top(scene, 'B', 1.5 - .13, z + .05, 1.60, .013, .008)
+    for s in (-1, 1):
+        bolt(scene, 'lever stop', (1.5 + s * .06, 1.60, z - .17), (1.5 + s * .06, 1.66, z - .17), .016)
+    cyl(scene, 'transfer valve stem', (1.5, 1.58, z), (1.5, 1.70, z), .03, STEEL, 12)
+    cyl(scene, 'lever boss', (1.5, 1.65, z), (1.5, 1.725, z), .06, STEEL, 12)
+    sign = 1 if side_a else -1
+    # A is at +X (left from the front): the lever leans forward and toward it; B is at -X. The two positions are 90 degrees apart.
+    tip = (1.5 + sign * .283, 1.6875, z - .283)
+    yaw_box(scene, 'transfer lever', ((1.5 + tip[0]) / 2, 1.6875, (z + tip[2]) / 2), (.20, .0175, .022), -sign * 45, RED)
+    cyl(scene, 'lever grip', tip, (tip[0] + sign * .085, 1.6875, tip[2] - .085), .03, YELLOW, 12)
+    # the outlet nozzle to the front flange; the inlet from the back flange, up a riser behind the valve into the upper tier
+    cyl(scene, 'outlet nozzle', (1.5, .5, z - .15), (1.5, .5, .015), .156, BODY)
+    sleeve(scene, 'outlet weld collar', (1.5, .5, .16), (1.5, .5, .20), .166, .15, STEEL)
+    cyl(scene, 'inlet nozzle', (1.5, .5, .985), (1.5, .5, .86), .156, BODY)
+    cone(scene, 'inlet reducer', (1.5, .5, .86), (1.5, .5, .80), .156, .11, BODY)
+    ball(scene, 'inlet elbow', (1.5, .5, .80), .125, BODY, 16, 8)
+    cyl(scene, 'inlet riser', (1.5, .5, .80), (1.5, 1.25, .80), .11, BODY, 20)
+    ball(scene, 'inlet elbow', (1.5, 1.25, .80), .125, BODY, 16, 8)
+    cyl(scene, 'inlet riser to valve', (1.5, 1.25, .80), (1.5, 1.25, .64), .11, BODY, 20)
+    sleeve(scene, 'riser flange', (1.5, .84, .80), (1.5, .89, .80), .155, .10, STEEL, 20)
+    big_flange(scene, 'inlet', 1.0, 1)
+    big_flange(scene, 'outlet', 0.0, -1)
+    # the differential pressure gauge on the front of the valve, an impulse line to each tier
+    box(scene, 'gauge bracket', (1.47, .87, .28), (1.53, .93, .35), GREY)
+    cyl(scene, 'differential pressure gauge case', (1.5, .90, .30), (1.5, .90, .235), .10, YELLOW, 20)
+    cyl(scene, 'gauge dial', (1.5, .90, .235), (1.5, .90, .228), .085, PALE, 20)
+    box(scene, 'gauge needle', (1.495, .90, .222), (1.505, .965, .228), RED)
+    cyl(scene, 'gauge needle hub', (1.5, .90, .228), (1.5, .90, .220), .014, DARK, 8)
+    pipe_run(scene, 'impulse line (inlet tier)', ((1.42, .93, .28), (1.34, .93, .28), (1.34, 1.25, .28), (1.34, 1.25, .40)), .013, STEEL, 8)
+    pipe_run(scene, 'impulse line (outlet tier)', ((1.58, .93, .28), (1.72, .93, .28), (1.72, .5, .28), (1.72, .5, .40)), .013, STEEL, 8)
+    box(scene, 'transfer valve name plate', (1.44, 1.05, .327), (1.56, 1.13, .335), YELLOW)
+    # the pressure-equalising (fill) line across the front, vessel to vessel, with its small valve
+    ex = math.sqrt(R * R - .26 * .26)
+    cyl(scene, 'equalising line', (BIG_XB + ex - .01, 1.52, .24), (BIG_XA - ex + .01, 1.52, .24), .022, STEEL, 10)
+    cyl(scene, 'equalising valve body', (1.44, 1.52, .24), (1.56, 1.52, .24), .045, STEEL, 12)
+    cyl(scene, 'equalising valve bonnet', (1.5, 1.52, .24), (1.5, 1.52, .15), .022, STEEL, 8)
+    sleeve(scene, 'equalising valve handwheel', (1.5, 1.52, .155), (1.5, 1.52, .14), .065, .045, RED, 12)
+    box(scene, 'handwheel spoke', (1.44, 1.513, .142), (1.56, 1.527, .153), RED)
+    box(scene, 'handwheel spoke', (1.493, 1.46, .142), (1.507, 1.58, .153), RED)
+    # the vents: a nozzle and a valve on each vessel, a crossover above the transfer lever, one return line down the back with a sight glass
+    for s, vx in ((-1, BIG_XB), (1, BIG_XA)):
+        rx = vx - s * (R + .09)
+        pipe_run(scene, 'vent line', ((vx - s * (R - .01), 1.75, z), (rx, 1.75, z), (rx, 2.45, z)), .02, STEEL, 8)
+        cyl(scene, 'vent valve body', (rx, 2.08, z), (rx, 2.18, z), .04, STEEL, 12)
+        cyl(scene, 'vent valve stem', (rx, 2.13, z), (rx, 2.13, z - .07), .01, STEEL, 8)
+        box(scene, 'vent valve handle', (rx - .06, 2.122, z - .085), (rx + .06, 2.138, z - .065), RED)
+    pipe_run(scene, 'vent crossover', ((BIG_XB + R + .09, 2.45, z), (1.72, 2.45, z), (BIG_XA - R - .09, 2.45, z)), .02, STEEL, 8)
+    pipe_run(scene, 'vent return line', ((1.72, 2.45, z), (1.72, 2.45, .93), (1.72, .06, .93)), .02, STEEL, 8)
+    cyl(scene, 'vent sight flow glass', (1.72, 1.36, .93), (1.72, 1.50, .93), .045, GLASS, 12)
+    for y in (1.34, 1.50):
+        cyl(scene, 'sight glass collar', (1.72, y, .93), (1.72, y + .02, .93), .052, STEEL, 12)
+    for y in (.60, 2.0):
+        box(scene, 'vent line clip', (1.60, y, .90), (1.74, y + .03, .94), GREY)
+    export_scene(scene, 'oil_filter_housing_big_' + label + '.json', {'size': [3, 3, 1], 'controller': [1, 0, 0], 'ports': [
+        {'role': 'OIL_IN', 'cell': [1, 0, 0], 'face': 'south', 'pipe': 'oil'}, {'role': 'OIL_OUT', 'cell': [1, 0, 0], 'face': 'north', 'pipe': 'oil'}]})
+    return scene
+
+
+BIG_HOUSING = {label: big_filter_housing(label, side_a, off_open)
+               for label, side_a, off_open in (('a_closed', True, False), ('a_open', True, True), ('b_closed', False, False), ('b_open', False, True))}
+
+
 # ---- lube oil conditioner: a side-stream oil cleanup skid. Oil comes in on the back (+Z) into a horizontal disc-stack centrifuge
 # (coalescer) that a motor drives, goes up and over into a vertical vacuum dehydrator column (sight glass, vacuum line to a vacuum pump
 # and a cold trap) and leaves on the front (-Z). A flange with a brown band on each of those two faces at the pipe centre (0.5, 0.5);
@@ -685,6 +894,11 @@ if '--no-preview' not in __import__('sys').argv:
     preview(pair, 'lube_oil_conditioner_lit.png', [(0, 0, 0), (0, 0, 0)], eye=(-1.5, 2.2, 1.4))
     preview(pair, 'lube_oil_conditioner_lit_close.png', [(0, 0, 0), (0, 0, 0)], size=(1100, 700), eye=(-.25, 1.6, .8), focus=(.13, .53, .585), zoom=.5)
     preview(pair[:1], 'lube_oil_conditioner_close.png', [(0, 0, 0)], size=(1100, 700), eye=(-.25, 1.6, .8), focus=(.13, .53, .585), zoom=.5)
+    big = [named('oil filter housing big ' + n) for n in ('a_closed', 'a_open', 'b_closed', 'b_open')]
+    preview(big[:1], 'oil_filter_housing_big.png', [(0, 0, 0)], eye=(-1.2, 2.4, 1.0))
+    preview(big[:1], 'oil_filter_housing_big_back.png', [(0, 0, 0)], eye=(1.4, -2.3, 1.1))
+    preview(big, 'oil_filter_housing_big_states.png', [(0, 0, 0), (-3.4, 0, 0), (-6.8, 0, 0), (-10.2, 0, 0)], size=(2600, 700), eye=(-0.6, 2.4, 1.2))
+    preview(big[1:2], 'oil_filter_housing_big_top.png', [(0, 0, 0)], size=(1400, 800), eye=(-0.2, 1.3, 2.2))
     states = [named('oil filter housing ' + n) for n in ('a_closed', 'a_open', 'b_closed', 'b_open')]
     preview(states, 'oil_filter_housing_states.png', [(0, 0, 0), (-1.3, 0, 0), (-2.6, 0, 0), (-3.9, 0, 0)], size=(1900, 560), eye=(-0.9, 2.2, 1.5))
     preview(states[:2] + states[2:3], 'oil_filter_housing_levers.png', [(0, 0, 0), (-1.3, 0, 0), (-2.6, 0, 0)], size=(1900, 700), eye=(-0.1, 1.2, 2.6))

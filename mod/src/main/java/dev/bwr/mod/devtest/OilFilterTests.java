@@ -280,6 +280,178 @@ public final class OilFilterTests {
         });
     }
 
+    // ------------------------------------------------------------------ the full-size housing (3 wide, 3 high, 1 deep)
+
+    private static dev.bwr.mod.power.OilFilterHousingBlock big() { return (dev.bwr.mod.power.OilFilterHousingBlock) BwrBlocks.OIL_FILTER_HOUSING.get(); }
+
+    /** The cells of a housing facing south with its controller (bottom middle) at {@code root}. */
+    private static Iterable<BlockPos> cells(BlockPos root) { return BlockPos.betweenClosed(root.offset(-1, 0, 0), root.offset(1, 2, 0)); }
+
+    private static int formedCells(TurbineAuxTests.Fx f, BlockPos root) {
+        int n = 0;
+        for (var p : cells(root)) {
+            var s = f.l.getBlockState(p);
+            if (s.is(big()) && s.getValue(dev.bwr.mod.power.OilFilterHousingBlock.FORMED)) n++;
+        }
+        return n;
+    }
+
+    private static java.util.List<net.minecraft.world.entity.item.ItemEntity> drops(TurbineAuxTests.Fx f, BlockPos root, net.minecraft.world.item.Item item) {
+        return f.l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(root).inflate(4), e -> e.getItem().is(item));
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwraux", timeoutTicks = 200)
+    public static void theFullSizeHousingBoltedOnATankFilters(GameTestHelper h) {
+        run(h, 82600, f -> {
+            var tank = train(f);
+            f.tick(f.gen, 40);
+            double bare = lost(f, tank, 1200);
+            h.assertTrue(bare > 45 && bare < 65, "a minute at rated pressure and cool oil costs about 54 L unfiltered: " + bare);
+            // Its bottom middle cell behind the tank, its back (the inlet flange) on the tank.
+            var root = tank.getBlockPos().relative(Direction.SOUTH);
+            h.assertTrue(big().build(f.l, root, Direction.SOUTH), "the full-size housing fits behind the tank");
+            h.assertTrue(formedCells(f, root) == 9, "nine cells: three wide, three high, one deep");
+            int entities = 0;
+            for (var p : cells(root)) if (f.l.getBlockEntity(p) != null) entities++;
+            var housing = (TurbineAuxBlockEntity) f.l.getBlockEntity(root);
+            h.assertTrue(entities == 1 && housing != null, "one block entity, in the bottom middle cell: " + entities);
+            for (var p : cells(root)) h.assertTrue(TurbineAuxBlock.housingAt(f.l, p) == housing, "every cell answers for the housing: " + p);
+            h.assertTrue(housing.tank() == tank && tank.oilFilter() == housing, "the housing's inlet flange is on the tank and the tank has it");
+            housing.cartridgeSlot().setStackInSlot(0, cartridge(0));
+            double filtered = lost(f, tank, 1200);
+            h.assertTrue(filtered > 0 && filtered < bare * 0.13 && filtered > bare * 0.07,
+                    "the same minute through a clean cartridge costs a tenth: " + filtered + " L against " + bare + " L");
+            h.assertTrue(housing.filterLoad() > 0 && f.gen.aux().filterHousing, "the cartridge loaded and the train reports the housing");
+            // The transfer valve and the cover show on the controller cell's state, which stays formed.
+            housing.cartridgeSlot().setStackInSlot(1, cartridge(0));
+            housing.selectSide(true);
+            var s = f.l.getBlockState(root);
+            h.assertTrue(big().isController(s) && s.getValue(TurbineAuxBlock.SIDE_B) && s.getValue(TurbineAuxBlock.OFF_OPEN) == false, "side B in service shows on the formed housing: " + s);
+            // Hoppers and pipes reach it on any cell; redstone on any cell throws the valve.
+            var top = root.offset(1, 2, 0);
+            var handler = f.l.getCapability(Capabilities.ItemHandler.BLOCK, top, Direction.UP);
+            h.assertTrue(handler != null && handler.getSlots() == 2, "a far cell gives the housing's two slots to a hopper");
+            f.l.setBlock(top.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            housing.selectSide(false);
+            f.l.setBlock(top.east(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            h.assertTrue(housing.sideBInService(), "redstone on a far cell selects side B");
+            f.l.setBlock(top.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            h.assertTrue(!housing.sideBInService(), "and losing it side A");
+            // Shifted one block along the tank: the flange is no longer on it, but the housing still stands against the tank and serves it.
+            housing.cartridgeSlot().setStackInSlot(0, ItemStack.EMPTY);
+            housing.cartridgeSlot().setStackInSlot(1, ItemStack.EMPTY);
+            f.l.removeBlock(root, false);
+            h.assertTrue(formedCells(f, root) == 0 && tank.oilFilter() == null, "removed, every cell is gone and the tank has no filter");
+            h.assertTrue(big().build(f.l, root.east(), Direction.SOUTH), "it fits one block along");
+            var shifted = (TurbineAuxBlockEntity) f.l.getBlockEntity(root.east());
+            h.assertTrue(shifted.tank() == tank && tank.oilFilter() == shifted, "a housing with any cell against the tank is that tank's");
+            // No room: something in the way of one cell, and nothing is placed.
+            f.l.removeBlock(root.east(), false);
+            f.l.setBlock(root.offset(1, 2, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            h.assertTrue(!big().canPlaceAt(f.l, null, root, Direction.SOUTH) && !big().build(f.l, root, Direction.SOUTH) && f.l.getBlockState(root).isAir(),
+                    "with a block in the way the housing does not fit and nothing is placed");
+        });
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwraux", timeoutTicks = 200)
+    public static void anOldOneBlockHousingLoadsKeepsItsCartridgesAndRebuildsInPlace(GameTestHelper h) {
+        run(h, 82700, f -> {
+            var tank = train(f);
+            // The block state as a world saved before the full-size housing wrote it: no formed, no cell.
+            var saved = new net.minecraft.nbt.CompoundTag();
+            saved.putString("Name", "bwr:oil_filter_housing");
+            var props = new net.minecraft.nbt.CompoundTag();
+            props.putString("facing", "south");
+            props.putString("side_b", "true");
+            props.putString("off_open", "false");
+            props.putString("lit", "false");
+            saved.put("Properties", props);
+            var state = net.minecraft.world.level.block.state.BlockState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
+            h.assertTrue(state.is(big()) && !state.getValue(dev.bwr.mod.power.OilFilterHousingBlock.FORMED) && state.getValue(TurbineAuxBlock.FACING) == Direction.SOUTH
+                    && state.getValue(TurbineAuxBlock.SIDE_B), "an old save's block state loads as the one-block housing: " + state);
+            h.assertTrue(big().defaultBlockState().getValue(dev.bwr.mod.power.OilFilterHousingBlock.FORMED) == false, "and the one-block form is the default state");
+            // Its block entity as saved: two cartridges with their loads, side B in service.
+            var donor = housing(f, tank);
+            donor.cartridgeSlot().setStackInSlot(0, cartridge(0.3));
+            donor.cartridgeSlot().setStackInSlot(1, cartridge(0.6));
+            donor.selectSide(true);
+            var tag = donor.saveWithoutMetadata(f.l.registryAccess());
+            donor.cartridgeSlot().setStackInSlot(0, ItemStack.EMPTY);
+            donor.cartridgeSlot().setStackInSlot(1, ItemStack.EMPTY);
+            var at = donor.getBlockPos();
+            f.l.removeBlock(at, false);
+            f.l.setBlock(at, state, 3);
+            var housing = (TurbineAuxBlockEntity) f.l.getBlockEntity(at);
+            housing.loadWithComponents(tag, f.l.registryAccess());
+            h.assertTrue(housing.hasCartridge(0) && housing.hasCartridge(1) && Math.abs(housing.filterLoad(0) - 0.3) < 1e-9 && Math.abs(housing.filterLoad(1) - 0.6) < 1e-9
+                    && housing.sideBInService(), "loaded: both cartridges with their loads, side B in service");
+            h.assertTrue(housing.tank() == tank && tank.oilFilter() == housing, "the one-block housing still serves its tank");
+            f.tick(f.gen, 40);
+            double before = housing.filterLoad(1);
+            double loss = lost(f, tank, 600);
+            h.assertTrue(housing.filterLoad(1) > before && Math.abs(housing.filterLoad(0) - 0.3) < 1e-9 && loss > 0 && loss < 10, "and still filters on side B: lost " + loss + " L in half a minute");
+            // Rebuilt at full size in place with the housing item: first with something in the way (it stays as it is), then with room.
+            var player = h.makeMockPlayer(GameType.SURVIVAL);
+            var stack = new ItemStack(BwrItems.OIL_FILTER_HOUSING.get(), 1);
+            var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
+            f.l.setBlock(at.offset(-1, 1, 0), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            f.l.getBlockState(at).useItemOn(stack, f.l, player, InteractionHand.MAIN_HAND, hit);
+            h.assertTrue(formedCells(f, at) == 0 && f.l.getBlockEntity(at) == housing && housing.hasCartridge(0) && housing.hasCartridge(1) && housing.sideBInService()
+                    && tank.oilFilter() == housing, "with no room it stays the working one-block housing, cartridges in");
+            f.l.setBlock(at.offset(-1, 1, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            double a = housing.filterLoad(0), b = housing.filterLoad(1);
+            f.l.getBlockState(at).useItemOn(stack, f.l, player, InteractionHand.MAIN_HAND, hit);
+            var rebuilt = (TurbineAuxBlockEntity) f.l.getBlockEntity(at);
+            h.assertTrue(formedCells(f, at) == 9 && big().isController(f.l.getBlockState(at)) && f.l.getBlockState(at).getValue(TurbineAuxBlock.FACING) == Direction.SOUTH,
+                    "with room it is the full-size housing, its old block the bottom middle cell, facing as it did");
+            h.assertTrue(rebuilt == housing && rebuilt.hasCartridge(0) && rebuilt.hasCartridge(1) && rebuilt.filterLoad(0) == a && rebuilt.filterLoad(1) == b && rebuilt.sideBInService(),
+                    "the same block entity: both cartridges, their loads and side B kept");
+            h.assertTrue(stack.getCount() == 1, "the item is not used up");
+            h.assertTrue(drops(f, at, BwrItems.OIL_FILTER_CARTRIDGE.get()).isEmpty() && drops(f, at, BwrItems.OIL_FILTER_HOUSING.get()).isEmpty(), "nothing was dropped on the way");
+            h.assertTrue(rebuilt.tank() == tank && tank.oilFilter() == rebuilt, "and it serves the same tank");
+            before = rebuilt.filterLoad(1);
+            loss = lost(f, tank, 600);
+            h.assertTrue(rebuilt.filterLoad(1) > before && loss > 0 && loss < 10, "and filters: lost " + loss + " L in half a minute");
+            // A reload of the full-size housing keeps it all.
+            f.edit(rebuilt, t -> { });
+            h.assertTrue(rebuilt.hasCartridge(0) && rebuilt.hasCartridge(1) && rebuilt.sideBInService(), "and a reload keeps it");
+        });
+    }
+
+    @GameTest(template = "empty", templateNamespace = "bwraux", timeoutTicks = 200)
+    public static void breakingAnyCellOfTheFullSizeHousingDropsTheBlockAndBothCartridges(GameTestHelper h) {
+        run(h, 82800, f -> {
+            var tank = train(f);
+            var root = tank.getBlockPos().relative(Direction.SOUTH);
+            var player = h.makeMockPlayer(GameType.SURVIVAL);
+            var pick = new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+            player.setItemInHand(InteractionHand.MAIN_HAND, pick);
+            // The controller cell, a bottom corner, the top middle and a top corner: whichever cell a player breaks, the same comes out.
+            for (var cell : new BlockPos[] {root, root.offset(-1, 0, 0), root.offset(0, 2, 0), root.offset(1, 2, 0), root.offset(1, 1, 0)}) {
+                h.assertTrue(big().build(f.l, root, Direction.SOUTH), "built");
+                var housing = (TurbineAuxBlockEntity) f.l.getBlockEntity(root);
+                housing.cartridgeSlot().setStackInSlot(0, cartridge(0.25));
+                housing.cartridgeSlot().setStackInSlot(1, cartridge(0.75));
+                h.assertTrue(tank.oilFilter() == housing, "the tank has it");
+                // What a survival player's break does (ServerPlayerGameMode.destroyBlock): playerWillDestroy, the removal, then the loot table.
+                var state = f.l.getBlockState(cell);
+                state.getBlock().playerWillDestroy(f.l, cell, state, player);
+                h.assertTrue(f.l.removeBlock(cell, false), "the cell broke");
+                net.minecraft.world.level.block.Block.dropResources(state, f.l, cell, null, player, pick);
+                for (var p : cells(root)) h.assertTrue(f.l.getBlockState(p).isAir(), "breaking " + cell + " removed every cell: " + p + " is " + f.l.getBlockState(p));
+                h.assertTrue(tank.oilFilter() == null, "the tank has no filter any more");
+                var items = drops(f, root, BwrItems.OIL_FILTER_HOUSING.get());
+                int housings = items.stream().mapToInt(e -> e.getItem().getCount()).sum();
+                var cartridges = drops(f, root, BwrItems.OIL_FILTER_CARTRIDGE.get());
+                var loads = cartridges.stream().map(e -> OilFilterCartridgeItem.load(e.getItem())).sorted().toList();
+                h.assertTrue(housings == 1, "breaking " + cell + " dropped one housing: " + housings);
+                h.assertTrue(loads.size() == 2 && Math.abs(loads.get(0) - 0.25) < 1e-9 && Math.abs(loads.get(1) - 0.75) < 1e-9, "and both cartridges with their loads: " + loads);
+                items.forEach(net.minecraft.world.entity.Entity::discard);
+                cartridges.forEach(net.minecraft.world.entity.Entity::discard);
+            }
+        });
+    }
+
     @GameTest(template = "empty", templateNamespace = "bwrmektier", timeoutTicks = 100)
     public static void theCartridgeAndTheHousingHaveARecipeInBothInstalls(GameTestHelper h) {
         boolean mek = net.neoforged.fml.ModList.get().isLoaded("mekanism");

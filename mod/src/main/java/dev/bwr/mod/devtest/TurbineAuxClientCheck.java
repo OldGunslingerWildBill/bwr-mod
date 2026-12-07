@@ -43,9 +43,14 @@ public final class TurbineAuxClientCheck {
     private static PowerModuleBlockEntity gen, hp;
     private static TurbineAuxBlockEntity tank, skid, pump;
     private static final String[] NAMES = {"aux-overview", "aux-oil-tank", "aux-shaft-pump", "aux-cooling-skid", "gui-generator-aux", "gui-hp-aux",
-            "gui-oil-tank", "gui-cooling-skid", "gui-shaft-pump", "gui-generator-turning-gear"};
+            "gui-oil-tank", "gui-cooling-skid", "gui-shaft-pump", "gui-generator-turning-gear", "oil-filter-3x3-front", "oil-filter-3x3-on-tank"};
     /** x, y, z, yaw, pitch of the camera relative to the root for the four pictures of the world. */
-    private static final double[][] CAMERA = {{13, 6, 13, 135, 18}, {4, 2.5, 7.5, 142, 16}, {8.5, 2.5, 3.5, 135, 14}, {4, 2.5, -7.5, 38, 16}};
+    private static final double[][] CAMERA = {{13, 6, 13, 135, 18}, {4, 2.5, 7.5, 142, 16}, {8.5, 2.5, 3.5, 135, 14}, {4, 2.5, -7.5, 38, 16},
+            // the full-size Oil Filter Housing: in a pipe run seen from the front, and bolted on a tank seen from the tank's side
+            {-8, 2.3, 16.6, 180, 9}, {11.2, 2.7, 8.0, 52, 17}};
+    /** The two full-size housings of the last two pictures: in-line (both covers shut, A in service) and on a tank (B in service, A open for a change). */
+    private static final BlockPos BIG_LINE = ROOT.offset(-8, 0, 11), BIG_TANK = ROOT.offset(8, 0, 10);
+    private static int camera(int stage) { return stage < 4 ? stage : stage - 6; }
 
     /** The test supplies what a plant would: FE on the buses and water at the flanges, and holds the train at the speed of the stage. */
     @SubscribeEvent
@@ -78,7 +83,7 @@ public final class TurbineAuxClientCheck {
         }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
         if (++joined < 40) return;
-        boolean world = stage < 4;
+        boolean world = stage < 4 || stage >= 10;
         if (!requested) {
             requested = true;
             shown = 0;
@@ -117,6 +122,21 @@ public final class TurbineAuxClientCheck {
                     var half = new net.minecraft.world.item.ItemStack(dev.bwr.mod.registry.BwrItems.OIL_FILTER_CARTRIDGE.get());
                     dev.bwr.mod.power.OilFilterCartridgeItem.setLoad(half, 0.5);
                     ((TurbineAuxBlockEntity) l.getBlockEntity(filterAt)).cartridgeSlot().setStackInSlot(0, half);
+                    // The full-size housing twice: in a Lube Oil Pipe run, and with its inlet flange on a second tank.
+                    var big = (dev.bwr.mod.power.OilFilterHousingBlock) BwrBlocks.OIL_FILTER_HOUSING.get();
+                    if (!big.build(l, BIG_LINE, Direction.SOUTH) || !big.build(l, BIG_TANK.south(), Direction.SOUTH)) throw new IllegalStateException("The full-size Oil Filter Housing did not fit");
+                    for (int d = 1; d <= 3; d++)
+                        for (var at : new BlockPos[] {BIG_LINE.north(d), BIG_LINE.south(d)}) l.setBlock(at, BwrBlocks.LUBE_OIL_PIPE.get().defaultBlockState(), 3);
+                    for (int d = 1; d <= 3; d++)
+                        for (var at : new BlockPos[] {BIG_LINE.north(d), BIG_LINE.south(d)}) l.setBlock(at, BwrBlocks.LUBE_OIL_PIPE.get().stateWithConnections(l, at), 3);
+                    var inLine = (TurbineAuxBlockEntity) l.getBlockEntity(BIG_LINE);
+                    inLine.cartridgeSlot().setStackInSlot(0, half.copy());
+                    inLine.cartridgeSlot().setStackInSlot(1, new net.minecraft.world.item.ItemStack(dev.bwr.mod.registry.BwrItems.OIL_FILTER_CARTRIDGE.get()));
+                    l.setBlock(BIG_TANK, BwrBlocks.MAIN_OIL_TANK.get().defaultBlockState().setValue(dev.bwr.mod.power.TurbineAuxBlock.FACING, Direction.NORTH), 3);
+                    var onTank = (TurbineAuxBlockEntity) l.getBlockEntity(BIG_TANK.south());
+                    onTank.cartridgeSlot().setStackInSlot(1, half.copy());
+                    onTank.selectSide(true);
+                    if (onTank.tank() != l.getBlockEntity(BIG_TANK)) throw new IllegalStateException("The full-size Oil Filter Housing is not on its tank");
                     tank.setAcPump(true);
                     skid.addHydrogen(20);
                     skid.setStatorPumps(true);
@@ -142,9 +162,9 @@ public final class TurbineAuxClientCheck {
                     hp.rpm = 5;
                     gen.setTurningGear(true);
                 }
-                if (selected < 4) {
+                if (selected < 4 || selected >= 10) {
                     player.closeContainer();
-                    var c = CAMERA[selected];
+                    var c = CAMERA[camera(selected)];
                     player.connection.teleport(ROOT.getX() + .5 + c[0], ROOT.getY() + c[1], ROOT.getZ() + .5 + c[2], (float) c[3], (float) c[4]);
                     return;
                 }
@@ -159,7 +179,7 @@ public final class TurbineAuxClientCheck {
             });
         }
         if (world && requested && mc.screen == null) {
-            var c = CAMERA[stage];
+            var c = CAMERA[camera(stage)];
             mc.player.getAbilities().flying = true;
             mc.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             mc.player.setPos(ROOT.getX() + .5 + c[0], ROOT.getY() + c[1], ROOT.getZ() + .5 + c[2]);
@@ -170,6 +190,24 @@ public final class TurbineAuxClientCheck {
         if (world) {
             ready = mc.screen == null && mc.level.getBlockState(ROOT).is(BwrBlocks.NUCLEAR_GENERATOR.get())
                     && mc.level.getBlockState(ROOT.offset(0, 0, 3)).is(BwrBlocks.MAIN_OIL_TANK.get());
+            if (ready && stage >= 10) {
+                // The full-size housing on the client: nine formed cells, the controller with its block entity and renderer, the four bodies baked.
+                var big = (dev.bwr.mod.power.OilFilterHousingBlock) BwrBlocks.OIL_FILTER_HOUSING.get();
+                var root = stage == 10 ? BIG_LINE : BIG_TANK.south();
+                var rs = mc.level.getBlockState(root);
+                ready = rs.is(big) && big.isController(rs) && mc.level.getBlockEntity(root) instanceof TurbineAuxBlockEntity;
+                if (ready) {
+                    for (var p : BlockPos.betweenClosed(root.offset(-1, 0, 0), root.offset(1, 2, 0)))
+                        if (!mc.level.getBlockState(p).is(big) || !mc.level.getBlockState(p).getValue(dev.bwr.mod.power.OilFilterHousingBlock.FORMED))
+                            throw new IllegalStateException("The full-size Oil Filter Housing is not nine formed cells on the client: " + p);
+                    if (mc.getBlockEntityRenderDispatcher().getRenderer(mc.level.getBlockEntity(root)) == null) throw new IllegalStateException("The full-size Oil Filter Housing has no renderer");
+                    for (var m : dev.bwr.mod.offgas.client.BigMachineRenderer.OIL_FILTER)
+                        if (mc.getModelManager().getModel(m) == mc.getModelManager().getMissingModel()) throw new IllegalStateException("Missing full-size Oil Filter Housing model " + m);
+                    boolean sideB = stage == 11;
+                    if (rs.getValue(dev.bwr.mod.power.TurbineAuxBlock.SIDE_B) != sideB || rs.getValue(dev.bwr.mod.power.TurbineAuxBlock.OFF_OPEN) != sideB)
+                        throw new IllegalStateException("The full-size Oil Filter Housing does not show its transfer valve and cover: " + rs);
+                }
+            }
         } else if (stage == 4 || stage == 5 || stage == 9) {
             ready = mc.screen instanceof PowerModuleScreen && mc.player.containerMenu instanceof PowerModuleMenu m && m.present && m.lubeGov
                     && (stage == 9 ? m.gearRolling : m.oilPsig > 20 && (stage != 4 || m.statorFlow > 0.9));

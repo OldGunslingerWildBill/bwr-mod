@@ -328,6 +328,54 @@ public final class OilPipingTests {
         });
     }
 
+    /** The full-size (3 x 3 x 1) housing in-line on the return line: the pipes meet the two flanges of its bottom middle cell and nothing else of it. */
+    @GameTest(template = "empty", templateNamespace = "bwroil", batch = "oilbatch", timeoutTicks = 500)
+    public static void theFullSizeHousingFiltersInLineOnTheReturnLine(GameTestHelper h) {
+        run(h, 85300, f -> {
+            var tank = roomTank(f, 10_000);
+            f.gen.rpm = dev.bwr.core.turbine.ShaftDynamics.RATED_RPM;
+            supplyRun(f);
+            drainRun(f);
+            f.tick(f.gen, 60, () -> feed(tank));
+            double before = tank.oilLitres();
+            f.tick(f.gen, 600, () -> feed(tank));
+            double bare = before - tank.oilLitres();
+            h.assertTrue(bare > 20 && tank.oilFilter() == null, "with no housing the piped tank loses oil at the old rate: " + bare);
+            // In the drain run, between the generator's drain and the tank: the oil leaves it toward the tank (south), so it faces south.
+            var block = (dev.bwr.mod.power.OilFilterHousingBlock) BwrBlocks.OIL_FILTER_HOUSING.get();
+            var housingPos = at(f, -1, 0, 5);
+            f.l.setBlock(housingPos, Blocks.AIR.defaultBlockState(), 3);
+            h.assertTrue(block.build(f.l, housingPos, Direction.SOUTH), "the full-size housing fits in the run");
+            int cells = 0;
+            for (var p : BlockPos.betweenClosed(housingPos.offset(-1, 0, 0), housingPos.offset(1, 2, 0)))
+                if (f.l.getBlockState(p).is(block) && f.l.getBlockState(p).getValue(dev.bwr.mod.power.OilFilterHousingBlock.FORMED)) cells++;
+            h.assertTrue(cells == 9, "it is three wide and three high around its bottom middle cell: " + cells + " cells");
+            var housing = (TurbineAuxBlockEntity) f.l.getBlockEntity(housingPos);
+            h.assertTrue(housing != null && housing.module() == null, "the bottom middle cell is the housing, bolted on nothing");
+            for (Direction d : Direction.values()) {
+                h.assertTrue(OilLineNetwork.acceptsLineOn(f.l.getBlockState(housingPos), d) == (d.getAxis() == Direction.Axis.Z), "the flange cell takes a pipe on its back and its front only: " + d);
+                h.assertTrue(!OilLineNetwork.acceptsLineOn(f.l.getBlockState(housingPos.east()), d) && !OilLineNetwork.acceptsLineOn(f.l.getBlockState(housingPos.above(2)), d),
+                        "no other cell takes a pipe: " + d);
+            }
+            h.assertTrue(housing.tank() == tank && tank.oilFilter() == housing && !housing.onSupplyLine(), "the full-size housing on the return line is the tank's filter and the tank is the housing's");
+            h.assertTrue(f.gen.aux().oilFed, "oil still passes through the housing back to the tank");
+            housing.cartridgeSlot().setStackInSlot(0, new ItemStack(BwrItems.OIL_FILTER_CARTRIDGE.get()));
+            before = tank.oilLitres();
+            f.tick(f.gen, 600, () -> feed(tank));
+            double filtered = before - tank.oilLitres();
+            h.assertTrue(filtered > 0 && filtered < bare * 0.13, "through a clean cartridge on the return line the loss is a tenth: " + filtered + " against " + bare);
+            h.assertTrue(housing.filterLoad() > 0, "the cartridge loaded up by what flowed");
+            h.assertTrue(f.gen.aux().filterHousing && f.gen.aux().oilFed, "the train reads the housing");
+            // Backwards in the line (its outlet toward the generator): a plain conduit, it filters nothing but still passes the oil.
+            f.l.removeBlock(housingPos.above(), false);
+            h.assertTrue(f.l.getBlockState(housingPos).isAir() && f.l.getBlockState(housingPos.west()).isAir(), "breaking one cell took the whole housing out of the run");
+            h.assertTrue(block.build(f.l, housingPos, Direction.NORTH), "and it fits the other way round");
+            var backwards = (TurbineAuxBlockEntity) f.l.getBlockEntity(housingPos);
+            backwards.cartridgeSlot().setStackInSlot(0, new ItemStack(BwrItems.OIL_FILTER_CARTRIDGE.get()));
+            h.assertTrue(tank.oilFilter() == null && backwards.tank() == null && f.gen.aux().oilFed, "a full-size housing put in backwards filters nothing but still passes the oil");
+        });
+    }
+
     private static net.minecraft.world.level.block.state.BlockState OilLineNetworkPipe(TurbineAuxTests.Fx f, BlockPos pos) {
         return BwrBlocks.LUBE_OIL_PIPE.get().stateWithConnections(f.l, pos);
     }

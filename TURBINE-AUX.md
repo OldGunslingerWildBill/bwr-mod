@@ -21,7 +21,7 @@ annunciators and your computer. Skids have no ticker; the shaft train steps them
 | **Turbine Shaft-Driven Main Oil Pump** (`shaft_oil_pump`) | On the **free shaft end of the generator**, coupling (its back) toward the generator. It turns to face the right way when you place it there | Driven by the shaft: no oil at standstill, full delivery at 90 % of rated speed. It draws its oil from the Main Oil Tank of the same train |
 | **Generator Cooling Skid** (`generator_cooling_skid`) | Against the generator | **Stator water pumps** (FE on any face but the two flanges), a **hydrogen** charge for the casing, and the **coolers** (cooling water as on the oil tank) |
 | **Turning gear** | Built into the generator: a switch, no block | See below |
-| **Oil Filter Housing** (`oil_filter_housing`) | **Directly against a Main Oil Tank** (see Oil filtration below): its back on the tank, on any side of the tank; **or in-line in a Lube Oil Pipe run on a tank's return line** (between the sections' bearing drains and the tank's return port; on a supply run it passes the oil and filters nothing) | A **duplex** full-flow lube oil filter: **sides A and B**, one Oil Filter Cartridge each, and a **transfer valve** that picks the side in service so the other can be changed while the plant runs (below). It filters the tank's oil. It is not on the shaft train and needs no power |
+| **Oil Filter Housing** (`oil_filter_housing`) | **3 blocks wide, 3 high, 1 deep** (see *The full-size housing* below; the block you aim at is its bottom middle). **Directly against a Main Oil Tank** (see Oil filtration below): its back on the tank, on any side of the tank; **or in-line in a Lube Oil Pipe run on a tank's return line** (between the sections' bearing drains and the tank's return port; on a supply run it passes the oil and filters nothing) | A **duplex** full-flow lube oil filter: **sides A and B**, one Oil Filter Cartridge each, and a **transfer valve** that picks the side in service so the other can be changed while the plant runs (below). It filters the tank's oil. It is not on the shaft train and needs no power |
 | **Lube Oil Pipe** (`lube_oil_pipe`) | Between the oil ports of the equipment (see Lube oil piping below) | A brown, small-bore pipe: a network of its own that never joins a water or steam pipe. Crafted from iron nuggets and brown dye (6 pipes); **with Mekanism** steel nuggets (MEKANISM-RECIPES.md) |
 | **Lube Oil Valve** (`lube_oil_valve`) | In-line in a Lube Oil Pipe run | A quarter-turn ball valve with a **limit switch box** on top that shows open or shut. Crafted from 4 iron, a lever, redstone and 2 Lube Oil Pipes; **with Mekanism** steel, a basic circuit in place of the redstone |
 | **Lube Oil Conditioner** (`lube_oil_conditioner`) | Bolted against a Main Oil Tank, or piped to its suction outlet and fill connection (see Oil cleanup below) | A side-stream **centrifuge and vacuum dehydrator** on FE. Running, it cuts the oil's degradation to 30 %; with a clean filter cartridge too, a 20,000 L tank lasts about one refuelling cycle (8.5 days). Crafted from iron, glass, 2 Lube Oil Pipes, a hopper and redstone; **with Mekanism** steel and a basic circuit |
@@ -154,6 +154,48 @@ puts one in service while the other is isolated and opened. The Oil Filter Housi
   always was; `CartridgeB` is written only when B holds one, `SideB` only while B is in service, `Powered` only while the redstone
   reading is powered. The block state (`side_b`, `off_open`, drawn by the model) is brought up to date by the tank's next step or when
   the screen opens. Breaking the housing drops both cartridges with their loads.
+
+### The full-size housing: 3 wide, 3 high, 1 deep
+
+The Oil Filter Housing is a real-size duplex filter skid: **three blocks wide, three high and one deep** (nine cells), like the
+mod's other full-size machines (`BigMachineBlock`'s way: the block state has `formed` and `cell`, one controller cell holds the block entity,
+the model is drawn once from the controller, every cell answers for the housing, and breaking any cell removes all of it). The block is
+`power.OilFilterHousingBlock`: still a `TurbineAuxBlock` of kind `OIL_FILTER` with the same id, block entity, screen, signals and computer
+face, so nothing else about the housing changed.
+
+- **Why upright and one deep.** A duplex filter is two vertical vessels side by side with the transfer valve between them, so it is wide
+  and tall and thin: 3 wide (two 0.76 m vessels 1.70 m apart, 2.69 m over all), 3 high (the covers are 2.14 m up and stand open to 2.75 m; the vent
+  crossover is at 2.45 m) and 1 deep (a 0.76 m vessel and its two flanges). It stands flat against a wall or against the tank and takes one
+  block of floor depth in an oil room.
+- **The controller is the bottom middle cell**, and it carries **both oil flanges** at its pipe centre: the **inlet on its back**, the
+  **outlet on its front**. So the piping rules above are word for word those of the one-block housing, applied to that cell: a Lube Oil
+  Pipe joins the housing on those two faces only (no other cell takes a pipe), in-line the run goes straight through the bottom middle
+  cell, and `OilLineNetwork` sees one conduit where it always did.
+- **Back on the tank.** Bolted on, the **inlet flange (the back of the bottom middle cell) stands on the tank**: aim at the block behind
+  the tank and the housing turns its back to it. Its tank is, in order: the tank on the inlet flange; the tank whose return port its
+  outlet run leads to; else **any tank that touches any cell of the housing** (a tank beside it or behind another cell). The tank finds a
+  housing through whichever cell it touches (`TurbineAuxBlock.housingAt`). One rule, in the same two places as before
+  (`TurbineAuxBlockEntity.tank()` and `oilFilter()`).
+- **Placing it.** The item shows a **green outline** of the nine cells around the block you aim at (red when something is in the way), and
+  a placement that does not fit is **refused with a message** ("Not enough room: the Oil Filter Housing is 3 wide, 3 high and 1 deep,
+  around the block you aim at (its bottom middle)"). Nothing is placed and no block is replaced.
+- **Any cell is the housing.** Right-click any cell for the screen or to put a cartridge in; a hopper or a pipe on any cell reaches the two
+  slots (same rules); redstone on any cell throws the transfer valve; a panel link or a computer on any cell finds the housing.
+- **Breaking any cell** removes the whole housing and drops **one Oil Filter Housing and both cartridges with their loads**.
+- **What the model shows** (the block state of the controller cell, as on the one-block housing): the **transfer valve's red lever
+  points at the vessel in service** (A on the left seen from the front, B on the right; an A and a B on the valve's position plate), the vessel in
+  service has a **green band and lamp** and the other an **amber** one, a big **A** and **B** on the vessels, and the **cover of the vessel
+  out of service stands open on its hinge, swing bolts dropped, when its slot is empty**.
+
+**Old saves: the one-block housing is kept as it is.** A housing placed before this is the block state `formed=false`, which is the
+block's default state, so a saved world loads it with no conversion: it keeps its place, its facing, **both cartridges with their
+loads, the side in service and the redstone reading**, draws its old one-block model, and filters exactly as it did (bolted or in-line;
+every earlier test still runs against it). It **cannot be placed any more** (the item places the full-size housing). **Right-click it
+with an Oil Filter Housing item to rebuild it at full size in place**: the old block becomes the bottom middle cell, so its block
+entity is the same object (cartridges, loads, transfer valve untouched), its tank and its pipes stay connected, and the item is not
+used up. It needs the block on each side and the two rows above free; if they are not, it says so and **stays the working one-block
+housing**. Nothing is ever converted by itself, and no block or cartridge of a player's is deleted. (Migrating by itself on load was
+rejected: the eight cells around an old housing are usually pipes, walls or the tank's own neighbours.)
 
 ### Cartridge grades, and housings in series and in parallel
 
@@ -431,7 +473,7 @@ model change (`PipeJointModels` draws the flange on the pipe side).
 | | discharge | up | to the bearing header |
 | **Each turbine and generator section** (HP, LP, generator) | bearing **supply** | the west flank, floor row, middle of the casing: a **cobalt blue** flanged nozzle | the header ends here |
 | | bearing **drain** | the east flank, floor row, middle of the casing: a **brown** flanged nozzle | the return line starts here |
-| **Oil Filter Housing** | inlet / outlet | back / front | in-line on a **return line**, the oil enters by the inlet and leaves toward the tank (the outlet faces the tank); on a supply run it is a pipe |
+| **Oil Filter Housing** | inlet / outlet | back / front **of its bottom middle cell** (the one-block housing of old saves: of the block) | in-line on a **return line**, the oil enters by the inlet and leaves toward the tank (the outlet faces the tank); on a supply run it is a pipe |
 | **Lube Oil Valve** | two flanges | on the flow axis | in-line |
 | **Feed Pump Turbine Auxiliary Oil Pump** | suction / discharge | back / front | from a tank's suction outlet, to a feed pump turbine's supply connection |
 | **Turbine-Driven Reactor Feed Pump** (current model) | supply / drain | south face of its lube console: the blue flange / the brown flange, two cells apart | oil in from the auxiliary oil pump; oil out to the main return line |
@@ -646,7 +688,10 @@ reading was powered; its position is the block state. Nothing about piping is sa
 
 1920 x 1080, from `-PbwrTurbineAuxCheck` (`TurbineAuxClientCheck`) and the GUI check, in `art/models/turbine_aux/screens/`: `aux-overview`, `aux-oil-tank`,
 `aux-shaft-pump`, `aux-cooling-skid` (the world), `gui-generator-aux`, `gui-hp-aux`, `gui-oil-tank`, `gui-cooling-skid`, `gui-shaft-pump`,
-`gui-generator-turning-gear` (the screens, the last with the turning gear on and rolling the shaft).
+`gui-generator-turning-gear` (the screens, the last with the turning gear on and rolling the shaft), and `oil-filter-3x3-front` (the full-size
+housing in a pipe run, A in service) and `oil-filter-3x3-on-tank` (its inlet flange on a tank, B in service and A open for a change); copies of the
+last two are in `media/` beside the worktrees. The same check asserts on the client that the full-size housing is nine formed cells with a
+renderer, that its four bodies are baked and that the state shows the transfer valve and the cover.
 
 The oil piping pictures are saved by the pipe shots check (`:mod:runTurbineModelCheck -PbwrPipeShots=<label>`, `PipeShots`), in
 `run/turbineModelCheck/pipe-shots/<label>/` and copied to `art/oil-piping/`: `oil-room` and `oil-room-tank-and-filter` (the basement lube
@@ -658,7 +703,7 @@ fine ones in parallel on the tank's return line, piped in the oil room).
 ## Models and sources
 
 Four Blender models (headless): the oil tank (3,892 triangles), the generator cooling skid (5,628), the shaft-driven pump (2,056)
-and the oil filter housing (4,828: two canisters; inlet and outlet nozzles as wide as the Lube Oil Pipe, each reducing onto a valve
+and the one-block oil filter housing of old saves (the full-size one is described below) (4,828: two canisters; inlet and outlet nozzles as wide as the Lube Oil Pipe, each reducing onto a valve
 chest that runs between the canisters and is collared to both; the changeover valve's red bonnet standing on the chest with its
 bolted bonnet flange, quadrant and lever; a pressure-drop gauge beside the outlet; and on each of the inlet and outlet faces a
 flange the size of the pipe's own joint flanges, its four studs lined up with the pipe's machine flange, a gasket ring and a brown
@@ -668,7 +713,59 @@ actuator, limit switch box with a green or red dome and a white bar, flanges at 
 `art/models/pipes/build_pipes.py` (PIPES.md). `python tools-export-turbine-aux.py`
 bakes them (`--check` verifies); `python tools-make-turbine-aux-assets.py` makes the item textures (the cartridge's too).
 
+### The full-size Oil Filter Housing: what it is modelled on
+
+Built from nothing but primitives in `build_models.py` (`big_filter_housing`, four states, 12,720 to 12,980 triangles; previews
+`oil_filter_housing_big*.png`); no model, drawing or texture was copied, and no maker's name or logo is on it. `tools-export-turbine-aux.py`
+writes the four bodies (`models/block/turbine_aux/oil_filter_housing_big/`), a one-block copy for the item, and the cell layout
+`data/bwr/offgas/oil_filter_housing.json` (nine cells with their collision boxes, the two ports), the format of the other full-size machines.
+
+| Dimension | Real | Model |
+| --- | --- | --- |
+| Vessel diameter | 30 in (0.762 m): Rosedale duplex Model 30 (the model number is the vessel diameter), nominal 1,600 gpm | 0.762 m |
+| Vessel centre to centre | 67.0 in (1.70 m): Model 30 with 8 inch pipe (dimension E, as read) | 1.70 m |
+| Over all, across both vessels | 106.0 in (2.69 m) (dimension F, as read) | 2.69 m over the vessels, flanges and swing bolts (2.80 m with the skid) |
+| Height to the top of the cover | 76.8 in (1.95 m) for 30 inch baskets (dimension B, as read) | 2.14 m: the same vessel 10 inches longer, for 40 inch elements |
+| Element length | 40 in (1.02 m): Pall Ultipleat SRT turbine lube duplex, 1,500 L/min at 10 bar | a 1.48 m shell over a dished bottom head |
+| Pipework | 8 inch (219 mm outside diameter) on the 30 inch model | 0.22 m branches; the two face flanges are the Lube Oil Pipe's own machine flange (0.5 m) so that a pipe mates |
+| Transfer valve | one six-port valve between the vessels, sizes 1 to 10 inch, pressure equalisation ports as standard (Hilco) | a vertical 0.34 m body with two tiers (outlet below, inlet above), lever and position plate on top |
+
+The letters of the Rosedale table are as read from the text of the data sheet (the drawing itself did not extract): 106.0 minus 67.0 is a
+30 inch vessel plus its flanges, which is why F is taken as the overall width and E as the vessel spacing; B as the height is the least
+certain. What each part is after:
+
+- **Two vertical vessels on legs with hinged covers held by swing bolts**, a **vent** on each vessel and a **drain** under each (Rosedale: "vents in
+  filter covers and drain ports in filter housing"; Filtrec: vent and clean and dirty drains).
+- **Transfer (changeover) valve** between the vessels, inlet and outlet "facing opposite directions" (Rosedale), mechanical stops, one lever;
+  continuous flow while it is thrown (Hilco, Boll & Kirch: API 614).
+- **Pressure-equalising (fill) line with a small valve** across the front, to fill the vessel just serviced before the transfer (Rosedale's
+  "pressure balancing" valve, Filtrec's "pressure equalization system", Hilco's equalisation ports).
+- **Differential pressure gauge** across the inlet and outlet tiers (Parker: differential pressure connection with shut-off valve).
+- **Vent return line with a sight flow glass**, a **skid with a drip pan**, and name plates: usual on a lube oil console; not from a data sheet.
+
+References (viewed online; nothing is bundled):
+
+- Rosedale Products, *Duplex Bag Filters and Basket Strainers* (catalogue pages 78 to 83; the multi-basket Models 16 to 48 table and the
+  description of the valve, the pressure balance valve, vents and drains): https://www.rosedaleproducts.com/documents/2014-pdfs/rosedale-housing-duplex-2014.pdf
+- Pall Corporation, *Ultipleat SRT filters protect steam turbine lubrication circuit* (IMABSRT619_1EN: a steam turbine main lube duplex,
+  1,500 L/min, 10 bar, 40 inch element, ISO 4406 17/15/12): https://www.pall.com/content/dam/pall/industrial-manufacturing/literature-library/non-gated/IMABSRT619_1EN.pdf
+- Filtrec, *DOX series duplex filter assemblies for lube oil* (API 614, changeover valve, pressure equalisation, vent and drains, 16 bar;
+  steam turbines among its uses): https://www.flowfitonline.com/uploads/PDFproducts/dox-series-spec.pdf
+- Hilco transfer valves (three-way and six-port, 1 to 10 inch, equalisation ports standard): https://hmft.com/pages/hilco-transfer-valves
+- Boll & Kirch, lube oil filtration to API 614 (duplex filter with a full-bore changeover ball valve, continuous flow): https://www.bollfilter.com/applications/compressors-turbines/filtration-for-lube-oil-bollfilter
+- Parker DF2145 duplex filter (change-over valve, vent valves, differential pressure connection; from the search listing only): https://ph.parker.com/us/en/low-pressure-in-line-duplex-filter-df2145-series
+- Refused or missing, so not used: Hilliard's TurboFlo duplex catalogue on pdf.directindustry.com (HTTP 403) and two hilliardcorp.com PDF
+  links (HTTP 404). That the TurboFlo duplex has its transfer valve welded between the housings is from a search listing of that catalogue.
+
 ## Tests
+
+`OilFilterTests` has three more for the full-size housing (`bwraux`): bolted on a tank it filters to a tenth, is nine cells with one
+block entity, every cell answers for it (hopper, redstone), the state shows side B, a housing with any cell against the tank is that
+tank's, and with a block in the way nothing is placed; an old save's block state loads as the one-block housing, which keeps both
+cartridges, their loads and side B, still filters, stays as it is when there is no room and is rebuilt in place by the item with the
+same block entity and nothing dropped; breaking any of five different cells removes all nine and drops one housing and both cartridges
+with their loads. `OilPipingTests` has one more (`bwroil`): the full-size housing in-line on the return line filters to a tenth, only
+its bottom middle cell takes a pipe and only on its back and front, and put in backwards it is a conduit. No existing assertion changed.
 
 Core `TurbineAuxTest` (19 tests; 13 and 14 are the filter, 15 and 16 the conditioner: 204 h with both, the factors multiply, back to the filter-only rate without power; 17 the three grades and that the standard one is the old law to the bit, 18 the oil's cleanliness and what dirty oil does, 19 the bearing flow ratio). GameTests `bwraux` (18 tests) (`TurbineAuxTests`, `TurbineAuxCcChecks`): the shaft pump makes oil only with
 speed; start-up needs the AC pump; no oil while rolling wrecks the bearings, and oil does not; the DC pump holds the oil on loss of

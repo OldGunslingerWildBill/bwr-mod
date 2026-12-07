@@ -1,7 +1,6 @@
 package dev.bwr.mod.offgas.client;
 
 import dev.bwr.mod.BwrMod;
-import dev.bwr.mod.offgas.BigMachineBlock;
 import dev.bwr.mod.offgas.BigMachineItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -30,9 +29,9 @@ public final class BigMachinePreview {
         BlockHitResult hit = event.getTarget();
         var ctx = new BlockPlaceContext(mc.player, hand, stack, hit);
         var root = ctx.getClickedPos();
-        var facing = ctx.getHorizontalDirection().getOpposite();
+        var facing = machine.placementFacing(ctx);
         boolean fits = machine.canPlaceAt(mc.level, mc.player, root, facing);
-        var layout = machineLayout(machine);
+        var layout = machine.layoutOf();
         var pose = event.getPoseStack();
         var camera = event.getCamera().getPosition();
         pose.pushPose();
@@ -41,6 +40,4 @@ public final class BigMachinePreview {
                 fits ? .12f : 1f, fits ? 1f : .12f, .18f, 1f);
         pose.popPose();
     }
-
-    private static dev.bwr.mod.offgas.BigLayout machineLayout(BigMachineBlock block) { return block.layoutOf(); }
 }
