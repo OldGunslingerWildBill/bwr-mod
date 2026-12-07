@@ -2402,7 +2402,9 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         clientFormed = tag.getBoolean("Formed");
         clientInternalsOut = tag.getInt("VisualInternalsOut");
         clientStudsOff = tag.getInt("VisualStudsOff");
-        clientVesselEnvelope = VesselAppearance.read(tag);
+        var nextEnvelope = VesselAppearance.read(tag);
+        // Keep the old instance when equal: the renderer's mesh keys then compare by identity (cheap) every frame.
+        if (!java.util.Objects.equals(clientVesselEnvelope, nextEnvelope)) clientVesselEnvelope = nextEnvelope;
         var nextCore=VesselCoreAppearance.read(tag,clientVesselEnvelope);
         // Preserve identity when only physics measurements change: no mesh rebuild.
         if(!java.util.Objects.equals(clientCoreAppearance,nextCore)) {
