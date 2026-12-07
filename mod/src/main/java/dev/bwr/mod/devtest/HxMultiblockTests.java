@@ -343,7 +343,7 @@ public final class HxMultiblockTests {
         try {
             for (int i = 0; i < 3; i++) { setTime(l, time + 1 + i); RhrHeatExchangerBlockEntity.serverTick(l, o, s, hx); }
             h.assertTrue(chute.waterState() == WaterState.OPEN, "test chute does not face water: " + chute.waterState());
-            near(h, chute.totalKg(), 360, 0, "cyan flange did not hand 120 kg per tick to the chute");
+            near(h, chute.totalKg(), 3 * (int) (RhrHeatExchanger.SECONDARY_FLOW / 20), 0, "cyan flange did not hand the outlet rate to the chute");
             near(h, hx.plant().hot(), 140, 1e-9, "hot water not taken from the shell outlet");
         } finally { setTime(l, time); }
         // Tube side: the pump traces red and amber on their cells; the tube flanges expose no generic tank.

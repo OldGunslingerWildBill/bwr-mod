@@ -72,7 +72,7 @@ final class RwcuSignals {
     static final Schema<RwcuCoolerBlockEntity> COOLER = new Schema<RwcuCoolerBlockEntity>()
             .bool("active", "Cooling the process water", be -> be.dutyMW() > 0)
             .bool("no_cooling_water", "No cooling water", be -> be.plant().cold() < 1 && be.dutyMW() <= 0)
-            .number("duty", "Heat removed", "MW", 0, dev.bwr.core.chemistry.RwcuCooler.RATING_MW, RwcuCoolerBlockEntity::dutyMW)
+            .number("duty", "Heat removed", "MW", 0, dev.bwr.core.chemistry.RwcuCooler.MAX_DISPLAY_DUTY_MW, RwcuCoolerBlockEntity::dutyMW)
             .number("cold_water", "Cooling water held", "kg", 0, dev.bwr.core.chemistry.RwcuCooler.CAPACITY_KG, be -> be.plant().cold())
             .number("hot_water", "Heated water waiting", "kg", 0, dev.bwr.core.chemistry.RwcuCooler.CAPACITY_KG, be -> be.plant().hot())
             .number("cooling_in", "Cooling water in", "degC", 0, 100, be -> be.plant().coldTemperatureC())

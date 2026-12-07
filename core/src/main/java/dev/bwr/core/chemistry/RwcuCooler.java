@@ -24,6 +24,9 @@ public final class RwcuCooler {
      */
     public static final double PROCESS_DESIGN_KG_PER_S = 60.0;
     public static final dev.bwr.core.thermal.CounterflowHx HX = new dev.bwr.core.thermal.CounterflowHx(780, PROCESS_DESIGN_KG_PER_S, SECONDARY_FLOW);
+    /** Top of the duty display range: the duty at the design flows with 285 C process water (a loop without a regenerator) and 13 C cooling water, rounded up to 5 MW. */
+    public static final double MAX_DISPLAY_DUTY_MW = Math.ceil(HXD(285) / 5.0) * 5.0;
+    private static double HXD(double processC) { return HX.dutyMW(processC, COLD_C, PROCESS_DESIGN_KG_PER_S, SECONDARY_FLOW); }
 
     private final WaterInventory cold = new WaterInventory(CAPACITY_KG, COLD_C);
     private final WaterInventory hot = new WaterInventory(CAPACITY_KG, COLD_C);

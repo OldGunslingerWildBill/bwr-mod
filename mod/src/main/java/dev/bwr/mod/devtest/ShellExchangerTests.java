@@ -284,10 +284,11 @@ public final class ShellExchangerTests {
                 setTime(l, ++clock[0]);
                 RhrHeatExchangerBlockEntity.serverTick(l, hxPos, l.getBlockState(hxPos), hx);
             }
-            near(h, chute.totalKg(), 2400, 0, "chute should take 120 kg per tick for 20 ticks");
+            int perTick = (int) (RhrHeatExchanger.SECONDARY_FLOW / 20);
+            near(h, chute.totalKg(), 20 * perTick, 0, "chute should take the exchanger's outlet rate (" + perTick + " kg per tick) for 20 ticks");
             near(h, hx.plant().hot() + chute.totalKg(), hotBefore, 1e-9, "outlet water was created or destroyed");
             near(h, chute.temperatureC(), 20, 0.01, "chute temperature is not the water's");
-            near(h, chute.heatToRiverMW(), 2400 * 4.184 * 7 / 1000, 0.5, "heat to river MW");
+            near(h, chute.heatToRiverMW(), 20 * perTick * 4.184 * 7 / 1000, 0.5, "heat to river MW");
             h.assertTrue(sources(l, mouth.offset(0, -3, -2), mouth.offset(4, -2, 2)) == sourcesBefore, "chute changed the river's source blocks");
             // Take the water away: the stream stops at once.
             fill(l, mouth.offset(0, -3, -2), mouth.offset(4, -2, 2), Blocks.AIR.defaultBlockState());
