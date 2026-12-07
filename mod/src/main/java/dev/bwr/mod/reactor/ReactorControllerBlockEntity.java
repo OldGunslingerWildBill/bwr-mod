@@ -699,7 +699,9 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         FormedReactorRegistry.remove(this);
         dev.bwr.mod.flow.RecirculationNetwork.invalidateSurvey(level,getBlockPos());
         ValidationResult result = new ValidationResult();
+        long probe = dev.bwr.mod.TickProbe.start();
         ReactorStructure found = ReactorStructure.validate(level, getBlockPos(), result);
+        dev.bwr.mod.TickProbe.stop("    revalidate: walk the vessel", probe);
         lastValidation = result;
         if (found != null) {
             BlockPos[] next = found.releasedShellCells() > 0 ? new BlockPos[]{found.interiorMin(), found.interiorMax()} : null;
@@ -739,10 +741,12 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             return;
         }
         // Preserve fuel and reject a shrink before changing any live core or port owner.
+        probe = dev.bwr.mod.TickProbe.start();
         var allowered=new java.util.HashSet<Integer>();
         for(int slot:found.fuelPositions()) allowered.add(slot);
-        var saved=core!=null ? writeCoreFuel() : savedFuelOrEmpty();
-        for(int i=0;i<saved.size();i++) if(!allowered.contains(saved.getCompound(i).getInt("Slot"))) {
+        int outside = firstSlotOutside(allowered);
+        dev.bwr.mod.TickProbe.stop("    revalidate: fuel check", probe);
+        if(outside >= 0) {
             result.fail(getBlockPos(), BwrText.tr(
                     "status.bwr.reactor_controller.fuel_occupies_positions_reserved_by_the_new_vessel",
                     "Fuel occupies positions reserved by the new vessel/RIP layout. Restore the previous layout and unload those bundles, or recover the fuel by removing the controller."));
@@ -926,8 +930,11 @@ public class ReactorControllerBlockEntity extends BlockEntity {
         // because a core can arrive without a map for reasons the rebuild flag
         // does not cover; the method itself decides whether anything moved.
         installRodLatticeMap(found);
+        probe = dev.bwr.mod.TickProbe.start();
         bindDrives(level);
+        dev.bwr.mod.TickProbe.stop("    revalidate: bind drives", probe);
         FormedReactorRegistry.add(this);
+        probe = dev.bwr.mod.TickProbe.start();
         var min=found.interiorMin().offset(-1,-1,-1);
         var max=found.interiorMax().offset(1,1,1);
         var visualPorts=new java.util.ArrayList<BlockPos>();
@@ -974,6 +981,7 @@ public class ReactorControllerBlockEntity extends BlockEntity {
             if(level.isLoaded(p)&&level.getBlockState(p).is(dev.bwr.mod.registry.BwrBlocks.CONTROL_ROD_DRIVE.get()))driveCells.add(p);
         }
         vesselEnvelope=new VesselAppearance.Envelope(min,max,visualPorts,visualSpargers,visualKinds,visualJets,driveCells);
+        dev.bwr.mod.TickProbe.stop("    revalidate: visual envelope", probe);
         surveyCavity();
     }
 
@@ -2282,6 +2290,26 @@ public class ReactorControllerBlockEntity extends BlockEntity {
     }
 
     /** The lattice as it stands, one entry per occupied position. */
+    /**
+     * The first fuel or insert slot, of the live core or else the saved one, that is not in {@code allowed}; -1 when all are.
+     * What the old check found by encoding every assembly to NBT (writeCoreFuel) and reading its "Slot" back: the same slots
+     * (a position holds fuel or an insert, never both), none of the encoding.
+     */
+    private int firstSlotOutside(java.util.Set<Integer> allowed) {
+        if (core != null) {
+            var loading = core.getCoreLoading();
+            for (int i = 0; i < loading.positionCount(); i++) {
+                if ((loading.assemblyAt(i) != null || loading.insertAt(i) != null) && !allowed.contains(i)) return i;
+            }
+            return -1;
+        }
+        var saved = savedFuelOrEmpty();
+        for (int i = 0; i < saved.size(); i++) {
+            int slot = saved.getCompound(i).getInt("Slot");
+            if (!allowed.contains(slot)) return slot;
+        }
+        return -1;
+    }
     private net.minecraft.nbt.ListTag writeCoreFuel() {
         net.minecraft.nbt.ListTag fuel = new net.minecraft.nbt.ListTag();
         var loading = core.getCoreLoading();

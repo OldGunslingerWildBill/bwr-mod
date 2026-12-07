@@ -319,7 +319,14 @@ public final class ReactorStructure {
         }
 
         int controllers=0;
-        for(BlockPos p:BlockPos.betweenClosed(min.offset(-1,-1,-1),max.offset(1,1,1))) {
+        // Counted by chunk section (BlockScan: a section whose palette has no controller is never read cell by cell). A box
+        // with a chunk that is not completely available takes the old block-by-block walk, which reports the missing chunk.
+        int[] counted={0};
+        var controllerBlock=BwrBlocks.REACTOR_CONTROLLER.get();
+        boolean whole=dev.bwr.mod.world.BlockScan.scan(level,min.offset(-1,-1,-1),max.offset(1,1,1),
+                st->st.is(controllerBlock),(at,st)->{counted[0]++;return true;});
+        if(whole) controllers=counted[0];
+        else for(BlockPos p:BlockPos.betweenClosed(min.offset(-1,-1,-1),max.offset(1,1,1))) {
             if(dev.bwr.mod.world.LoadedWorld.block(level,p).is(BwrBlocks.REACTOR_CONTROLLER.get())) controllers++;
         }
         if(controllers!=1) {
