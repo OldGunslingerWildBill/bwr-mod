@@ -1,6 +1,6 @@
-# Realistic BWR 0.1.0-alpha.62 - release notes
+# Realistic BWR 0.1.0-alpha.62 (final alpha) - release notes
 
-Minecraft 1.21.1, NeoForge 21.1.x. Early alpha: **back up your worlds before you update.** This is everything since 0.1.0-alpha.61 (about 300 commits). The full technical record, with the numbers and the tests, is [CHANGELOG.md](CHANGELOG.md); this page is the player's version.
+Minecraft 1.21.1, NeoForge 21.1.x. **This is the last alpha: it closes the alpha series (alpha.57 to alpha.62), and the next releases are betas.** Back up your worlds before you update. This is everything since 0.1.0-alpha.61 (about 400 commits). The full technical record, with the numbers and the tests, is [CHANGELOG.md](CHANGELOG.md); this page is the player's version.
 
 Read **Upgrade notes / behaviour changes** (near the end) before you load a world with panels, control switches or redstone converters.
 
