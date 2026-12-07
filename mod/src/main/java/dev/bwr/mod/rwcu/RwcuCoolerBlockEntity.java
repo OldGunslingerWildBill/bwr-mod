@@ -41,6 +41,16 @@ public class RwcuCoolerBlockEntity extends BlockEntity implements RwcuUnit {
     /** The most the cooler can remove right now, MW. */
     public double maxDutyMW(double dt) { return plant.maxDutyMW(dt); }
 
+    /** The most the cooler can remove for process water at this flow and inlet temperature, MW: the water flowing decides, there is no rating. */
+    public double maxDutyMW(double dt, double processKgS, double processInC) { return plant.maxDutyMW(dt, processKgS, processInC); }
+
+    public double commit(double dutyMW, double dt, double processKgS, double processInC) {
+        double done = plant.commit(dutyMW, dt, processKgS, processInC);
+        if (done > 0) dutyTick = level == null ? 0 : level.getGameTime();
+        setChanged();
+        return done;
+    }
+
     /** Takes the duty from the process water into the cooling water. */
     public double commit(double dutyMW, double dt) {
         double done = plant.commit(dutyMW, dt);
@@ -100,7 +110,7 @@ public class RwcuCoolerBlockEntity extends BlockEntity implements RwcuUnit {
         boolean on = duty > 0;
         boolean dry = plant.cold() < 1 && !on;
         return new Readout(on ? "Cooling the process water" : dry ? "No cooling water" : "Idle", dry ? 2 : on ? 1 : 0, List.of(
-                new Line("Heat removed", on ? n(duty, 2) : "-", "MW of " + (int) RwcuCooler.RATING_MW, 0),
+                new Line("Heat removed", on ? n(duty, 2) : "-", "MW", 0),
                 new Line("Cooling water held", n(plant.cold(), 0), "kg", dry ? 2 : 0),
                 new Line("Cooling water in", n(plant.coldTemperatureC(), 1), "C", 0),
                 new Line("Cooling water out", on ? n(plant.outletC(), 1) : "-", "C", 0),

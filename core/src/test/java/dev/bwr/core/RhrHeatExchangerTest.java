@@ -9,7 +9,7 @@ public final class RhrHeatExchangerTest {
         near(pool.getMassKg(),64_000);near(h.cold()+h.hot(),12_000);
         near(h.hotEnergyKJ()/1000,pool.getCumulativeRhrRemovedMJ()-energy);
         near(h.heatMW()*.05,h.hotEnergyKJ()/1000);
-        if(h.heatMW()<=0||pool.getTemperatureC()>=80||h.primaryOutC()>=80||h.hotTemperatureC()>24.000001)throw new AssertionError("Heat did not move from primary to secondary");
+        if(h.heatMW()<=0||pool.getTemperatureC()>=80||h.primaryOutC()>=80||h.hotTemperatureC()>80.000001)throw new AssertionError("Heat did not move from primary to secondary");
         double outlet=h.secondaryOutC();h.drainHot(h.hot(),false);near(h.secondaryOutC(),outlet);
         if(outlet<=13)throw new AssertionError("Immediate extraction erased the outlet temperature readout");
     }
@@ -49,6 +49,39 @@ public final class RhrHeatExchangerTest {
         // Vessel loop: the same readouts, mass untouched.
         var r=new RhrHeatExchanger();r.fillCold(12_000,false);r.stepReactor(120,50_000,448,.05);
         near(r.primaryInC(),120);near(r.secondaryInC(),13);if(r.primaryOutC()>=120||r.heatMW()<=0)throw new AssertionError("Shutdown cooling readouts");
+    }
+    public static void test07_dutyFollowsTheWaterThroughBothSides(){
+        double gpm=RhrHeatExchanger.GPM_KG_S,p0=RhrHeatExchanger.PRIMARY_DESIGN_FLOW,s0=RhrHeatExchanger.SECONDARY_DESIGN_FLOW;
+        // Design flows: the Browns Ferry K of 265 Btu/s-F (503 kW/K) and about the EPRI 27.1 MW at 90 C pool water and 35 C service water.
+        double k=RhrHeatExchanger.kKwPerK(p0,s0);
+        if(Math.abs(k-265*1.0551*1.8)>8)throw new AssertionError("K at design flows "+k+" kW/K");
+        double mw=RhrHeatExchanger.dutyMW(90,35,p0,s0);
+        if(Math.abs(mw-RhrHeatExchanger.RATING_MW)>1)throw new AssertionError("design duty "+mw);
+        // Less flow on either side moves less heat; more flow moves more, with no fixed cap; a bigger temperature difference moves more.
+        if(RhrHeatExchanger.dutyMW(90,35,p0,s0/2)>=mw||RhrHeatExchanger.dutyMW(90,35,p0/2,s0)>=mw)throw new AssertionError("less flow, same heat");
+        if(RhrHeatExchanger.dutyMW(90,35,p0,2*s0)<=mw)throw new AssertionError("more shell flow, same heat");
+        if(RhrHeatExchanger.dutyMW(120,35,p0,s0)<=mw*1.5)throw new AssertionError("the hotter water moves no more");
+        near(RhrHeatExchanger.dutyMW(90,35,0,s0),0);near(RhrHeatExchanger.dutyMW(90,35,p0,0),0);near(RhrHeatExchanger.dutyMW(30,35,p0,s0),0);
+        // The shell water can never leave warmer than the tube water came in, however little flows.
+        for(double f:new double[]{.01,.1,1,4}){
+            double q=RhrHeatExchanger.dutyMW(90,35,p0,s0*f);
+            double out=35+q*1000/(s0*f*4.184);
+            if(out>90+1e-6)throw new AssertionError("shell outlet "+out+" above the tube inlet at flow x"+f);
+        }
+        if(RhrHeatExchanger.SECONDARY_FLOW<s0||RhrHeatExchanger.SECONDARY_FLOW>11_000*gpm)throw new AssertionError("max shell flow");
+    }
+    public static void test08_stepMovesHeatByActualFlowAndNoWaterMovesNone(){
+        var p=new SuppressionPool(64_000,90);var h=new RhrHeatExchanger();h.fillCold(12_000,false);
+        h.step(p,RhrHeatExchanger.PRIMARY_DESIGN_FLOW,1);
+        double full=h.heatMW();
+        near(h.secondaryFlow(),RhrHeatExchanger.SECONDARY_FLOW);
+        // Only 100 kg of cold water: it all passes in the one step at that rate, so the duty is the flow-limited one for 100 kg/s.
+        var p2=new SuppressionPool(64_000,90);var h2=new RhrHeatExchanger();h2.fillCold(100,false);
+        h2.step(p2,RhrHeatExchanger.PRIMARY_DESIGN_FLOW,1);
+        near(h2.secondaryFlow(),100);
+        if(!(h2.heatMW()>0&&h2.heatMW()<full))throw new AssertionError("flow-limited duty "+h2.heatMW()+" vs "+full);
+        if(h2.secondaryOutC()>90+1e-6||h2.primaryOutC()<13)throw new AssertionError("outlets outside the inlets");
+        var h3=new RhrHeatExchanger();h3.step(new SuppressionPool(64_000,90),RhrHeatExchanger.PRIMARY_DESIGN_FLOW,1);near(h3.heatMW(),0);
     }
     public static void test05_basinSurveyPreservesCondensedWater(){
         var p=new SuppressionPool(64_000,32);p.condenseSteam(100,1000,1);

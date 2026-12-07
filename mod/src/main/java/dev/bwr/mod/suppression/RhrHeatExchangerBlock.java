@@ -242,7 +242,7 @@ public class RhrHeatExchangerBlock extends BaseEntityBlock implements ProcessAss
         lines.add(BwrText.tr(
                 "status.bwr.rhr_heat_exchanger.cooling_water_blue_in_cyan_out_separate_circuit",
                 "Shell side (river cooling water): blue IN / cyan OUT. Separate circuit."));
-        lines.add(BwrText.tr("status.bwr.rhr_heat_exchanger.up_to_27_1_mw_requires_both_water", "Up to 27.1 MW; requires both water circuits."));
+        lines.add(BwrText.tr("status.bwr.rhr_heat_exchanger.up_to_27_1_mw_requires_both_water", "Heat moved follows the water flowing through both sides (about 27 MW at 10,000 / 4,000 gpm); requires both circuits."));
         lines.add(BwrText.tr("status.bwr.rhr_heat_exchanger.full_size_footprint",
                 "Places a full-size vertical unit, 3 wide x 8 high x 3 deep, centred on the clicked block. Leave it all clear."));
         super.appendHoverText(stack,context,lines,flag);

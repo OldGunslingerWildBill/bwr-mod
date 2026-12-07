@@ -154,7 +154,7 @@ public final class SpentFuelPoolTest {
         double coldH = Saturation.subcooledLiquidEnthalpyKJPerKg(13.0);
         cooler.fillCold(5000.0, coldH, false);
         double mj = cooler.step(p, 1.0);
-        Check.isTrue(mj > 0.0 && mj <= SpentFuelPoolCooler.RATING_MW + 1e-9, "a supplied loop transfers up to its rating: %s MJ", mj);
+        Check.isTrue(mj > 0.0 && mj <= SpentFuelPoolCooler.HX.dutyMW(60.0, 13.0, cooler.primaryFlowKgPerS(), cooler.secondaryFlowKgPerS()) + 1e-9, "a supplied loop transfers what its flows and temperatures allow: %s MJ", mj);
         Check.relative(mj * 1000.0, cooler.hotKg() * (cooler.hotEnthalpy() - coldH), 1.0e-6, "the heat the pool lost is the heat the hot water gained");
         SpentFuelPool low = pool(0.04, 60.0);
         Check.exactly(0.0, cooler.step(low, 1.0), "below the suction floor the pump moves nothing");

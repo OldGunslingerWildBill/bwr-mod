@@ -50,7 +50,7 @@ know which element the pump is pushing water through.
 | **RWCU Pump** (FE, 60 kg/s at 130 psid, 120 kW) | suction south, discharge north |
 | **RWCU Stainless Steel Nanofilter** (id `rwcu_filter_demineralizer`) | in north, out south |
 | **RWCU Regenerative Heat Exchanger** (optional) | hot in north, hot out south, cold in west, cold out east |
-| **RWCU Non-Regenerative Heat Exchanger** (optional, 8 MW) | process in north, out south, cooling water in west (blue), out east (cyan) |
+| **RWCU Non-Regenerative Heat Exchanger** (optional; heat moved follows the cooling water flow, no fixed rating) | process in north, out south, cooling water in west (blue), out east (cyan) |
 | **RPV Bottom Head Drain Port** | a vessel port for the lowest two rows of a side wall, flange facing out |
 | **Stainless Steel Nanofilter Element** (craftable: iron ingots, iron nuggets and iron bars; item id `demineralizer_resin`) and **Spent Nanofilter Element** (radioactive waste; item id `spent_resin`) | |
 

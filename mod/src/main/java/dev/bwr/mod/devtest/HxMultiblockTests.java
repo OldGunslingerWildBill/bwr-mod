@@ -343,8 +343,8 @@ public final class HxMultiblockTests {
         try {
             for (int i = 0; i < 3; i++) { setTime(l, time + 1 + i); RhrHeatExchangerBlockEntity.serverTick(l, o, s, hx); }
             h.assertTrue(chute.waterState() == WaterState.OPEN, "test chute does not face water: " + chute.waterState());
-            near(h, chute.totalKg(), 360, 0, "cyan flange did not hand 120 kg per tick to the chute");
-            near(h, hx.plant().hot(), 140, 1e-9, "hot water not taken from the shell outlet");
+            near(h, chute.totalKg(), 3 * (int) (RhrHeatExchanger.SECONDARY_FLOW / 20), 0, "cyan flange did not hand the outlet rate to the chute");
+            near(h, hx.plant().hot(), 500 - 3 * (int) (RhrHeatExchanger.SECONDARY_FLOW / 20), 1e-9, "hot water not taken from the shell outlet");
         } finally { setTime(l, time); }
         // Tube side: the pump traces red and amber on their cells; the tube flanges expose no generic tank.
         h.assertTrue(HX.portPosition(o, s, AssemblyPort.WATER_SUCTION).equals(o.offset(0, 1, 1)) && HX.portFace(s, AssemblyPort.WATER_SUCTION) == Direction.SOUTH, "red flange cell");
@@ -380,7 +380,7 @@ public final class HxMultiblockTests {
                 h.assertTrue(hx.plant().heatMW() == 0, "heat moved with no cooling water: tick " + i);
             }
             near(h, pool.pool().getTemperatureC(), 80, 0, "pool cooled without shell flow");
-            double heatMJ = 0, maxDuty = 0, sumIn = 0, sumOut = 0, sumPrimaryIn = 0, sumPrimaryOut = 0;
+            double heatMJ = 0, maxDuty = 0, worstGap = 0, sumIn = 0, sumOut = 0, sumPrimaryIn = 0, sumPrimaryOut = 0;
             int working = 0;
             for (int i = 0; i < 160; i++) {
                 tick(l, time + 100 + i, loop, true);
@@ -388,6 +388,7 @@ public final class HxMultiblockTests {
                 if (p.heatMW() > 0) {
                     heatMJ += p.heatMW() * .05;
                     maxDuty = Math.max(maxDuty, p.heatMW());
+                    worstGap = Math.max(worstGap, Math.abs(p.heatMW() - RhrHeatExchanger.dutyMW(p.primaryInC(), p.secondaryInC(), p.primaryFlow(), p.secondaryFlow())));
                     sumIn += p.secondaryInC(); sumOut += p.secondaryOutC();
                     sumPrimaryIn += p.primaryInC(); sumPrimaryOut += p.primaryOutC();
                     working++;
@@ -395,7 +396,7 @@ public final class HxMultiblockTests {
             }
             h.assertTrue(working > 120, "exchanger did not work on most ticks: " + working + " " + loop.rhr().connectionStatus());
             h.assertTrue(pool.pool().getTemperatureC() < 79.8, "RHR pool was not cooled by river water: " + pool.pool().getTemperatureC());
-            near(h, maxDuty, RhrHeatExchanger.RATING_MW, 1e-3, "duty is not the exchanger rating");
+            near(h, worstGap, 0, 1e-3, "duty is not what the flows and inlet temperatures give (RhrHeatExchanger.dutyMW)");
             near(h, sumIn / working, 13, 0.01, "shell inlet is not river temperature");
             h.assertTrue(sumOut / working > sumIn / working + 3, "shell outlet did not warm: " + sumOut / working);
             h.assertTrue(sumPrimaryOut / working < sumPrimaryIn / working, "tube outlet is not cooler than tube inlet");
