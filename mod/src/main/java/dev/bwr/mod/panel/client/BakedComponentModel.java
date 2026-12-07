@@ -82,8 +82,6 @@ final class BakedComponentModel {
     static final float PLUG_UNLOCKED_DEG = 90.0f;
     /** Name of the Reactor Mode Switch's key part: drawn only while a key is in the switch. */
     static final String KEY = "key";
-    /** The model a Reactor Mode Switch draws until its own ({@code ge_sb_mode_key}) is in the mod: the GE keyed escutcheon. */
-    static final String MODE_SWITCH_FALLBACK = "ge_sb_keyed";
     /** Lift of legends above the surface under them, cells. */
     private static final float TEXT_LIFT = 0.05f;
 
@@ -224,9 +222,6 @@ final class BakedComponentModel {
      */
     static BakedComponentModel createFixed(PanelComponent component, Kind kind, String type, String modelId, float rowAspect) {
         BakedPanelModel model = PanelModels.get(modelId);
-        if (model == null && kind == Kind.MODE_SWITCH) {
-            model = PanelModels.get(MODE_SWITCH_FALLBACK);
-        }
         return model == null ? null
                 : new BakedComponentModel(model, new PanelStyles.Resolved(modelId, PanelStyles.NO_COLOUR, null), component, kind,
                         type, rowAspect);

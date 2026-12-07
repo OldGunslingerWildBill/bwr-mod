@@ -29,7 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class KeyMachineBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<KeyMachineBlock> CODEC = simpleCodec(KeyMachineBlock::new);
-    private static final VoxelShape SHAPE = Block.box(1, 0, 2, 15, 12, 14);
+    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 7.5, 15);
 
     public KeyMachineBlock(Properties properties) {
         super(properties.pushReaction(PushReaction.NORMAL));

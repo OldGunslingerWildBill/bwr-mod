@@ -51,6 +51,7 @@ public final class PanelKeyItem extends Item {
     public static ItemStack cutKey(long bitting, String tag) {
         ItemStack stack = new ItemStack(dev.bwr.mod.registry.BwrItems.PANEL_KEY.get());
         stack.set(BwrDataComponents.KEY_CUT.get(), new KeyCut(bitting, tag));
+        stack.set(DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(1)); // the cut key's icon (models/item/panel_key.json)
         return stack;
     }
 

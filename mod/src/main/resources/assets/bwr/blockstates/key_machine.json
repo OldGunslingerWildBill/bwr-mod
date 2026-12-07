@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "bwr:block/key_machine_placeholder"
+      "model": "bwr:block/key_machine/body"
     },
     "facing=east": {
-      "model": "bwr:block/key_machine_placeholder",
+      "model": "bwr:block/key_machine/body",
       "y": 90
     },
     "facing=south": {
-      "model": "bwr:block/key_machine_placeholder",
+      "model": "bwr:block/key_machine/body",
       "y": 180
     },
     "facing=west": {
-      "model": "bwr:block/key_machine_placeholder",
+      "model": "bwr:block/key_machine/body",
       "y": 270
     }
   }
