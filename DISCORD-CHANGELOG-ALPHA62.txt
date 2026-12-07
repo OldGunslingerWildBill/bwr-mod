@@ -7,7 +7,7 @@ Realistic BWR 0.1.0-alpha.62 — Control panels, annunciator boxes and the feedw
 • Alarm sounds: TEST is the horn, ACK a plain click, soft ring-back bell.
 • Vessel level: shutdown, upset and fuel-zone ranges, real flange height, a solid, swimmable vessel.
 • Containment: Mekanism nitrogen, H2 recombiners, ring suppression pool, dry casks sealed out of the pool, crane-lifted shield plugs open/reseal the room.
-• Feedwater heaters and MSR with the real drain cascade on steam lines, condenser inlets anywhere on the shell, and a cascade valve whose bypass goes to the condenser.
+• Feedwater heaters and MSR with the real drain cascade; condenser inlets anywhere on the shell.
 • Feed pump turbine: lube oil from the main system with a new auxiliary oil pump, a reheat steam inlet, exhaust into the heater cascade.
 • Real-size oil filter (3x3x1 duplex) and aux oil pump; old ones kept.
 • Lube Oil Valve: gear-operated, 12 positions (scroll); it and the water valve get an OPEN/SHUT limit switch box. Generator Cooling Skid at full size (5x3x2).
