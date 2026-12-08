@@ -49,16 +49,16 @@ public class MachineScreen extends BwrScreen<MachineMenu> {
     }
 
     private static int width(Panel panel) {
+        // Two cards side by side need the 400 px a 427 px wide window still gives; one card needs less.
         return switch (panel) {
-            case FEEDWATER_HEATER, MSR, OFF_GAS, WATER_VALVE -> 400;
-            default -> 320;
+            case CONTAINMENT_VENT, LUBE_OIL_VALVE -> 320;
+            default -> 400;
         };
     }
 
     private static int height(Panel panel) {
         return switch (panel) {
-            case FEEDWATER_HEATER, MSR -> 232;
-            case OFF_GAS, WATER_VALVE -> 208;
+            case FEEDWATER_HEATER, MSR, WATER_VALVE -> 216;
             default -> 184;
         };
     }
@@ -204,15 +204,31 @@ public class MachineScreen extends BwrScreen<MachineMenu> {
 
     private UiElement piped(String label, String signal) {
         return Layout.row(label, () -> t(on(signal) ? "gui.bwr.machine.piped" : "gui.bwr.machine.not_piped"))
-                .status(() -> on(signal) ? Status.NORMAL : Status.CAUTION);
+                .status(() -> on(signal) ? Status.NORMAL : Status.CAUTION)
+                .tip(t("gui.bwr.machine.heating.drain_piped_tip"));
     }
 
-    private UiElement valveRows() {
-        return Layout.row(t("gui.bwr.machine.heating.valve"), () -> t("gui.bwr.machine.heating.valve_value",
-                        num(100 * v("valve_opening"), 0), num(v("valve_passed_flow"), 1), num(v("valve_bypass_flow"), 1)))
-                .status(() -> v("valve_bypass_flow") > 0 ? Status.CAUTION : Status.NONE)
+    /** A steam valve in the outlet line, shown only while there is one that is not wide open. */
+    private boolean valveInLine() {
+        return menu.has("valve_opening") && (v("valve_opening") < 1.0 || v("valve_bypass_flow") > 0);
+    }
+
+    private UiElement valveRow() {
+        return Layout.row(t("gui.bwr.machine.heating.valve"), () -> num(100 * v("valve_opening"), 0), "%")
                 .tip(t("gui.bwr.machine.heating.valve_tip"))
-                .showIf(() -> menu.has("valve_opening") && (v("valve_opening") < 1.0 || v("valve_bypass_flow") > 0));
+                .showIf(this::valveInLine);
+    }
+
+    private UiElement heldBackRow() {
+        return Layout.row(t("gui.bwr.machine.heating.held_back"), () -> num(v("valve_bypass_flow"), 1), "kg/s")
+                .status(() -> v("valve_bypass_flow") > 0 ? Status.CAUTION : Status.NONE)
+                .tip(t("gui.bwr.machine.heating.held_back_tip"))
+                .showIf(this::valveInLine);
+    }
+
+    /** The machine's own line about its outlets and where they go: one line, the whole of it in the tooltip. */
+    private UiElement drainLine() {
+        return Layout.note(() -> menu.text(0)).maxLines(1).showIf(() -> !menu.text(0).isEmpty());
     }
 
     private String heaterStatus() {
@@ -228,34 +244,32 @@ public class MachineScreen extends BwrScreen<MachineMenu> {
 
     private UiElement heater() {
         var water = Layout.card(t("gui.bwr.machine.heater.feedwater"),
-                Layout.row(t("gui.bwr.machine.heater.inlet"), () -> num(v("inlet_temperature"), 1), "°C"),
-                Layout.row(t("gui.bwr.machine.heater.outlet"), () -> num(v("outlet_temperature"), 1), "°C"),
-                Layout.row(t("gui.bwr.machine.heater.ttd"), () -> num(v("ttd"), 1), "°C")
+                Layout.row(t("gui.bwr.machine.heater.inlet"), () -> num(v("inlet_temperature"), 1), "\u00B0C"),
+                Layout.row(t("gui.bwr.machine.heater.outlet"), () -> num(v("outlet_temperature"), 1), "\u00B0C"),
+                Layout.row(t("gui.bwr.machine.heater.ttd"), () -> num(v("ttd"), 1), "\u00B0C")
                         .tip(t("gui.bwr.machine.heater.ttd_tip")),
-                Layout.row(t("gui.bwr.machine.heater.dca"), () -> num(v("dca"), 1), "°C")
+                Layout.row(t("gui.bwr.machine.heater.dca"), () -> num(v("dca"), 1), "\u00B0C")
                         .tip(t("gui.bwr.machine.heater.dca_tip")),
-                piped(t("gui.bwr.machine.heater.water_piped"), "water_piped"));
-        var shell = Layout.card(t("gui.bwr.machine.heater.shell"),
                 Layout.row(t("gui.bwr.machine.heater.shell_pressure"), () -> num(v("shell_pressure"), 0), "psia"),
                 Layout.meter(t("gui.bwr.machine.heater.level"), () -> v("shell_level"), null,
                         () -> num(100 * v("shell_level"), 0) + " %").label(t("gui.bwr.machine.heater.level"))
-                        .tip(t("gui.bwr.machine.heater.level_tip")),
+                        .tip(t("gui.bwr.machine.heater.level_tip")));
+        var steam = Layout.card(t("gui.bwr.machine.heater.steam"),
                 Layout.row(t("gui.bwr.machine.heater.extraction"), () -> num(v("extraction_flow"), 1), "kg/s"),
                 Layout.row(t("gui.bwr.machine.heater.supply"), () -> num(100 * v("steam_supply"), 0), "%")
                         .tip(t("gui.bwr.machine.heater.supply_tip")),
-                piped(t("gui.bwr.machine.heater.steam_piped"), "steam_piped"));
-        var cascade = Layout.card(t("gui.bwr.machine.heating.cascade"),
                 Layout.row(t("gui.bwr.machine.heating.cascade_in"), () -> num(v("drain_in_flow"), 1), "kg/s")
                         .tip(t("gui.bwr.machine.heating.cascade_in_tip")),
-                Layout.row(t("gui.bwr.machine.heating.cascade_out"), () -> num(v("drain_flow"), 1) + " kg/s, " + num(v("drain_temperature"), 0) + " °C"),
-                valveRows(),
-                piped(t("gui.bwr.machine.heating.drain_piped"), "drain_piped"),
-                Layout.note(() -> menu.text(0)).showIf(() -> !menu.text(0).isEmpty()));
+                Layout.row(t("gui.bwr.machine.heating.cascade_out"), () -> num(v("drain_flow"), 1), "kg/s")
+                        .tip(t("gui.bwr.machine.heating.cascade_out_tip")),
+                valveRow(),
+                heldBackRow(),
+                piped(t("gui.bwr.machine.heating.drain_piped"), "drain_piped"));
         return Layout.column(BwrStyle.SP2,
                 Layout.statusLine(() -> v("problem") == 0 ? Status.NORMAL : v("problem") == 4 ? Status.OFF : Status.CAUTION, this::heaterStatus, null),
-                Layout.split(BwrStyle.SP2, water, shell).stackBelow(360),
-                cascade,
-                service());
+                Layout.split(BwrStyle.SP2, water, steam).stackBelow(360),
+                service(),
+                drainLine());
     }
 
     private UiElement msr() {
@@ -263,26 +277,27 @@ public class MachineScreen extends BwrScreen<MachineMenu> {
                 Layout.row(t("gui.bwr.machine.msr.quality_in"), () -> num(v("inlet_quality"), 1), "%"),
                 Layout.row(t("gui.bwr.machine.msr.quality_out"), () -> num(v("outlet_quality"), 2), "%")
                         .tip(t("gui.bwr.machine.msr.quality_tip")),
-                Layout.row(t("gui.bwr.machine.msr.temperature_in"), () -> num(v("inlet_temperature"), 0), "°C"),
-                Layout.row(t("gui.bwr.machine.msr.temperature_out"), () -> num(v("outlet_temperature"), 0), "°C"),
+                Layout.row(t("gui.bwr.machine.msr.temperature_in"), () -> num(v("inlet_temperature"), 0), "\u00B0C"),
+                Layout.row(t("gui.bwr.machine.msr.temperature_out"), () -> num(v("outlet_temperature"), 0), "\u00B0C"),
                 Layout.row(t("gui.bwr.machine.msr.separated"), () -> num(v("separated_flow"), 1), "kg/s"));
         var reheater = Layout.card(t("gui.bwr.machine.msr.reheater"),
                 Layout.row(t("gui.bwr.machine.msr.heating_source"), () -> t(!on("heating_steam_piped") ? "gui.bwr.machine.msr.source_none"
                                 : on("live_steam") ? "gui.bwr.machine.msr.source_live" : "gui.bwr.machine.msr.source_extraction"))
-                        .status(() -> on("heating_steam_piped") ? Status.NONE : Status.CAUTION),
+                        .status(() -> on("heating_steam_piped") ? Status.NONE : Status.CAUTION)
+                        .tip(t("gui.bwr.machine.msr.heating_source_tip")),
                 Layout.row(t("gui.bwr.machine.msr.heating_flow"), () -> num(v("reheat_steam_flow"), 1), "kg/s"),
                 Layout.row(t("gui.bwr.machine.msr.duty"), () -> num(v("reheat_power"), 1), "MW"),
-                Layout.row(t("gui.bwr.machine.msr.reheater_outlet"), () -> num(v("reheater_outlet_flow"), 1) + " kg/s, " + num(v("reheater_outlet_pressure"), 0) + " psia"));
-        var outlets = Layout.card(t("gui.bwr.machine.msr.outlets"),
-                valveRows(),
-                piped(t("gui.bwr.machine.heating.drain_piped"), "drain_piped"),
-                Layout.note(() -> menu.text(0)).showIf(() -> !menu.text(0).isEmpty()));
+                Layout.row(t("gui.bwr.machine.msr.reheater_outlet"), () -> num(v("reheater_outlet_flow"), 1), "kg/s")
+                        .tip(t("gui.bwr.machine.msr.reheater_outlet_tip")),
+                valveRow(),
+                heldBackRow(),
+                piped(t("gui.bwr.machine.heating.drain_piped"), "drain_piped"));
         return Layout.column(BwrStyle.SP2,
                 Layout.statusLine(() -> !on("in_service") ? Status.OFF : on("working") ? Status.NORMAL : Status.INFO,
                         () -> t(!on("in_service") ? "gui.bwr.machine.msr.out_of_service" : on("working") ? "gui.bwr.machine.msr.working" : "gui.bwr.machine.msr.idle"), null),
                 Layout.split(BwrStyle.SP2, steam, reheater).stackBelow(360),
-                outlets,
-                service());
+                service(),
+                drainLine());
     }
 
     // ---------------------------------------------------------------
@@ -422,14 +437,14 @@ public class MachineScreen extends BwrScreen<MachineMenu> {
                 Layout.controls(BwrStyle.SP1).add(close, 1).add(open, 1),
                 Layout.gap(BwrStyle.SP1),
                 Layout.line(() -> t("gui.bwr.machine.water_valve.fail"), BwrStyle.Type.CAPTION),
-                Layout.controls(BwrStyle.SP1).add(fail, 1),
-                Layout.note(t("gui.bwr.machine.water_valve.note")));
+                Layout.controls(BwrStyle.SP1).add(fail, 1));
         return Layout.column(BwrStyle.SP2,
                 Layout.statusLine(() -> !on("powered") ? Status.CAUTION : on("moving") ? Status.INFO : on("open") ? Status.NORMAL : on("closed") ? Status.OFF : Status.INFO,
                         () -> t(!on("powered") ? "gui.bwr.machine.water_valve.no_power" : on("moving") ? "gui.bwr.machine.water_valve.moving"
                                 : on("open") ? "gui.bwr.machine.water_valve.is_open" : on("closed") ? "gui.bwr.machine.water_valve.is_closed"
                                 : "gui.bwr.machine.water_valve.part_open"), null),
-                Layout.split(BwrStyle.SP2, valve, orders).stackBelow(360));
+                Layout.split(BwrStyle.SP2, valve, orders).stackBelow(360),
+                Layout.note(t("gui.bwr.machine.water_valve.note")));
     }
 
     private UiElement oilValve() {
@@ -513,15 +528,15 @@ public class MachineScreen extends BwrScreen<MachineMenu> {
                 Layout.controls(BwrStyle.SP1).add(enabled, 1),
                 Layout.gap(BwrStyle.SP1),
                 Layout.line(() -> t("gui.bwr.machine.rwm.setpoint_caption"), BwrStyle.Type.CAPTION),
-                setpointRow(t("gui.bwr.machine.rwm.setpoint_name"), t("gui.bwr.machine.rwm.setpoint_tip"), t("gui.bwr.machine.rwm.apply_tip")),
-                Layout.note(t("gui.bwr.machine.rwm.note")));
+                setpointRow(t("gui.bwr.machine.rwm.setpoint_name"), t("gui.bwr.machine.rwm.setpoint_tip"), t("gui.bwr.machine.rwm.apply_tip")));
         return Layout.column(BwrStyle.SP2,
                 Layout.statusLine(() -> !on("enabled") ? Status.OFF : on("bypassed") ? Status.CAUTION : on("rod_block") ? Status.ALARM
                                 : on("enforcing") ? Status.NORMAL : Status.INFO,
                         () -> !on("enabled") ? t("gui.bwr.machine.rwm.is_off") : on("bypassed") ? t("gui.bwr.machine.rwm.is_bypassed")
                                 : on("rod_block") ? t("gui.bwr.machine.rwm.rod_block", menu.text(0))
                                 : t(on("enforcing") ? "gui.bwr.machine.rwm.is_enforcing" : "gui.bwr.machine.rwm.is_idle"), null),
-                Layout.split(BwrStyle.SP2, state, orders).stackBelow(300));
+                Layout.split(BwrStyle.SP2, state, orders).stackBelow(300),
+                Layout.note(t("gui.bwr.machine.rwm.note")));
     }
 
     private UiElement monitor() {
@@ -535,12 +550,12 @@ public class MachineScreen extends BwrScreen<MachineMenu> {
                         .status(() -> on("high_radiation") ? Status.ALARM : Status.NONE));
         var orders = Layout.card(t("gui.bwr.machine.arm.setpoint"),
                 Layout.line(() -> t("gui.bwr.machine.arm.setpoint_caption"), BwrStyle.Type.CAPTION),
-                setpointRow(t("gui.bwr.machine.arm.setpoint_name"), t("gui.bwr.machine.arm.setpoint_tip"), t("gui.bwr.machine.arm.apply_tip")),
-                Layout.note(t("gui.bwr.machine.arm.note")));
+                setpointRow(t("gui.bwr.machine.arm.setpoint_name"), t("gui.bwr.machine.arm.setpoint_tip"), t("gui.bwr.machine.arm.apply_tip")));
         return Layout.column(BwrStyle.SP2,
                 Layout.statusLine(() -> on("high_radiation") ? Status.ALARM : on("radiation_alert") ? Status.CAUTION : Status.NORMAL,
                         () -> t(on("high_radiation") ? "gui.bwr.machine.arm.high" : on("radiation_alert") ? "gui.bwr.machine.arm.alert" : "gui.bwr.machine.arm.normal"), null),
-                Layout.split(BwrStyle.SP2, reading, orders).stackBelow(300));
+                Layout.split(BwrStyle.SP2, reading, orders).stackBelow(300),
+                Layout.note(t("gui.bwr.machine.arm.note")));
     }
 
     // ---------------------------------------------------------------

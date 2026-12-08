@@ -499,6 +499,32 @@ public final class MachineMenuTests {
         h.succeed();
     }
 
+    /**
+     * The screens' words are formatted even when they take no argument, so a bare percent sign in one shows "Format error" in its
+     * place: every {@code gui.bwr.machine.*} entry of the English catalog formats with up to four arguments.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwrgui", timeoutTicks = 100)
+    public static void everyMachineScreenStringFormats(GameTestHelper h) throws java.io.IOException {
+        int checked = 0;
+        try (var in = MachineMenuTests.class.getResourceAsStream("/assets/bwr/lang/en_us.json")) {
+            h.assertTrue(in != null, "the English catalog is not on the class path");
+            var catalog = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            for (var entry : catalog.entrySet()) {
+                if (!entry.getKey().startsWith("gui.bwr.machine.")) continue;
+                String value = entry.getValue().getAsString();
+                try {
+                    String shown = String.format(value, "1", "2", "3", "4");
+                    h.assertTrue(!shown.isBlank(), entry.getKey() + " is empty");
+                } catch (java.util.IllegalFormatException e) {
+                    h.fail(entry.getKey() + " does not format (a bare percent sign?): " + value);
+                }
+                checked++;
+            }
+        }
+        h.assertTrue(checked > 200, "the machine screens' strings were not found: " + checked);
+        h.succeed();
+    }
+
     /** Every panel's readings exist in the machine's own signal table, so no key on a screen reads nothing by a typing mistake. */
     @GameTest(template = "empty", templateNamespace = "bwrgui", timeoutTicks = 100)
     public static void everyReadingAndCommandOfAPanelIsOneTheMachineHas(GameTestHelper h) {
