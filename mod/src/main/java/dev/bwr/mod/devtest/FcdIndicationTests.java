@@ -317,7 +317,7 @@ public final class FcdIndicationTests {
 
     @GameTest(template = "empty", batch = "fcd", timeoutTicks = FcdTestSupport.WAIT_TICKS + 100)
     public static void theShutdownRangeHasNoSignalWithTheHeadOff(GameTestHelper h) {
-        FcdTestSupport.Run.start(h, ORIGIN, 5, 9, 9, run -> {
+        FcdTestSupport.Run.start(h, ORIGIN, 6, 9, 9, run -> {
             SignalProvider rp = SignalProviders.of(run.be);
             h.assertTrue(rp.read("level_shutdown").isPresent(), "head on: the shutdown range reads");
             h.assertTrue(rp.read("level_upset").isPresent(), "the other ranges read");

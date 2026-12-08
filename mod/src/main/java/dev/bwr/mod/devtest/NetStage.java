@@ -104,6 +104,30 @@ final class NetStage {
         steps.add(step);
     }
 
+    /**
+     * A step that holds the stage until the chunk at {@code pos} is usable: loaded as the game's own {@code isLoaded} sees
+     * it (what a block's placement checks) and with its entities in. {@code getChunk} on a forced chunk is not enough on a
+     * busy machine: the chunk holder can still be below full status when the body, in the same tick, asks to place into
+     * it, and a placement that checks {@code isLoaded} then refuses and leaves no block entity. Give up after
+     * {@link FcdTestSupport#WAIT_TICKS} polls, which fails the test with the chunk named.
+     */
+    void awaitLoaded(BlockPos pos) {
+        int cx = pos.getX() >> 4;
+        int cz = pos.getZ() >> 4;
+        int[] polls = {0};
+        Runnable[] poll = new Runnable[1];
+        poll[0] = () -> {
+            if (level.isLoaded(pos) && level.getChunkSource().getChunkNow(cx, cz) != null
+                    && level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(cx, cz))) {
+                return;
+            }
+            helper.assertTrue(polls[0]++ < FcdTestSupport.WAIT_TICKS, "chunk " + cx + "," + cz + " never became usable");
+            delays.add(0, 1);
+            steps.add(0, poll[0]);
+        };
+        then(0, poll[0]);
+    }
+
     private void next() {
         if (steps.isEmpty()) {
             release();

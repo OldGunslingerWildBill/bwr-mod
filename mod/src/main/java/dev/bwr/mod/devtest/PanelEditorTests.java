@@ -208,7 +208,8 @@ public final class PanelEditorTests {
             int cz = far.getZ() >> 4;
             FixtureChunks.force(s.level, s, cx, cz, true);
             s.level.getChunk(cx, cz);
-            s.msiv(far);
+            s.awaitLoaded(far);
+            s.then(0, () -> s.msiv(far));
             s.then(2, () -> {
                 try {
                     s.standAtPanels();
