@@ -51,6 +51,17 @@ public class MoistureSeparatorReheaterBlock extends HeatingEquipmentBlock {
         return role.startsWith("COLD_REHEAT_IN") ? STEAM_OUT : role.startsWith("HOT_REHEAT_OUT") ? STEAM_IN : null;
     }
 
+    /** Either flange on the other side: the twin nozzles are one node each and either (or both) may be piped. */
+    @Override protected String[] throughAll(String role) {
+        return role.startsWith("COLD_REHEAT_IN") ? new String[] {STEAM_OUT, STEAM_OUT_2} : role.startsWith("HOT_REHEAT_OUT") ? new String[] {STEAM_IN, STEAM_IN_2} : new String[0];
+    }
+
+    /** The flange on {@code face} of this cell is one of the cold reheat inlets or the hot reheat outlets: the only flanges that treat steam in a header's line. */
+    public boolean isReheatFlange(BlockState s, Direction face) {
+        String role = roleAt(s, face);
+        return role != null && (role.startsWith("COLD_REHEAT_IN") || role.startsWith("HOT_REHEAT_OUT"));
+    }
+
     @Override protected BlockEntity createController(BlockPos p, BlockState s) { return new MoistureSeparatorReheaterBlockEntity(p, s); }
 
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {

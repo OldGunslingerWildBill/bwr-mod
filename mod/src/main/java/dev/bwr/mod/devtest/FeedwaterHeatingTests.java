@@ -82,6 +82,11 @@ public final class FeedwaterHeatingTests {
         int headerX, tapX;
 
         Plant(ServerLevel l, boolean withVessel, String... heaterKinds) {
+            this(l, withVessel, true, heaterKinds);
+        }
+
+        /** {@code header} false leaves the cold reheat header unbuilt: the test pipes the HP exhaust and the LP inlets itself (an MSR in series). */
+        Plant(ServerLevel l, boolean withVessel, boolean header, String... heaterKinds) {
             this.l = l;
             GameplayConfig.overrideFeedwaterHeatingModel(mode);
             startTime = l.getGameTime();
@@ -111,14 +116,16 @@ public final class FeedwaterHeatingTests {
             for (var m : lps) ends.add(outside(m, AssemblyPort.STEAM_INLET));
             int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
             for (BlockPos e : ends) {
-                PowerModuleRuntimeCheck.pipe(l, e, new BlockPos(e.getX(), e.getY(), z));
-                PowerModuleRuntimeCheck.pipe(l, new BlockPos(e.getX(), e.getY(), z), new BlockPos(e.getX(), HY + 5, z));
+                if (header) {
+                    PowerModuleRuntimeCheck.pipe(l, e, new BlockPos(e.getX(), e.getY(), z));
+                    PowerModuleRuntimeCheck.pipe(l, new BlockPos(e.getX(), e.getY(), z), new BlockPos(e.getX(), HY + 5, z));
+                }
                 lo = Math.min(lo, e.getX());
                 hi = Math.max(hi, e.getX());
             }
             headerX = hi + 3;
             tapX = lo;
-            PowerModuleRuntimeCheck.pipe(l, new BlockPos(lo, HY + 5, z), new BlockPos(headerX, HY + 5, z));
+            if (header) PowerModuleRuntimeCheck.pipe(l, new BlockPos(lo, HY + 5, z), new BlockPos(headerX, HY + 5, z));
             if (heaterKinds.length > 0) column(heaterKinds);
         }
 
@@ -204,6 +211,72 @@ public final class FeedwaterHeatingTests {
             for (BlockPos p = stub; p.getY() <= HY + 5; p = p.above()) l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3);
             for (int x = stub.getX() - 1; x >= xw; x--) { var p = new BlockPos(x, HY + 5, stub.getZ()); l.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(l, p), 3); }
             msr = (MoistureSeparatorReheaterBlockEntity) l.getBlockEntity(root);
+        }
+
+        /** The MSR placed where {@link #addMsr} puts it, with nothing piped to it yet. */
+        BlockPos placeMsr() {
+            var block = BwrBlocks.MOISTURE_SEPARATOR_REHEATER.get();
+            var lay = block.layoutOf();
+            var cold = lay.port(HeatingEquipmentBlock.STEAM_IN);
+            BlockPos offset = lay.portPos(BlockPos.ZERO, Direction.NORTH, cold);
+            BlockPos root = new BlockPos(tapX + 1, HY, HZ - 25).subtract(new BlockPos(offset.getX(), 0, offset.getZ()));
+            place(block, root, Direction.NORTH);
+            msr = (MoistureSeparatorReheaterBlockEntity) l.getBlockEntity(root);
+            return root;
+        }
+
+        /** The block outside the flange {@code role} of the MSR. */
+        BlockPos outsideMsr(String role) {
+            var sp = spot(msr, role);
+            return sp.pos().relative(sp.face());
+        }
+
+        /**
+         * An MSR teed onto the header by the flange {@code role} alone (a header branch runs north to its row; the tee leaves the flange, climbs
+         * to y + 8, goes over the machine to the branch and comes down onto it). Nothing else of the machine is piped.
+         */
+        void teeMsrBy(String role) {
+            placeMsr();
+            BlockPos p = outsideMsr(role);
+            int xw = tapX;
+            PowerModuleRuntimeCheck.pipe(l, new BlockPos(xw, HY + 5, HZ - 6), new BlockPos(xw, HY + 5, Math.min(p.getZ(), HZ - 6)));
+            run(true, p, new BlockPos(p.getX(), HY + 8, p.getZ()), new BlockPos(xw, HY + 8, p.getZ()), new BlockPos(xw, HY + 5, p.getZ()));
+        }
+
+        /**
+         * An MSR in series between the HP and the LP turbines: the HP exhaust piped to the cold reheat inlets numbered in {@code cold} (1 and/or 2;
+         * none leaves the HP unpiped), and the LP inlets (one header) piped to the hot reheat outlet {@code hot}.
+         */
+        void seriesMsr(int[] cold, int hot) {
+            placeMsr();
+            int xw = tapX, zA = HZ - 6, zB = HZ - 8;
+            var exhaust = outside(hp, AssemblyPort.STEAM_EXHAUST);
+            if (cold.length > 0) {
+                int far = HZ;
+                for (int c : cold) far = Math.min(far, outsideMsr(c == 1 ? HeatingEquipmentBlock.STEAM_IN : HeatingEquipmentBlock.STEAM_IN_2).getZ());
+                run(true, exhaust, new BlockPos(exhaust.getX(), exhaust.getY(), zA), new BlockPos(exhaust.getX(), HY + 5, zA), new BlockPos(xw, HY + 5, zA), new BlockPos(xw, HY + 5, far));
+                for (int c : cold) {
+                    BlockPos in = outsideMsr(c == 1 ? HeatingEquipmentBlock.STEAM_IN : HeatingEquipmentBlock.STEAM_IN_2);
+                    run(true, in, new BlockPos(in.getX(), HY + 5, in.getZ()));
+                }
+            }
+            BlockPos out = outsideMsr(hot == 1 ? HeatingEquipmentBlock.STEAM_OUT : HeatingEquipmentBlock.STEAM_OUT_2);
+            int lo = out.getX(), hi = out.getX();
+            for (var m : lps) {
+                var e = outside(m, AssemblyPort.STEAM_INLET);
+                run(true, e, new BlockPos(e.getX(), e.getY(), zB), new BlockPos(e.getX(), HY + 8, zB));
+                lo = Math.min(lo, e.getX());
+                hi = Math.max(hi, e.getX());
+            }
+            run(true, new BlockPos(lo, HY + 8, zB), new BlockPos(hi + 1, HY + 8, zB));
+            run(true, out, new BlockPos(out.getX(), HY + 8, out.getZ()), new BlockPos(out.getX(), HY + 8, zB));
+        }
+
+        /** What the three LPs together pass, kg/s. */
+        double lpFlow() {
+            double sum = 0;
+            for (var m : lps) sum += m.flowKgPerS;
+            return sum;
         }
 
         /** A pipe run through the corners given, each leg along one axis: water pipe, or steam line. */
@@ -946,6 +1019,135 @@ public final class FeedwaterHeatingTests {
             throw new RuntimeException(e);
         } finally {
             FeedwaterWorldSetting.set(overworld, stored);
+        }
+    }
+
+    // ---- review findings of 2026-12-07 --------------------------------------------------------------------------------------------------------
+
+    /**
+     * An unformed (compact) heater has no flanges: its spot() answers null. Its controller used to dereference the first one on its first tick,
+     * and again after every reload of the chunk. It ticks, saves and reloads as a heater that reports "unformed" and is connected to nothing, a
+     * formed heater beside it still finds its flanges, and the unformed one rebuilt at full size in place goes back to surveying.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_unformed", timeoutTicks = 800)
+    public static void anUnformedHeaterTicksSavesAndReloadsAndAFormedOneStillFindsItsFlanges(GameTestHelper h) {
+        Plant[] p = {null};
+        guarded(h, p, hh -> {
+            var plant = p[0] = new Plant(h.getLevel(), true, "LP");
+            var l = plant.l;
+            var formed = plant.heaters.get(0);
+            var lowPressure = BwrBlocks.LP_FEEDWATER_HEATER.get();
+            var highPressure = BwrBlocks.HP_FEEDWATER_HEATER.get();
+            BlockPos lpAt = new BlockPos(plant.headerX + 10, HY, HZ - 12), hpAt = new BlockPos(plant.headerX + 20, HY, HZ - 12);
+            l.setBlock(lpAt, lowPressure.defaultBlockState(), 3);
+            l.setBlock(hpAt, highPressure.defaultBlockState(), 3);
+            var unformed = new ArrayList<FeedwaterHeaterBlockEntity>();
+            unformed.add((FeedwaterHeaterBlockEntity) l.getBlockEntity(lpAt));
+            unformed.add((FeedwaterHeaterBlockEntity) l.getBlockEntity(hpAt));
+            for (int i = 0; i < 45; i++) {
+                plant.tick(1); // also ticks the formed heater: past a survey (20 ticks) and a second one
+                for (var u : unformed) u.serverTick(l, u.getBlockPos(), u.getBlockState());
+            }
+            for (var u : unformed) {
+                h.assertTrue("unformed".equals(u.problem()) && u.stage() == -1 && !u.feedwaterConnected() && !u.steamConnected() && u.reactor() == null,
+                        "an unformed heater reported a connection: " + u.problem() + " stage " + u.stage());
+                h.assertTrue(u.status() != null && u.drainStatus() != null, "an unformed heater has no readout");
+                // a save and a reload (the chunk coming back), then the next tick
+                var tag = u.saveWithoutMetadata(l.registryAccess());
+                u.loadWithComponents(tag, l.registryAccess());
+                u.serverTick(l, u.getBlockPos(), u.getBlockState());
+                h.assertTrue("unformed".equals(u.problem()) && u.inService(), "an unformed heater changed across a save: " + u.problem());
+            }
+            h.assertTrue(formed.feedwaterConnected() && formed.steamConnected() && formed.reactor() != null && formed.stage() >= 0,
+                    "the formed heater lost its flanges: fw " + formed.feedwaterConnected() + " steam " + formed.steamConnected() + " " + formed.problem());
+            // rebuilt at full size in place (what right-clicking a compact unit with the item does): it surveys at once, not "unformed"
+            var rebuilt = unformed.get(0);
+            plant.place(lowPressure, lpAt, Direction.NORTH);
+            rebuilt.serverTick(l, rebuilt.getBlockPos(), l.getBlockState(lpAt));
+            h.assertTrue(!"unformed".equals(rebuilt.problem()), "a heater formed in place stayed unformed: " + rebuilt.problem());
+            plant.heaters.add(rebuilt); // finish() withdraws it from the bus
+        });
+    }
+
+    /** One tick-by-tick plant with the MSR in series (nothing but the MSR joins the HP exhaust to the LP header); the LPs' flow and the MSR's treatment of it. */
+    private record Delivered(double flowKgPerS, double moisturePercent, double treatedKgPerS, int sources, boolean found) {}
+
+    private static Delivered series(ServerLevel l, int[] cold, int hot) {
+        var plant = new Plant(l, false, false);
+        try {
+            plant.seriesMsr(cold, hot);
+            plant.tick(160);
+            return new Delivered(plant.lpFlow(), plant.lp.inletMoisturePercent, plant.msr.separatedKgPerS(), PowerSteamNetwork.sources(plant.lp).size(), PowerSteamNetwork.msr(plant.lp) == plant.msr);
+        } finally {
+            plant.finish();
+        }
+    }
+
+    /**
+     * FEEDWATER-HEATING.md: either or both flanges of the MSR may be piped. With the MSR the only way from the HP exhaust to the LP header, the
+     * LP is supplied whichever cold reheat inlet the exhaust is piped to and whichever hot reheat outlet the LP is piped to (all four pairs),
+     * a second inlet piped to the same exhaust does not count its steam twice, and with the exhaust piped to neither nothing arrives.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_series", timeoutTicks = 2400)
+    public static void anMsrInSeriesPassesTheExhaustFromEitherColdInletToEitherHotOutlet(GameTestHelper h) {
+        var l = h.getLevel();
+        try {
+            var none = series(l, new int[0], 1);
+            h.assertTrue(none.flowKgPerS() < 1.0, "steam reached the LP with the exhaust piped to nothing: " + none);
+            var reference = series(l, new int[] {1}, 1);
+            note("series reference cold1/hot1: LP flow %.0f kg/s, %.2f %% wet, MSR water %.0f kg/s, sources %d", reference.flowKgPerS(), reference.moisturePercent(), reference.treatedKgPerS(), reference.sources());
+            h.assertTrue(reference.flowKgPerS() > 0.8 * STEAM_PER_TICK * 20 && reference.found() && reference.sources() == 1,
+                    "cold inlet 1 to hot outlet 1 did not deliver the exhaust: " + reference);
+            for (int cold = 1; cold <= 2; cold++) {
+                for (int hot = 1; hot <= 2; hot++) {
+                    var d = series(l, new int[] {cold}, hot);
+                    String pair = "cold inlet " + cold + " to hot outlet " + hot + ": ";
+                    h.assertTrue(d.found() && d.sources() == 1, pair + "the LP did not find the HP through the MSR " + d);
+                    h.assertTrue(Math.abs(d.flowKgPerS() - reference.flowKgPerS()) < 0.03 * reference.flowKgPerS(), pair + "LP flow " + d.flowKgPerS() + " against " + reference.flowKgPerS());
+                    h.assertTrue(d.moisturePercent() < 1.0 && d.treatedKgPerS() > 100, pair + "the MSR did not treat it: " + d);
+                }
+            }
+            var both = series(l, new int[] {1, 2}, 2);
+            h.assertTrue(both.sources() == 1, "two inlets on one exhaust made " + both.sources() + " sources");
+            h.assertTrue(Math.abs(both.flowKgPerS() - reference.flowKgPerS()) < 0.03 * reference.flowKgPerS(),
+                    "the exhaust counted twice (or not at all) with both cold inlets piped: " + both.flowKgPerS() + " against " + reference.flowKgPerS());
+            h.assertTrue(both.moisturePercent() < 1.0, "treatment lost with both inlets piped: " + both);
+            h.succeed();
+        } finally {
+            GameplayConfig.overrideFeedwaterHeatingModel(null);
+        }
+    }
+
+    /**
+     * Only the cold reheat inlets and the hot reheat outlets treat steam. A working HP-to-LP header with the MSR teed on by a drain flange, or a
+     * heating steam flange, gives the LP the untreated (wet) exhaust and the MSR is not the LP's machine; teed by a reheat flange it treats it.
+     */
+    @GameTest(template = "empty", templateNamespace = "bwrfwheat", batch = "fwheat_tee", timeoutTicks = 2400)
+    public static void aHeaderTouchingOnlyAnMsrDrainOrHeatingFlangeIsNotTreated(GameTestHelper h) {
+        var l = h.getLevel();
+        try {
+            for (String role : new String[] {HeatingEquipmentBlock.SEPARATOR_DRAIN, HeatingEquipmentBlock.REHEATER_DRAIN, HeatingEquipmentBlock.HEATING_STEAM_1,
+                    HeatingEquipmentBlock.HEATING_STEAM_2, HeatingEquipmentBlock.STEAM_IN, HeatingEquipmentBlock.STEAM_IN_2, HeatingEquipmentBlock.STEAM_OUT, HeatingEquipmentBlock.STEAM_OUT_2}) {
+                boolean treats = role.startsWith("COLD_REHEAT") || role.startsWith("HOT_REHEAT");
+                var plant = new Plant(l, false);
+                try {
+                    plant.teeMsrBy(role);
+                    plant.tick(160);
+                    boolean found = PowerSteamNetwork.msr(plant.lp) == plant.msr;
+                    h.assertTrue(plant.lpFlow() > 0.8 * STEAM_PER_TICK * 20, role + ": the header stopped working: " + plant.lpFlow());
+                    if (treats) {
+                        h.assertTrue(found && plant.lp.inletMoisturePercent < 1.0, role + ": the reheat flange teed onto the header did not treat the exhaust: found " + found + " " + plant.lp.inletMoisturePercent + " % wet");
+                    } else {
+                        h.assertTrue(!found && plant.lp.inletMoisturePercent > 8 && plant.msr.separatedKgPerS() == 0,
+                                role + ": the MSR treated steam through a flange that is not a reheat flange: found " + found + " " + plant.lp.inletMoisturePercent + " % wet, water " + plant.msr.separatedKgPerS());
+                    }
+                } finally {
+                    plant.finish();
+                }
+            }
+            h.succeed();
+        } finally {
+            GameplayConfig.overrideFeedwaterHeatingModel(null);
         }
     }
 }

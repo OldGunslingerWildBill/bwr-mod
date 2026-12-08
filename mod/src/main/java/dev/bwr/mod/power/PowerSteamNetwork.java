@@ -31,7 +31,9 @@ public final class PowerSteamNetwork {
         for(var route:dev.bwr.mod.piping.PipeTopology.routes(level,graph)) {
             var node=route.node();
             if(node.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END||route.opening()<=0)continue;
+            // Only the cold reheat inlets and hot reheat outlets treat steam: a header touching a drain or heating steam flange does not select the machine.
             if(node.state().getBlock() instanceof dev.bwr.mod.heating.MoistureSeparatorReheaterBlock b
+                    &&b.isReheatFlange(node.state(),node.face())
                     &&b.controller(level,node.pos(),node.state()) instanceof dev.bwr.mod.heating.MoistureSeparatorReheaterBlockEntity be
                     &&(found==null||be.inService()&&!found.inService()))found=be;
         }
@@ -103,14 +105,17 @@ public final class PowerSteamNetwork {
         for(int i=0;i<routes.size()&&hopped.size()<dev.bwr.mod.heating.HeatingPlumbing.MAX_MACHINES_IN_SERIES;i++) {
             var r=routes.get(i);var n=r.node();
             if(n.kind()!=dev.bwr.mod.piping.PipeTopology.Kind.END||r.opening()<=0||!(n.state().getBlock() instanceof dev.bwr.mod.heating.MoistureSeparatorReheaterBlock msr))continue;
-            var other=msr.passThrough(n.pos(),n.state(),n.face());
-            if(other==null||!hopped.add(msr.root(n.pos(),n.state())))continue;
-            var behind=dev.bwr.mod.piping.PipeTopology.get(level,other.pos(),other.face(),true,false);
-            if(behind.truncated())continue;
-            var behindRoutes=dev.bwr.mod.piping.PipeTopology.routes(level,behind);graphs.add(behind);lists.add(behindRoutes);
-            for(var r2:behindRoutes) {
-                var valves=new ArrayList<>(r.valves());valves.addAll(r2.valves());
-                routes.add(new dev.bwr.mod.piping.PipeTopology.Route(r2.node(),Math.min(r.opening(),r2.opening()),List.copyOf(valves)));
+            // The stream leaves by every flange of the opposite side (either, or both, of the twin nozzles may be piped); the machine is hopped once.
+            var others=msr.passThroughs(n.pos(),n.state(),n.face());
+            if(others.isEmpty()||!hopped.add(msr.root(n.pos(),n.state())))continue;
+            for(var other:others) {
+                var behind=dev.bwr.mod.piping.PipeTopology.get(level,other.pos(),other.face(),true,false);
+                if(behind.truncated())continue;
+                var behindRoutes=dev.bwr.mod.piping.PipeTopology.routes(level,behind);graphs.add(behind);lists.add(behindRoutes);
+                for(var r2:behindRoutes) {
+                    var valves=new ArrayList<>(r.valves());valves.addAll(r2.valves());
+                    routes.add(new dev.bwr.mod.piping.PipeTopology.Route(r2.node(),Math.min(r.opening(),r2.opening()),List.copyOf(valves)));
+                }
             }
         }
         for(var route:routes) {
