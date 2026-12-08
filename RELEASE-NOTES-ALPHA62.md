@@ -4,6 +4,20 @@ Minecraft 1.21.1, NeoForge 21.1.x. **This is the last alpha: it closes the alpha
 
 Read **Upgrade notes / behaviour changes** (near the end) before you load a world with panels, control switches or redstone converters.
 
+## Re-uploaded jar (2026-12-07)
+
+The first alpha.62 jar did not start: the mod stopped while loading with `NoClassDefFoundError: dev/bwr/mod/devtest/GameTestFilter`. **If you downloaded it, download the jar again.** The jar now on the release page starts, and also fixes nine faults an outside review found:
+
+- An unformed feedwater heater no longer crashes on its first tick; it reports "unformed".
+- The moisture separator reheater passes turbine steam through either cold inlet and either hot outlet (the second inlet used to starve the LP turbine).
+- Only the reheater's reheat flanges treat steam. A header that touched only a drain or heating-steam flange used to get its steam dried; it no longer does.
+- N-16 in the steam travels along the pipes, not in a straight line, so a line that doubles back reads lower and later.
+- Dismantling a big off-gas or radwaste machine across a chunk border no longer leaves orphan blocks.
+- Placing a Motor-Operated Water Valve at a chunk edge no longer loads the next chunk.
+- Pipe monitors that nobody is reading sample every 40 ticks, as intended, not every 10.
+- Turning "Requires key" off on a Reactor Mode Switch hands back the key that was inside.
+- A key keeps its full name and item data while it is inside a Reactor Mode Switch.
+
 ## Control panels and annunciators
 
 - **Annunciator Box.** A new part, a grid of annunciator tiles in a black frame like a real ANN PANEL. Seven sizes from 16x12 (192 tiles) down to 3x6. Every tile is a full window with its own ISA-18.1 sequence (flash, acknowledge, ring-back, reset). Tiles are about 1.5 : 1 rectangles and their engraving is bigger. A blank tile (no wording) stays dark. One horn and one bell per board however many tiles alarm. The control module and CC (`getTile`, `getTiles`, `setTile`, `setTileText`, `setTileMode`) work with tiles.
