@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Annunciator window configuration (engraved text, tile colour, alarm
  * condition, group, reset mode, alarm behaviour {@link #mode}) and its latched {@link AnnunciatorLogic} state,
- * which is saved so an unacknowledged alarm survives a restart.
+ * which is saved so an unacknowledged alarm survives a restart (and, with it, the simulated trip of the TEST button, {@code AlarmTest}).
  *
  * <p>Two shapes share this class. An <em>old window</em> (type {@code bwr:annunciator}, still loaded and working but no longer
  * made) is one window: the fields of this object are its settings and its input is port 0. A <em>tile box</em> (type
@@ -167,7 +167,7 @@ public final class AnnunciatorData extends ComponentData {
     /** Whether every setting of this tile is the blank default and it is at rest: it need not be saved. */
     private boolean isDefaultTile() {
         return blank() && color == DEFAULT_COLOR && condition.equals(AnnunciatorLogic.ABOVE) && setpoint == 0.5 && group == MIN_GROUP
-                && deadband == 0.0 && resetMode.equals(RESET_AUTO) && mode.equals(MODE_ALARM) && logic.stateId() == 0 && !logic.condition();
+                && deadband == 0.0 && resetMode.equals(RESET_AUTO) && mode.equals(MODE_ALARM) && logic.stateId() == 0 && !logic.condition() && !logic.tested();
     }
 
     /** The settings of tile {@code index} as a full tag (every key), for a config edit to merge into. */
@@ -298,6 +298,9 @@ public final class AnnunciatorData extends ComponentData {
         if (!sparse || logic.condition()) {
             tag.putBoolean("AlarmCondition", logic.condition());
         }
+        if (logic.tested()) {
+            tag.putBoolean("AlarmTest", true); // the simulated trip of the TEST button; never written for a window that is not under test
+        }
     }
 
     @Override
@@ -337,6 +340,6 @@ public final class AnnunciatorData extends ComponentData {
         resetMode = RESET_MODES.contains(savedReset) ? savedReset : RESET_AUTO;
         logic.setManualReset(RESET_MANUAL.equals(resetMode));
         setMode(tag.getString("Mode")); // before the state is restored: an indicator has none
-        logic.restore(tag.getInt("AlarmState"), tag.getBoolean("AlarmCondition"));
+        logic.restore(tag.getInt("AlarmState"), tag.getBoolean("AlarmCondition"), tag.getBoolean("AlarmTest"));
     }
 }

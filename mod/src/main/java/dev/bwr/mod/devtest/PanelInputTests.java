@@ -291,6 +291,80 @@ public final class PanelInputTests {
         helper.succeed();
     }
 
+    /** The TEST button's simulated trip, on the state machine alone: TEST, ACK, RESET, and a real alarm over it. */
+    @GameTest(template = "empty")
+    public static void annunciatorLogicTestTripGoesThroughAckAndResetLikeARealAlarm(GameTestHelper helper) {
+        AnnunciatorLogic.State alarm = AnnunciatorLogic.State.ALARM;
+        AnnunciatorLogic logic = new AnnunciatorLogic();
+        helper.assertTrue(logic.test() && logic.state() == alarm && logic.display() == AnnunciatorLogic.Display.FLASH && logic.tested() && !logic.condition(),
+                "TEST puts a window at rest into a flashing alarm, its real condition still false");
+        helper.assertTrue(!logic.update(false) && logic.state() == alarm, "a false reading does not clear a tripped window");
+        helper.assertTrue(!logic.test(), "TEST on a window that is already in alarm changes nothing");
+        helper.assertTrue(!logic.reset() && !logic.reset(true) && logic.state() == alarm, "RESET before ACK does nothing");
+        helper.assertTrue(logic.acknowledge() && logic.display() == AnnunciatorLogic.Display.STEADY && logic.tested(), "ACK makes it steady, the trip stays in");
+        helper.assertTrue(!logic.update(false) && logic.state() == AnnunciatorLogic.State.ACKED, "steady and tripped: a false reading does not ring it back");
+        helper.assertTrue(logic.reset() && logic.state() == AnnunciatorLogic.State.NORMAL && !logic.tested() && logic.display() == AnnunciatorLogic.Display.OFF,
+                "RESET takes the trip away and the window is dark at once");
+        helper.assertTrue(!logic.reset() && !logic.update(false), "and nothing is left behind");
+
+        // a real alarm arriving under an acknowledged test is a new alarm and survives RESET
+        logic.test();
+        logic.acknowledge();
+        helper.assertTrue(logic.update(true) && logic.state() == alarm && logic.condition() && logic.tested(), "a real alarm over an acknowledged test flashes again");
+        helper.assertTrue(logic.acknowledge() && logic.reset() && logic.state() == AnnunciatorLogic.State.ACKED && !logic.tested() && logic.condition(),
+                "RESET removes the test; the real alarm stays acknowledged");
+        helper.assertTrue(logic.update(false) && logic.state() == AnnunciatorLogic.State.RINGBACK, "and it rings back when it clears, as a real alarm");
+
+        // a real alarm over an unacknowledged test, and one that comes and goes under a test
+        AnnunciatorLogic b = new AnnunciatorLogic();
+        b.test();
+        helper.assertTrue(!b.update(true) && b.state() == alarm, "a real alarm over an unacknowledged test keeps flashing");
+        b.acknowledge();
+        helper.assertTrue(b.reset() && b.state() == AnnunciatorLogic.State.ACKED && !b.tested(), "after ACK, RESET leaves the real alarm steady");
+        AnnunciatorLogic c = new AnnunciatorLogic();
+        c.test();
+        c.update(true);
+        helper.assertTrue(!c.update(false) && c.state() == alarm && c.tested() && !c.condition(), "a real alarm that goes during a test leaves the test in");
+        c.acknowledge();
+        helper.assertTrue(c.reset() && c.state() == AnnunciatorLogic.State.NORMAL, "and RESET clears it");
+
+        // windows that are not at rest, indicators
+        AnnunciatorLogic real = new AnnunciatorLogic();
+        real.update(true);
+        helper.assertTrue(!real.test() && !real.tested() && real.state() == alarm, "a real alarm is not marked by TEST");
+        real.acknowledge();
+        helper.assertTrue(!real.test() && !real.tested() && real.state() == AnnunciatorLogic.State.ACKED, "an acknowledged real alarm is not marked");
+        real.update(false);
+        helper.assertTrue(!real.test() && !real.tested() && real.state() == AnnunciatorLogic.State.RINGBACK, "a window ringing back is not marked");
+        AnnunciatorLogic lamp = new AnnunciatorLogic();
+        lamp.setIndicator(true);
+        helper.assertTrue(!lamp.test() && !lamp.tested() && lamp.display() == AnnunciatorLogic.Display.OFF, "an indicator latches nothing");
+        AnnunciatorLogic made = new AnnunciatorLogic();
+        made.test();
+        made.setIndicator(true);
+        helper.assertTrue(!made.tested() && made.state() == AnnunciatorLogic.State.NORMAL, "a window made an indicator drops its trip");
+
+        // manual reset, no signal, unlink, restore
+        AnnunciatorLogic manual = new AnnunciatorLogic();
+        manual.setManualReset(true);
+        manual.test();
+        manual.acknowledge();
+        helper.assertTrue(manual.state() == AnnunciatorLogic.State.ACKED && manual.reset() && manual.state() == AnnunciatorLogic.State.NORMAL, "manual reset: TEST, ACK, RESET");
+        AnnunciatorLogic unlinked = new AnnunciatorLogic();
+        unlinked.test();
+        helper.assertTrue(unlinked.clear() && unlinked.state() == AnnunciatorLogic.State.NORMAL && !unlinked.tested(), "an unlinked window drops its trip");
+        AnnunciatorLogic saved = new AnnunciatorLogic();
+        saved.test();
+        AnnunciatorLogic loaded = new AnnunciatorLogic();
+        loaded.restore(saved.stateId(), saved.condition(), saved.tested());
+        helper.assertTrue(loaded.tested() && loaded.state() == alarm && !loaded.update(false) && loaded.state() == alarm, "the trip round trips and holds");
+        loaded.restore(AnnunciatorLogic.State.NORMAL.ordinal(), false, true);
+        helper.assertTrue(!loaded.tested(), "a saved trip on a window at rest is dropped");
+        loaded.restore(saved.stateId(), saved.condition());
+        helper.assertTrue(!loaded.tested(), "the two argument restore never sets a trip");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void barGraphLogicLightsSegmentsAndBands(GameTestHelper helper) {
         helper.assertTrue(BarGraphLogic.lit(Double.NaN, 0, 100, 10) == 0, "no signal lights nothing");

@@ -358,7 +358,55 @@ public final class AnnunciatorGroups {
     }
 
     /**
-     * A TEST button of {@code owner}'s connected set was pressed or let go: the set's TEST tone sounds while any TEST button of the set
+     * TEST pressed (once, on the press): a simulated trip is put on every annunciator window of the alarm set ({@link #linkedSet}), of every
+     * group number, that is at rest ({@link AnnunciatorLogic#test}). Each goes into alarm like a window whose condition came in: it flashes
+     * and, unless its mode is SILENT, the set's horn starts (once, however many windows). Plain indicators, windows already in alarm,
+     * acknowledged or ringing back, and blank tiles with no signal are left alone. Nothing here reads or writes anything outside the
+     * annunciator windows, the horn and the bell. Returns how many windows went into alarm.
+     */
+    public static int test(ServerLevel level, PanelBlockEntity from) {
+        int[] changed = {0};
+        List<PanelBlockEntity> touched = new ArrayList<>();
+        batch(() -> {
+            for (PanelBlockEntity be : reach(level, from)) {
+                boolean any = false;
+                boolean sounds = false;
+                for (PanelComponent component : be.owned()) {
+                    if (component.type() instanceof AnnunciatorType && component.data() instanceof AnnunciatorData root) {
+                        boolean touchedHere = false;
+                        for (int i = 0; i < root.tileCount(); i++) {
+                            AnnunciatorData tile = root.tile(i);
+                            boolean setUp = !root.isGrid() || !tile.blank() || component.source(i) != InputSources.NONE;
+                            if (setUp && tile.logic.test()) {
+                                changed[0]++;
+                                touchedHere = true;
+                                sounds |= tile.sounds();
+                            }
+                        }
+                        if (touchedHere) {
+                            root.latchedChanged(); // the block is saved
+                            component.touch();
+                            any = true;
+                        }
+                    }
+                }
+                if (any) {
+                    touched.add(be);
+                    if (sounds) {
+                        newAlarm(level, be); // collected by the batch: one horn request per block
+                    }
+                }
+            }
+        });
+        for (PanelBlockEntity be : touched) {
+            be.syncFull();
+        }
+        return changed[0];
+    }
+
+    /**
+     * No longer used by the TEST button (TEST now trips the windows and the horn sounds, {@link #test}); kept with
+     * {@code AlarmHorns.startTestTone}. A TEST button of {@code owner}'s connected set was pressed or let go: the set's TEST tone sounds while any TEST button of the set
      * is held (one tone however many are held) and stops with the last. A sound only: no window's alarm state is read or changed.
      */
     public static void syncTestTone(ServerLevel level, PanelBlockEntity owner) {

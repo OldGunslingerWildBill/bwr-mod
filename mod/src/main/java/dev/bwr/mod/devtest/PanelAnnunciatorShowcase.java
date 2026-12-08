@@ -6,6 +6,8 @@ import dev.bwr.mod.panel.PanelOps;
 import dev.bwr.mod.panel.component.AnnunciatorControlData;
 import dev.bwr.mod.panel.component.AnnunciatorControlType;
 import dev.bwr.mod.panel.component.AnnunciatorData;
+import dev.bwr.mod.panel.component.AnnunciatorGroups;
+import dev.bwr.mod.panel.component.AnnunciatorLogic;
 import dev.bwr.mod.panel.component.ComponentTypes;
 import dev.bwr.mod.panel.component.Footprint;
 import dev.bwr.mod.panel.component.InputSources;
@@ -34,6 +36,10 @@ import java.util.List;
  *       (stage {@code annun-test-all-boards}). Both TEST stages are photographed while the flash is lit.</li>
  *   <li>Every offered window size side by side (16x12, 12x8, 8x8, 8x6, 6x4, 4x6, 3x6), in alarm, each with a four line legend
  *       (stage {@code annun-window-sizes}), four blocks from x 5508 down to 5505.</li>
+ *   <li>One press of TEST (alpha.62, 2026-12-08), on three separate boards at z 5256 (x 5520, 5517, 5514): a board right after the press (every
+ *       set-up window in a flashing simulated alarm; the two real alarms on it are as they were), the same board after ACK (steady, horn
+ *       stopped) and after RESET (the simulated trips out, only the real alarm left steady): stages {@code annun-test-trip-pressed},
+ *       {@code annun-test-trip-acked}, {@code annun-test-trip-reset}.</li>
  *   <li>The real size duplex board of {@link PanelRealScaleShowcase} from 6 and from 14 blocks, with the text fade on and
  *       off (a stage whose name ends in {@code -nofade} turns the client option off).</li>
  * </ul>
@@ -55,7 +61,8 @@ final class PanelAnnunciatorShowcase {
     /** Every offered size, biggest first: {w, h}. */
     static final int[][] OFFERED = {{16, 12}, {12, 8}, {8, 8}, {8, 6}, {6, 4}, {4, 6}, {3, 6}};
     static final String[] NAMES = {"annun-box-real-close", "annun-box-real", "annun-box-big", "annun-box-test",
-            "annun-mid-fade", "annun-mid-nofade", "annun-far-fade", "annun-far-nofade", "annun-side-vertical", "annun-side-header", TEST_ALL, SIZES_STAGE};
+            "annun-mid-fade", "annun-mid-nofade", "annun-far-fade", "annun-far-nofade", "annun-side-vertical", "annun-side-header", TEST_ALL, SIZES_STAGE,
+            "annun-test-trip-pressed", "annun-test-trip-acked", "annun-test-trip-reset"};
     private static final BlockPos REAL = new BlockPos(5518, 127, 5261);
     private static final BlockPos BIG = new BlockPos(5516, 127, 5261);
     private static final BlockPos TEST = new BlockPos(5512, 127, 5261);
@@ -63,11 +70,15 @@ final class PanelAnnunciatorShowcase {
     private static final double BOARD_X = 5443.0;
     private static final double[][] EYE = {{5518.5, 127.72, 5261.25}, {5518.5, 127.72, 5260.45}, {5515.5, 127.1, 5260.1},
             {5512.5, 127.72, 5261.25}, {BOARD_X, 128.4, 5252.0}, {BOARD_X, 128.4, 5252.0}, {BOARD_X, 128.4, 5244.0}, {BOARD_X, 128.4, 5244.0},
-            {5519.2, 127.78, 5261.3}, {5446.2, 129.55, 5260.2}, {5512.5, 128.0, 5259.9}, {5507.0, 127.5, 5258.9}};
+            {5519.2, 127.78, 5261.3}, {5446.2, 129.55, 5260.2}, {5512.5, 128.0, 5259.9}, {5507.0, 127.5, 5258.9},
+            {5520.5, 127.62, 5255.0}, {5517.5, 127.62, 5255.0}, {5514.5, 127.62, 5255.0}};
     private static final double[][] LOOK = {{5518.5, 127.72, 5262.5}, {5518.5, 127.72, 5262.5}, {5515.5, 127.1, 5262.5},
             {5512.5, 127.72, 5262.5}, {BOARD_X, 128.9, 5261.0}, {BOARD_X, 128.9, 5261.0}, {BOARD_X, 128.9, 5261.0}, {BOARD_X, 128.9, 5261.0},
-            {5518.4, 127.72, 5262.5}, {5443.9, 129.7, 5260.6}, {5512.5, 128.05, 5262.5}, {5507.0, 127.5, 5262.5}};
+            {5518.4, 127.72, 5262.5}, {5443.9, 129.7, 5260.6}, {5512.5, 128.05, 5262.5}, {5507.0, 127.5, 5262.5},
+            {5520.5, 127.5, 5257.5}, {5517.5, 127.5, 5257.5}, {5514.5, 127.5, 5257.5}};
 
+    /** The three boards of the TEST press stages, in the order pressed, acknowledged, reset (not counted in {@link #PLACED}). */
+    private static final BlockPos[] TRIP_BOARDS = {new BlockPos(5520, 127, 5256), new BlockPos(5517, 127, 5256), new BlockPos(5514, 127, 5256)};
     private static final List<BlockPos> PLACED = new ArrayList<>();
     private static int mounted;
     /** Buttons to hold once everything is synced (a full sync resets outputs): {pos, module, button}. */
@@ -87,7 +98,8 @@ final class PanelAnnunciatorShowcase {
 
     /** Whether the stage shows a lamp test or windows in alarm, which flash: its picture is taken while they are lit. */
     static boolean lampTest(int stage) {
-        return NAMES[stage].equals("annun-box-test") || NAMES[stage].equals(TEST_ALL) || NAMES[stage].equals(SIZES_STAGE);
+        return NAMES[stage].equals("annun-box-test") || NAMES[stage].equals(TEST_ALL) || NAMES[stage].equals(SIZES_STAGE)
+                || NAMES[stage].equals("annun-test-trip-pressed");
     }
 
     /** Whether the stage draws with the text fade (the client option) on. */
@@ -198,9 +210,39 @@ final class PanelAnnunciatorShowcase {
                 be.syncFull();
             }
         }
+        tripBoards(level, panel);
         for (Object[] held : HELD) {
             ((PanelBlockEntity) level.getBlockEntity((BlockPos) held[0])).setOutput((PanelComponent) held[1], (Integer) held[2], 1.0);
         }
+    }
+
+    /**
+     * Three boards that each have a group 1 module and eight 4 x 6 windows: six at rest, one in a real flashing alarm and one in a real
+     * acknowledged alarm. TEST is pressed on each; the second board is then acknowledged and the third acknowledged and reset (the
+     * same calls the module's buttons make), so the three pictures are the board after the press, after ACK and after RESET.
+     */
+    private static void tripBoards(ServerLevel level, net.minecraft.world.level.block.state.BlockState panel) {
+        int keep = mounted; // these boards are checked by their own stages, not counted with the rest
+        for (int b = 0; b < TRIP_BOARDS.length; b++) {
+            BlockPos pos = TRIP_BOARDS[b];
+            level.setBlock(pos, panel, 3);
+            for (int i = 0; i < 8; i++) {
+                window(level, pos, i % 4 * 4, i / 4 * 6, 4, 6, i % 3, i == 6 ? 1 : i == 7 ? 2 : 0, LEGENDS[i % LEGENDS.length]);
+            }
+            module(level, pos, 0, 12, 16, 4, -1);
+            PanelBlockEntity be = (PanelBlockEntity) level.getBlockEntity(pos);
+            be.syncFull();
+            AnnunciatorGroups.test(level, be);
+            if (b >= 1) {
+                AnnunciatorGroups.acknowledge(level, be, 1);
+            }
+            if (b >= 2) {
+                AnnunciatorGroups.reset(level, be, 1);
+            }
+            AnnunciatorGroups.silence(level, be); // the horn of the first board is not wanted in the picture run
+            be.syncFull();
+        }
+        mounted = keep;
     }
 
     /** An 8 x 4 box of real size windows with its module, a box of four 2 x 2 windows and the 4 x 2 module, a lone window, an L. */
@@ -240,6 +282,37 @@ final class PanelAnnunciatorShowcase {
         module(level, BIG.below(), 0, 10, 24, 6, -1);
     }
 
+    /** The board of a TEST press stage arrived on the client in the state its stage shows. */
+    private static void tripVerify(Minecraft mc, int stage) {
+        int board = stage - (NAMES.length - TRIP_BOARDS.length);
+        if (!(mc.level.getBlockEntity(TRIP_BOARDS[board]) instanceof PanelBlockEntity be)) {
+            throw new AssertionError("Annunciator showcase " + NAMES[stage] + ": the board is not on the client");
+        }
+        int[] states = new int[AnnunciatorLogic.State.values().length];
+        int tested = 0;
+        int windows = 0;
+        for (PanelComponent c : be.owned()) {
+            if (c.data() instanceof AnnunciatorData d && c.type() instanceof dev.bwr.mod.panel.component.AnnunciatorType) {
+                windows++;
+                states[d.logic.state().ordinal()]++;
+                tested += d.logic.tested() ? 1 : 0;
+            }
+        }
+        // 6 windows at rest, a real alarm (window 6) and a real acknowledged alarm (window 7)
+        int alarm = AnnunciatorLogic.State.ALARM.ordinal();
+        int acked = AnnunciatorLogic.State.ACKED.ordinal();
+        int normal = AnnunciatorLogic.State.NORMAL.ordinal();
+        boolean ok = windows == 8 && switch (board) {
+            case 0 -> states[alarm] == 7 && states[acked] == 1 && tested == 6;
+            case 1 -> states[alarm] == 0 && states[acked] == 8 && tested == 6;
+            default -> states[normal] == 6 && states[acked] == 2 && tested == 0;
+        };
+        if (!ok) {
+            throw new AssertionError("Annunciator showcase " + NAMES[stage] + ": windows in alarm/acked/normal " + states[alarm] + "/" + states[acked]
+                    + "/" + states[normal] + ", " + tested + " under test, of " + windows);
+        }
+    }
+
     /** Every component is on the client: "blocks, components". */
     static String verify(Minecraft mc, int stage) {
         int components = 0;
@@ -257,6 +330,9 @@ final class PanelAnnunciatorShowcase {
         if (components != mounted || modules != 4) {
             throw new AssertionError("Annunciator showcase " + NAMES[stage] + ": " + components + " of " + mounted
                     + " components on the client, " + modules + " modules");
+        }
+        if (NAMES[stage].startsWith("annun-test-trip")) {
+            tripVerify(mc, stage);
         }
         return PLACED.size() + " blocks, " + components + " components";
     }

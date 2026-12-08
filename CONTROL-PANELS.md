@@ -250,12 +250,19 @@ one button is held at a time; the quarter of the face a click lands on picks the
 pushbutton with that role does (`AnnunciatorGroups`, once per press, for the module's **Annunciator group**), nothing
 more. SILENCE mutes the board's horn and the ring-back bell without acknowledging anything. ACK and RESET reach every window with
 the same group number on the module's joined board and on any connected panel block of another type (a header strip above a desk
-counts); panels that do not touch are separate. TEST is a lamp and horn test: while it is held, **every window on every
-connected board flashes together** (twice a second), whatever its group number, and a **test tone** (the same soft bell as the ring-back bell,
-`bwr:annunciator_test_tone`) sounds at the board. Both stop when the button is let go, and each window then shows what it
-showed before. TEST reaches the same connected panel blocks as ACK and RESET; there is one tone per connected set however
-many TEST buttons are held. It changes no alarm, acknowledge or ring-back state and sends nothing to the plant (the client
-draws the flash from the synced output; the tone follows the horn's volume option).
+counts); panels that do not touch are separate. TEST is a simulated trip, once per press (nothing is held): **every
+set-up alarm window on every connected board, whatever its group number, goes into alarm** (fast flash) and the board's horn sounds, as if its
+alarm had come in. Then it clears like a real one: ACK (for the window's group) makes it steady and stops the horn once no window is left
+unacknowledged, and RESET (for its group) takes the simulated trip away and puts the window out at once. RESET before ACK does nothing, as for a real
+alarm. TEST reaches the same connected panel blocks, and the linked annunciator panels, as ACK and RESET. A window that is already in alarm,
+acknowledged or ringing back for a real reason is left as it is. Plain indicators, and box tiles with no wording and no signal, are left alone; a
+Silent window follows the sequence but makes no horn. A real alarm is never hidden by a test: if a window's real condition comes in while it is
+steady under a test it flashes again with the horn, and after RESET it stays steady as the real alarm it is. The simulated trip is the window's own
+memory (saved and loaded with its alarm state, `AlarmTest`; nothing is written for a window that is not under test) and stays on the annunciator:
+a window has no output port, and the TEST button's own `test` output is still 1 only while the button is held down (the client also draws every
+window flashing for as long as it is, so an indicator or an unlit lamp is seen to light). The CC panel peripheral's `getTile` shows `state` as
+alarm or acked with `tested` true during a test, and `conditionMet` is always the real condition. Nothing outside the annunciator windows,
+the horn and the bell acts because of TEST.
 
 **Window mode** (alpha.66). Every window, each tile of a box and an old single window alike, has a **Mode**, set in the
 editor's settings column under the condition and the reset mode (hover it for the explanation) or from CC (`setTileMode`):
@@ -284,8 +291,8 @@ the block: a header, a header canopy or any panel block, on a part or on the bar
 annunciator panel"), then **right-click the module or button**. The action bar says "Connected: control module → annunciator
 panel (N alarm windows)". The link is to the panel block, and the panel blocks touching it come with it, exactly as they do
 for a module that touches. From then on ACK, RESET, SILENCE and TEST reach that board as if it touched the module's own:
-ACK and RESET for the module's group number, TEST flashes every window of it, and the module's board and its linked boards
-are **one set for the horn, the bell and the test tone** (one horn; SILENCE quiets it). Boards that touch keep working as
+ACK and RESET for the module's group number, TEST trips every window of it, and the module's board and its linked boards
+are **one set for the horn and the bell** (one horn; SILENCE quiets it). Boards that touch keep working as
 before; a link only adds. A module holds up to 8 links; linking a panel it already reaches is refused, and so is one out of
 range (the message gives the distance and the limit). **To remove a link**, sneak and right-click the module with the
 Networking Wrench: its list of linked annunciator panels has a Remove button on each row. With the wrench in hand the links
