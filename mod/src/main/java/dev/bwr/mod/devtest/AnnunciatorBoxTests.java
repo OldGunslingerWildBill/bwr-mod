@@ -425,9 +425,10 @@ public final class AnnunciatorBoxTests {
             for (int button : new int[] {AnnunciatorControlType.SILENCE, AnnunciatorControlType.TEST}) {
                 helper.assertTrue(PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, button)
                         && module.output(button) == 1.0, "button " + button + " held");
-                helper.assertTrue(display(flashing) == AnnunciatorLogic.Display.FLASH && display(dark) == AnnunciatorLogic.Display.OFF
+                helper.assertTrue(display(flashing) == AnnunciatorLogic.Display.FLASH
+                        && display(dark) == (button == AnnunciatorControlType.TEST ? AnnunciatorLogic.Display.FLASH : AnnunciatorLogic.Display.OFF)
                         && ((AnnunciatorData) flashing.data()).logic.stateId() == AnnunciatorLogic.State.ALARM.ordinal(),
-                        "button " + button + " changes no alarm state");
+                        "button " + button + " changes no alarm state except that TEST trips the dark window");
                 helper.assertTrue(PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0) && module.output(button) == 0.0,
                         "released");
             }
@@ -451,7 +452,7 @@ public final class AnnunciatorBoxTests {
             PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
             AnnunciatorBoxes.refresh(s.be(), 3.0f);
             helper.assertTrue(!AnnunciatorBoxes.testing(cache, 1), "released: the lamp test ends");
-            helper.assertTrue(display(dark) == AnnunciatorLogic.Display.OFF, "and the window's own state was never touched");
+            helper.assertTrue(display(dark) == AnnunciatorLogic.Display.FLASH, "and the window stays in the alarm TEST put it in");
         });
     }
 
@@ -571,17 +572,17 @@ public final class AnnunciatorBoxTests {
                         "TEST held: the strip window of group " + ((AnnunciatorData) windows[i].data()).group + " is under test");
             }
             helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(far)), "a board that does not touch is not tested");
-            helper.assertTrue(display(windows[0]) == AnnunciatorLogic.Display.OFF && display(windows[1]) == AnnunciatorLogic.Display.FLASH
-                    && display(windows[2]) == AnnunciatorLogic.Display.OFF
+            helper.assertTrue(display(windows[0]) == AnnunciatorLogic.Display.FLASH && display(windows[1]) == AnnunciatorLogic.Display.FLASH
+                    && display(windows[2]) == AnnunciatorLogic.Display.FLASH
                     && ((AnnunciatorData) windows[1].data()).logic.stateId() == AnnunciatorLogic.State.ALARM.ordinal(),
-                    "while TEST is held every window keeps its own alarm state");
+                    "TEST pressed: every window of every group is in alarm");
             PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
             AnnunciatorBoxes.refresh(stripBe, time += 20.0f);
             for (PanelComponent w : windows) {
                 helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(w)), "released: the lamp test ends on every window");
             }
-            helper.assertTrue(display(windows[0]) == AnnunciatorLogic.Display.OFF && display(windows[1]) == AnnunciatorLogic.Display.FLASH
-                    && display(windows[2]) == AnnunciatorLogic.Display.OFF, "and afterwards every window shows what it showed before");
+            helper.assertTrue(display(windows[0]) == AnnunciatorLogic.Display.FLASH && display(windows[1]) == AnnunciatorLogic.Display.FLASH
+                    && display(windows[2]) == AnnunciatorLogic.Display.FLASH, "and afterwards every window is still in alarm");
         });
     }
 
@@ -622,8 +623,8 @@ public final class AnnunciatorBoxTests {
             helper.assertTrue(AnnunciatorBoxes.testing(RenderCache.of(big)) && AnnunciatorBoxes.testing(RenderCache.of(small)),
                     "TEST held: both windows of the linked panel are under test, whatever their size and group number");
             helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(far)), "a panel that is not linked is not tested");
-            helper.assertTrue(display(big) == AnnunciatorLogic.Display.FLASH && display(small) == AnnunciatorLogic.Display.OFF,
-                    "while TEST is held the linked panel's windows keep their own alarm state");
+            helper.assertTrue(display(big) == AnnunciatorLogic.Display.FLASH && display(small) == AnnunciatorLogic.Display.FLASH,
+                    "TEST pressed: the linked panel's windows are in alarm");
             PanelOps.operate(s.player, s.origin, module.id(), OperateAction.RELEASE, 0.0);
             AnnunciatorBoxes.refresh(linkedBe, time += 20.0f);
             helper.assertTrue(!AnnunciatorBoxes.testing(RenderCache.of(big)) && !AnnunciatorBoxes.testing(RenderCache.of(small)), "released: the test ends on the linked panel");
