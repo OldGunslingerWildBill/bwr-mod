@@ -130,4 +130,84 @@ public final class SteamActivationTests {
         }
         helper.succeed();
     }
+
+    /**
+     * Steam travel is the length of the pipes, not how near the end is. Two lines off the same kind of nozzle, one straight, one that runs
+     * north, across and back south to end close to the nozzle again: the turbine's path is the pipe length in both (so the U's N-16 has
+     * decayed more by the time it arrives), and the cells of the line carry their own route lengths, not their distance from the nozzle.
+     */
+    @GameTest(template = "empty", batch = "steamact_route", timeoutTicks = 600)
+    public static void steamTravelIsMeasuredAlongThePipesNotInAStraightLine(GameTestHelper helper) throws Exception {
+        ServerLevel level = helper.getLevel();
+        BlockPos min = new BlockPos(70_200, 190, 70_200);
+        for (int x = (min.getX() - 20) >> 4; x <= (min.getX() + 36) >> 4; x++) {
+            for (int z = (min.getZ() - 40) >> 4; z <= (min.getZ() + 36) >> 4; z++) {
+                FixtureChunks.force(level, min, x, z, true);
+                level.getChunk(x, z);
+            }
+        }
+        try {
+            double straightPath = Double.NaN, uPath = Double.NaN, straightMax = Double.NaN, uMax = Double.NaN;
+            double straightStrength = Double.NaN, uStrength = Double.NaN, uIfStraight = Double.NaN;
+            for (boolean u : new boolean[] {false, true}) {
+                var reactor = CompactCoreRegressionTests.build(level, min, 15, 15, false);
+                BlockPos nozzle = min.offset(4, 5, -1);
+                level.setBlock(nozzle, BwrBlocks.RPV_STEAM_OUTLET.get().defaultBlockState(), 3);
+                java.util.List<BlockPos> pipes = new java.util.ArrayList<>();
+                BlockPos end;
+                if (!u) {
+                    // straight: pipes at dz 2..5, the outlet at dz 6: five blocks of line from the nozzle
+                    for (int dz = 2; dz <= 5; dz++) pipes.add(min.offset(4, 5, -dz));
+                    end = min.offset(4, 5, -6);
+                } else {
+                    // north along x = 4 (dz 2..30), across at dz 30 (x 5, 6), back south along x = 6 (dz 29..3), the outlet at (6, dz 2):
+                    // three blocks from the nozzle as the crow flies, fifty-nine of line (long enough that the N-16 history, which keeps about a second per entry, tells the two apart)
+                    for (int dz = 2; dz <= 30; dz++) pipes.add(min.offset(4, 5, -dz));
+                    for (int x = 5; x <= 6; x++) pipes.add(min.offset(x, 5, -30));
+                    for (int dz = 29; dz >= 3; dz--) pipes.add(min.offset(6, 5, -dz));
+                    end = min.offset(6, 5, -2);
+                }
+                level.setBlock(end, BwrBlocks.TURBINE_STEAM_OUTLET.get().defaultBlockState(), 3);
+                for (BlockPos p : pipes) level.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(level, p), 3);
+                for (BlockPos p : pipes) level.setBlock(p, BwrBlocks.PRESSURISED_TUBE.get().stateWithConnections(level, p), 3);
+                revalidate(reactor);
+                helper.assertTrue(reactor.isFormed() && reactor.structure().steamOutletCount() == 1, "the reactor formed with one nozzle: " + reactor.statusLines());
+                SteamActivation.invalidate();
+                var n16 = reactor.core().getNitrogen16();
+                n16.clear();
+                run(n16, 1.0, 1.0, 120.0);
+                var emitters = SteamActivation.emitters(level, reactor);
+                var turbine = emitters.stream().filter(e -> e.transmission() == SteamActivation.TURBINE_TRANSMISSION).toList();
+                helper.assertTrue(turbine.size() == 1, (u ? "U" : "straight") + " line: one turbine at the end: " + turbine.size());
+                double path = turbine.get(0).pathMetres();
+                double strength = n16.strengthAtPathMetres(dev.bwr.core.radiation.NitrogenSixteen.VESSEL_PATH_M + path);
+                // the route length of the last pipe of the line, by cell: the line's own length, not its distance from the nozzle
+                var steps = SteamActivation.routeSteps(level, dev.bwr.mod.piping.PipeTopology.get(level, nozzle, null, true, false), nozzle);
+                double lineMax = steps.get(pipes.get(pipes.size() - 1));
+                if (!u) {
+                    straightPath = path; straightStrength = strength; straightMax = lineMax;
+                } else {
+                    uPath = path; uStrength = strength; uMax = lineMax;
+                    // what the straight-line distance (3 blocks) would have given
+                    uIfStraight = n16.strengthAtPathMetres(dev.bwr.core.radiation.NitrogenSixteen.VESSEL_PATH_M + 3.0 + SteamActivation.TURBINE_PATH_M);
+                }
+                for (BlockPos p : pipes) level.removeBlock(p, false);
+                level.removeBlock(end, false);
+                for (int x = -1; x <= 15; x++) for (int z = -1; z <= 15; z++) for (int y = -2; y <= 8; y++) level.removeBlock(min.offset(x, y, z), false);
+            }
+            helper.assertTrue(straightPath == 5.0 + SteamActivation.TURBINE_PATH_M, "straight line: five blocks of line to the outlet: " + straightPath);
+            helper.assertTrue(uPath == 59.0 + SteamActivation.TURBINE_PATH_M, "U line: fifty-nine blocks of line to the outlet, not the three it is from the nozzle: " + uPath);
+            helper.assertTrue(uMax == 58.0, "the last pipe of the U is 58 blocks of line from the nozzle, not the 4 it is as the crow flies: " + uMax);
+            helper.assertTrue(straightMax == 4.0, "the last pipe of the straight line is 4 blocks from the nozzle: " + straightMax);
+            helper.assertTrue(uStrength < uIfStraight, "the U's steam arrives older than the straight-line distance says: " + uStrength + " vs " + uIfStraight);
+            helper.assertTrue(uStrength < straightStrength, "the long way round is not weaker than the short way: " + uStrength + " vs " + straightStrength);
+        } finally {
+            for (int x = (min.getX() - 20) >> 4; x <= (min.getX() + 36) >> 4; x++) {
+                for (int z = (min.getZ() - 40) >> 4; z <= (min.getZ() + 36) >> 4; z++) {
+                    FixtureChunks.force(level, min, x, z, false);
+                }
+            }
+        }
+        helper.succeed();
+    }
 }

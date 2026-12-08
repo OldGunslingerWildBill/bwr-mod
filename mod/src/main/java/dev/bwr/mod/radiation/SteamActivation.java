@@ -112,12 +112,43 @@ public final class SteamActivation {
         }
     }
 
+    /**
+     * The number of blocks of line between {@code nozzle} and each cell of {@code graph}, by the shortest connected route (breadth first over
+     * the cells the survey found, joined by the same rule the survey used: both neighbours take a steam line on the touching faces). The
+     * topology collapses a run of plain pipe into one junction, so the per-block length is worked out here, on the cells.
+     */
+    public static Map<BlockPos, Integer> routeSteps(Level level, PipeTopology.Graph graph, BlockPos nozzle) {
+        Map<BlockPos, Integer> steps = new HashMap<>();
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        steps.put(nozzle.immutable(), 0);
+        queue.add(nozzle.immutable());
+        while (!queue.isEmpty()) {
+            BlockPos at = queue.remove();
+            int here = steps.get(at);
+            var state = level.getBlockState(at);
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                BlockPos next = at.relative(d);
+                if (steps.containsKey(next) || !graph.cells().contains(next) || !level.isLoaded(next)) {
+                    continue;
+                }
+                if (!dev.bwr.mod.steam.SteamLineNetwork.acceptsLineOn(state, d)
+                        || !dev.bwr.mod.steam.SteamLineNetwork.acceptsLineOn(level.getBlockState(next), d.getOpposite())) {
+                    continue;
+                }
+                steps.put(next.immutable(), here + 1);
+                queue.add(next.immutable());
+            }
+        }
+        return steps;
+    }
+
     private static List<Emitter> survey(Level level, ReactorControllerBlockEntity reactor) {
         var structure = reactor.structure();
         if (structure == null) {
             return List.of();
         }
-        // Cells of line, by position, with the shortest path down the line from a nozzle (Manhattan distance: runs are straight).
+        // Cells of line, by position, with the shortest way down the line from a nozzle: the length of the pipe run the steam takes (a line that
+        // doubles back is as long as its pipes, not as close as its ends), counted block by block.
         Map<BlockPos, Double> cells = new HashMap<>();
         Map<BlockPos, Double> turbines = new HashMap<>();
         for (BlockPos nozzle : structure.steamOutletPositions()) {
@@ -125,11 +156,14 @@ public final class SteamActivation {
                 continue;
             }
             PipeTopology.Graph graph = PipeTopology.get(level, nozzle, null, true, false);
+            Map<BlockPos, Integer> steps = routeSteps(level, graph, nozzle);
             for (BlockPos cell : graph.cells()) {
                 if (cell.equals(nozzle)) {
                     continue;
                 }
-                cells.merge(cell.immutable(), (double) cell.distManhattan(nozzle), Math::min);
+                // A cell the walk could not reach (it should not happen) keeps the straight-line distance.
+                Integer along = steps.get(cell);
+                cells.merge(cell.immutable(), along != null ? (double) along : (double) cell.distManhattan(nozzle), Math::min);
             }
             for (PipeTopology.Node node : graph.edges().keySet()) {
                 if (node.kind() != PipeTopology.Kind.END || node.state() == null) {
@@ -138,7 +172,9 @@ public final class SteamActivation {
                 boolean turbine = node.state().getBlock() instanceof PowerModuleBlock module && !module.generator()
                         || node.state().is(BwrBlocks.TURBINE_STEAM_OUTLET.get());
                 if (turbine) {
-                    turbines.merge(node.pos().immutable(), (double) node.pos().distManhattan(nozzle), Math::min);
+                    // The end block touches the line cell on its arrival face: one block further than that cell.
+                    Integer before = steps.get(node.pos().relative(node.face()));
+                    turbines.merge(node.pos().immutable(), before != null ? before + 1.0 : (double) node.pos().distManhattan(nozzle), Math::min);
                 }
             }
         }
