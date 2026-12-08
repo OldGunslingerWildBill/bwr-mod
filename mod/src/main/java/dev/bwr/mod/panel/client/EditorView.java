@@ -106,7 +106,9 @@ public final class EditorView {
         double pitchRad = Math.toRadians(pitch);
         this.forward = new Vec3(-Math.sin(yawRad) * Math.cos(pitchRad), -Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad));
         Vec3 r = forward.cross(new Vec3(0, 1, 0));
-        this.right = r.lengthSqr() < 1.0e-9 ? new Vec3(-1, 0, 0) : r.normalize();
+        // Looking straight up or down the cross product vanishes: the camera's right is then the limit it has as the pitch nears 90, which
+        // still turns with the yaw (so the yaw alone decides how a level face is turned on the screen).
+        this.right = r.lengthSqr() < 1.0e-9 ? new Vec3(-Math.cos(yawRad), 0, -Math.sin(yawRad)) : r.normalize();
         this.up = right.cross(forward).normalize();
     }
 
@@ -167,6 +169,13 @@ public final class EditorView {
 
         Vec3 look = normal.scale(-1.0);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        if (Math.abs(look.y) > 0.9999) {
+            // A level face (a desk top) is looked at straight down: the look has no heading, so the yaw turns the picture instead. The top of the
+            // screen is the far side of the face (away from the operator): the face's "up" is minus its down direction, and looking down the
+            // screen's up is the camera's heading (looking up it is the opposite).
+            double sign = look.y < 0 ? 1.0 : -1.0;
+            yaw = (float) Math.toDegrees(Math.atan2(sign * faceDown.x, -sign * faceDown.z));
+        }
         float pitch = (float) -Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, look.y))));
         // Put the board's centre in the middle of the free part of the screen: the camera slides sideways by the offset.
         double pixelsPerBlock = height / (2.0 * distance * half);
