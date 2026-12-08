@@ -4,8 +4,10 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.gametest.framework.GameTestRegistry;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.gametest.framework.GameTest;
+import dev.bwr.mod.BwrMod;
+import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import org.objectweb.asm.Type;
@@ -28,16 +30,23 @@ import java.util.Map;
  * to {@code GameTestServer.create}, which copies it only after the datapacks are loaded. The first reload-listener event of that load
  * is therefore the hook: it trims the live list, prints how many tests were selected, and stops the run if there are none.
  */
+@EventBusSubscriber(modid = BwrMod.MOD_ID)
 public final class GameTestFilter {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static boolean done;
 
     private GameTestFilter() {}
 
-    public static void install() {
+    /**
+     * The hook. This class subscribes itself (it is found by its annotation, as every other class of the harness is) so that nothing
+     * in the mod proper names it: the whole {@code devtest} package is stripped from the published jar, and a call from the mod's
+     * constructor (as alpha.62 first had it) stops the released mod from loading with a {@code NoClassDefFoundError}.
+     */
+    @SubscribeEvent
+    public static void onReloadListeners(AddReloadListenerEvent event) {
         String spec = System.getProperty("bwr.gameTests");
         if (spec == null || spec.isBlank()) return;
-        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, event -> apply(spec));
+        apply(spec);
     }
 
     private static synchronized void apply(String spec) {

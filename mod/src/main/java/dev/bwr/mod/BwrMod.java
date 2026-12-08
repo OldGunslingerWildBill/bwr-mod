@@ -38,7 +38,6 @@ public final class BwrMod {
     private static boolean mekanismPresent;
 
     public BwrMod(IEventBus modBus, ModContainer container) {
-        dev.bwr.mod.devtest.GameTestFilter.install();   // developer-only: -PbwrGameTests=<classes or methods>, inert without the property
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,dev.bwr.mod.grid.GridConfig.SPEC,"bwr-grid.toml");
         dev.bwr.mod.grid.GridService.register();
         modBus.addListener(dev.bwr.mod.grid.GridCapabilities::register);

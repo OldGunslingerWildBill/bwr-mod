@@ -4,6 +4,11 @@
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
+### fix: the released jar did not start (review findings, 2026-12-07)
+
+- **The first alpha.62 jar stopped at mod construction** with `NoClassDefFoundError: dev/bwr/mod/devtest/GameTestFilter`: the mod's constructor called the developer-only GameTest filter, and the whole `devtest` package is stripped from the jar. Every check ran from the development classes, where the class exists, so none saw it. The filter now subscribes itself by annotation (`@EventBusSubscriber`, the reload-listener event it already used) and nothing in the mod names it; `-PbwrGameTests` behaves as before, including the refusal of a filter that selects no test.
+- New checks: `tools-check-jar.py` check 5 fails when a shipped class names a project class that is not in the jar (it reports the published jar and passes the fixed one), and `:mod:runPackagedBootCheck` boots a dedicated server from the built jar alone, with no development classes (it fails on the published jar with the same error and passes on the fixed one). Lane a of the gate runs it; TESTING.md.
+
 ### the Reactor Mode Switch, keys cut on a Key Machine, and locked Key Switches
 
 - **Reactor Mode Switch** (`bwr:reactor_mode_switch`): a keyed four position selector, S/D (shutdown) / REFUEL / START & HOT STBY / RUN, with outputs `position`, `shutdown`, `refuel`, `startup` and `run`. It only reports its position; nothing in the mod acts on the plant because of it. The key can be left in the switch (it then turns for anyone) and taken out only at the positions marked key removable, SHUTDOWN and REFUEL by default. A key left in drops when the switch is removed. Computers can read it and cannot turn it.

@@ -5,7 +5,8 @@ Run after `gradle build`:
 
     python tools-check-jar.py
 
-Exits non-zero on any violation. Four things are checked.
+Exits non-zero on any violation. Five things are checked (the fifth, that no shipped class names a project class
+missing from the jar, is described in main()).
 
 1. ZERO CC:Tweaked classes.  CC:Tweaked's API is partly LicenseRef-CCPL, which
    permits redistribution only "unmodified and in full", so it must never be
@@ -32,6 +33,7 @@ is named something innocuous. Nested jarJar jars are opened and scanned too.
 """
 
 import io
+import re
 import struct
 import sys
 import zipfile
@@ -81,8 +83,12 @@ def constant_pool_strings(data):
         n += 1
 
 
+OUR_CLASS = re.compile(r"(?:^|L)(dev/bwr/[A-Za-z0-9_$/]+)(?:;|$)")
+
+
 def scan(jar_bytes, origin, problems, counters):
     with zipfile.ZipFile(io.BytesIO(jar_bytes)) as z:
+        counters.setdefault("our_classes", set()).update(n[:-6] for n in z.namelist() if n.endswith(".class"))
         if any(name.startswith('dev/bwr/') for name in z.namelist()):
             required = ['LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md',
                         'licenses/legacy/core-MIT.txt', 'licenses/legacy/mod-MPL-2.0.txt',
@@ -129,6 +135,10 @@ def scan(jar_bytes, origin, problems, counters):
             for prefix in refs:
                 counters.setdefault("refs", {}).setdefault(prefix, []).append(
                     f"{origin}:{name}")
+            # Every project class a shipped class names (a bare internal name, or one inside a descriptor or signature).
+            for s in constant_pool_strings(z.read(name)):
+                for wanted in OUR_CLASS.findall(s):
+                    counters.setdefault("wanted", {}).setdefault(wanted, f"{origin}:{name}")
 
 
 def main():
@@ -143,6 +153,13 @@ def main():
     counters = {"classes": 0}
     scan(data, MOD_JAR, problems, counters)
 
+    # 5. No shipped class names a project class that is not shipped (for example one of the stripped devtest harness): the mod
+    #    would stop with NoClassDefFoundError the first time that code runs, as the first alpha.62 jar did in its constructor.
+    #    A constant that only looks like a class name (a resource path) is told apart by having no class file of that name's
+    #    package at all; none exist today, so any hit is reported.
+    missing = {w: holder for w, holder in counters.get("wanted", {}).items() if w not in counters["our_classes"]}
+    for wanted, holder in sorted(missing.items()):
+        problems.append(f"{holder.split(':')[-1]} names {wanted}, which is not in the jar (NoClassDefFoundError at run time)")
     print(f"scanned {counters['classes']} class files in {MOD_JAR} "
           f"(including nested jarJar jars)")
     print(f"  project JARs checked for license and attribution: {counters.get('licensed_jars', 0)}")
@@ -153,6 +170,7 @@ def main():
         print(f"  our classes that merely *reference* {prefix!r}: {len(holders)}")
         for h in sorted(holders):
             print(f"      {h.split(':')[-1]}")
+    print(f"  project classes named by shipped classes but missing from the jar: {len(missing)}")
     for prefix in FORBIDDEN_PACKAGES:
         print(f"  entries under {prefix!r}: "
               f"{sum(1 for p in problems if prefix in p)}")

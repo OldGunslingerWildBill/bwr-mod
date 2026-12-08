@@ -252,6 +252,15 @@ neoForge {
                     '-Xlog:class+load:file=' + file('run/serverBootCheck-classload.log').absolutePath)
             programArguments.addAll('--nogui')
         }
+        // Packaged-jar boot check (:mod:runPackagedBootCheck, set up and judged in the block further down): a dedicated server
+        // that loads the mod ONLY from the built jar in its mods folder, with none of the development class folders, as a
+        // player's server does. It is what catches a shipped class that names something stripped from the jar.
+        packagedBootCheck {
+            server()
+            gameDirectory = file('run/packagedBootCheck')
+            loadedMods = []
+            programArguments.addAll('--nogui')
+        }
         // Uranium worldgen check (:mod:runWorldgenCheck, verdict in the doLast block below): a dedicated server on a fresh
         // normal world plus the datapack in src/devtest-pack (one flat dimension per biome group) that generates chunks and
         // measures the uranium in them. See dev.bwr.mod.devtest.UraniumWorldgenCheck and URANIUM-ORE.md.
@@ -516,6 +525,84 @@ clientRunNames.each { runName ->
         task.doFirst {
             prepareRenderMods(neoForge.runs.getByName(runName).gameDirectory.get().asFile)
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// :mod:runPackagedBootCheck builds the distributable jar, puts it alone into run/packagedBootCheck/mods and boots a dedicated
+// server (fresh flat world, offline, port 25597) whose run loads no development class folder (loadedMods = []), so the mod
+// comes from the jar exactly as on a player's server. There is no harness in the jar to stop the server, so the task types
+// "stop" on the server's console 10 s after "Done" appears in its log (or gives up after 5 minutes). It fails when: the
+// jar was not the mod that loaded, "Done" is missing, the log has NoClassDefFoundError / ClassNotFoundException / a missing
+// registry / a crash, any devtest class was loaded, or the mod logged an ERROR. -PbwrPackagedJar=<file> checks that file. The first alpha.62 jar failed this way:
+// its constructor named dev.bwr.mod.devtest.GameTestFilter, which is stripped from the jar.
+// ---------------------------------------------------------------------------
+tasks.matching { it.name == 'runPackagedBootCheck' }.configureEach { task ->
+    task.dependsOn(tasks.named('jar'))
+    // -PbwrPackagedJar=<file>: check that jar (the very file about to be uploaded) instead of the one this build makes.
+    def packagedJar = { project.hasProperty('bwrPackagedJar') ? file(project.property('bwrPackagedJar')) : tasks.named('jar', Jar).get().archiveFile.get().asFile }
+    def dir = file('run/packagedBootCheck')
+    def classLoad = file('run/packagedBootCheck-classload.log')
+    task.jvmArgs('-Xlog:class+load:file=' + classLoad.absolutePath)
+    task.doFirst {
+        project.delete(dir, classLoad)
+        new File(dir, 'mods').mkdirs()
+        def jar = packagedJar()
+        if (!jar.isFile()) throw new GradleException("packagedBootCheck: no jar ${jar}")
+        project.copy { from jar; into new File(dir, 'mods') }
+        new File(dir, 'eula.txt').text = 'eula=true' + System.lineSeparator()
+        new File(dir, 'server.properties').text = [
+                'online-mode=false', 'server-ip=127.0.0.1', 'server-port=25597', 'level-type=minecraft\\:flat',
+                'generator-settings={"layers":[{"block":"minecraft:bedrock","height":1}],"biome":"minecraft:plains","structure_overrides":[]}',
+                'generate-structures=false', 'spawn-monsters=false', 'spawn-animals=false', 'spawn-npcs=false',
+                'view-distance=4', 'simulation-distance=4', 'max-tick-time=-1', 'motd=BWR packaged boot check'].join(System.lineSeparator()) + System.lineSeparator()
+        def log = new File(dir, 'logs/latest.log')
+        // The server's console: nothing until the log shows "Done" (or the game has plainly failed), then "stop".
+        task.standardInput = new InputStream() {
+            byte[] line = null
+            int at = 0
+            @Override
+            int read() {
+                if (line == null) {
+                    long deadline = System.currentTimeMillis() + 300_000L
+                    while (System.currentTimeMillis() < deadline) {
+                        if (log.isFile() && log.getText('UTF-8').contains('Done (')) { Thread.sleep(10_000L); break }
+                        Thread.sleep(1_000L)
+                    }
+                    line = ('stop' + System.lineSeparator()).getBytes('UTF-8')
+                }
+                return at < line.length ? line[at++] : -1
+            }
+        }
+    }
+    task.doLast {
+        def jarName = packagedJar().name
+        def logFile = new File(dir, 'logs/latest.log')
+        def problems = []
+        if (!logFile.isFile()) throw new GradleException("packagedBootCheck: no ${logFile}")
+        def lines = logFile.readLines('UTF-8')
+        if (!lines.any { it.contains('Done (') }) problems << 'the server never printed "Done"'
+        def badText = ~/NoClassDefFoundError|ClassNotFoundException|Missing registry|IncompatibleClassChangeError|Exception in thread|Failed to load|Mod loading has failed/
+        def ours = ~/dev\.bwr|\[bwr\]|\[BWR|bwr\//
+        lines.each { l ->
+            if (l =~ badText) problems << l.trim()
+            else if (l.contains('/ERROR]') && (l =~ ours)) problems << l.trim()
+        }
+        if (classLoad.isFile()) {
+            def loaded = classLoad.readLines('UTF-8')
+            def harness = loaded.findAll { it.contains('dev.bwr.mod.devtest.') }
+            if (harness) problems << "${harness.size()} devtest classes were loaded, so this was not the packaged mod alone: ${harness[0].trim()}"
+            def mod = loaded.findAll { it.contains(' dev.bwr.mod.') }
+            def main = loaded.find { it.contains(' dev.bwr.mod.BwrMod source:') }
+            if (main == null || !main.contains('/packagedBootCheck/mods/' + jarName)) problems << "dev.bwr.mod.BwrMod was not loaded from mods/${jarName}: ${main?.trim()}"
+            if (!mod) problems << 'no dev.bwr.mod class was loaded: the mod was not there'
+            else {
+                def fromJar = mod.count { it.contains(jarName) || it.contains('union:') }
+                logger.lifecycle("packagedBootCheck: ${mod.size()} mod classes loaded (${fromJar} named with the jar as their source), 0 from the harness")
+            }
+        } else problems << 'no class-load log'
+        if (problems) throw new GradleException('packagedBootCheck FAILED:' + System.lineSeparator() + '  ' + problems.unique().take(60).join(System.lineSeparator() + '  '))
+        logger.lifecycle("packagedBootCheck: PASS (${jarName} alone, Done reached, stopped from the console, no missing classes, no mod errors)")
     }
 }
 

@@ -232,13 +232,15 @@ For development, run only the piece you touched. `gates\quick.ps1` runs the filt
 gates\quick.ps1 -Dir <worktree> -Tests FeedwaterHeatingTests                       # one test class (any namespace)
 gates\quick.ps1 -Dir <worktree> -Tests FeedwaterHeatingTests,SwitchDirectionTests  # a few classes
 gates\quick.ps1 -Dir <worktree> -Tests heaterDrainsCascade                         # one test method, or a prefix of a name
-gates\quick.ps1 -Dir <worktree> -Checks condenser                                  # one client check (ids as gatesun-check.ps1)
+gates\quick.ps1 -Dir <worktree> -Checks condenser                                  # one client check (ids as gates
+un-check.ps1)
 gates\quick.ps1 -Dir <worktree> -Tests FeedwaterHeatingTests -Checks rtg,hall       # both: GameTests first, then the checks
 ```
 
 - `-Tests` becomes `-PbwrGameTests=<list>`: each entry is a test class simple name, a test method name, or a prefix of either (case ignored; `Class.method` also works). Only matching `@GameTest` functions are registered as required, in whatever namespace they live (`dev.bwr.mod.devtest.GameTestFilter`). The game logs `BWR GAMETEST FILTER ...: selected N of M tests` and one `selected <test>` line per test; if N is 0 the run stops with exit code 3, so a typo cannot pass.
 - One whole namespace: `gradlew :mod:runTurbineGameTest -PbwrGameTestNamespaces=bwrfwheat` (through `run-mc.ps1`, as ever; see the comments in `mod/build.gradle`). `-PbwrGameTestNamespaces` and `-PbwrGameTests` can be combined; both must match.
-- One client check: `gatesun-check.ps1 -Dir <worktree> -Ids rtg`, or `quick.ps1 -Checks rtg`.
+- One client check: `gates
+un-check.ps1 -Dir <worktree> -Ids rtg`, or `quick.ps1 -Checks rtg`.
 - The Lube Oil Valve on a client (`OilValveShots`: the handwheel scrolled with the wheel key through the real mouse handler, the animation of its handwheel and indicator drum, pictures and frames in `mod/run/turbineModelCheck/oil-valve-shots/`): `run-mc.ps1 -Dir <worktree> -Log <log> -GradleArgs ':mod:runTurbineModelCheck','-PbwrOilValveShots','--offline','--console=plain'`; its verdict line is `OIL VALVE CLIENT CHECK PASS`. `BatchCheck` knows it as `oilvalve`, so `quick.ps1 -Checks oilvalve` runs it too.
 - `quick.ps1` does not replace the gates: they still run the full suite and every variant (no CC, no Mekanism, CEE, save and boot checks).
 
@@ -675,6 +677,8 @@ without them (delta 0.27 ms); the gate is under 1 ms.
 
 Both checks are Gradle run tasks (start them through `run-mc.ps1` like every game run; `-PbwrNoCC` works for both) and fail the
 build with a list of problems.
+
+`:mod:runPackagedBootCheck` builds the distributable jar, puts it alone in `mod/run/packagedBootCheck/mods` and boots a dedicated server that loads no development class folder, so the mod comes from the jar exactly as on a player's server (port 25597). The task types `stop` on the console 10 s after "Done". It fails on a missing class, a failed mod load, any `devtest` class loaded, or the mod not having come from that jar. `-PbwrPackagedJar=<file>` checks a given file instead, for example the jar about to be uploaded. Run it before every release: the development boot check below cannot see a shipped class that names something stripped from the jar (the first alpha.62 jar did, and did not start). `tools-check-jar.py` checks the same thing statically (check 5). Lane a of the gate runs it as `packaged`.
 
 `:mod:runServerBootCheck` boots a real dedicated server on a fresh flat world (offline, port 25598), waits for "Done", links
 every common class of the mod (`Class.forName` without initialising, then `getDeclaredMethods`, so the JVM verifies it and
