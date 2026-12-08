@@ -7,6 +7,7 @@ import dev.bwr.mod.panel.component.AnnunciatorData;
 import dev.bwr.mod.panel.component.AnnunciatorType;
 import dev.bwr.mod.panel.component.PanelComponent;
 import dev.bwr.mod.panel.model.AnnunciatorBox;
+import dev.bwr.mod.panel.model.Placement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -106,7 +107,9 @@ public final class EditorView {
         double pitchRad = Math.toRadians(pitch);
         this.forward = new Vec3(-Math.sin(yawRad) * Math.cos(pitchRad), -Math.sin(pitchRad), Math.cos(yawRad) * Math.cos(pitchRad));
         Vec3 r = forward.cross(new Vec3(0, 1, 0));
-        this.right = r.lengthSqr() < 1.0e-9 ? new Vec3(-1, 0, 0) : r.normalize();
+        // Looking straight up or down the cross product vanishes: the camera's right is then the limit it has as the pitch nears 90, which
+        // still turns with the yaw (so the yaw alone decides how a level face is turned on the screen).
+        this.right = r.lengthSqr() < 1.0e-9 ? new Vec3(-Math.cos(yawRad), 0, -Math.sin(yawRad)) : r.normalize();
         this.up = right.cross(forward).normalize();
     }
 
@@ -167,6 +170,13 @@ public final class EditorView {
 
         Vec3 look = normal.scale(-1.0);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        if (Math.abs(look.y) > 0.9999) {
+            // A level face (a desk top) is looked at straight down: the look has no heading, so the yaw turns the picture instead. The top of the
+            // screen is the far side of the face (away from the operator): the face's "up" is minus its down direction, and looking down the
+            // screen's up is the camera's heading (looking up it is the opposite).
+            double sign = look.y < 0 ? 1.0 : -1.0;
+            yaw = (float) Math.toDegrees(Math.atan2(sign * faceDown.x, -sign * faceDown.z));
+        }
         float pitch = (float) -Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, look.y))));
         // Put the board's centre in the middle of the free part of the screen: the camera slides sideways by the offset.
         double pixelsPerBlock = height / (2.0 * distance * half);
@@ -206,7 +216,8 @@ public final class EditorView {
             PanelGeometry.Frame frame = window.frame();
             PanelComponent part = window.component();
             AnnunciatorData box = box(part);
-            double lift = box == null ? 0.0 : AnnunciatorBox.TILE_Z / PanelGeometry.GRID;
+            Placement fit = fit(window);
+            double lift = box == null ? 0.0 : fit.z(AnnunciatorBox.TILE_Z) / PanelGeometry.GRID;
             if (!PanelGeometry.rayToCell(frame, at.getX() + frame.nx * lift, at.getY() + frame.ny * lift, at.getZ() + frame.nz * lift,
                     camera.x, camera.y, camera.z, dir.x, dir.y, dir.z, cell)) {
                 continue;
@@ -215,8 +226,10 @@ public final class EditorView {
                 double d = distanceTo(window, cell[0], cell[1]);
                 if (d < bestDistance) {
                     bestDistance = d;
+                    // the cell on the face back to the box's own cells (the inverse of the fit the box is drawn with)
                     best = new Pick(window, box == null ? 0
-                            : AnnunciatorBox.tileAt(cell[0] - part.x(), cell[1] - part.y(), box.cols(), box.rows(), part.w(), part.h()));
+                            : AnnunciatorBox.tileAt((cell[0] - part.x() - fit.offsetX) / fit.scale, (cell[1] - part.y() - fit.offsetY) / fit.rowScale,
+                            box.cols(), box.rows(), part.w(), part.h()));
                 }
             }
         }
@@ -257,7 +270,21 @@ public final class EditorView {
             return rect(window, lift);
         }
         float[] r = AnnunciatorBox.tileRect(tile % box.cols(), tile / box.cols(), box.cols(), box.rows(), part.w(), part.h());
-        return rectOf(window, part.x() + r[0], part.y() + r[1], r[2] - r[0], r[3] - r[1], AnnunciatorBox.TILE_Z + lift);
+        Placement fit = fit(window);
+        return rectOf(window, part.x() + fit.x(r[0]), part.y() + fit.y(r[1]), (r[2] - r[0]) * fit.scale, (r[3] - r[1]) * fit.rowScale,
+                fit.z(AnnunciatorBox.TILE_Z) + lift);
+    }
+
+    /**
+     * How the game draws a window onto its face: every annunciator model goes through {@code ProportionedComponentModel}, which fits the window's
+     * cell rectangle onto the face in real lengths. On a sloped face a row is longer than a column is wide ({@code vLength}: 1.41 on a bench
+     * face), so the drawing keeps its proportions, is as wide as the footprint and shorter than it, and is centred in it. A flat or level face
+     * has aspect 1 and the fit changes nothing. The outlines and the picking use the same fit, so what is outlined and picked is what is drawn.
+     */
+    static Placement fit(Window window) {
+        PanelComponent part = window.component();
+        return Placement.fit(part.w(), part.h(), part.w(), part.h(), (float) window.frame().vLength)
+                .withElevation(Placement.elevationFactor(part.w(), part.h()));
     }
 
     /** How far off its surface the outline of a window's tile is drawn: on the very face of a box's tile, a little off an old window's footprint. */
@@ -268,7 +295,8 @@ public final class EditorView {
     /** The screen rectangle {@code {left, top, right, bottom}} of a window, lifted {@code lift} sixteenths of a block off the face; null if it is off screen. */
     public double[] rect(Window window, double lift) {
         PanelComponent part = window.component();
-        return rectOf(window, part.x(), part.y(), part.w(), part.h(), lift);
+        Placement fit = fit(window);
+        return rectOf(window, part.x() + fit.offsetX, part.y() + fit.offsetY, part.w() * fit.scale, part.h() * fit.rowScale, lift);
     }
 
     /** The screen bounds of a rectangle of cells of the window's block, {@code lift} sixteenths of a block above the face. */

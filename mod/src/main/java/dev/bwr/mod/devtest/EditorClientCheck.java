@@ -70,9 +70,14 @@ public final class EditorClientCheck {
     public static void tick(ClientTickEvent.Post ignored) {
         if (!Boolean.getBoolean("bwr.editorClientCheck")) return;
         try {
-            step();
+            if (allIndex >= 0) {
+                allStep();
+            } else {
+                step();
+            }
         } catch (Throwable failure) {
-            LogUtils.getLogger().error("EDITOR CLIENT CHECK FAILED at stage {}", stage < NAMES.length ? NAMES[stage] : "end", failure);
+            LogUtils.getLogger().error("EDITOR CLIENT CHECK FAILED at stage {}", allIndex >= 0 ? "all panels, " + ALL_TYPES[Math.min(allIndex, ALL_TYPES.length - 1)]
+                    : stage < NAMES.length ? NAMES[stage] : "end", failure);
             BatchCheck.stop(Minecraft.getInstance());
         }
     }
@@ -242,6 +247,179 @@ public final class EditorClientCheck {
         }
     }
 
+    // ---- the zoomed view on every panel type (new stages): one board per type, one facing each, a tile that is not tile 0 selected
+
+    private static final dev.bwr.mod.panel.PanelType[] ALL_TYPES = dev.bwr.mod.panel.PanelType.values();
+    private static final BlockPos ALL_FLOOR_BASE = new BlockPos(7340, 121, 7300);
+    /** Each type gets a spot of its own (32 blocks on): a duplex cell replaced by another in one tick would keep the client's block entity, and its drawn mesh, from the board before. */
+    private static BlockPos allFloor = ALL_FLOOR_BASE;
+    private static String wiredNote = "";
+    private static int allIndex = -1, allPhase, allTicks, allShots;
+    private static volatile Throwable allFailure;
+    private static volatile boolean allBuilt, allOpened;
+    private static BlockPos allAnchor, allOwner;
+    private static int allBoxId, allTile, allTiles;
+    private static Direction allFacing;
+    private static String allDescription = "";
+    private static int allMark = -1;
+    private static java.util.List<BlockPos> allBoard = java.util.List.of();
+
+    private static void allStep() throws IOException {
+        Minecraft mc = Minecraft.getInstance();
+        if (allIndex >= ALL_TYPES.length) return;
+        if (allFailure != null) throw new IllegalStateException("all panels stage failed on the server", allFailure);
+        var type = ALL_TYPES[allIndex];
+        var server = mc.getSingleplayerServer();
+        var uuid = mc.player.getUUID();
+        if (++allTicks > 700) {
+            var be = mc.level.getBlockEntity(allOwner == null ? BlockPos.ZERO : allOwner);
+            throw new AssertionError(type + ": stage " + allPhase + " timed out (built=" + allBuilt + ", opened=" + allOpened + ", owner=" + allOwner
+                    + ", client block entity=" + be + ", part=" + (be instanceof PanelBlockEntity p ? p.component(allBoxId) : null) + ", screen=" + mc.screen + ")");
+        }
+        mc.player.setDeltaMovement(Vec3.ZERO);
+        switch (allPhase) {
+            case 0 -> {
+                allBuilt = false;
+                allOpened = false;
+                allMark = -1;
+                allFacing = EditorViewAllPanelsTests.FACINGS[allIndex % 4];
+                allFloor = ALL_FLOOR_BASE.east(32 * allIndex);
+                var floorHere = allFloor;
+                var facing = allFacing;
+                server.execute(() -> {
+                    try {
+                        var player = server.getPlayerList().getPlayer(uuid);
+                        ServerLevel level = player.serverLevel();
+                        EditorViewAllPanelsTests.clear(level, floorHere);
+                        var variant = EditorViewAllPanelsTests.variants(type).get(0);
+                        variant.build().apply(new EditorViewAllPanelsTests.Ctx(level, floorHere, facing, player,
+                                type == dev.bwr.mod.panel.PanelType.DESK ? 3 : 1)); // one desk block holds no box: three side by side do
+                        var made = EditorViewAllPanelsTests.found(level, floorHere, type);
+                        if (made.isEmpty()) throw new IllegalStateException("no panel block of type " + type);
+                        var board = PanelEditorOps.board(level, made.get(0).getBlockPos());
+                        PanelComponent box = EditorViewAllPanelsTests.putBox(level, board, true);
+                        boolean oldWindow = false;
+                        if (box == null) {
+                            // no box size fits this surface (a desk corner, a desk run unit, the bench chamfer): the old single window shows the view
+                            box = EditorViewAllPanelsTests.putWindow(level, board);
+                            oldWindow = true;
+                        }
+                        if (box == null) throw new IllegalStateException("no annunciator box or window fits " + type);
+                        allAnchor = made.get(0).getBlockPos();
+                        allOwner = allAnchor;
+                        allBoard = board.stream().map(PanelBlockEntity::getBlockPos).toList();
+                        for (var be : board) if (be.component(box.id()) == box) allOwner = be.getBlockPos();
+                        allBoxId = box.id();
+                        AnnunciatorData data = (AnnunciatorData) box.data();
+                        allTiles = data.tileCount();
+                        allTile = allTiles == 1 ? 0 : data.cols() + 1 < allTiles ? data.cols() + 1 : 1; // second row, second column: not tile 0
+                        allDescription = type + " " + variant.name() + " facing " + facing
+                                + (oldWindow ? " old window (no box fits)" : " box " + data.cols() + "x" + data.rows()) + " on " + board.size() + " block(s)";
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BwrItems.PANEL_WRENCH.get()));
+                        BlockPos stand = allAnchor.relative(facing, 2);
+                        player.connection.teleport(stand.getX() + 0.5, Math.max(stand.getY() - 1.0, floorHere.getY() + 1.0), stand.getZ() + 0.5,
+                                facing.getOpposite().toYRot(), 0);
+                        allBuilt = true;
+                    } catch (Throwable failure) {
+                        allFailure = failure;
+                    }
+                });
+                allPhase = 1;
+                allTicks = 0;
+            }
+            case 1 -> {
+                if (!allBuilt) return;
+                // the client has the board with the box in it, and the server has put the player in reach
+                if (!(mc.level.getBlockEntity(allOwner) instanceof PanelBlockEntity be) || be.component(allBoxId) == null
+                        || !(be.component(allBoxId).data() instanceof AnnunciatorData d) || d.tileCount() != allTiles) {
+                    // the state packet of the build went out before the client had the block: send it again, as a player walking up gets it
+                    if (allTicks % 20 == 10) {
+                        server.execute(() -> {
+                            for (BlockPos at : allBoard) {
+                                if (server.overworld().getBlockEntity(at) instanceof PanelBlockEntity panel) panel.syncFull();
+                            }
+                        });
+                    }
+                    return;
+                }
+                if (allTicks < 12) return;
+                server.execute(() -> {
+                    try {
+                        var player = server.getPlayerList().getPlayer(uuid);
+                        if (!PanelEditorOps.open(player, allAnchor)) throw new IllegalStateException(allDescription + ": the editor did not open");
+                        allOpened = true;
+                    } catch (Throwable failure) {
+                        allFailure = failure;
+                    }
+                });
+                allPhase = 2;
+                allTicks = 0;
+            }
+            case 2 -> {
+                if (!allOpened) return;
+                if (!(mc.screen instanceof EditorScreen screen) || !screen.anchor().equals(allAnchor) || !screen.ready()) return;
+                var view = screen.view();
+                var window = view.window(allOwner, allBoxId);
+                if (window == null) throw new AssertionError(allDescription + ": the view does not hold the box");
+                double[] r = view.tileRect(window, allTile, 0);
+                if (r == null) throw new AssertionError(allDescription + ": tile " + allTile + " has no rectangle");
+                double cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2;
+                var pick = view.pickTile(cx, cy);
+                if (pick == null || pick.tile() != allTile || pick.window().id() != allBoxId)
+                    throw new AssertionError(allDescription + ": a pick at the middle of tile " + allTile + " finds " + (pick == null ? "nothing" : "tile " + pick.tile()));
+                // the cursor over the tile, then a click on it through the real handler
+                if (allMark < 0) allMark = allTicks;
+                screen.pointAt(cx, cy);
+                if (allTicks - allMark < 6) return; // frames are drawn with the cursor over the tile before it is asked what is hovered
+                if (screen.hovered() == null || screen.hoveredTile() != allTile)
+                    throw new AssertionError(allDescription + ": the cursor over tile " + allTile + " hovers tile " + screen.hoveredTile());
+                screen.mouseClicked(cx, cy, 0);
+                if (screen.selected() == null || screen.selected().id() != allBoxId || screen.selectedTile() != allTile)
+                    throw new AssertionError(allDescription + ": the click selected tile " + screen.selectedTile() + ", expected " + allTile);
+                // the outline of the selected tile is where the pick finds that tile, and the cursor is put aside so the picture shows one outline
+                double[] outline = view.tileRect(screen.selected(), screen.selectedTile(), view.outlineLift(screen.selected()));
+                var again = view.pickTile((outline[0] + outline[2]) / 2, (outline[1] + outline[3]) / 2);
+                if (again == null || again.tile() != allTile)
+                    throw new AssertionError(allDescription + ": a pick at the centre of the selected outline finds " + (again == null ? "nothing" : "tile " + again.tile()));
+                screen.pointAt(4, screen.height - 4);
+                allPhase = 3;
+                allTicks = 0;
+            }
+            case 3 -> {
+                if (allTicks < 10) return;
+                var screen = (EditorScreen) mc.screen;
+                var directory = mc.gameDirectory.toPath().resolve("editor-client-check");
+                Files.createDirectories(directory);
+                String name = "editor-all-" + type.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+                try (var image = CheckShots.saveKeeping(mc, directory.resolve(name + ".png"))) {
+                    int white = 0;
+                    for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) {
+                        int abgr = image.getPixelRGBA(x, y);
+                        if ((abgr & 0xFF) > 250 && (abgr >> 8 & 0xFF) > 250 && (abgr >> 16 & 0xFF) > 250) white++;
+                    }
+                    LogUtils.getLogger().info("EDITOR CLIENT CHECK all panels {}: {} tile {} white={}", name, allDescription, allTile, white);
+                    if (white < 40) throw new AssertionError(allDescription + ": the outline of the selected tile is not visible: white=" + white);
+                }
+                allShots++;
+                screen.onClose();
+                allPhase = 4;
+                allTicks = 0;
+            }
+            default -> {
+                if (mc.screen instanceof EditorScreen) return;
+                if (allTicks < 6) return;
+                allIndex++;
+                allPhase = 0;
+                allTicks = 0;
+                if (allIndex >= ALL_TYPES.length) {
+                    LogUtils.getLogger().info("EDITOR CLIENT CHECK PASS: {}; the zoomed view opened, framed and picked a tile on {} panel types ({} pictures)",
+                            wiredNote, ALL_TYPES.length, allShots);
+                    BatchCheck.stop(mc);
+                }
+            }
+        }
+    }
+
     private static dev.bwr.mod.panel.client.ConfigModel.FieldRow screenField(EditorScreen screen) {
         for (var row : screen.config().fields) if (row.field.key().equals("Line1")) return row;
         throw new AssertionError("no Line1 field");
@@ -270,10 +448,12 @@ public final class EditorClientCheck {
         if (!(mc.screen instanceof EditorScreen screen)) return;
         var source = ((PanelBlockEntity) mc.level.getBlockEntity(screen.selected().ownerPos())).component(screen.selected().id()).source(0);
         if (source instanceof PlantSource plant && plant.device().equals(VALVE_B)) {
-            LogUtils.getLogger().info("EDITOR CLIENT CHECK PASS: {} pictures, window wired to {} {} from the list", captures, plant.device(), plant.key());
+            // the three pictures and the wiring are done: the zoomed view on every panel type follows, and the verdict line comes at its end
+            wiredNote = captures + " pictures, window wired to " + plant.device() + " " + plant.key() + " from the list";
             screen.onClose();
             stage = 4;
-            BatchCheck.stop(mc);
+            allIndex = 0;
+            allPhase = 0;
         } else if (++verifyTicks > 100) {
             LogUtils.getLogger().error("EDITOR CLIENT CHECK FAILED: the picked signal did not wire the window: {}", source);
             stage = 4;
