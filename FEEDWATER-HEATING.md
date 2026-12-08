@@ -163,7 +163,7 @@ the turbine's exhaust pressure (14.7 psia), **99 C**, so:
 
 What it is worth: 24 kg/s of main-steam exhaust into LP heater 1 brings about 48 MW of heat to a heater whose duty at rated flow is about 300 MW, so that heater draws about 20 kg/s less extraction steam.
 
-**Readouts.** Right-click a heater or the MSR: the second line (in chat) gives the cascade in and out in kg/s and kJ/kg and where it goes. The CC `getStatus()` tables and the panel signals carry the same
+**Readouts.** Right-click a heater or the MSR, on any block of it, for its screen: the temperatures, the shell (or the steam and the reheater), the cascade in and out with where it goes, a steam valve in the line when there is one, and the In / Out service switch. Sneak and right-click with an empty hand still takes it in or out of service at once and gives the two readout lines (the action bar, and the cascade in chat). The CC `getStatus()` tables and the panel signals carry the same
 (SIGNALS.md).
 
 **Older builds.** Before a66 the drains were water pipe to a condenser make-up flange. Those flanges are steam line now, so a water pipe no longer joins them, but a water pipe that still stands on a

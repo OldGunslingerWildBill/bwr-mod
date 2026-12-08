@@ -21,4 +21,13 @@ public final class HydrogenRecombinerBlock extends BaseEntityBlock {
     @Override public HydrogenRecombinerBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new HydrogenRecombinerBlockEntity(pos, state);
     }
+
+    /** A click opens its screen: whether this unit counts, and the room's hydrogen and the recombiners' work. It has nothing to switch. */
+    @Override protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            dev.bwr.mod.gui.MachineMenu.open(sp, dev.bwr.mod.gui.MachineMenu.Panel.HYDROGEN_RECOMBINER, pos, pos);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide());
+    }
 }

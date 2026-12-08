@@ -109,7 +109,8 @@ public class MotorOperatedWaterValveBlock extends BaseEntityBlock {
             player.displayClientMessage(BwrText.tr("status.bwr.water_valve.fail_set", "Fail position: %s", valve.failMode().label()), true);
             return InteractionResult.CONSUME;
         }
-        for (Component line : valve.statusComponents()) player.displayClientMessage(line, false);
+        // A plain click opens the valve's screen: the readings the chat lines gave, and the open, close, demand and fail position orders.
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) dev.bwr.mod.gui.MachineMenu.open(sp, dev.bwr.mod.gui.MachineMenu.Panel.WATER_VALVE, pos, pos);
         return InteractionResult.CONSUME;
     }
 
@@ -118,7 +119,7 @@ public class MotorOperatedWaterValveBlock extends BaseEntityBlock {
         lines.add(MotorOperatedWaterValveBlockEntity.ratingComponent());
         lines.add(BwrText.tr("tooltip.bwr.water_valve.stroke", "Full stroke 20 s, 50 FE/t while it drives. Holds its position with no power."));
         lines.add(BwrText.tr("tooltip.bwr.water_valve.control",
-                "Redstone: strength 0 closed, 15 open, proportional. Also a panel, the Networking Wrench or a computer. Sneak-click: fail position (as-is, open, closed)."));
+                "Redstone: strength 0 closed, 15 open, proportional. Also a panel, the Networking Wrench or a computer. Right-click: its screen (open, close, demand, fail position). Sneak-click: next fail position (as-is, open, closed)."));
         super.appendHoverText(stack, context, lines, flag);
     }
 }

@@ -57,9 +57,14 @@ public class OffGasBlock extends BigMachineBlock {
 
     @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {
         if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(root) instanceof OffGasBlockEntity be) {
-            if (sp.isShiftKeyDown()) be.system().setRecombiner(!be.system().recombiner());
-            be.setChanged();
-            sp.displayClientMessage(be.status(), true);
+            // A click opens the bed's screen; a sneak-click switches the recombiner and says so, as before.
+            if (!sp.isShiftKeyDown()) {
+                dev.bwr.mod.gui.MachineMenu.open(sp, dev.bwr.mod.gui.MachineMenu.Panel.OFF_GAS, root, hit.getBlockPos());
+            } else {
+                be.system().setRecombiner(!be.system().recombiner());
+                be.setChanged();
+                sp.displayClientMessage(be.status(), true);
+            }
         }
         return InteractionResult.sidedSuccess(l.isClientSide());
     }

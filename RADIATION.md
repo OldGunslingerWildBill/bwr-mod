@@ -245,7 +245,8 @@ Recipe: a copper ingot, five iron ingots, two glass panes and a comparator. Moun
 * **Lamp**: dark; **amber** at the **alert** setpoint; **red** at the **alarm** setpoint. The alert setpoint is a tenth of the
   alarm setpoint; the default alarm setpoint is 1 mSv/h. A lamp or output that is on stays on until the reading falls below
   90 % of its setpoint. The block glows (light 4 amber, 8 red) and is a **redstone** source: 7 at alert, 15 at alarm.
-* **Empty-hand right-click**: the reading and the setpoints on the action bar. **Empty-hand sneak-right-click**: the next
+* **Empty-hand right-click**: its screen, with the reading, the two setpoints and a field to type the alarm setpoint (0.001 to
+  1,000,000 mSv/h; needs permission to build there). **Empty-hand sneak-right-click**: the next
   alarm setpoint from 0.01, 0.05, 0.1, 0.5, 1, 5, 10, 50, 100, 1000 mSv/h, wrapping (needs permission to edit there). A
   program or a panel knob can set any value from 0.001 to 1,000,000 mSv/h. With a wrench or the linker in hand the click
   goes to the tool.

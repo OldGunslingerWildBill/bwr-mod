@@ -1435,7 +1435,94 @@ public final class GuiScreenCheck {
         s.add(new Scenario("power-generator-aux-alarms-ringback-dark", i -> new PowerModuleScreen(powerAux(i, 2, false), i, t("Turbine Generator")), screen -> click(screen, "AUXILIARIES")));
         // GUI makeover phase 3: a Terry turbine that has not reported (its instruments without readings, the controls locked)
         s.add(new Scenario("terry-waiting", i -> new TerryTurbineScreen(new TerryTurbineMenu(99, i, P, P), i, t("HPCI Terry Turbine Pump"))));
+        // The machines that had no screen (MachineMenu): each at work, and in the states that ask something of the player
+        s.add(machine("machine-car-pump", "Condenser Air Removal Pump (CAR)", MachineMenu.Panel.CAR_PUMP,
+                "running", 1, "connected", 1, "speed", 1.0, "pulled_air", 182.46, "to_off_gas", 1, "energy_fe", 44_800, "vented_bq", 3.2e9));
+        s.add(machine("machine-car-pump-no-power", "Condenser Air Removal Pump (CAR)", MachineMenu.Panel.CAR_PUMP,
+                "running", 1, "connected", 1, "vented_bq", 3.2e9));
+        s.add(machine("machine-car-pump-stopped", "Condenser Air Removal Pump (CAR)", MachineMenu.Panel.CAR_PUMP, "energy_fe", 44_800));
+        s.add(new Scenario("machine-waiting", i -> new MachineScreen(new MachineMenu(99, i, MachineMenu.Panel.CAR_PUMP, P, P), i, t("Condenser Air Removal Pump (CAR)"))));
+        s.add(machine("machine-sjae", "Steam Jet Air Ejector (SJAE)", MachineMenu.Panel.SJAE,
+                "connected", 1, "motive_pressure", 1005, "motive_flow", 0.5, "ejected_air", 12.75, "to_off_gas", 1, "vented_bq", 0));
+        s.add(machine("machine-sjae-no-steam", "Steam Jet Air Ejector (SJAE)", MachineMenu.Panel.SJAE, "connected", 1, "vented_bq", 8.4e11));
+        s.add(machine("machine-off-gas", "Off-Gas Holdup Bed", MachineMenu.Panel.OFF_GAS,
+                "inlet_rate", 3.7e6, "inlet_uci", 100, "held", 4.81e10, "stack_rate", 2.2e4, "stack_total", 6.05e9, "recombiner", 1,
+                "hydrogen", 3.2, "oxygen", 25.6, "krypton", 5120, "xenon", 18_400));
+        s.add(machine("machine-lp-heater", "Low-Pressure Feedwater Heater", MachineMenu.Panel.FEEDWATER_HEATER,
+                "inlet_temperature", 88.4, "outlet_temperature", 121.7, "ttd", 2.8, "dca", 5.6, "shell_pressure", 32, "shell_level", 0.5,
+                "extraction_flow", 41.3, "steam_supply", 1.0, "drain_flow", 126.9, "drain_temperature", 94, "drain_in_flow", 85.6, "valve_opening", 1.0,
+                "in_service", 1, "water_piped", 1, "steam_piped", 1, "drain_piped", 1, "stage", 1,
+                "text0", "LP heater 2 cascade: in 85.6 kg/s at 512 kJ/kg, out 126.9 kg/s at 394 kJ/kg (94 C), to LP heater 1"));
+        s.add(machine("machine-hp-heater-valve", "High-Pressure Feedwater Heater", MachineMenu.Panel.FEEDWATER_HEATER,
+                "inlet_temperature", 181.2, "outlet_temperature", 215.9, "ttd", 3.1, "dca", 6.0, "shell_pressure", 318, "shell_level", 0.62,
+                "extraction_flow", 96.4, "steam_supply", 0.83, "drain_flow", 181.6, "drain_temperature", 187, "drain_in_flow", 85.2, "valve_opening", 0.6,
+                "valve_passed_flow", 109.0, "valve_bypass_flow", 72.6, "in_service", 1, "water_piped", 1, "steam_piped", 1, "drain_piped", 1, "hp", 1, "stage", 4,
+                "text0", "HP heater 1 cascade: in 85.2 kg/s at 780 kJ/kg, out 181.6 kg/s at 795 kJ/kg (187 C), to the next heater Steam valve in the line 60 % open: 109.0 kg/s passed on, 72.6 kg/s held back and sent to the condenser."));
+        s.add(machine("machine-hp-heater-no-steam", "High-Pressure Feedwater Heater", MachineMenu.Panel.FEEDWATER_HEATER,
+                "inlet_temperature", 181.2, "outlet_temperature", 181.2, "shell_level", 0.5, "valve_opening", 1.0, "in_service", 1, "water_piped", 1, "hp", 1, "stage", 3, "problem", 5,
+                "text0", "HP heater 2 cascade: in 0.0 kg/s at 0 kJ/kg, out 0.0 kg/s at 0 kJ/kg (0 C), to NOT CONNECTED: run a steam line from this outlet, the mass is lost"));
+        s.add(machine("machine-heater-out-of-service", "Low-Pressure Feedwater Heater", MachineMenu.Panel.FEEDWATER_HEATER,
+                "inlet_temperature", 88.4, "outlet_temperature", 88.4, "shell_level", 0.5, "valve_opening", 1.0, "water_piped", 1, "steam_piped", 1, "drain_piped", 1, "stage", 1, "problem", 4));
+        s.add(machine("machine-msr", "Moisture Separator Reheater (MSR)", MachineMenu.Panel.MSR,
+                "inlet_quality", 87.4, "outlet_quality", 100.0, "inlet_temperature", 186, "outlet_temperature", 268, "reheat_steam_flow", 62.5,
+                "separated_flow", 148.3, "reheat_power", 181.4, "valve_opening", 1.0, "in_service", 1, "heating_steam_piped", 1, "live_steam", 1,
+                "reheater_outlet_flow", 62.5, "reheater_outlet_pressure", 1005, "drain_piped", 1, "working", 1,
+                "text0", "MSR separator outlet: 148.3 kg/s at 790 kJ/kg, to HP heater 1. Reheater outlet: 62.5 kg/s at 1255 kJ/kg (heating steam at 1005 psia), to HP heater 1"));
+        s.add(machine("machine-msr-idle", "Moisture Separator Reheater (MSR)", MachineMenu.Panel.MSR, "valve_opening", 1.0, "in_service", 1));
+        s.add(machine("machine-gas-station", "Fission Gas Recovery Station", MachineMenu.Panel.FISSION_GAS,
+                "bundle_present", 1, "working", 1, "progress", 0.42, "energy_fe", 61_500, "krypton", 1840, "xenon", 14_250, "state", 1, "mekanism", 1));
+        s.add(machine("machine-gas-station-degassed", "Fission Gas Recovery Station", MachineMenu.Panel.FISSION_GAS,
+                "bundle_present", 1, "energy_fe", 74_000, "krypton", 2630, "xenon", 20_000, "state", 2, "mekanism", 1));
+        s.add(machine("machine-gas-station-no-mekanism", "Fission Gas Recovery Station", MachineMenu.Panel.FISSION_GAS));
+        s.add(machine("machine-recombiner", "Passive Hydrogen Recombiner", MachineMenu.Panel.HYDROGEN_RECOMBINER,
+                "in_room", 1, "chimney_clear", 1, "working", 1, "start_percent", 2.0, "recombiners", 4, "removal_rate", 6.4, "hydrogen", 3.2, "oxygen", 18.6));
+        s.add(machine("machine-recombiner-outside", "Passive Hydrogen Recombiner", MachineMenu.Panel.HYDROGEN_RECOMBINER,
+                "chimney_clear", 1, "start_percent", 2.0, "recombiners", Double.NaN, "removal_rate", Double.NaN, "hydrogen", Double.NaN, "oxygen", Double.NaN));
+        s.add(machine("machine-nitrogen-supply", "Containment Nitrogen Supply", MachineMenu.Panel.NITROGEN_SUPPLY,
+                "demand", 1, "supplied", 1, "energy_fe", 18_400, "nitrogen_canister", 64, "nitrogen_gas_mb", 2500, "in_room", 1, "active", 1));
+        s.add(machine("machine-nitrogen-supply-empty", "Containment Nitrogen Supply", MachineMenu.Panel.NITROGEN_SUPPLY, "demand", 1, "energy_fe", 18_400, "in_room", 1));
+        s.add(machine("machine-vent", "Wetwell Vent Valve", MachineMenu.Panel.CONTAINMENT_VENT,
+                "demand", 1, "supplied", 1, "energy_fe", 12_000, "in_room", 1, "ready", 1, "active", 1));
+        s.add(machine("machine-vent-not-ready", "Wetwell Vent Valve", MachineMenu.Panel.CONTAINMENT_VENT, "demand", 1, "supplied", 1, "energy_fe", 12_000, "in_room", 1));
+        s.add(machine("machine-water-valve", "Motor-Operated Water Valve", MachineMenu.Panel.WATER_VALVE,
+                "target", 0.75, "position", 0.412, "flow", 318.4, "powered", 1, "energy_fe", 16_250, "fail_mode", 2, "rating_psi", 2500, "wear_above_psig", 1250, "moving", 1));
+        s.add(machine("machine-water-valve-no-power", "Motor-Operated Water Valve", MachineMenu.Panel.WATER_VALVE,
+                "target", 1.0, "position", 0.2, "flow", 96.0, "fail_mode", 0, "rating_psi", 2500, "wear_above_psig", 1250));
+        s.add(machine("machine-oil-valve", "Lube Oil Valve", MachineMenu.Panel.LUBE_OIL_VALVE, "position", 7 / 11.0, "step", 7));
+        s.add(machine("machine-oil-valve-shut", "Lube Oil Valve", MachineMenu.Panel.LUBE_OIL_VALVE, "closed", 1));
+        s.add(machine("machine-rwm", "Rod Worth Minimizer", MachineMenu.Panel.ROD_WORTH_MINIMIZER,
+                "enabled", 1, "enforcing", 1, "power", 4.2, "low_power_setpoint", 10, "refusals", 3));
+        s.add(machine("machine-rwm-rod-block", "Rod Worth Minimizer", MachineMenu.Panel.ROD_WORTH_MINIMIZER,
+                "enabled", 1, "enforcing", 1, "rod_block", 1, "power", 4.2, "low_power_setpoint", 10, "refusals", 4,
+                "text0", "Rod 22-31 is out of sequence: withdraw group 2 to notch 12 first"));
+        s.add(machine("machine-rwm-bypassed", "Rod Worth Minimizer", MachineMenu.Panel.ROD_WORTH_MINIMIZER, "enabled", 1, "bypassed", 1, "power", 4.2, "low_power_setpoint", 10));
+        s.add(machine("machine-area-monitor", "Area Radiation Monitor", MachineMenu.Panel.AREA_RADIATION_MONITOR,
+                "dose_rate", 0.0042, "alarm_setpoint", 1.0, "alert_setpoint", 0.1));
+        s.add(machine("machine-area-monitor-high", "Area Radiation Monitor", MachineMenu.Panel.AREA_RADIATION_MONITOR,
+                "dose_rate", 3480.0, "high_radiation", 1, "radiation_alert", 1, "alarm_setpoint", 100.0, "alert_setpoint", 10.0));
         return s;
+    }
+
+    /**
+     * A machine panel ({@link MachineMenu}) that has reported: every reading zero but those given as {@code key, value} pairs;
+     * {@code "text0", line} gives the machine's first line of text.
+     */
+    private static Scenario machine(String name, String title, MachineMenu.Panel panel, Object... readings) {
+        return new Scenario(name, i -> {
+            var m = new MachineMenu(99, i, panel, P, P);
+            m.present = true;
+            for (MachineMenu.Value value : panel.values) {
+                m.put(value.key(), 0.0);
+            }
+            for (int n = 0; n < readings.length; n += 2) {
+                if (readings[n].equals("text0")) {
+                    m.putText(0, (String) readings[n + 1]);
+                } else {
+                    m.put((String) readings[n], ((Number) readings[n + 1]).doubleValue());
+                }
+            }
+            return new MachineScreen(m, i, t(title));
+        });
     }
 
     /** The guide open at {@code page} (zero based) of the chapter {@code id}. */

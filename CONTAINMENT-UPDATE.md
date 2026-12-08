@@ -33,6 +33,8 @@ The vessel's severe-accident atmosphere remains saved on the reactor.
    72,000 running ticks; purging consumes 4 FE/t. Use CC on the reactor to call
    `setContainmentInerting(true)`, or `setActive(true)` on the supply. Without
    charged, powered equipment the reactor command returns `false`.
+   Right-click the supply with an empty hand for its screen: power, canister,
+   piped nitrogen, whether it is inerting, and the Stop / Start switch.
 6. Build either a **concrete basin** or **enclosed suppression tank** and form
    it before mounting the **Wetwell Vent Valve** beside its shell. Point the
    valve's front toward exterior open air, or through a straight run of up to
@@ -42,7 +44,11 @@ The vessel's severe-accident atmosphere remains saved on the reactor.
    use redstone, `setActive(true)` on the valve, or reactor CC
    `setContainmentVent(true)`. The reactor command returns `false` without a
    powered, connected valve and a clear discharge. Do not route the outlet
-   back into the containment room.
+   back into the containment room. Right-click the valve for its screen:
+   demand, power, whether it is ready and venting, and the Close / Open switch.
+   A **Passive Hydrogen Recombiner** has a screen too (right-click): whether
+   the unit counts (in a formed room, the cell above clear) and the room's
+   hydrogen, oxygen and recombiner work. It has nothing to switch.
 
 ## The doors
 

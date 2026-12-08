@@ -33,7 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * BLOCK; it never moves a rod. Without one in the room nothing about rod control changes.
  *
  * <ul>
- *   <li><b>Right-click</b> (empty hand): state, power, setpoint and the last refusal on the action bar.</li>
+ *   <li><b>Right-click</b> (empty hand): its screen, with the state, power, setpoint, the last refusal, the switch and the setpoint field.</li>
  *   <li><b>Sneak-right-click</b> (empty hand): switch it on or off.</li>
  *   <li><b>Right-click with a panel key</b>: the keylock bypass, on or off. Bypassed, it refuses nothing.</li>
  *   <li><b>LAMP</b>: 0 dark (off), 1 green (on), 2 red (rod block, for a few seconds after a refusal), 3 amber
@@ -174,7 +174,10 @@ public final class RodWorthMinimizerBlock extends BaseEntityBlock {
             player.displayClientMessage(Component.translatable(rwm.isEnabled() ? "message.bwr.rwm.on" : "message.bwr.rwm.off"), true);
             return InteractionResult.CONSUME;
         }
-        player.displayClientMessage(status(rwm), true);
+        // A plain click opens the minimizer's screen: what the one-line readout said, the switch and the low power setpoint.
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            dev.bwr.mod.gui.MachineMenu.open(sp, dev.bwr.mod.gui.MachineMenu.Panel.ROD_WORTH_MINIMIZER, pos, pos);
+        }
         return InteractionResult.CONSUME;
     }
 

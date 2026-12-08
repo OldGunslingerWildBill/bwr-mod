@@ -69,7 +69,7 @@ public class MoistureSeparatorReheaterBlock extends HeatingEquipmentBlock {
     }
 
     @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {
-        return clickMachine(l, root, player);
+        return clickMachine(l, root, player, hit);
     }
 
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext c, List<Component> lines, TooltipFlag f) {

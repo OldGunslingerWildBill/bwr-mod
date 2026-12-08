@@ -76,11 +76,14 @@ public class FissionGasStationBlock extends BigMachineBlock {
 
     @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {
         if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(root) instanceof FissionGasStationBlockEntity be) {
-            if (sp.isShiftKeyDown()) {
+            // A click opens the station's screen; a sneak-click takes the assembly out and says where the station stands, as before.
+            if (!sp.isShiftKeyDown()) {
+                dev.bwr.mod.gui.MachineMenu.open(sp, dev.bwr.mod.gui.MachineMenu.Panel.FISSION_GAS, root, hit.getBlockPos());
+            } else {
                 ItemStack out = be.takeBundle();
                 if (!out.isEmpty() && !sp.getInventory().add(out)) sp.drop(out, false);
+                sp.displayClientMessage(be.status(), true);
             }
-            sp.displayClientMessage(be.status(), true);
         }
         return InteractionResult.sidedSuccess(l.isClientSide());
     }

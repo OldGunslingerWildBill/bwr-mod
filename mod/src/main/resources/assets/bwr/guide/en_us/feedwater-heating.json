@@ -35,7 +35,7 @@
       "text": [
         "Feedwater goes in at one end flange and out at the other: a heater is a machine in the water line, between the condensate tank or pump and the reactor. Pipe the steam flange on top to the turbine's cold reheat line (the steam line from the HP exhaust). The two cascade flanges are on the next page.",
         "",
-        "Right-click for the readout."
+        "Right-click a heater for its screen: the temperatures, the shell, the cascade drains and the service switch."
       ],
       "icons": [
         "bwr:lp_feedwater_heater",

@@ -29,7 +29,7 @@ import java.util.List;
 /**
  * Condenser air removal (CAR) pump: an electric two-stage liquid-ring vacuum pump package, 3 m wide, 5 m long, 3 m high (motor, pump, seal-water
  * separator and cooler on a skid), for hogging at start-up and for when there is no steam. Suction on the back flange, discharge on the front
- * flange; FE on any block of it. Right-click starts or stops it. An old compact one-block unit ({@code formed=false}) works as before.
+ * flange; FE on any block of it. Right-click opens its screen (readings and the start/stop switch); sneak-right-click starts or stops it. An old compact one-block unit ({@code formed=false}) works as before.
  */
 public class CarPumpBlock extends BigMachineBlock {
     public static final DirectionProperty FACING = BigMachineBlock.FACING;
@@ -60,8 +60,13 @@ public class CarPumpBlock extends BigMachineBlock {
 
     @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {
         if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(root) instanceof CarPumpBlockEntity be) {
-            be.setRunning(!be.running());
-            sp.displayClientMessage(be.status(), true);
+            // A click opens the pump's screen; a sneak-click is the quick start/stop a click used to be.
+            if (!sp.isShiftKeyDown()) {
+                dev.bwr.mod.gui.MachineMenu.open(sp, dev.bwr.mod.gui.MachineMenu.Panel.CAR_PUMP, root, hit.getBlockPos());
+            } else {
+                be.setRunning(!be.running());
+                sp.displayClientMessage(be.status(), true);
+            }
         }
         return InteractionResult.sidedSuccess(l.isClientSide());
     }

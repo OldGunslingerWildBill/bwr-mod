@@ -142,6 +142,13 @@ public final class BwrMenus {
     /** The xenon floodlight's aiming screen: heading, tilt and reach (LIGHTING.md). */
     public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.FloodlightAimMenu>> FLOODLIGHT_AIM =
             MENUS.register("floodlight_aim", () -> IMenuTypeExtension.create(dev.bwr.mod.gui.FloodlightAimMenu::new));
+    /**
+     * The readings and switches of the machines that had no screen of their own: the condenser air removal machines, the off-gas bed, the
+     * feedwater heaters and the reheater, the fission gas station, the hydrogen recombiner, the containment nitrogen supply and vent, the
+     * water and lube oil valves, the rod worth minimizer and the area radiation monitor ({@link dev.bwr.mod.gui.MachineMenu.Panel}).
+     */
+    public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.MachineMenu>> MACHINE =
+            MENUS.register("machine", () -> IMenuTypeExtension.create(dev.bwr.mod.gui.MachineMenu::new));
     /** The fabrication desk: pick a control-room part, see its materials with the player's counts, make it. */
     public static final DeferredHolder<MenuType<?>, MenuType<dev.bwr.mod.gui.FabricationDeskMenu>> FABRICATION_DESK =
             MENUS.register("fabrication_desk", () -> IMenuTypeExtension.create(dev.bwr.mod.gui.FabricationDeskMenu::new));

@@ -135,6 +135,11 @@ public class LubeOilValveBlock extends BaseEntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof LubeOilValveBlockEntity valve)) return InteractionResult.PASS;
+        // The click turns the valve, so its screen (position, limit switches, the step orders) opens on a sneak-click with empty hands.
+        if (player.isShiftKeyDown() && player instanceof ServerPlayer sp) {
+            dev.bwr.mod.gui.MachineMenu.open(sp, dev.bwr.mod.gui.MachineMenu.Panel.LUBE_OIL_VALVE, pos, pos);
+            return InteractionResult.CONSUME;
+        }
         boolean open = step(state) == 0;
         valve.setOpen(open);
         level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7F, open ? 1.2F : 0.8F);
@@ -162,7 +167,7 @@ public class LubeOilValveBlock extends BaseEntityBlock {
 
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.1", "A gear-operated hand valve for a Lube Oil Pipe run, 12 positions from shut to wide open: it throttles the oil. The valve limit switch box on top shows the position: the drum under its clear dome turns from SHUT to OPEN with the valve."));
-        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.2", "Hold the wheel key and scroll to turn the handwheel one step; right-click runs it fully open or shut. Redstone power opens it and losing the power shuts it; also a panel, the Networking Wrench or a computer."));
+        lines.add(BwrText.tr("tooltip.bwr.lube_oil_valve.2", "Hold the wheel key and scroll to turn the handwheel one step; right-click runs it fully open or shut; sneak-right-click with empty hands opens its screen. Redstone power opens it and losing the power shuts it; also a panel, the Networking Wrench or a computer."));
         super.appendHoverText(stack, context, lines, flag);
     }
 }

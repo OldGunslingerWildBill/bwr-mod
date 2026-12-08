@@ -99,10 +99,18 @@ public abstract class HeatingEquipmentBlock extends BigMachineBlock implements S
 
     @Override protected abstract InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit);
 
-    /** The shared click: sneak with an empty hand toggles service, a plain click reads the machine out. */
-    protected final InteractionResult clickMachine(Level l, BlockPos root, Player player) {
+    /**
+     * The shared click: a plain click opens the machine's screen (its readings and the service switch); sneak with an empty hand
+     * toggles service and reads the machine out in one line, as a click always did.
+     */
+    protected final InteractionResult clickMachine(Level l, BlockPos root, Player player, BlockHitResult hit) {
         if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(root) instanceof HeatingEquipmentBlockEntity be) {
-            if (player.isShiftKeyDown()) be.setInService(!be.inService());
+            if (!player.isShiftKeyDown()) {
+                dev.bwr.mod.gui.MachineMenu.open(sp, be instanceof MoistureSeparatorReheaterBlockEntity
+                        ? dev.bwr.mod.gui.MachineMenu.Panel.MSR : dev.bwr.mod.gui.MachineMenu.Panel.FEEDWATER_HEATER, root, hit.getBlockPos());
+                return InteractionResult.CONSUME;
+            }
+            be.setInService(!be.inService());
             sp.displayClientMessage(be.status(), true);
             // The drains are a second line, in chat: the action bar holds one.
             var drains = be.drainStatus();
