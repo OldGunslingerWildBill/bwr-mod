@@ -353,6 +353,11 @@ public final class PanelComponent {
     // ---- persistence (also the S2C wire form)
 
     public CompoundTag save() {
+        return save(null);
+    }
+
+    /** {@link #save()}, and what needs a registry lookup too when {@code registries} is not null (the block entity's own save). */
+    public CompoundTag save(net.minecraft.core.HolderLookup.Provider registries) {
         if (type == null) {
             return unknownTag.copy();
         }
@@ -367,7 +372,11 @@ public final class PanelComponent {
         if (!caption.isEmpty()) {
             tag.putString("Caption", caption);
         }
-        tag.put("Data", data.toTag());
+        CompoundTag dataTag = data.toTag();
+        if (registries != null) {
+            data.saveRegistryData(dataTag, registries);
+        }
+        tag.put("Data", dataTag);
         ListTag list = new ListTag();
         int keep = sources.length;
         while (data.sparseInputs() && keep > 0 && sources[keep - 1] == InputSources.NONE) {
@@ -411,6 +420,11 @@ public final class PanelComponent {
 
     /** Never throws on bad data: a malformed entry becomes an unknown-type component or is skipped by the caller. */
     public static PanelComponent load(CompoundTag tag) {
+        return load(tag, null);
+    }
+
+    /** {@link #load(CompoundTag)}, reading what needs a registry lookup too when {@code registries} is not null. */
+    public static PanelComponent load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         int id = tag.getInt("Id");
         int x = Math.max(0, Math.min(15, tag.getInt("X")));
         int y = Math.max(0, Math.min(15, tag.getInt("Y")));
@@ -425,6 +439,9 @@ public final class PanelComponent {
         component.label = tag.getString("Label");
         component.caption = ConfigSchema.cleanText(tag.getString("Caption"), dev.bwr.mod.panel.MachineNames.MAX_CAPTION);
         component.data.load(tag.getCompound("Data"));
+        if (registries != null) {
+            component.data.loadRegistryData(tag.getCompound("Data"), registries);
+        }
         component.syncPorts();
         ListTag list = tag.getList("Inputs", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size() && i < component.sources.length; i++) {

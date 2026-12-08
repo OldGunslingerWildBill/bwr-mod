@@ -85,7 +85,7 @@ public class MotorOperatedWaterValveBlock extends BaseEntityBlock {
         if (state == old) return;
         dev.bwr.mod.piping.PipeTopology.changed(level, pos);
         if (!level.isClientSide() && !old.is(this) && level.getBlockEntity(pos) instanceof MotorOperatedWaterValveBlockEntity valve)
-            valve.redstone(level.getBestNeighborSignal(pos));
+            valve.refreshRedstone();
     }
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
@@ -97,7 +97,7 @@ public class MotorOperatedWaterValveBlock extends BaseEntityBlock {
     @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos changed, boolean moving) {
         super.neighborChanged(state, level, pos, neighbor, changed, moving);
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MotorOperatedWaterValveBlockEntity valve)
-            valve.redstone(level.getBestNeighborSignal(pos));
+            valve.refreshRedstone();
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {

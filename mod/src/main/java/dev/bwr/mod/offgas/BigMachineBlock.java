@@ -2,6 +2,8 @@ package dev.bwr.mod.offgas;
 
 import dev.bwr.mod.eccs.TurbineAssemblyBlock;
 import dev.bwr.mod.world.AssemblyAccess;
+import dev.bwr.mod.world.LoadedWorld;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -260,20 +262,75 @@ public abstract class BigMachineBlock extends BaseEntityBlock implements AirPort
         removeOthers(l, root(p, s), s);
     }
 
-    /** Removes every other cell of the machine with the controller at {@code root} (never the controller's own drop: that is the loot table's). */
+    /**
+     * Removes every other cell of the machine with the controller at {@code root} (never the controller's own drop: that is the loot table's).
+     * Nothing here loads a chunk. A cell in a chunk that is not available cannot be removed now: it is queued with {@link BigMachineLeftovers}
+     * and goes when its chunk is back. A cell is removed only if it still is a cell of this machine (same block, formed, facing and cell number).
+     */
     protected final void removeOthers(Level l, BlockPos root, BlockState s) {
         REMOVING.set(true);
         try {
             var layout = layout();
             Direction facing = s.getValue(FACING);
+            var leftovers = l instanceof net.minecraft.server.level.ServerLevel server ? BigMachineLeftovers.get(server) : null;
             for (var cell : layout.cells) {
                 var other = layout.world(root, facing, cell);
-                if (!l.isLoaded(other)) continue;
-                BlockState os = l.getBlockState(other);
-                if (os.getBlock() == this && os.getValue(FORMED) && os.getValue(FACING) == facing && os.getValue(cellProperty()) == cell.ordinal()) l.removeBlock(other, false);
+                if (l.isOutsideBuildHeight(other)) continue;
+                BlockState os = LoadedWorld.state(l, other);
+                if (os == null) {
+                    if (leftovers != null) leftovers.add(other, this, facing, cell.ordinal(), root);
+                    continue;
+                }
+                if (leftovers != null) leftovers.forget(other);
+                if (os.getBlock() == this && os.getValue(FORMED) && os.getValue(FACING) == facing && os.getValue(cellProperty()) == cell.ordinal()) removeCell(l, other, os);
             }
         } finally {
             REMOVING.set(false);
         }
+    }
+
+    /**
+     * Removes one cell without loading a chunk. With every neighbour available this is the ordinary removal (neighbours updated). Next to a
+     * chunk that is not available, the block update would read it and load it, so the cell is set to air without neighbour or shape updates;
+     * the neighbours that are available are told, and the capabilities of the cell are dropped.
+     */
+    private static void removeCell(Level l, BlockPos p, BlockState old) {
+        boolean sealed = true;
+        for (Direction d : Direction.values()) {
+            if (LoadedWorld.state(l, p.relative(d)) == null) {
+                sealed = false;
+                break;
+            }
+        }
+        if (sealed) {
+            l.removeBlock(p, false);
+            return;
+        }
+        l.setBlock(p, old.getFluidState().createLegacyBlock(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        l.invalidateCapabilities(p);
+        for (Direction d : Direction.values()) {
+            BlockPos n = p.relative(d);
+            if (LoadedWorld.state(l, n) != null) l.neighborChanged(n, old.getBlock(), p);
+        }
+    }
+
+    /**
+     * Removes a cell {@link BigMachineLeftovers} kept for a chunk that was not available, if the position still holds exactly that cell.
+     * Returns whether it removed it. Called with the chunk loaded; never loads one.
+     */
+    static boolean removeLeftover(Level l, BlockPos p, BlockState now, BigMachineLeftovers.Cell was) {
+        if (!(now.getBlock() instanceof BigMachineBlock block) || !BuiltInRegistries.BLOCK.getKey(block).equals(was.block()) || !now.getValue(FORMED)
+                || now.getValue(FACING).get2DDataValue() != was.facing() || now.getValue(block.cellProperty()) != was.ordinal()
+                || block.root(p, now).asLong() != was.root()) {
+            return false;
+        }
+        boolean outer = REMOVING.get();
+        REMOVING.set(true);
+        try {
+            removeCell(l, p, now);
+        } finally {
+            REMOVING.set(outer);
+        }
+        return true;
     }
 }

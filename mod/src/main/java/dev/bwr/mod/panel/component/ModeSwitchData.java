@@ -37,6 +37,12 @@ public final class ModeSwitchData extends ComponentData implements KeyLockData {
     public long keyBitting;
     public String keyTag = "";
     public String keyName = "";
+    /**
+     * The inserted key exactly as it went in (one item, every component: a long anvil name, lore, custom data). The live copy; it is
+     * saved as "KeyItem" where a registry lookup is at hand ({@link #saveRegistryData}). Empty for a key stored by an older version, which
+     * {@link #keyStack} rebuilds from the three fields above. The bitting, tag and name stay saved as before so older readers still work.
+     */
+    private ItemStack keyItem = ItemStack.EMPTY;
 
     public String nameAt(int index) {
         String[] parts = names.split(",", -1);
@@ -59,12 +65,16 @@ public final class ModeSwitchData extends ComponentData implements KeyLockData {
         keyTag = cut == null ? "" : cut.tag();
         Component name = key.get(DataComponents.CUSTOM_NAME);
         keyName = name == null ? "" : ConfigSchema.cleanText(name.getString(), KeySwitchData.MAX_CODE);
+        keyItem = key.copyWithCount(1);
     }
 
     /** The key that is in the switch, as an item (empty when none), without taking it out. */
     public ItemStack keyStack() {
         if (!keyIn) {
             return ItemStack.EMPTY;
+        }
+        if (!keyItem.isEmpty()) {
+            return keyItem.copy();
         }
         ItemStack key = keyBitting != 0L ? PanelKeyItem.cutKey(keyBitting, keyTag)
                 : new ItemStack(dev.bwr.mod.registry.BwrItems.PANEL_KEY.get());
@@ -81,6 +91,7 @@ public final class ModeSwitchData extends ComponentData implements KeyLockData {
         keyBitting = 0L;
         keyTag = "";
         keyName = "";
+        keyItem = ItemStack.EMPTY;
         return key;
     }
 
@@ -121,6 +132,29 @@ public final class ModeSwitchData extends ComponentData implements KeyLockData {
         keyBitting = keyIn ? tag.getLong("KeyBitting") : 0L;
         keyTag = keyIn ? ConfigSchema.cleanText(tag.getString("KeyTag"), KeyCut.MAX_TAG) : "";
         keyName = keyIn ? ConfigSchema.cleanText(tag.getString("KeyName"), KeySwitchData.MAX_CODE) : "";
+        // Without a registry lookup the full stack cannot be read: keep the live one while it is still the key this tag describes
+        // (a wrench edit loads the tag it just saved); {@link #loadRegistryData} then replaces it with the saved one.
+        if (!keyIn || keyItem.isEmpty() || !(keyItem.getItem() instanceof PanelKeyItem) || PanelKeyItem.bitting(keyItem) != keyBitting) {
+            keyItem = ItemStack.EMPTY;
+        }
+    }
+
+    @Override
+    public void saveRegistryData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        if (keyIn && !keyItem.isEmpty()) {
+            tag.put("KeyItem", keyItem.save(registries));
+        }
+    }
+
+    @Override
+    public void loadRegistryData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        if (keyIn && tag.contains("KeyItem", Tag.TAG_COMPOUND)) {
+            ItemStack saved = ItemStack.parseOptional(registries, tag.getCompound("KeyItem"));
+            // only a key of the saved bitting counts; anything else is ignored and the key is rebuilt from the old fields
+            if (!saved.isEmpty() && saved.getItem() instanceof PanelKeyItem && PanelKeyItem.bitting(saved) == keyBitting) {
+                keyItem = saved.copyWithCount(1);
+            }
+        }
     }
 
     @Override

@@ -997,12 +997,17 @@ public final class PanelBlockEntity extends BlockEntity {
 
     /** The versioned save form; {@code network} adds live values for the client. */
     public CompoundTag savePanel(boolean network) {
+        return savePanel(network, null);
+    }
+
+    /** {@link #savePanel(boolean)}; with a registry lookup a component also saves what needs one (a key left in a Mode Switch, whole). */
+    public CompoundTag savePanel(boolean network, HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Version", SAVE_VERSION);
         tag.putInt("NextId", nextId);
         ListTag components = new ListTag();
         for (PanelComponent component : owned) {
-            CompoundTag entry = network ? component.saveWithValues() : component.save();
+            CompoundTag entry = network ? component.saveWithValues() : component.save(registries);
             if (network) {
                 dev.bwr.mod.panel.wiring.MeasuresCheck.annotate(level, this, component, entry);
             }
@@ -1041,6 +1046,11 @@ public final class PanelBlockEntity extends BlockEntity {
 
     /** Replaces this block's panel state with {@code tag}. Never throws on bad data. */
     public void loadPanel(CompoundTag tag) {
+        loadPanel(tag, null);
+    }
+
+    /** {@link #loadPanel(CompoundTag)}, reading what needs a registry lookup too when one is given. */
+    public void loadPanel(CompoundTag tag, HolderLookup.Provider registries) {
         owned.clear();
         foreign.clear();
         contentDirty.clear();
@@ -1052,7 +1062,7 @@ public final class PanelBlockEntity extends BlockEntity {
         int highest = 0;
         ListTag components = tag.getList("Components", Tag.TAG_COMPOUND);
         for (int i = 0; i < components.size(); i++) {
-            PanelComponent component = PanelComponent.load(components.getCompound(i));
+            PanelComponent component = PanelComponent.load(components.getCompound(i), registries);
             owned.add(component);
             attachData(component);
             highest = Math.max(highest, component.id());
@@ -1117,7 +1127,7 @@ public final class PanelBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         // An emptied block still saves its id counters, so a part placed later never gets an id an old link names.
         if (!owned.isEmpty() || !foreign.isEmpty() || !mimic.isEmpty() || nextId > 1 || nextMimicId > 1 || !machineList.isEmpty()) {
-            tag.put(KEY, savePanel(false));
+            tag.put(KEY, savePanel(false, registries));
         }
     }
 
@@ -1125,7 +1135,7 @@ public final class PanelBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains(KEY, Tag.TAG_COMPOUND)) {
-            loadPanel(tag.getCompound(KEY));
+            loadPanel(tag.getCompound(KEY), registries);
         } else {
             loadPanel(new CompoundTag());
         }

@@ -135,6 +135,17 @@ public abstract class ComponentData {
     /** Upper bound of one patch; the wire codec refuses longer ones. */
     public static final int MAX_PATCH = 16384;
 
+    /**
+     * Extra data that needs a registry lookup to write (an item stack with all its components), added to the tag {@link #save}
+     * wrote. Called only where a lookup is at hand (the block entity's own save); the default writes nothing.
+     */
+    public void saveRegistryData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+    }
+
+    /** Reads what {@link #saveRegistryData} wrote, after {@link #load}; a tag without it leaves the data as {@link #load} made it. */
+    public void loadRegistryData(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+    }
+
     /** Convenience: {@link #save} into a fresh tag. */
     public final CompoundTag toTag() {
         CompoundTag tag = new CompoundTag();
