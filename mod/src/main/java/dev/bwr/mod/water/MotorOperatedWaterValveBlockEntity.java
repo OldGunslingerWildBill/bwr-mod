@@ -94,6 +94,9 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
     private FailMode failMode = FailMode.AS_IS;
     /** The last redstone strength (0 to 15) this valve acted on; only a change of it is a command. */
     private int redstone;
+    /** Not saved: a neighbour was not available at the last redstone read, so it is read again soon. */
+    private boolean redstonePending;
+    public static final long REDSTONE_RETRY_TICKS = 10L;
     private long observedTick = -1;
     private long flowTick = Long.MIN_VALUE;
     private double flowKg;
@@ -155,6 +158,18 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
         redstone = s;
         setTarget(s / 15.0);
         setChanged();
+    }
+
+    /**
+     * Reads the redstone around the valve from loaded chunks only (placement and a neighbour change must never load a chunk) and acts
+     * on it. A neighbour whose chunk is not there yet is read again every {@link #REDSTONE_RETRY_TICKS} ticks once the valve ticks;
+     * until all are in, a signal weaker than the one the valve holds is not taken for a release.
+     */
+    public void refreshRedstone() {
+        if (level == null || level.isClientSide()) return;
+        var read = dev.bwr.mod.world.LoadedRedstone.bestNeighborSignal(level, worldPosition);
+        redstonePending = !read.complete();
+        if (read.complete() || read.strength() > redstone) redstone(read.strength());
     }
 
     public boolean isPowered() { advance(); return energyFe >= STROKE_FE_PER_TICK; }
@@ -240,6 +255,7 @@ public final class MotorOperatedWaterValveBlockEntity extends BlockEntity {
      * that was just loaded (a chunk, or saved data put into a placed valve) tells once, whatever it is doing.
      */
     public void serverTick() {
+        if (redstonePending && level != null && level.getGameTime() % REDSTONE_RETRY_TICKS == 0) refreshRedstone();
         advance();
         boolean atRest = position == positionLastTick;
         positionLastTick = position;
