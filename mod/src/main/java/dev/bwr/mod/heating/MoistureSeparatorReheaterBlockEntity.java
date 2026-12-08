@@ -122,7 +122,7 @@ public class MoistureSeparatorReheaterBlockEntity extends HeatingEquipmentBlockE
      */
     public SteamInventory.Packet treat(PowerModuleBlockEntity lp, SteamInventory.Packet in) {
         Level l = level;
-        if (l == null || !(in.mass() > 0)) return in;
+        if (l == null || !(in.mass() > 0) || !getBlockState().getValue(HeatingEquipmentBlock.FORMED)) return in; // the compact unit has no flanges
         long t = l.getGameTime();
         double psia = in.pressurePsia();
         inletC = Saturation.temperatureCelsiusFromPsia(psia);
