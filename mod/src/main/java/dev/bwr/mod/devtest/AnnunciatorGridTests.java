@@ -569,14 +569,15 @@ public final class AnnunciatorGridTests {
     }
 
     /** The top faces the box model really emits for its tiles (the static mesh: every tile's resting body), row by row. */
-    private static List<float[]> drawnTiles(PanelComponent c) {
+    private static List<float[]> drawnTiles(PanelComponent c, float rowAspect) {
         List<float[]> faces = new java.util.ArrayList<>();
         dev.bwr.mod.panel.client.QuadSink sink = (x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, rgb, normal, emissive) -> {
             if (normal == dev.bwr.mod.panel.client.QuadSink.NORMAL_FACE && z0 == AnnunciatorBox.TILE_Z) {
                 faces.add(new float[] {Math.min(x0, x2), Math.min(y0, y2), Math.max(x0, x2), Math.max(y0, y2)});
             }
         };
-        dev.bwr.mod.panel.client.ComponentModels.get(c.type().id()).buildStatic(sink, c);
+        // with the face's own row length, as the game builds it: on a sloped face the box is drawn shorter than its cells and centred
+        dev.bwr.mod.panel.client.ComponentModels.get(c.type().id()).buildStatic(sink, c, rowAspect);
         return faces;
     }
 
@@ -601,7 +602,7 @@ public final class AnnunciatorGridTests {
                     String what = style.getName().getString() + " " + size;
                     PanelComponent c = s.place(ComponentTypes.ANNUNCIATOR_GRID, 0, 0, size);
                     AnnunciatorData d = data(c);
-                    List<float[]> drawn = drawnTiles(c);
+                    List<float[]> drawn = drawnTiles(c, (float) dev.bwr.mod.panel.PanelGeometry.frame((PanelBlockEntity) s.level.getBlockEntity(s.origin)).vLength);
                     helper.assertTrue(drawn.size() == d.tileCount(), what + ": the model draws one face per tile: " + drawn.size());
                     for (int[] screen : new int[][] {{854, 480, 196}, {1920, 1080, 380}}) {
                         EditorView view = EditorView.frame(s.level, s.origin, screen[0], screen[1], screen[2]);
