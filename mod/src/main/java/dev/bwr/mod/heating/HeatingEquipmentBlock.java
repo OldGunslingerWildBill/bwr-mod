@@ -68,6 +68,28 @@ public abstract class HeatingEquipmentBlock extends BigMachineBlock implements S
     /** The machine's own through-route: the flange a stream entering at {@code role} leaves by, or null. */
     protected abstract String through(String role);
 
+    /**
+     * Every flange a stream entering at {@code role} may leave by. A machine with one through-route (the feedwater heaters) gives just
+     * {@link #through}; the moisture separator reheater overrides it, since either flange of the opposite side may be piped.
+     */
+    protected String[] throughAll(String role) {
+        String other = through(role);
+        return other == null ? new String[0] : new String[] {other};
+    }
+
+    /** Every flange a stream entering by the flange on {@code face} of cell {@code cell} may leave by (those that exist on this machine). */
+    public final java.util.List<PortSpot> passThroughs(BlockPos cell, BlockState s, Direction face) {
+        String role = roleAt(s, face);
+        if (role == null) return java.util.List.of();
+        var out = new java.util.ArrayList<PortSpot>();
+        BlockPos root = root(cell, s);
+        for (String other : throughAll(role)) {
+            var spot = spot(root, s, other);
+            if (spot != null) out.add(spot);
+        }
+        return out;
+    }
+
     /** The flange a stream entering by the flange on {@code face} of cell {@code cell} leaves by (pass-through route), or null. */
     public final PortSpot passThrough(BlockPos cell, BlockState s, Direction face) {
         String role = roleAt(s, face);

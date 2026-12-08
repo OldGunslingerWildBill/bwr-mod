@@ -321,7 +321,7 @@ had been running at its present power.
 
 **The placement** (`dev.bwr.mod.radiation.SteamActivation`, a provider, no ticker). For every formed reactor, each nozzle's cached
 steam line (`PipeTopology`) is lumped into 4-block cubes, one point source each at its mean position and mean path length, and every
-turbine at the end of a line (a power module's steam inlet, or the Mekanism turbine outlet) is one more. The survey is reused for 40 ticks.
+turbine at the end of a line (a power module's steam inlet, or the Mekanism turbine outlet) is one more. The path of a cell or a turbine is the number of blocks of line by the shortest connected route from the nozzle, pipe block by pipe block (a line that doubles back counts its whole length, not how near its end is to the nozzle); on a straight line that is the same as the distance. The survey is reused for 40 ticks.
 
 | Source | Zero-age gamma power | Transmission | At rated power |
 | --- | --- | --- | --- |

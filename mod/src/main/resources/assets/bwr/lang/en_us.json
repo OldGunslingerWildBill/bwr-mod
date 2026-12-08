@@ -2269,6 +2269,7 @@
   "status.bwr.fw_heater": "%1$s, %2$s: water %3$s to %4$s C, TTD %5$s C, DCA %6$s C, shell %7$s psia, level %8$s %%, extraction %9$s kg/s",
   "status.bwr.fw_heater.problem.no_reactor": "%1$s, %2$s: its feedwater flanges are not piped to a reactor's feed path (a feed pump or an RPV injection port)",
   "status.bwr.fw_heater.problem.no_steam": "No extraction steam: pipe the steam flange to an HP turbine's exhaust line",
+  "status.bwr.fw_heater.problem.unformed": "%1$s, %2$s: this is the compact unit, which has no flanges and takes no part in the plant. Right-click it with the heater item to rebuild it at full size",
   "status.bwr.fw_heater.problem.no_stage": "No stage: a string has three LP and two HP heaters, this one is surplus",
   "status.bwr.fw_heater.problem.out_of_service": "Out of service",
   "status.bwr.msr": "MSR, %1$s: steam %2$s %% in, %3$s %% out, %4$s C to %5$s C, reheat steam %6$s kg/s, water removed %7$s kg/s, heating steam: %8$s",

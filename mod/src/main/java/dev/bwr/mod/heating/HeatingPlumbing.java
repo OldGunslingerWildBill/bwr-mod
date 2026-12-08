@@ -59,9 +59,10 @@ public final class HeatingPlumbing {
             var s = node.state();
             found.add(new End(node.pos(), node.face(), s, narrow));
             if (s.getBlock() instanceof HeatingEquipmentBlock machine && depth < MAX_MACHINES_IN_SERIES) {
-                var next = machine.passThrough(node.pos(), s, node.face());
-                if (next != null && through.add(machine.root(node.pos(), s)))
-                    walk(level, next.pos(), next.face(), steam, narrow, depth + 1, found, through, shutToo);
+                // A machine may leave by more than one flange (the MSR's twin nozzles): all of them are walked, once.
+                var nexts = machine.passThroughs(node.pos(), s, node.face());
+                if (!nexts.isEmpty() && through.add(machine.root(node.pos(), s)))
+                    for (var next : nexts) walk(level, next.pos(), next.face(), steam, narrow, depth + 1, found, through, shutToo);
             }
         }
     }

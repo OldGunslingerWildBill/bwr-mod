@@ -106,7 +106,36 @@ public class FeedwaterHeaterBlockEntity extends HeatingEquipmentBlockEntity {
         drainRoute = surveyDrain(l, p, s, HeatingEquipmentBlock.DRAIN_OUT);
     }
 
+    /**
+     * The compact (unformed) state has no flanges, so there is nothing to survey: the heater reports "unformed", holds no connection to a
+     * reactor or an HP turbine, takes no stage in the string and asks for no steam. Whatever a formed heater had told the plant is withdrawn,
+     * and the next survey is taken at once when the machine is formed again (BigMachineBlock: a compact unit is rebuilt in place at full size).
+     */
+    private void unformed(Level l, BlockPos p, BlockState s) {
+        if (reactorPos != null) EccsNetwork.withdraw(l, reactorPos, p);
+        if (hpPos != null && LoadedWorld.blockEntity(l, hpPos) instanceof PowerModuleBlockEntity hp) hp.dropExtraction(p);
+        reactorPos = null;
+        hpPos = null;
+        rank = 0;
+        fwConnected = false;
+        drainRoute = HeatingPlumbing.DrainRoute.UNPIPED;
+        lowerPos = null;
+        sentTo = null;
+        sentByOrder = false;
+        staged = false;
+        stage = -1;
+        supply = 1;
+        drainBlocked = false;
+        wantedAcc = grantedAcc = wantedTick = 0;
+        inKgTick = inKJTick = outsideKgTick = outsideKJTick = inKgAcc = inKJAcc = outsideKgAcc = outsideKJAcc = 0;
+        problem = "unformed";
+        zero();
+        surveyAt = Long.MIN_VALUE;
+        sendDrain(l, p, s, null, null);
+    }
+
     @Override public void serverTick(Level l, BlockPos p, BlockState s) {
+        if (!s.getValue(HeatingEquipmentBlock.FORMED)) { unformed(l, p, s); return; }
         long t = l.getGameTime();
         if (dueForSurvey(t)) { survey(l, p, s); surveyAt = t; }
         else if (drainRoute.piped()) drainRoute = surveyDrain(l, p, s, HeatingEquipmentBlock.DRAIN_OUT); // a steam valve in the line moves between surveys
