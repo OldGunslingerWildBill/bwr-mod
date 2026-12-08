@@ -154,6 +154,9 @@ public final class PanelRenderer implements BlockEntityRenderer<PanelBlockEntity
         float aspect = context.rowAspect();
         long signature = PanelMeshCache.seed(light, PanelModels.generation(), aspect, count);
         signature = PanelMeshCache.mix(signature, MimicLayer.signature(be));
+        // A full state packet replaces every component with a new object whose revision starts again, so ids and revisions
+        // alone cannot tell the block after an edit from the block before it (an annunciator box kept its old lettering).
+        signature = PanelMeshCache.mix(signature, be.loadSerial());
         long legendSignature = signature;
         boolean cachedLegends = false;
         for (int i = 0; i < count; i++) {

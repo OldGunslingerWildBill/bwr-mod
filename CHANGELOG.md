@@ -4,6 +4,11 @@
 
 Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
+### fix: words typed on an annunciator box tile never appeared (2026-12-08)
+
+- **An edit to a panel part did not reach the block's cached drawing.** The client draws each panel block's solid parts and the static lettering (annunciator box tiles, the core displays, the LED rod display, the plant computer) from buffers captured once and keyed on every part's id and revision. A full state packet, which is what an edit in the wrench screen or the panel editor sends, replaces the parts with new objects whose revisions start again, so the key was the same before and after: a tile worded in the editor kept its blank face and showed no lettering (only the lamp and the no-signal flag, which are drawn each frame) until the block was drawn afresh, for example after leaving the area. `PanelBlockEntity.loadSerial()` now counts every read of the panel and the renderer mixes it into both cache signatures. Reported by the owner with a box on a duplex header; reproduced there by wording tiles after the box was on screen.
+- `GridClientCheck` (`anngrid`): one assertion added after the existing "the edit did not arrive" check: the edit must also make the block capture its lettering again. It fails on the old code and passes on the fix.
+
 ### fix: the released jar did not start (review findings, 2026-12-07)
 
 - **The first alpha.62 jar stopped at mod construction** with `NoClassDefFoundError: dev/bwr/mod/devtest/GameTestFilter`: the mod's constructor called the developer-only GameTest filter, and the whole `devtest` package is stripped from the jar. Every check ran from the development classes, where the class exists, so none saw it. The filter now subscribes itself by annotation (`@EventBusSubscriber`, the reload-listener event it already used) and nothing in the mod names it; `-PbwrGameTests` behaves as before, including the refusal of a filter that selects no test.

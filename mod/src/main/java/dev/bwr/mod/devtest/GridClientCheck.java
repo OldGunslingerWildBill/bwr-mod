@@ -57,6 +57,7 @@ public final class GridClientCheck {
     private static final BlockPos BOARD = new BlockPos(7500, 127, 7500);
     /** The big box's wall starts this many blocks west of the small board (not joined to it). */
     private static final int BIG_COL = 6;
+    private static int legendRebuildsBeforeEdit;
     private static final String[] NAMES = {"annunciator-tile-rect-6x4", "annunciator-grid-alarms", "annunciator-grid-closeup", "annunciator-grid-editor",
             "annunciator-tile-outline-closeup", "annunciator-modes-editor", "switch-lamp-close-open",
             "switch-flag-close-open-ge", "switch-flag-close-open-westinghouse", "switch-valve-lamps", "switch-valve-flag-ge"};
@@ -250,6 +251,7 @@ public final class GridClientCheck {
             EditorScreen screen = (EditorScreen) mc.screen;
             if (screen == null) throw new AssertionError("the editor closed when the player stepped back");
             if (wait == 30) {
+                legendRebuildsBeforeEdit = dev.bwr.mod.panel.client.PanelRenderer.debugLegendRebuilds();
                 screen.select(screen.selected(), EDITED);
                 screen.type("Line1", "HI LEVEL");
                 screen.select(screen.selected(), EDITED + 1);   // leaving the tile sends its edit
@@ -257,6 +259,11 @@ public final class GridClientCheck {
             }
             if (wait == 70) {
                 if (!"HI LEVEL".equals(clientTile(mc).line1)) throw new AssertionError("the edit did not arrive: " + clientTile(mc).line1);
+                // The words are on the client; they must also be on the tile. The box's lettering is drawn from a buffer captured once,
+                // so an edit has to make the block capture it again (owner's report, 2026-12-08: typed words never appeared).
+                if (dev.bwr.mod.panel.client.PanelRenderer.debugLegendRebuilds() == legendRebuildsBeforeEdit) {
+                    throw new AssertionError("the edit arrived but the box's lettering was not drawn again: the tile still shows what it showed before");
+                }
                 if (!"HI LEVEL".equals(fieldText(screen, "Line1"))) throw new AssertionError("back on the tile, line 1 shows the old text: '" + fieldText(screen, "Line1") + "'");
                 screen.type("Line2", "ALARM");
                 screen.select(screen.selected(), EDITED + 1);

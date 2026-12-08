@@ -1049,8 +1049,20 @@ public final class PanelBlockEntity extends BlockEntity {
         loadPanel(tag, null);
     }
 
+    /**
+     * How many times this block's panel has been read from a tag (a load, or a full state packet on the client). Every such
+     * read makes new component objects whose revisions start again, so a client cache keyed on ids and revisions alone would
+     * take the block after an edit for the block before it: the renderer mixes this number into its cache signatures.
+     */
+    public int loadSerial() {
+        return loadSerial;
+    }
+
+    private int loadSerial;
+
     /** {@link #loadPanel(CompoundTag)}, reading what needs a registry lookup too when one is given. */
     public void loadPanel(CompoundTag tag, HolderLookup.Provider registries) {
+        loadSerial++;
         owned.clear();
         foreign.clear();
         contentDirty.clear();
