@@ -158,13 +158,16 @@ public final class PipeProcessMonitorBlockEntity extends BlockEntity {
     public String fluid() { return reading().hasWater() ? "water" : "none"; }
 
     public void invalidate() { sampledAt = Long.MIN_VALUE; }
+    /** The game tick of the latest sample, for tests; Long.MIN_VALUE before the first. */
+    public long sampledAtTick() { return sampledAt; }
     /** What the flow inference remembers, for test messages. */
     public String debugState() { return "previousMass=" + previousMass + " previousAt=" + previousAt + " sampledAt=" + sampledAt + " lastFlow=" + lastFlow + " lastFlowAt=" + lastFlowAt; }
 
     public void serverTick() {
         if (level == null) return;
         long now = level.getGameTime();
-        long every = now - watchedAt <= WATCHED_TICKS ? SAMPLE_TICKS : IDLE_SAMPLE_TICKS;
+        // never read: watchedAt is the sentinel, and now - MIN_VALUE overflows to look like a fresh read
+        long every = watchedAt != Long.MIN_VALUE && now - watchedAt <= WATCHED_TICKS ? SAMPLE_TICKS : IDLE_SAMPLE_TICKS;
         if (sampledAt == Long.MIN_VALUE || now - sampledAt >= every || now < sampledAt) sample(now);
     }
 
