@@ -173,7 +173,7 @@ public final class PanelTrimTests {
             helper.assertTrue(block.asItem() instanceof BlockItem, piece + " has no block item");
             helper.assertTrue(BuiltInRegistries.ITEM.getKey(block.asItem()).getPath().equals(piece.registryName()),
                     piece + " item has another id");
-            helper.assertTrue(BwrItems.TAB.get().contains(new ItemStack(block.asItem())), piece + " is not in the creative tab");
+            helper.assertTrue(BwrItems.PANELS_TAB.get().contains(new ItemStack(block.asItem())), piece + " is not in the creative tab");
             // a grid recipe, or (the trim the fabrication desk makes) the desk's recipe for it: FABRICATION-DESK.md
             helper.assertTrue(helper.getLevel().getServer().getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)
                             .stream().anyMatch(r -> r.value().getResultItem(helper.getLevel().registryAccess()).is(block.asItem()))

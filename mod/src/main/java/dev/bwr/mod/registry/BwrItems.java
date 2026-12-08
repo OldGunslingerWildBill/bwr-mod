@@ -783,40 +783,6 @@ public final class BwrItems {
                         output.accept(MERCURY_WALL_PACK.get());
                         output.accept(CORIUM.get());
                         // SAFETY_RELIEF_VALVE (the old cube) and the legacy quencher stay registered for saves but are not offered.
-                        // The panel pieces below belong in the Panels tab. They are still here because five GameTests look for them in
-                        // this tab by name (AngledRunTests, DeskCornerTests, FabricationDeskTests, PanelTrimTests, RoomFurnitureTests):
-                        // move them to PANELS_TAB together with those five lines once the owner has approved that edit.
-                        output.accept(CONTROL_PANEL_DESK_CORNER_INSIDE.get());
-                        output.accept(CONTROL_PANEL_DESK_CORNER_OUTSIDE.get());
-                        for (var run : ANGLED_RUNS.values()) output.accept(run.get());
-                        output.accept(RELAY_CABINET.get());
-                        output.accept(RELAY_CABINET_PLAIN.get());
-                        output.accept(OPERATOR_DESK.get());
-                        output.accept(OPERATOR_DESK_ROUND.get());
-                        output.accept(OPERATOR_DESK_CORNER.get());
-                        output.accept(SUPERVISOR_DESK.get());
-                        output.accept(MIMIC_BAND_CREAM.get());
-                        output.accept(MIMIC_BAND_BLACK.get());
-                        output.accept(WALL_DISPLAY.get());
-                        output.accept(WALL_DISPLAY_WIDE.get());
-                        output.accept(CONTROL_STAND.get());
-                        output.accept(FABRICATION_DESK.get());
-                        output.accept(CONTROL_PANEL_END_CAP_FLAT.get());
-                        output.accept(CONTROL_PANEL_END_CAP_BENCH.get());
-                        output.accept(CONTROL_PANEL_END_CAP_CONSOLE.get());
-                        output.accept(CONTROL_PANEL_END_CAP_ROUND.get());
-                        output.accept(CONTROL_PANEL_HEADER_STRIP.get());
-                        output.accept(CONTROL_PANEL_HEADER_CANOPY.get());
-                        output.accept(CONTROL_PANEL_PLINTH_KICK.get());
-                        output.accept(CONTROL_PANEL_PLINTH_APRON.get());
-                        output.accept(CONTROL_PANEL_PLINTH_BASE.get());
-                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_INSIDE.get());
-                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_OUTSIDE.get());
-                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_CHAMFER.get());
-                        output.accept(CONTROL_PANEL_CORNER_BENCH_INSIDE.get());
-                        output.accept(CONTROL_PANEL_CORNER_BENCH_OUTSIDE.get());
-                        output.accept(CONTROL_PANEL_CORNER_BENCH_CHAMFER.get());
-                        output.accept(CONTROL_PANEL_HEADER_VENT.get());
                     })
                     .build());
 
@@ -944,6 +910,10 @@ public final class BwrItems {
                         output.accept(CONTROL_PANEL_DUPLEX.get());
                         output.accept(CONTROL_PANEL_DESK.get());
                         output.accept(CONTROL_PANEL_DESK_WIDE.get());
+                        // desk corners and the 45 degree runs: panel shells like the ones above (moved here from the main tab, 2026-12-08)
+                        output.accept(CONTROL_PANEL_DESK_CORNER_INSIDE.get());
+                        output.accept(CONTROL_PANEL_DESK_CORNER_OUTSIDE.get());
+                        for (var run : ANGLED_RUNS.values()) output.accept(run.get());
                         output.accept(PANEL_WRENCH.get());
                         output.accept(PANEL_LINKER.get());
                         output.accept(NETWORKING_WRENCH.get());
@@ -989,6 +959,35 @@ public final class BwrItems {
                         output.accept(ANNUNCIATOR_CONTROL.get());
                         output.accept(INTERLOCK_RELAY.get());
                         output.accept(REDSTONE_CONVERTER.get());
+                        // room furniture, the Fabrication Desk and the panel trim (moved here from the main tab, 2026-12-08)
+                        output.accept(RELAY_CABINET.get());
+                        output.accept(RELAY_CABINET_PLAIN.get());
+                        output.accept(OPERATOR_DESK.get());
+                        output.accept(OPERATOR_DESK_ROUND.get());
+                        output.accept(OPERATOR_DESK_CORNER.get());
+                        output.accept(SUPERVISOR_DESK.get());
+                        output.accept(MIMIC_BAND_CREAM.get());
+                        output.accept(MIMIC_BAND_BLACK.get());
+                        output.accept(WALL_DISPLAY.get());
+                        output.accept(WALL_DISPLAY_WIDE.get());
+                        output.accept(CONTROL_STAND.get());
+                        output.accept(FABRICATION_DESK.get());
+                        output.accept(CONTROL_PANEL_END_CAP_FLAT.get());
+                        output.accept(CONTROL_PANEL_END_CAP_BENCH.get());
+                        output.accept(CONTROL_PANEL_END_CAP_CONSOLE.get());
+                        output.accept(CONTROL_PANEL_END_CAP_ROUND.get());
+                        output.accept(CONTROL_PANEL_HEADER_STRIP.get());
+                        output.accept(CONTROL_PANEL_HEADER_CANOPY.get());
+                        output.accept(CONTROL_PANEL_PLINTH_KICK.get());
+                        output.accept(CONTROL_PANEL_PLINTH_APRON.get());
+                        output.accept(CONTROL_PANEL_PLINTH_BASE.get());
+                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_INSIDE.get());
+                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_OUTSIDE.get());
+                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_CHAMFER.get());
+                        output.accept(CONTROL_PANEL_CORNER_BENCH_INSIDE.get());
+                        output.accept(CONTROL_PANEL_CORNER_BENCH_OUTSIDE.get());
+                        output.accept(CONTROL_PANEL_CORNER_BENCH_CHAMFER.get());
+                        output.accept(CONTROL_PANEL_HEADER_VENT.get());
                         for (var board : dev.bwr.mod.panel.board.BoardTemplates.ordered()) output.accept(dev.bwr.mod.panel.board.BoardBlueprintItem.stackFor(board.id()));
                         if (dev.bwr.mod.panel.board.BoardTemplates.all().isEmpty()) output.accept(BOARD_BLUEPRINT.get());
                     })

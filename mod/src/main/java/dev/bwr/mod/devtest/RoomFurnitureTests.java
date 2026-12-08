@@ -167,7 +167,7 @@ public final class RoomFurnitureTests {
             lang = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
         CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
-        var tabItems = BwrItems.TAB.get().getDisplayItems();
+        var tabItems = BwrItems.PANELS_TAB.get().getDisplayItems();
         for (Piece piece : PIECES) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath("bwr", piece.name());
             check(h, BuiltInRegistries.BLOCK.containsKey(id), piece.name() + " block is not registered");

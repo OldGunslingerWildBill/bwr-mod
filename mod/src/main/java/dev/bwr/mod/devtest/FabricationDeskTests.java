@@ -675,7 +675,7 @@ public final class FabricationDeskTests {
         ResourceKey<LootTable> table = ResourceKey.create(Registries.LOOT_TABLE, bwr("blocks/fabrication_desk"));
         check(h, h.getLevel().getServer().reloadableRegistries().getLootTable(table) != LootTable.EMPTY, "the desk has no loot table");
         CreativeModeTabs.tryRebuildTabContents(h.getLevel().enabledFeatures(), true, h.getLevel().registryAccess());
-        check(h, BwrItems.TAB.get().getDisplayItems().stream().anyMatch(s -> s.is(BwrItems.FABRICATION_DESK.get())), "the desk is not in the creative tab");
+        check(h, BwrItems.PANELS_TAB.get().getDisplayItems().stream().anyMatch(s -> s.is(BwrItems.FABRICATION_DESK.get())), "the desk is not in the creative tab");
         for (String path : new String[] {"/assets/bwr/blockstates/fabrication_desk.json", "/assets/bwr/models/item/fabrication_desk.json",
                 "/assets/bwr/models/block/fabrication_desk/fabrication_desk.json", "/assets/bwr/models/block/fabrication_desk/fabrication_desk.obj",
                 "/assets/bwr/models/block/fabrication_desk/materials.mtl"}) {

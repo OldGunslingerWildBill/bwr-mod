@@ -1138,7 +1138,7 @@ public final class AngledRunTests {
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath("bwr", path);
                 check(h, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id) == run.block(role), id + ": block not registered");
                 check(h, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id) == run.item(role), id + ": item not registered");
-                check(h, BwrItems.TAB.get().getDisplayItems().stream().anyMatch(s -> s.is(run.item(role))), id + " is not in the creative tab");
+                check(h, BwrItems.PANELS_TAB.get().getDisplayItems().stream().anyMatch(s -> s.is(run.item(role))), id + " is not in the creative tab");
                 var manager = h.getLevel().getServer().getRecipeManager();
                 boolean vanilla = manager.byKey(id).isPresent();
                 boolean mekanism = manager.byKey(ResourceLocation.fromNamespaceAndPath("bwr", id.getPath() + "_mekanism")).isPresent();

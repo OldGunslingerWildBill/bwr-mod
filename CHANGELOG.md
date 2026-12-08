@@ -1,8 +1,8 @@
 ﻿# Changelog
 
-## 0.1.0-alpha.62 (final alpha) — 2026-12-07 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
+## 0.1.0-beta.1 (in development)
 
-Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
+The first beta. Work that went in after the alpha.62 jar was released; none of it is in that jar.
 
 ### change: the annunciator TEST button is a simulated trip, not a held lamp test (2026-12-08)
 
@@ -11,7 +11,7 @@ Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" wh
 - **Saved with the window.** `AnnunciatorLogic` has a `tested` flag (saved as `AlarmTest`, only on a window under test, so nothing extra is written otherwise); a world saved mid-test comes back mid-test. No network change.
 - **Stays on the annunciator.** An annunciator window has no output port, and nothing on a panel, a plant sink or a program reads it, so a TEST press makes nothing outside the windows, the horn and the bell act. The only readable state is the CC panel peripheral's tile (`getTile`, `getTiles`): `state` shows alarm or acked during a test, and two new keys say what is real: `tested` (the simulated trip is in) and `conditionMet` (the real condition at the last update). The module's `test` output is unchanged: 1 while the button is held down, 0 otherwise, and the client still draws every window flashing while it is.
 - **No test tone any more** from the TEST button (the alarm horn sounds instead); `AlarmHorns.startTestTone` and the sound stay in place. Words changed: `CONTROL-PANELS.md`, the Annunciator group tooltip, the Test button port name and the Control Room guide page.
-- Tests: new class `AnnunciatorTestTripTests` (6) and `annunciatorLogicTestTripGoesThroughAckAndResetLikeARealAlarm` in `PanelInputTests`. The existing tests that pinned the held lamp test and tone are updated in a separate commit marked as proposed.
+- Tests: new class `AnnunciatorTestTripTests` (6) and `annunciatorLogicTestTripGoesThroughAckAndResetLikeARealAlarm` in `PanelInputTests`. The existing tests that pinned the held lamp test and its tone were changed with the owner's approval (2026-12-08): 16 assertions in `PanelInputTests`, 5 in `AnnunciatorBoxTests` and 1 in `AnnunciatorGridTests` now expect no tone, the horn and the dark window in alarm.
 
 ### fix: the creative inventory lagged, and two new tabs (2026-12-08)
 
@@ -19,7 +19,7 @@ Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" wh
 - **The 41 icons that existed were re-rendered in colour.** They had been lit until they were nearly white (a grey turbine, a white pump on a white skid), and several showed a model that has since been remodelled. All 95 icons are now drawn the way the game draws the model: the material's own colour and texture, the pipe's paint, no tone mapping, and the three-step shading of a block in a slot. They are 64 x 64 instead of 128 x 128. The four suppression pool blocks are seen from the side their port is on (their old icons were blank cubes), and the three high-bay lamps from below, where the lens that tells them apart is.
 - **Measurement** (`:mod:runTurbineModelCheck -PbwrCreativePerformanceCheck`, 1920 x 1080, GUI scale 2, first page of the tab): the Realistic BWR tab went from **99.10 FPS and 9.24 ms** of screen CPU time to **648.44 FPS and 0.90 ms**. The new Machinery tab runs at 634.36 FPS (0.88 ms) and the Panels tab at 597.02 FPS (1.03 ms); the vanilla tab in the same run was 631.31 FPS. Local figures for this scene, not a promise for a modpack.
 - **Two new creative tabs.** *Realistic BWR: Machinery* holds the plant's machines and their parts (steam and water valves, pipes and pipe monitors, the oil system, turbines and generator, condenser and cooling, vacuum and off-gas, feedwater heaters, radwaste, RWCU, the ECCS pumps and turbines, the RTGs, the fuel machines, casks, cranes and the refuelling bridge). *Realistic BWR: Panels* holds the control panel blocks, every panel part, the wrenches and the linker, keys, key blanks and the Key Machine, the plant computer, the relay and annunciator controls, the redstone converter and the board blueprints. The first tab keeps the reactor, the containment, the pools and the structures (with the lamps, the meters and the guide book). Every item is in exactly one tab and nothing was removed. The tabs stand in the order main, machinery, panels, fuel.
-- **Not moved yet:** the panel trim, the 45 degree runs, the desk corners, the control-room furniture and the Fabrication Desk belong in the Panels tab but are still at the end of the first one, because five existing GameTests look for them there by name; they move when the owner has approved that edit to the tests.
+- **Moved with the owner's approval (2026-12-08):** the panel trim, the 45 degree runs, the desk corners, the control-room furniture and the Fabrication Desk (42 items) are in the Panels tab too. Five existing GameTests looked for them in the first tab by name; each now looks in the Panels tab (`AngledRunTests`, `DeskCornerTests`, `FabricationDeskTests`, `PanelTrimTests`, `RoomFurnitureTests`: `BwrItems.TAB` became `BwrItems.PANELS_TAB` in one line of each, nothing else changed).
 - Checks: `InventoryModelCheck` now measures every registered item on the real client at each model check launch (a mesh in a slot at most 64 quads; a mesh that shows the stack's panel finish, 128; a flat sprite, 300) besides the 95 icons; `python tools-count-inventory-quads.py` does the same count offline from the model files; the new `CreativeTabTests` GameTests hold every item to exactly one tab. The icons are reproduced by `blender --background --factory-startup --python art/models/inventory/render_icons.py`.
 
 ### screens for the machines that had none (2026-12-08)
@@ -53,6 +53,10 @@ Thirteen machines answered a right-click with a line of chat, a silent toggle or
 
 - **An edit to a panel part did not reach the block's cached drawing.** The client draws each panel block's solid parts and the static lettering (annunciator box tiles, the core displays, the LED rod display, the plant computer) from buffers captured once and keyed on every part's id and revision. A full state packet, which is what an edit in the wrench screen or the panel editor sends, replaces the parts with new objects whose revisions start again, so the key was the same before and after: a tile worded in the editor kept its blank face and showed no lettering (only the lamp and the no-signal flag, which are drawn each frame) until the block was drawn afresh, for example after leaving the area. `PanelBlockEntity.loadSerial()` now counts every read of the panel and the renderer mixes it into both cache signatures. Reported by the owner with a box on a duplex header; reproduced there by wording tiles after the box was on screen.
 - `GridClientCheck` (`anngrid`): one assertion added after the existing "the edit did not arrive" check: the edit must also make the block capture its lettering again. It fails on the old code and passes on the fix.
+
+## 0.1.0-alpha.62 (final alpha) — 2026-12-07 — Control panels, annunciator boxes, vessel level, feedwater heater cascade
+
+Everything since 0.1.0-alpha.61. The sections below were kept as "Unreleased" while the work went in; some carry the working labels alpha.62 or alpha.63 from earlier planning, and all of them ship in alpha.62. The player-facing summary and the upgrade notes are in RELEASE-NOTES-ALPHA62.md.
 
 ### fix: the released jar did not start (review findings, 2026-12-07)
 

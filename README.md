@@ -17,7 +17,7 @@ scram, no auto ECCS. If you want protection you wire it yourself from a control 
 
 ## Status
 
-**Alpha. Current version: `0.1.0-alpha.62`, the last alpha. Beta comes next.** Stuff will still change
+**Latest release: `0.1.0-alpha.62`, the last alpha. This branch is `0.1.0-beta.1`, in development and not released yet.** Stuff will still change
 between versions and there will be bugs. **Back up your worlds before you update.** Everything that changed is in [CHANGELOG.md](CHANGELOG.md).
 
 The source is public under my own [Realistic BWR Source-Available License](LICENSE). You can read it,
