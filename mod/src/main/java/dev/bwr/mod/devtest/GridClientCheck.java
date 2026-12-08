@@ -7,7 +7,7 @@ import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelEditorOps;
 import dev.bwr.mod.panel.PanelOps;
 import dev.bwr.mod.panel.client.EditorScreen;
-import dev.bwr.mod.panel.client.EditorView;
+import dev.bwr.mod.panel.EditorView;
 import dev.bwr.mod.panel.component.AnnunciatorData;
 import dev.bwr.mod.panel.component.ComponentTypes;
 import dev.bwr.mod.panel.component.Footprint;

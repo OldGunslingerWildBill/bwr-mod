@@ -9,7 +9,7 @@ import dev.bwr.mod.panel.PanelEditorOps;
 import dev.bwr.mod.panel.PanelGeometry;
 import dev.bwr.mod.panel.PanelType;
 import dev.bwr.mod.panel.PanelOps;
-import dev.bwr.mod.panel.client.EditorView;
+import dev.bwr.mod.panel.EditorView;
 import dev.bwr.mod.panel.component.AnnunciatorData;
 import dev.bwr.mod.panel.component.AnnunciatorType;
 import dev.bwr.mod.panel.component.ComponentTypes;

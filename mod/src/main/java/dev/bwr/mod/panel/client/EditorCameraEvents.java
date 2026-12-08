@@ -1,5 +1,6 @@
 package dev.bwr.mod.panel.client;
 
+import dev.bwr.mod.panel.EditorView;
 import dev.bwr.mod.BwrMod;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;

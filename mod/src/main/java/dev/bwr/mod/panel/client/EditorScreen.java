@@ -1,5 +1,6 @@
 package dev.bwr.mod.panel.client;
 
+import dev.bwr.mod.panel.EditorView;
 import dev.bwr.mod.panel.LinkTools;
 import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelConfig;

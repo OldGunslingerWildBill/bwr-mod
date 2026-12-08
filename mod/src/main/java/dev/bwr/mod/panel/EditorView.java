@@ -1,8 +1,5 @@
-package dev.bwr.mod.panel.client;
+package dev.bwr.mod.panel;
 
-import dev.bwr.mod.panel.PanelBlockEntity;
-import dev.bwr.mod.panel.PanelEditorOps;
-import dev.bwr.mod.panel.PanelGeometry;
 import dev.bwr.mod.panel.component.AnnunciatorData;
 import dev.bwr.mod.panel.component.AnnunciatorType;
 import dev.bwr.mod.panel.component.PanelComponent;

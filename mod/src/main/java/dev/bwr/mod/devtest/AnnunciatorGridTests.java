@@ -5,7 +5,7 @@ import dev.bwr.mod.panel.PanelBlockEntity;
 import dev.bwr.mod.panel.PanelOps;
 import dev.bwr.mod.panel.client.AnnunciatorBoxes;
 import dev.bwr.mod.panel.client.EditorModel;
-import dev.bwr.mod.panel.client.EditorView;
+import dev.bwr.mod.panel.EditorView;
 import dev.bwr.mod.panel.client.RenderCache;
 import dev.bwr.mod.panel.component.AnnunciatorControlType;
 import dev.bwr.mod.panel.component.AnnunciatorData;
