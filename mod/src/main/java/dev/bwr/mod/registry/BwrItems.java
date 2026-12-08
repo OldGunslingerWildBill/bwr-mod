@@ -705,12 +705,15 @@ public final class BwrItems {
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> FUEL_TAB = TABS.register("fuel", () ->
             CreativeModeTab.builder().title(Component.translatable("itemGroup.bwr.fuel"))
+                    // The four tabs stand in this order: main, machinery, panels, fuel.
+                    .withTabsBefore(net.minecraft.resources.ResourceKey.create(Registries.CREATIVE_MODE_TAB, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BwrMod.MOD_ID, "panels")))
                     .icon(() -> FUEL_ASSEMBLY.get().getDefaultInstance()).displayItems((parameters, output) -> {
                         for (var type : FuelTypes.catalogue()) output.accept(FuelAssemblyItem.stackOf(FUEL_ASSEMBLY.get(), FuelAssemblyData.fresh(type)));
                         for (var kind : dev.bwr.core.fuel.CoreInsert.Kind.values()) output.accept(dev.bwr.mod.fuel.SpecialtyRodItem.stack(new dev.bwr.mod.fuel.CoreInsertData(kind, 0)));
                         for (var item : java.util.List.<net.neoforged.neoforge.registries.DeferredItem<? extends Item>>of(URANIUM_ORE, DEEPSLATE_URANIUM_ORE, RAW_URANIUM, RAW_URANIUM_BLOCK, URANIUM_INGOT, URANIUM_BLOCK, THORIUM_ORE, DEEPSLATE_THORIUM_ORE, MONAZITE_SAND, RAW_THORIUM, RAW_THORIUM_BLOCK, THORIUM_INGOT, THORIUM_NUGGET, THORIUM_BLOCK, RARE_EARTH_CONCENTRATE, LEAD_NUGGET, LEAD_INGOT, LEAD_BLOCK, RADIUM, IRRADIATION_CASING, COBALT_CHARGE, LITHIUM_CHARGE, TRITIUM_SAMPLE, DOPED_SILICON, DEPLETED_URANIUM, PLUTONIUM_NUGGET, PLUTONIUM_INGOT, FISSION_PRODUCT_WASTE, STRIPPED_WASTE, STRONTIUM_90_INGOT, STRONTIUM_90_BLOCK, CAESIUM_137_INGOT, CAESIUM_137_BLOCK, AMERICIUM_241_INGOT, AMERICIUM_241_BLOCK, COBALT_60_INGOT, COBALT_60_BLOCK, BISMUTH_NUGGET, POLONIUM_210_INGOT, POLONIUM_210_BLOCK, PLUTONIUM_238_INGOT, PLUTONIUM_238_BLOCK, ACTINIUM_227_INGOT, ACTINIUM_227_BLOCK, THULIUM_170_INGOT, THULIUM_170_BLOCK, URANIUM_233_INGOT, NEPTUNIUM_237_INGOT)) output.accept(item.get());
                     }).build());
 
+    /** The reactor, the containment and the structures around them (the first tab). Every item is in exactly one tab (CreativeTabTests). */
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB =
             TABS.register("main", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.bwr"))
@@ -737,7 +740,93 @@ public final class BwrItems {
                         output.accept(RECIRCULATION_PUMP.get());
                         output.accept(JET_PUMP.get());
                         output.accept(RIP_PUMP.get());
-                        // SAFETY_RELIEF_VALVE (the old cube) stays registered for saves but is no longer offered.
+                        output.accept(CAVITY_DRAIN_PORT.get());
+                        output.accept(CAVITY_FILL_PORT.get());
+                        output.accept(RPV_WATER_INJECTION_PORT.get());
+                        output.accept(RECIRCULATION_OUTLET.get());
+                        output.accept(RECIRCULATION_INLET.get());
+                        output.accept(RPV_BOTTOM_DRAIN_PORT.get());
+                        output.accept(RPV_STEAM_OUTLET.get());
+                        output.accept(SHIELD_PLUG_CONCRETE.get());
+                        output.accept(HEAVILY_REINFORCED_SHIELD_PLUG_CONCRETE.get());
+                        output.accept(ULTRA_REINFORCED_SHIELD_PLUG_CONCRETE.get());
+                        output.accept(SPENT_FUEL_POOL_WALL.get());
+                        output.accept(SPENT_FUEL_POOL_CONTROLLER.get());
+                        output.accept(SPENT_FUEL_RACK.get());
+                        output.accept(NEW_FUEL_ELEVATOR.get());
+                        output.accept(SPENT_FUEL_POOL_MAKEUP_PORT.get());
+                        output.accept(SPENT_FUEL_POOL_COOLING_IN.get());
+                        output.accept(SPENT_FUEL_POOL_COOLING_OUT.get());
+                        output.accept(TRANSFER_CANAL.get());
+                        output.accept(CANAL_GATE.get());
+                        output.accept(CANAL_GATE_PLUG.get());
+                        output.accept(GATE_LAYDOWN_STAND.get());
+                        output.accept(EQUIPMENT_PAD.get());
+                        output.accept(SUPPRESSION_POOL_CONTROLLER.get());
+                        output.accept(SUPPRESSION_POOL_WALL.get());
+                        output.accept(SUPPRESSION_POOL_SUCTION.get());
+                        output.accept(SUPPRESSION_POOL_RETURN.get());
+                        output.accept(SUPPRESSION_POOL_STEAM_INLET.get());
+                        output.accept(SUPPRESSION_POOL_DRAIN.get());
+                        output.accept(SURVEY_METER.get());
+                        output.accept(GUIDE_BOOK.get());
+                        output.accept(AREA_RADIATION_MONITOR.get());
+                        output.accept(ROD_WORTH_MINIMIZER.get());
+                        output.accept(XENON_FLOODLIGHT.get());
+                        output.accept(XENON_HIGH_BAY.get());
+                        output.accept(HPS_FLAT_PANEL.get());
+                        output.accept(LPS_HIGH_BAY.get());
+                        output.accept(LPS_WALL_PACK.get());
+                        output.accept(HPS_HIGH_BAY.get());
+                        output.accept(HPS_WALL_PACK.get());
+                        output.accept(MERCURY_HIGH_BAY.get());
+                        output.accept(MERCURY_WALL_PACK.get());
+                        output.accept(CORIUM.get());
+                        // SAFETY_RELIEF_VALVE (the old cube) and the legacy quencher stay registered for saves but are not offered.
+                        // The panel pieces below belong in the Panels tab. They are still here because five GameTests look for them in
+                        // this tab by name (AngledRunTests, DeskCornerTests, FabricationDeskTests, PanelTrimTests, RoomFurnitureTests):
+                        // move them to PANELS_TAB together with those five lines once the owner has approved that edit.
+                        output.accept(CONTROL_PANEL_DESK_CORNER_INSIDE.get());
+                        output.accept(CONTROL_PANEL_DESK_CORNER_OUTSIDE.get());
+                        for (var run : ANGLED_RUNS.values()) output.accept(run.get());
+                        output.accept(RELAY_CABINET.get());
+                        output.accept(RELAY_CABINET_PLAIN.get());
+                        output.accept(OPERATOR_DESK.get());
+                        output.accept(OPERATOR_DESK_ROUND.get());
+                        output.accept(OPERATOR_DESK_CORNER.get());
+                        output.accept(SUPERVISOR_DESK.get());
+                        output.accept(MIMIC_BAND_CREAM.get());
+                        output.accept(MIMIC_BAND_BLACK.get());
+                        output.accept(WALL_DISPLAY.get());
+                        output.accept(WALL_DISPLAY_WIDE.get());
+                        output.accept(CONTROL_STAND.get());
+                        output.accept(FABRICATION_DESK.get());
+                        output.accept(CONTROL_PANEL_END_CAP_FLAT.get());
+                        output.accept(CONTROL_PANEL_END_CAP_BENCH.get());
+                        output.accept(CONTROL_PANEL_END_CAP_CONSOLE.get());
+                        output.accept(CONTROL_PANEL_END_CAP_ROUND.get());
+                        output.accept(CONTROL_PANEL_HEADER_STRIP.get());
+                        output.accept(CONTROL_PANEL_HEADER_CANOPY.get());
+                        output.accept(CONTROL_PANEL_PLINTH_KICK.get());
+                        output.accept(CONTROL_PANEL_PLINTH_APRON.get());
+                        output.accept(CONTROL_PANEL_PLINTH_BASE.get());
+                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_INSIDE.get());
+                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_OUTSIDE.get());
+                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_CHAMFER.get());
+                        output.accept(CONTROL_PANEL_CORNER_BENCH_INSIDE.get());
+                        output.accept(CONTROL_PANEL_CORNER_BENCH_OUTSIDE.get());
+                        output.accept(CONTROL_PANEL_CORNER_BENCH_CHAMFER.get());
+                        output.accept(CONTROL_PANEL_HEADER_VENT.get());
+                    })
+                    .build());
+
+    /** The plant's machines and their parts: valves, pipes, oil, turbines, condenser and cooling, heaters, radwaste, off-gas, cleanup, cranes, ECCS. */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MACHINERY_TAB =
+            TABS.register("machinery", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.bwr.machinery"))
+                    .icon(() -> HP_TURBINE.get().getDefaultInstance())
+                    .withTabsBefore(net.minecraft.resources.ResourceKey.create(Registries.CREATIVE_MODE_TAB, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BwrMod.MOD_ID, "main")))
+                    .displayItems((params, output) -> {
                         output.accept(MSIV.get());
                         output.accept(STEAM_STOP_VALVE.get());
                         output.accept(TURBINE_CONTROL_VALVE.get());
@@ -745,8 +834,6 @@ public final class BwrItems {
                         output.accept(MOTOR_OPERATED_WATER_VALVE.get());
                         output.accept(PIPE_PROCESS_MONITOR.get());
                         output.accept(LUBE_OIL_PIPE_MONITOR.get());
-                        output.accept(CAVITY_DRAIN_PORT.get());
-                        output.accept(CAVITY_FILL_PORT.get());
                         output.accept(MAIN_OIL_TANK.get());
                         output.accept(SHAFT_OIL_PUMP.get());
                         output.accept(GENERATOR_COOLING_SKID.get());
@@ -796,40 +883,20 @@ public final class BwrItems {
                         output.accept(OFF_GAS_HOLDUP_BED.get());
                         output.accept(FISSION_GAS_STATION.get());
                         output.accept(PLENUM_VALVE_KIT.get());
-                        output.accept(RPV_WATER_INJECTION_PORT.get());
-                        output.accept(RECIRCULATION_OUTLET.get());
-                        output.accept(RECIRCULATION_INLET.get());
-                        output.accept(RPV_BOTTOM_DRAIN_PORT.get());
                         output.accept(RWCU_PUMP.get());
                         output.accept(RWCU_REGENERATIVE_HEAT_EXCHANGER.get());
                         output.accept(RWCU_NONREGENERATIVE_HEAT_EXCHANGER.get());
                         output.accept(RWCU_FILTER_DEMINERALIZER.get());
                         output.accept(DEMINERALIZER_RESIN.get());
                         output.accept(SPENT_RESIN.get());
-                        output.accept(RPV_STEAM_OUTLET.get());
                         output.accept(TURBINE_STEAM_OUTLET.get());
                         output.accept(FUEL_FABRICATOR.get());
                         output.accept(REPROCESSING_PLANT.get());
                         output.accept(ISOTOPE_SEPARATOR.get());
                         output.accept(RTG.get());
                         output.accept(LARGE_RTG.get());
-                        output.accept(SHIELD_PLUG_CONCRETE.get());
-                        output.accept(HEAVILY_REINFORCED_SHIELD_PLUG_CONCRETE.get());
-                        output.accept(ULTRA_REINFORCED_SHIELD_PLUG_CONCRETE.get());
-                        output.accept(SPENT_FUEL_POOL_WALL.get());
-                        output.accept(SPENT_FUEL_POOL_CONTROLLER.get());
-                        output.accept(SPENT_FUEL_RACK.get());
-                        output.accept(NEW_FUEL_ELEVATOR.get());
-                        output.accept(SPENT_FUEL_POOL_MAKEUP_PORT.get());
-                        output.accept(SPENT_FUEL_POOL_COOLING_IN.get());
-                        output.accept(SPENT_FUEL_POOL_COOLING_OUT.get());
                         output.accept(REFUELLING_RAIL.get());
-                        output.accept(TRANSFER_CANAL.get());
-                        output.accept(CANAL_GATE.get());
-                        output.accept(CANAL_GATE_PLUG.get());
-                        output.accept(GATE_LAYDOWN_STAND.get());
                         output.accept(REFUELLING_BRIDGE_CONSOLE.get());
-                        output.accept(EQUIPMENT_PAD.get());
                         output.accept(CASK_PAD.get());
                         output.accept(CASK.get());
                         output.accept(CASK_TRANSPORTER.get());
@@ -839,14 +906,7 @@ public final class BwrItems {
                         output.accept(CRANE_ANCHOR.get());
                         output.accept(PLUG_SEAM_MARKER.get());
                         output.accept(STUD_TENSIONER.get());
-                        output.accept(SUPPRESSION_POOL_CONTROLLER.get());
-                        output.accept(SUPPRESSION_POOL_WALL.get());
-                        output.accept(SUPPRESSION_POOL_SUCTION.get());
-                        output.accept(SUPPRESSION_POOL_RETURN.get());
-                        output.accept(SUPPRESSION_POOL_STEAM_INLET.get());
-            output.accept(SUPPRESSION_POOL_DRAIN.get());
                         output.accept(RHR_HEAT_EXCHANGER.get());
-                        // Legacy quencher registry retained only for existing saves.
                         output.accept(HPCS_PUMP.get());
                         output.accept(LPCS_PUMP.get());
                         output.accept(RHR_PUMP.get());
@@ -861,20 +921,22 @@ public final class BwrItems {
                         output.accept(ADS_CONTROLLER.get());
                         output.accept(CONDENSATE_STORAGE_TANK.get());
                         output.accept(MOTOR_FEED_PUMP.get());
+                        output.accept(TURBINE_FEED_PUMP.get());
                         output.accept(HP_TURBINE.get());
                         output.accept(LP_TURBINE.get());
                         output.accept(NUCLEAR_GENERATOR.get());
                         output.accept(GRID_TIE.get());
                         output.accept(FE_METER.get());
-                        output.accept(SURVEY_METER.get());
-                        output.accept(GUIDE_BOOK.get());
-                        output.accept(AREA_RADIATION_MONITOR.get());
-                        output.accept(ROD_WORTH_MINIMIZER.get());
-                        output.accept(XENON_FLOODLIGHT.get());
-                        output.accept(XENON_HIGH_BAY.get());
-                        output.accept(HPS_FLAT_PANEL.get());
-                        output.accept(TURBINE_FEED_PUMP.get());
-                        output.accept(CORIUM.get());
+                    })
+                    .build());
+
+    /** Control panels, everything that mounts on one, the tools, keys and the Key Machine, and the board blueprints. */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> PANELS_TAB =
+            TABS.register("panels", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.bwr.panels"))
+                    .icon(() -> CONTROL_PANEL_BENCHBOARD.get().getDefaultInstance())
+                    .withTabsBefore(net.minecraft.resources.ResourceKey.create(Registries.CREATIVE_MODE_TAB, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BwrMod.MOD_ID, "machinery")))
+                    .displayItems((params, output) -> {
                         output.accept(CONTROL_PANEL_VERTICAL.get());
                         output.accept(CONTROL_PANEL_BENCHBOARD.get());
                         output.accept(CONTROL_PANEL_CONSOLE.get());
@@ -882,11 +944,6 @@ public final class BwrItems {
                         output.accept(CONTROL_PANEL_DUPLEX.get());
                         output.accept(CONTROL_PANEL_DESK.get());
                         output.accept(CONTROL_PANEL_DESK_WIDE.get());
-                        output.accept(CONTROL_PANEL_DESK_CORNER_INSIDE.get());
-                        output.accept(CONTROL_PANEL_DESK_CORNER_OUTSIDE.get());
-                        for (var run : ANGLED_RUNS.values()) {
-                            output.accept(run.get());
-                        }
                         output.accept(PANEL_WRENCH.get());
                         output.accept(PANEL_LINKER.get());
                         output.accept(NETWORKING_WRENCH.get());
@@ -932,41 +989,6 @@ public final class BwrItems {
                         output.accept(ANNUNCIATOR_CONTROL.get());
                         output.accept(INTERLOCK_RELAY.get());
                         output.accept(REDSTONE_CONVERTER.get());
-                        output.accept(RELAY_CABINET.get());
-                        output.accept(RELAY_CABINET_PLAIN.get());
-                        output.accept(OPERATOR_DESK.get());
-                        output.accept(OPERATOR_DESK_ROUND.get());
-                        output.accept(OPERATOR_DESK_CORNER.get());
-                        output.accept(SUPERVISOR_DESK.get());
-                        output.accept(MIMIC_BAND_CREAM.get());
-                        output.accept(MIMIC_BAND_BLACK.get());
-                        output.accept(WALL_DISPLAY.get());
-                        output.accept(WALL_DISPLAY_WIDE.get());
-                        output.accept(CONTROL_STAND.get());
-                        output.accept(FABRICATION_DESK.get());
-                        output.accept(LPS_HIGH_BAY.get());
-                        output.accept(LPS_WALL_PACK.get());
-                        output.accept(HPS_HIGH_BAY.get());
-                        output.accept(HPS_WALL_PACK.get());
-                        output.accept(MERCURY_HIGH_BAY.get());
-                        output.accept(MERCURY_WALL_PACK.get());
-
-                        output.accept(CONTROL_PANEL_END_CAP_FLAT.get());
-                        output.accept(CONTROL_PANEL_END_CAP_BENCH.get());
-                        output.accept(CONTROL_PANEL_END_CAP_CONSOLE.get());
-                        output.accept(CONTROL_PANEL_END_CAP_ROUND.get());
-                        output.accept(CONTROL_PANEL_HEADER_STRIP.get());
-                        output.accept(CONTROL_PANEL_HEADER_CANOPY.get());
-                        output.accept(CONTROL_PANEL_PLINTH_KICK.get());
-                        output.accept(CONTROL_PANEL_PLINTH_APRON.get());
-                        output.accept(CONTROL_PANEL_PLINTH_BASE.get());
-                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_INSIDE.get());
-                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_OUTSIDE.get());
-                        output.accept(CONTROL_PANEL_CORNER_VERTICAL_CHAMFER.get());
-                        output.accept(CONTROL_PANEL_CORNER_BENCH_INSIDE.get());
-                        output.accept(CONTROL_PANEL_CORNER_BENCH_OUTSIDE.get());
-                        output.accept(CONTROL_PANEL_CORNER_BENCH_CHAMFER.get());
-                        output.accept(CONTROL_PANEL_HEADER_VENT.get());
                         for (var board : dev.bwr.mod.panel.board.BoardTemplates.ordered()) output.accept(dev.bwr.mod.panel.board.BoardBlueprintItem.stackFor(board.id()));
                         if (dev.bwr.mod.panel.board.BoardTemplates.all().isEmpty()) output.accept(BOARD_BLUEPRINT.get());
                     })

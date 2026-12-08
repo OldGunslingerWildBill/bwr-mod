@@ -403,6 +403,9 @@ python tools-export-gcb.py --check     # the Grid Tie's generator breaker cells
 The first measures vanilla and BWR creative tabs in a disposable world. Local
 BWR results were 18.84 → 560.83 FPS and 51.17 → 1.14 ms screen CPU time. Keep
 resolution, GUI scale, FPS cap and scene identical when comparing runs.
+(2026-12-08, 95 icons and four tabs: 99.10 → 648.44 FPS and 9.24 → 0.90 ms on
+the main tab at 1920x1080; see PLANT-TRANSPORT.md. `python
+tools-count-inventory-quads.py` counts every item's slot quads with no game.)
 The second saves six hardware/panel screenshots under
 `mod/run/turbineModelCheck/alpha-check/`; all were visually inspected. It also
 checks 33 two-quad inventory icons and the original world/held model resources.

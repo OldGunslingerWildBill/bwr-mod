@@ -151,7 +151,27 @@ dyed pipes retain their existing color behavior. In the same test the BWR tab
 ran at **560.83 FPS**, with **1.14 ms** screen CPU time. The vanilla tab remained
 about 620–650 FPS. These figures describe this local scene, not every modpack.
 
+The same thing came back as the plant grew (found 2026-12-08): every big model
+added after that first set (feedwater heaters, MSR, radwaste machines, SJAE, CAR
+pump, off-gas bed, oil filter housing, RWCU, RTGs, containment doors and
+sleeves, pipe monitors, Key Machine ...) had no icon and drew its whole mesh in
+its slot. Counted on the real client, 54 items drew more than 64 quads as a
+mesh (the worst 31,448) and the tab's 258 items came to 316,896 quads. There
+are now **95** two-quad icons, 64 x 64, all rendered in the model's own colours
+(the first 41 had been lit until they were nearly white and were redone), and
+the same 258 items come to 3,577 quads. On the first page of the tab, at
+1920 x 1080 and GUI scale 2, the BWR tab went from **99.10 FPS / 9.24 ms** to
+**648.44 FPS / 0.90 ms**; the Machinery tab that was split off runs at
+634.36 FPS / 0.88 ms and the Panels tab at 597.02 FPS / 1.03 ms, with the
+vanilla tab at 631.31 FPS in the same run.
+
 Run `:mod:runTurbineModelCheck -PbwrCreativePerformanceCheck` to reproduce the
-measurement. Results and screenshots go under
-`mod/run/turbineModelCheck/creative-performance/`. `InventoryModelCheck` checks
-all GUI icons for valid textures and two-quad geometry on the real client.
+measurement (stages: no screen, vanilla, main, fuel, machinery, panels). Results
+and screenshots go under `mod/run/turbineModelCheck/creative-performance/`.
+`InventoryModelCheck` checks all GUI icons for valid textures and two-quad
+geometry on the real client, and since 2026-12-08 every registered item against
+a limit: a mesh in a slot at most 64 quads, a mesh that has to show the stack's
+panel finish 128, a flat sprite 300. `python tools-count-inventory-quads.py`
+makes the same count offline. An item over the limit gets an icon by adding its
+id to `art/models/inventory/render_icons.py` and running it in Blender
+(`blender --background --factory-startup --python art/models/inventory/render_icons.py`).

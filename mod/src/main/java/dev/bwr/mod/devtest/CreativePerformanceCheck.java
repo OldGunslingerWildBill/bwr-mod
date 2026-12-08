@@ -14,7 +14,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
-/** Real creative tab benchmark. Inert unless requested; excluded from released artifacts. */
+/** Real creative tab benchmark. Inert unless requested; excluded from released artifacts.
+ * Stages: 0 no screen, 1 the vanilla tab, 2 the main tab, 3 the fuel tab, 4 the machinery tab, 5 the panels tab (the first page of each). */
 @EventBusSubscriber(modid="bwr",value=Dist.CLIENT)
 public final class CreativePerformanceCheck {
     private static boolean started,requested;private static int age,joined,stage,frames;
@@ -34,9 +35,9 @@ public final class CreativePerformanceCheck {
             mc.setScreen(null);
             if(stage>0){var screen=new CreativeModeInventoryScreen(mc.player,mc.level.enabledFeatures(),true);mc.setScreen(screen);
                 var select=CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab",CreativeModeTab.class);select.setAccessible(true);
-                select.invoke(screen,stage==1?CreativeModeTabs.getDefaultTab():stage==2?BwrItems.TAB.get():BwrItems.FUEL_TAB.get());
+                select.invoke(screen,stage==1?CreativeModeTabs.getDefaultTab():stage==2?BwrItems.TAB.get():stage==3?BwrItems.FUEL_TAB.get():stage==4?BwrItems.MACHINERY_TAB.get():BwrItems.PANELS_TAB.get());
                 if(stage==3)FuelCatalogueClientCheck.run(mc);
-                if(stage==2)for(var item:BwrItems.TAB.get().getDisplayItems()){
+                if(stage==2||stage>3)for(var item:(stage==2?BwrItems.TAB:stage==4?BwrItems.MACHINERY_TAB:BwrItems.PANELS_TAB).get().getDisplayItems()){
                     var model=mc.getItemRenderer().getModel(item,mc.level,mc.player,0).applyTransform(net.minecraft.world.item.ItemDisplayContext.GUI,new com.mojang.blaze3d.vertex.PoseStack(),false);
                     int quads=model.getQuads(null,null,net.minecraft.util.RandomSource.create(0)).size();
                     for(var side:net.minecraft.core.Direction.values())quads+=model.getQuads(null,side,net.minecraft.util.RandomSource.create(0)).size();
@@ -48,7 +49,7 @@ public final class CreativePerformanceCheck {
             LogUtils.getLogger().info("CREATIVE PERFORMANCE stage={} fps={} screenCPUms={}",stage,frames/seconds,frames==0?0:renderNanos/1e6/frames);
             var dir=mc.gameDirectory.toPath().resolve("creative-performance");java.nio.file.Files.createDirectories(dir);
             CheckShots.save(mc,dir.resolve("stage-"+stage+".png"));
-            requested=false;if(++stage==4){LogUtils.getLogger().info("CREATIVE PERFORMANCE COMPLETE");mc.stop();}
+            requested=false;if(++stage==6){LogUtils.getLogger().info("CREATIVE PERFORMANCE COMPLETE");mc.stop();}
         }
     }
     @SubscribeEvent public static void frame(RenderFrameEvent.Post e){if(Boolean.getBoolean("bwr.creativePerformanceCheck")&&requested&&System.nanoTime()-began>3_000_000_000L)frames++;}

@@ -1,5 +1,7 @@
 {
   "itemGroup.bwr": "Realistic BWR",
+  "itemGroup.bwr.machinery": "Realistic BWR: Machinery",
+  "itemGroup.bwr.panels": "Realistic BWR: Panels",
   "block.bwr.reactor_controller": "Reactor Controller",
   "block.bwr.containment_controller": "Containment Controller",
   "block.bwr.containment_vault_door": "Containment Vault Door (3\u00d73)",

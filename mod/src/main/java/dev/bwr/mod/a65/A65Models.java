@@ -68,7 +68,7 @@ public final class A65Models {
     }
 
     private static void tab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTab() != BwrItems.TAB.get()) return;
+        if (event.getTab() != BwrItems.MACHINERY_TAB.get()) return;
         for (Entry e : MACHINES.values()) event.accept(e.item().get());
     }
 }
