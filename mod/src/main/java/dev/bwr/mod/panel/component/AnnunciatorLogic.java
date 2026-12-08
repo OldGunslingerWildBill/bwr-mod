@@ -19,6 +19,12 @@ package dev.bwr.mod.panel.component;
  *   <li>No signal ({@code NaN}) holds the current state.</li>
  * </ul>
  *
+ * <p>The annunciator control module's TEST button puts a <em>simulated trip</em> on a window that is at rest ({@link #test}): the window
+ * goes into ALARM as if its condition had come in, and while the trip is in ({@link #tested}) a condition that is false does not ring
+ * it back or clear it. ACK makes it steady as for any alarm; RESET takes the simulated trip away and the window goes dark at once,
+ * unless its real condition is true, in which case it stays acknowledged. A real condition that comes in under the trip, after the window
+ * was acknowledged, makes it a new alarm again. A window that is already in alarm, acknowledged or ringing back is left as it is.
+ *
  * <p>A window set as a plain <em>indicator</em> ({@link #setIndicator}) has no sequence at all: it is steady while its condition is
  * true and dark while it is false, its state is always NORMAL, and ACK and RESET do nothing to it.
  */
@@ -35,6 +41,8 @@ public final class AnnunciatorLogic {
     private boolean condition;
     private boolean manualReset;
     private boolean indicator;
+    /** The simulated trip of the TEST button is in: only ever set while the state is ALARM or ACKED. */
+    private boolean tested;
 
     /** Whether this window is a plain ON/OFF indicator with no alarm sequence. */
     public boolean indicator() {
@@ -46,7 +54,27 @@ public final class AnnunciatorLogic {
         this.indicator = indicator;
         if (indicator) {
             state = State.NORMAL;
+            tested = false;
         }
+    }
+
+    /** Whether the simulated trip of the TEST button is in on this window (not a real alarm: {@link #condition} is the real condition). */
+    public boolean tested() {
+        return tested;
+    }
+
+    /**
+     * TEST pressed: a window at rest (NORMAL, not an indicator) goes into ALARM with the simulated trip in, as if its condition had come
+     * in. Anything else (an indicator, or a window already in alarm, acknowledged or ringing back for a real reason) is left exactly as it
+     * is. Returns whether the window went into alarm.
+     */
+    public boolean test() {
+        if (indicator || state != State.NORMAL) {
+            return false;
+        }
+        tested = true;
+        state = State.ALARM;
+        return true;
     }
 
     public State state() {
@@ -105,6 +133,14 @@ public final class AnnunciatorLogic {
         if (indicator) {
             return now != wasCondition; // lit or dark with its condition, nothing latched
         }
+        if (tested) {
+            // The simulated trip is in: a clear condition neither rings the window back nor clears it. A real condition that comes in after
+            // the window was acknowledged is a new alarm, so a test never hides one.
+            if (now && !wasCondition && state == State.ACKED) {
+                state = State.ALARM;
+            }
+            return state != before;
+        }
         if (now && (state == State.NORMAL || state == State.RINGBACK)) {
             state = State.ALARM; // in again, even while ringing back: a new alarm
         } else if (!now && (state == State.ALARM || state == State.ACKED) && !(state == State.ACKED && manualReset && !wasCondition)) {
@@ -116,8 +152,9 @@ public final class AnnunciatorLogic {
 
     /** The input was unlinked: the window goes back to normal at once. Returns whether the state changed. */
     public boolean clear() {
-        boolean changed = state != State.NORMAL || condition;
+        boolean changed = state != State.NORMAL || condition || tested;
         state = State.NORMAL;
+        tested = false;
         condition = false;
         return changed;
     }
@@ -127,7 +164,7 @@ public final class AnnunciatorLogic {
         if (indicator || state != State.ALARM && state != State.RINGBACK) {
             return false;
         }
-        state = condition || manualReset ? State.ACKED : State.NORMAL;
+        state = condition || manualReset || tested ? State.ACKED : State.NORMAL;
         return true;
     }
 
@@ -138,6 +175,14 @@ public final class AnnunciatorLogic {
 
     /** RESET pressed; {@code noSignal} (the input reads nothing) lets it clear an acknowledged window whose last condition is unknown. */
     public boolean reset(boolean noSignal) {
+        if (!indicator && tested && state == State.ACKED) {
+            tested = false; // the simulated trip is taken away; a real alarm that is still in stays acknowledged
+            if (!condition || noSignal) {
+                condition = false;
+                state = State.NORMAL;
+            }
+            return true;
+        }
         if (!indicator && state == State.ACKED && (!condition || noSignal)) {
             condition = false;
             state = State.NORMAL;
@@ -153,8 +198,14 @@ public final class AnnunciatorLogic {
     }
 
     public void restore(int stateId, boolean condition) {
+        restore(stateId, condition, false);
+    }
+
+    /** As {@link #restore(int, boolean)}, with the simulated trip of the TEST button (kept only on an alarm window in ALARM or ACKED). */
+    public void restore(int stateId, boolean condition, boolean tested) {
         State[] all = State.values();
         this.state = !indicator && stateId >= 0 && stateId < all.length ? all[stateId] : State.NORMAL;
         this.condition = condition;
+        this.tested = tested && (state == State.ALARM || state == State.ACKED);
     }
 }

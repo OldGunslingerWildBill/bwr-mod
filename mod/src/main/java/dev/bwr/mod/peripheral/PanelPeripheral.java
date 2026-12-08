@@ -353,6 +353,8 @@ public final class PanelPeripheral implements IPeripheral {
         info.put("reset", tile.resetMode);
         info.put("mode", tile.mode);
         info.put("state", tile.logic.state().name().toLowerCase(java.util.Locale.ROOT));
+        info.put("tested", tile.logic.tested()); // the simulated trip of the TEST button is in: state shows it, conditionMet is the real condition
+        info.put("conditionMet", tile.logic.condition());
         info.put("wired", t.found.component.source(t.index) != dev.bwr.mod.panel.component.InputSources.NONE);
         double value = t.found.component.input(t.index);
         if (!Double.isNaN(value)) {
@@ -363,7 +365,9 @@ public final class PanelPeripheral implements IPeripheral {
 
     /**
      * One tile of an annunciator box by row and column (both from 1): {@code {row, column, index, port, lines, blank, color, condition,
-     * setpoint, deadband, group, reset, mode, state, wired, input}}. {@code state} is normal, alarm, acked or ringback; {@code mode} is
+     * setpoint, deadband, group, reset, mode, state, tested, conditionMet, wired, input}}. {@code state} is normal, alarm, acked or ringback
+     * (while the control module's TEST button has put a simulated trip on the tile, {@code tested} is true and {@code state} shows it;
+     * {@code conditionMet} is always the real condition at the last update); {@code mode} is
      * alarm, silent or indicator (an indicator's state is always normal: it is lit while its condition holds). An old window is one
      * tile, row 1 column 1. Read only; {@code setTileText} and {@code setTileMode} change a tile.
      */

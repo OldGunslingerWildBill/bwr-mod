@@ -117,7 +117,7 @@
       "text": [
         "An Annunciator Box is a frame of tiles, 3 cells by 2 each (a 6x4 box has 24, a 16x12 has 192), each blank until set up. A new alarm flashes its tile and sounds the horn. ACK makes it steady. When it clears it flashes slowly with a bell until ACK again. SILENCE mutes the sounds only.",
         "",
-        "Mode Silent: the same flashing, never the horn or bell. Mode Indicator: a plain light, on while its condition is true, nothing to ACK. Reset Manual: steady until RESET. A grey flag means no signal. Hold TEST: every tile with text flashes, with a tone. Old single windows still work, as one big tile."
+        "Mode Silent: the same flashing, never the horn or bell. Mode Indicator: a plain light, on while its condition is true, nothing to ACK. Reset Manual: steady until RESET. Grey flag: no signal. Press TEST once: every set-up window trips like a real alarm; ACK, then RESET, clears it. Old single windows still work."
       ],
       "icons": [
         "bwr:annunciator_box",

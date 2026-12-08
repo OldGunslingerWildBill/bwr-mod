@@ -291,6 +291,80 @@ public final class PanelInputTests {
         helper.succeed();
     }
 
+    /** The TEST button's simulated trip, on the state machine alone: TEST, ACK, RESET, and a real alarm over it. */
+    @GameTest(template = "empty")
+    public static void annunciatorLogicTestTripGoesThroughAckAndResetLikeARealAlarm(GameTestHelper helper) {
+        AnnunciatorLogic.State alarm = AnnunciatorLogic.State.ALARM;
+        AnnunciatorLogic logic = new AnnunciatorLogic();
+        helper.assertTrue(logic.test() && logic.state() == alarm && logic.display() == AnnunciatorLogic.Display.FLASH && logic.tested() && !logic.condition(),
+                "TEST puts a window at rest into a flashing alarm, its real condition still false");
+        helper.assertTrue(!logic.update(false) && logic.state() == alarm, "a false reading does not clear a tripped window");
+        helper.assertTrue(!logic.test(), "TEST on a window that is already in alarm changes nothing");
+        helper.assertTrue(!logic.reset() && !logic.reset(true) && logic.state() == alarm, "RESET before ACK does nothing");
+        helper.assertTrue(logic.acknowledge() && logic.display() == AnnunciatorLogic.Display.STEADY && logic.tested(), "ACK makes it steady, the trip stays in");
+        helper.assertTrue(!logic.update(false) && logic.state() == AnnunciatorLogic.State.ACKED, "steady and tripped: a false reading does not ring it back");
+        helper.assertTrue(logic.reset() && logic.state() == AnnunciatorLogic.State.NORMAL && !logic.tested() && logic.display() == AnnunciatorLogic.Display.OFF,
+                "RESET takes the trip away and the window is dark at once");
+        helper.assertTrue(!logic.reset() && !logic.update(false), "and nothing is left behind");
+
+        // a real alarm arriving under an acknowledged test is a new alarm and survives RESET
+        logic.test();
+        logic.acknowledge();
+        helper.assertTrue(logic.update(true) && logic.state() == alarm && logic.condition() && logic.tested(), "a real alarm over an acknowledged test flashes again");
+        helper.assertTrue(logic.acknowledge() && logic.reset() && logic.state() == AnnunciatorLogic.State.ACKED && !logic.tested() && logic.condition(),
+                "RESET removes the test; the real alarm stays acknowledged");
+        helper.assertTrue(logic.update(false) && logic.state() == AnnunciatorLogic.State.RINGBACK, "and it rings back when it clears, as a real alarm");
+
+        // a real alarm over an unacknowledged test, and one that comes and goes under a test
+        AnnunciatorLogic b = new AnnunciatorLogic();
+        b.test();
+        helper.assertTrue(!b.update(true) && b.state() == alarm, "a real alarm over an unacknowledged test keeps flashing");
+        b.acknowledge();
+        helper.assertTrue(b.reset() && b.state() == AnnunciatorLogic.State.ACKED && !b.tested(), "after ACK, RESET leaves the real alarm steady");
+        AnnunciatorLogic c = new AnnunciatorLogic();
+        c.test();
+        c.update(true);
+        helper.assertTrue(!c.update(false) && c.state() == alarm && c.tested() && !c.condition(), "a real alarm that goes during a test leaves the test in");
+        c.acknowledge();
+        helper.assertTrue(c.reset() && c.state() == AnnunciatorLogic.State.NORMAL, "and RESET clears it");
+
+        // windows that are not at rest, indicators
+        AnnunciatorLogic real = new AnnunciatorLogic();
+        real.update(true);
+        helper.assertTrue(!real.test() && !real.tested() && real.state() == alarm, "a real alarm is not marked by TEST");
+        real.acknowledge();
+        helper.assertTrue(!real.test() && !real.tested() && real.state() == AnnunciatorLogic.State.ACKED, "an acknowledged real alarm is not marked");
+        real.update(false);
+        helper.assertTrue(!real.test() && !real.tested() && real.state() == AnnunciatorLogic.State.RINGBACK, "a window ringing back is not marked");
+        AnnunciatorLogic lamp = new AnnunciatorLogic();
+        lamp.setIndicator(true);
+        helper.assertTrue(!lamp.test() && !lamp.tested() && lamp.display() == AnnunciatorLogic.Display.OFF, "an indicator latches nothing");
+        AnnunciatorLogic made = new AnnunciatorLogic();
+        made.test();
+        made.setIndicator(true);
+        helper.assertTrue(!made.tested() && made.state() == AnnunciatorLogic.State.NORMAL, "a window made an indicator drops its trip");
+
+        // manual reset, no signal, unlink, restore
+        AnnunciatorLogic manual = new AnnunciatorLogic();
+        manual.setManualReset(true);
+        manual.test();
+        manual.acknowledge();
+        helper.assertTrue(manual.state() == AnnunciatorLogic.State.ACKED && manual.reset() && manual.state() == AnnunciatorLogic.State.NORMAL, "manual reset: TEST, ACK, RESET");
+        AnnunciatorLogic unlinked = new AnnunciatorLogic();
+        unlinked.test();
+        helper.assertTrue(unlinked.clear() && unlinked.state() == AnnunciatorLogic.State.NORMAL && !unlinked.tested(), "an unlinked window drops its trip");
+        AnnunciatorLogic saved = new AnnunciatorLogic();
+        saved.test();
+        AnnunciatorLogic loaded = new AnnunciatorLogic();
+        loaded.restore(saved.stateId(), saved.condition(), saved.tested());
+        helper.assertTrue(loaded.tested() && loaded.state() == alarm && !loaded.update(false) && loaded.state() == alarm, "the trip round trips and holds");
+        loaded.restore(AnnunciatorLogic.State.NORMAL.ordinal(), false, true);
+        helper.assertTrue(!loaded.tested(), "a saved trip on a window at rest is dropped");
+        loaded.restore(saved.stateId(), saved.condition());
+        helper.assertTrue(!loaded.tested(), "the two argument restore never sets a trip");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void barGraphLogicLightsSegmentsAndBands(GameTestHelper helper) {
         helper.assertTrue(BarGraphLogic.lit(Double.NaN, 0, 100, 10) == 0, "no signal lights nothing");
@@ -801,6 +875,8 @@ public final class PanelInputTests {
                     s.operate(left, module, OperateAction.RELEASE, 0);
                     helper.assertTrue(played.size() == 1, "and the release is silent: " + played);
                 }
+                dev.bwr.mod.panel.component.AnnunciatorGroups.acknowledge(s.level, leftBe, 1); // the TEST press tripped the window: put it out again,
+                dev.bwr.mod.panel.component.AnnunciatorGroups.reset(s.level, leftBe, 1); // so the pushbuttons below have nothing to do
                 for (PanelComponent button : List.of(ack, reset)) {
                     BlockPos at = left;
                     played.clear();
@@ -1229,30 +1305,30 @@ public final class PanelInputTests {
                         && testTones(sent, true) == 0, "an alarm sounds the horn, not the TEST tone");
 
                 helper.assertTrue(s.operate(deskPos, module, OperateAction.PRESS, test), "press TEST");
-                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, true) == 1,
-                        "TEST held: the set's tone starts and the clients are told once");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, true) == 0,
+                        "TEST held: no TEST tone sounds, the alarm horn does");
                 var on = sent.get(sent.size() - 1);
-                helper.assertTrue(on.testTone() && on.on() && !on.ringback() && on.kind() == dev.bwr.mod.alarm.AlarmHorns.TEST_TONE, "it is the TEST tone, not a horn or a bell");
+                helper.assertTrue(!on.testTone() && on.kind() == dev.bwr.mod.alarm.AlarmHorns.HORN, "the last sound sent is the horn, not a TEST tone");
                 helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && !dev.bwr.mod.alarm.AlarmHorns.ringing(s.level, key),
                         "the horn of the alarm goes on under it and no bell starts");
                 helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.count(s.level) == 1, "the tone is not counted as a horn");
                 s.operate(deskPos, module, OperateAction.PRESS, test);
-                helper.assertTrue(testTones(sent, true) == 1, "the repeated press of a held button does not start it again");
-                helper.assertTrue(s.operate(deskPos, second, OperateAction.PRESS, test) && testTones(sent, true) == 1,
-                        "a second module's TEST on the same set is the same tone, not another");
+                helper.assertTrue(testTones(sent, true) == 0, "the repeated press of a held button starts no tone");
+                helper.assertTrue(s.operate(deskPos, second, OperateAction.PRESS, test) && testTones(sent, true) == 0,
+                        "a second module's TEST on the same set starts no tone either");
                 dev.bwr.mod.alarm.AlarmHorns.step();
-                helper.assertTrue(testTones(sent, true) == 2, "it repeats every second while held, so a client that came late hears it");
+                helper.assertTrue(testTones(sent, true) == 0, "and no tone repeats every second");
                 helper.assertTrue(dAlarming.logic.state() == AnnunciatorLogic.State.ALARM && dAlarming.logic.display() == AnnunciatorLogic.Display.FLASH
-                        && dDark.logic.display() == AnnunciatorLogic.Display.OFF, "TEST held changes no window's alarm state");
+                        && dDark.logic.display() == AnnunciatorLogic.Display.FLASH, "TEST trips the dark window and leaves the alarming one in alarm");
 
                 s.operate(deskPos, module, OperateAction.RELEASE, 0);
-                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, false) == 0,
-                        "one button let go, the other still held: the tone goes on");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, false) == 0,
+                        "one button let go, the other still held: still no tone");
                 s.operate(deskPos, second, OperateAction.RELEASE, 0);
-                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, false) == 1,
-                        "the last TEST let go: the tone stops and the clients are told");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, false) == 0,
+                        "the last TEST let go: no tone, none to stop");
                 helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.sounding(s.level, key) && dAlarming.logic.state() == AnnunciatorLogic.State.ALARM
-                        && dDark.logic.display() == AnnunciatorLogic.Display.OFF, "after TEST the alarm is still unacknowledged, its horn still sounds, the dark window is dark");
+                        && dDark.logic.display() == AnnunciatorLogic.Display.FLASH, "after TEST the alarm is still unacknowledged, its horn still sounds, the tripped window still flashes");
 
                 // an acknowledged window and a ring-back window are left as they are too
                 s.operate(deskPos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.ACK);
@@ -1269,19 +1345,19 @@ public final class PanelInputTests {
 
                 // sliding from TEST to another button lets TEST go
                 s.operate(deskPos, module, OperateAction.PRESS, test);
-                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "held again");
+                helper.assertTrue(module.output(test) == 1.0, "held again");
                 s.operate(deskPos, module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.RESET);
                 helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "sliding to another button stops the tone");
                 s.operate(deskPos, module, OperateAction.RELEASE, 0);
 
                 // the block with the held module is broken: the tone stops at the next repeat
                 s.operate(deskPos, module, OperateAction.PRESS, test);
-                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "held once more");
+                helper.assertTrue(module.output(test) == 1.0, "held once more");
                 long offs = testTones(sent, false);
                 s.level.setBlock(deskPos, Blocks.AIR.defaultBlockState(), 3);
                 dev.bwr.mod.alarm.AlarmHorns.step();
-                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, false) == offs + 1,
-                        "breaking the panel with the held module stops the tone within a repeat");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(sent, false) == offs,
+                        "breaking the panel with the held module leaves no TEST tone");
             } finally {
                 dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
                 dev.bwr.mod.alarm.AlarmHorns.clearAll();
@@ -1303,11 +1379,11 @@ public final class PanelInputTests {
             boolean armed = false;
             try {
                 helper.assertTrue(s.operate(pos, module, OperateAction.PRESS, test) && module.output(test) == 1.0
-                        && dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "TEST held, the tone sounds");
+                        && !dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "TEST held, no tone sounds");
                 s.after(() -> {
                     try {
                         helper.assertTrue(module.output(test) == 0.0, "the hold fail-safe let the button go");
-                        helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "and the tone stopped with it");
+                        helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "and still no tone");
                     } finally {
                         dev.bwr.mod.alarm.AlarmHorns.setSender(oldSender);
                         dev.bwr.mod.alarm.AlarmHorns.clearAll();
@@ -1467,13 +1543,13 @@ public final class PanelInputTests {
                 f.stand(f.deskPos);
                 int before = (int) testTones(horns, true);
                 s.operate(f.deskPos, f.module, OperateAction.PRESS, dev.bwr.mod.panel.component.AnnunciatorControlType.TEST);
-                helper.assertTrue(dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(horns, true) == before + 1
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key) && testTones(horns, true) == before
                         && dev.bwr.mod.panel.component.AnnunciatorGroups.testHeld(dev.bwr.mod.panel.component.AnnunciatorGroups.linkedSet(s.level, linked.getBlockPos())),
-                        "TEST held: one tone, and the linked board is under test");
+                        "TEST held: no tone, and the linked board is under the held-button test");
                 helper.assertTrue(!dev.bwr.mod.panel.component.AnnunciatorGroups.testHeld(dev.bwr.mod.panel.component.AnnunciatorGroups.linkedSet(s.level, apart.getBlockPos())),
                         "the unlinked board is not under test");
                 s.operate(f.deskPos, f.module, OperateAction.RELEASE, 0);
-                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "released: the tone stops");
+                helper.assertTrue(!dev.bwr.mod.alarm.AlarmHorns.testToneSounding(s.level, key), "released: still no tone");
 
                 // an ACK pushbutton links the same way; a plain pushbutton and a gauge do not
                 PanelComponent button = s.put(helper, BwrItems.PUSHBUTTON.get(), 0, f.deskPos, 8, 4);

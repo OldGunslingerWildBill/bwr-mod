@@ -18,8 +18,8 @@ import java.util.function.ToIntFunction;
  * touch along a whole side share one frame (the edge words {@link AnnunciatorBoxes} works out from the neighbours on
  * the panel group, {@link AnnunciatorBox}): between two windows there is only a thin dark gap, and the bezel runs round
  * the outside of the group, each window drawing just its own part of it. Off, the tile is a dim version of its colour
- * with dim lettering; in alarm it flashes fast; once acknowledged it is steady; a held TEST button on a control module
- * of its group lights it too. Lit, the tile is full-bright with lettering in a dark tone of the same colour (light
+ * with dim lettering; in alarm it flashes fast; once acknowledged it is steady; a TEST press on a control module puts
+ * it into alarm like a real trip, and a TEST button held down lights every window while it is down. Lit, the tile is full-bright with lettering in a dark tone of the same colour (light
  * lettering on a red one). The legend is up to four lines, each centred ({@link AnnunciatorLayout}); no signal puts a
  * grey flag in the corner. The text fit is computed once per revision and neighbour change.
  */
@@ -102,8 +102,8 @@ final class AnnunciatorModel implements ComponentModel {
         float h = component.h();
         float[] in = AnnunciatorBox.insets(cache.boxEdges, w, h);
         AnnunciatorLogic.Display display = data.logic.display();
-        // A lamp test (a TEST button held on the connected boards) flashes every window together, whatever its state or group;
-        // it is drawn here only and the window's own state is not touched, so it shows again the moment TEST is let go.
+        // While a TEST button is held down on the connected boards every window with wording flashes together, whatever its state or group;
+        // it is drawn here only and the window's own state is not touched (the simulated trip of a TEST press is the window's own alarm state).
         boolean lit = AnnunciatorBoxes.testing(cache) ? context.blinkOn(AnnunciatorBoxes.TEST_FLASH_HZ)
                 // ring-back: a slow flash, an eighth of the alarm's pace; an indicator is only ever steady or off
                 : AnnunciatorBoxes.shown(display, context.blinkOn(4.0f), context.blinkOn(0.5f));

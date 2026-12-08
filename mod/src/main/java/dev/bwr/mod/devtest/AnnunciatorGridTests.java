@@ -302,7 +302,7 @@ public final class AnnunciatorGridTests {
             PanelOps.operate(s.player, s.origin, module.id(), OperateAction.PRESS, AnnunciatorControlType.TEST);
             AnnunciatorBoxes.refresh(s.be(), 2.0f);
             helper.assertTrue(AnnunciatorBoxes.testing(cache), "TEST held: the box is under test, every tile with it");
-            helper.assertTrue(AlarmHorns.testToneSounding(s.level, key), "with the test tone");
+            helper.assertTrue(!AlarmHorns.testToneSounding(s.level, key), "and no test tone");
             for (int i = 1; i < 24; i++) {
                 helper.assertTrue(data(c).tile(i).logic.state() == AnnunciatorLogic.State.NORMAL, "tile " + i + " keeps its own state");
             }

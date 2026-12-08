@@ -7,17 +7,21 @@ import java.util.List;
 /**
  * Annunciator control module: the ACK, RESET, SILENCE and TEST pushbuttons of an annunciator box in one part (real
  * size 2 x 1 cells). Each is momentary like a pushbutton: its output is 1 while held and 0 otherwise, and only one
- * is held at a time. Which button a click operates is the quarter of the face it lands on ({@link #clickValue}).
+ * is held at a time (all four act once, on the press). Which button a click operates is the quarter of the face it lands on ({@link #clickValue}).
  *
  * <ul>
  *   <li>ACK and RESET do what a pushbutton with that role does today ({@link AnnunciatorGroups}) for the module's
  *       group, once per press: they are the ISA-18.1 sequence's own acknowledge and reset, nothing more.</li>
  *   <li>SILENCE stops the group's annunciator horn ({@link dev.bwr.mod.alarm.AlarmHorns}) without acknowledging anything: the windows keep
  *       flashing and the next new alarm sounds the horn again. It is also an output, for a program or a sink to use.</li>
- *   <li>TEST is a lamp and horn test: while it is held every annunciator window on every connected panel block flashes,
- *       whatever its annunciator group number (drawn by the client from the synced output, over the connected set that ACK
- *       and RESET walk), and a test tone sounds at the board ({@link AnnunciatorGroups#syncTestTone}, one per connected
- *       set). It changes no window's alarm, acknowledge or ring-back state and sends nothing to the plant.</li>
+ *   <li>TEST puts a simulated trip on every annunciator window of the module's set, of every group number
+ *       ({@link AnnunciatorGroups#test}), once per press: nothing needs to be held. Every window at rest goes into alarm (fast flash) and
+ *       the set's horn sounds, as if its alarm had come in; ACK and RESET then clear it like a real trip (ACK makes it steady and stops the horn,
+ *       RESET puts it out, unless its real condition is in). A window already in alarm, acknowledged or ringing back is left as it is, and plain
+ *       indicators and blank tiles are left alone. The simulated trip is the window's own memory ({@link AnnunciatorLogic#test}); it sends
+ *       nothing to the plant and is not an output. The module's {@code test} output is still 1 while the button is held down and 0
+ *       otherwise, and the client draws every window flashing while it is ({@code AnnunciatorBoxes}), so an indicator or an unlit lamp
+ *       is seen to light for as long as the button is physically down.</li>
  * </ul>
  * The boards a module reaches are the panel blocks that touch its own and, since alpha.66, the annunciator panels it was
  * linked to with the Networking Wrench ({@link BoardLinks}, {@link AnnunciatorGroups#linkedSet}): one set for ACK, RESET,
@@ -119,7 +123,6 @@ public final class AnnunciatorControlType extends PanelInputType {
                 }
                 int button = Math.max(0, Math.min(BUTTONS - 1, (int) Math.round(value)));
                 boolean edge = component.output(button) == 0.0;
-                boolean testWasHeld = component.output(TEST) != 0.0;
                 for (int i = 0; i < BUTTONS; i++) {
                     if (i != button && component.output(i) != 0.0) {
                         context.setOutput(i, 0.0); // only one button is under the finger
@@ -134,6 +137,7 @@ public final class AnnunciatorControlType extends PanelInputType {
                         case ACK -> acknowledged = AnnunciatorGroups.acknowledge(context.level(), context.owner(), group);
                         case RESET -> AnnunciatorGroups.reset(context.level(), context.owner(), group);
                         case SILENCE -> AnnunciatorGroups.silence(context.level(), context.owner());
+                        case TEST -> AnnunciatorGroups.test(context.level(), context.owner());
                         default -> {
                         }
                     }
@@ -141,21 +145,14 @@ public final class AnnunciatorControlType extends PanelInputType {
                         dev.bwr.mod.alarm.AlarmSounds.buttonClick(context.level(), context.owner().getBlockPos());
                     }
                 }
-                if (testWasHeld != (component.output(TEST) != 0.0)) {
-                    AnnunciatorGroups.syncTestTone(context.level(), context.owner()); // TEST pressed, or let go by sliding to another button
-                }
                 return true;
             }
             case RELEASE -> {
                 disarm(context);
-                boolean testWasHeld = component.output(TEST) != 0.0;
                 for (int i = 0; i < BUTTONS; i++) {
                     if (component.output(i) != 0.0) {
                         context.setOutput(i, 0.0);
                     }
-                }
-                if (testWasHeld) {
-                    AnnunciatorGroups.syncTestTone(context.level(), context.owner());
                 }
                 return true;
             }

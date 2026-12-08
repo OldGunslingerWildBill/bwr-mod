@@ -24,9 +24,8 @@ import java.util.function.BooleanSupplier;
  * alarm that nobody has acknowledged: it starts when a <i>new</i> alarm comes in, and stops when the last unacknowledged alarm there is
  * acknowledged (or, for a machine's windows, clears), or when someone presses SILENCE on a panel.
  *
- * <p>The third loop kept here is the annunciator <b>TEST tone</b> ({@link #startTestTone}): the same soft bell as the ring-back bell, which sounds while a TEST button
- * of a panel is held, one per connected set of panel blocks, started and stopped by the button and checked every second like a horn.
- * It reads no alarm and changes none.
+ * <p>The third loop kept here is the annunciator <b>TEST tone</b> ({@link #startTestTone}): since 2026-12-08 the TEST button no longer uses it (a TEST press
+ * trips the windows and the alarm horn sounds, {@code AnnunciatorGroups#test}); it stays in place, with its packet kind, for any later use.
  *
  * <p>There is one horn per <i>key</i>: the position of the machine (the reactor controller; the first section of a turbine train) or the
  * first block of the panel group that owns the alarms, so a hundred windows on one board are one horn, and a second alarm while it
