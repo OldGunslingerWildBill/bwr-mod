@@ -1,0 +1,43 @@
+{
+  "gui_light": "front",
+  "ambientocclusion": false,
+  "textures": {
+    "icon": "bwr:item/inventory/off_gas_holdup_bed",
+    "particle": "bwr:item/inventory/off_gas_holdup_bed"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        16,
+        8
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#icon"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#icon"
+        }
+      }
+    }
+  ]
+}
