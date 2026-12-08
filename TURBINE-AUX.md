@@ -572,6 +572,8 @@ every pipe run still connects. The whole model stays inside its one block: nothi
   allowed at the block, no panel tool in hand) and moves at most one step a packet.
 - **A right-click runs the wheel right round**: shut from any open position, wide open from shut (what the click always did), and
   says the position the same way. Use the wheel for anything between.
+- **A sneak-right-click with empty hands opens its screen** (the click itself turns the valve, so the screen has the other gesture):
+  the position, the two limit switches, and Shut, Close a step, Open a step and Wide open, which send the same step orders as a panel.
 - **The indicator: the valve limit switch box.** It stands on a bracket on the gearbox, on the valve's stem (the coupling shows
   between the bracket's legs): a black housing with rounded corners, a cover held by four corner screws, a conduit boss on one side
   with a cable gland and a plugged spare entry, and on top a collar and the **clear dome**. Inside the dome a **drum** turns with the

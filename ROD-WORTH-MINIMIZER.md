@@ -14,7 +14,7 @@ same gold, paper and repeater with Mekanism). Place it within **96 blocks** of t
 
 | Action | Effect |
 | --- | --- |
-| Right-click (empty hand) | State, power, setpoint and, while the lamp is red, the reason of the last refusal (action bar) |
+| Right-click (empty hand) | Its screen: state, power, setpoint, refusals and, while the lamp is red, the reason of the last refusal; the Off / On switch and a field for the low power setpoint (1 to 30 %). The switch and the setpoint need permission to build there; the keylock bypass is not on the screen |
 | Sneak-right-click (empty hand) | Switch it on or off. It is **on** when placed |
 | Right-click with a **panel key** | The keylock **bypass**, on or off. Any key opens it: the bypass is the key |
 | Networking Wrench | Selects it, so a panel binds to its signals (SIGNALS.md) |

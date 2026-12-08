@@ -52,4 +52,12 @@ public final class ContainmentEquipmentBlock extends BaseEntityBlock {
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
+
+    /** A click opens its screen: the supply's or the vent's readings and its one switch. A nitrogen canister in hand still refills the supply. */
+    @Override protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            dev.bwr.mod.gui.MachineMenu.open(sp, vent ? dev.bwr.mod.gui.MachineMenu.Panel.CONTAINMENT_VENT : dev.bwr.mod.gui.MachineMenu.Panel.NITROGEN_SUPPLY, pos, pos);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide());
+    }
 }

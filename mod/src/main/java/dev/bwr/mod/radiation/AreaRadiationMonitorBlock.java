@@ -33,7 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * clicks it, drives a lamp and exposes a reading and two booleans to panels and computers. It never acts on anything.
  *
  * <ul>
- *   <li><b>Right-click</b> (empty hand): the dose rate and the two setpoints on the action bar.</li>
+ *   <li><b>Right-click</b> (empty hand): its screen, with the dose rate, the two setpoints and a field for the alarm setpoint.</li>
  *   <li><b>Sneak-right-click</b> (empty hand): the next higher alarm setpoint from a ladder of presets, wrapping round
  *       (a computer or a panel knob can set any value).</li>
  *   <li><b>LAMP</b>: 0 dark, 1 amber at the alert setpoint (a tenth of the alarm), 2 red at the alarm setpoint; it is
@@ -168,9 +168,10 @@ public final class AreaRadiationMonitorBlock extends BaseEntityBlock {
                     DoseModel.formatRate(monitor.highSetpoint()), DoseModel.formatRate(monitor.alertSetpoint())), true);
             return InteractionResult.CONSUME;
         }
-        player.displayClientMessage(Component.translatable("message.bwr.radiation_monitor.reading",
-                DoseModel.formatRate(monitor.doseRate()), DoseModel.formatRate(monitor.alertSetpoint()),
-                DoseModel.formatRate(monitor.highSetpoint())), true);
+        // A plain click opens the monitor's screen: the dose rate, the two setpoints and a field to type the alarm setpoint.
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            dev.bwr.mod.gui.MachineMenu.open(sp, dev.bwr.mod.gui.MachineMenu.Panel.AREA_RADIATION_MONITOR, pos, pos);
+        }
         return InteractionResult.CONSUME;
     }
 

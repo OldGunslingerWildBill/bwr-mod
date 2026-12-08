@@ -63,8 +63,11 @@ public class SjaeBlock extends BigMachineBlock implements SteamLinePort {
     }
 
     @Override protected InteractionResult click(Level l, BlockPos root, BlockState rs, Player player, BlockHitResult hit) {
-        if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(root) instanceof SjaeBlockEntity be)
-            sp.displayClientMessage(be.status(), true);
+        if (!l.isClientSide() && player instanceof ServerPlayer sp && l.getBlockEntity(root) instanceof SjaeBlockEntity be) {
+            // A click opens the ejector's screen; a sneak-click is the one-line readout a click used to give.
+            if (!sp.isShiftKeyDown()) dev.bwr.mod.gui.MachineMenu.open(sp, dev.bwr.mod.gui.MachineMenu.Panel.SJAE, root, hit.getBlockPos());
+            else sp.displayClientMessage(be.status(), true);
+        }
         return InteractionResult.sidedSuccess(l.isClientSide());
     }
 

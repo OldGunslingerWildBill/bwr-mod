@@ -87,7 +87,8 @@ Water Pipe. Creative tab: Realistic BWR.
 | FE | **50 FE/t while the motor drives it**: a full stroke is 20 000 FE, which is also the buffer (20 000 FE, taken on every face but the two flanges) |
 | Holding | Holds its position with **no power and no draw** (FAIL AS-IS, the default). It does not move on its own: nothing automatic operates it |
 | New valves | Closed, FAIL AS-IS, no stored energy |
-| Rating | The pipe's: the tooltip, the right-click text, the status and the signals carry the same nameplate as the High-Pressure Water Pipe (2,500 psi (simulation)) and the wear threshold below |
+| Screen | **Right-click** the valve: position, demand, flow, motor power and rating, a demand slider, Open and Close, and the fail position switch (the fail position needs permission to build there). Sneak-click still steps the fail position |
+| Rating | The pipe's: the tooltip, the screen, the status and the signals carry the same nameplate as the High-Pressure Water Pipe (2,500 psi (simulation)) and the wear threshold below |
 
 **What it looks like.** A flanged valve in the water pipe's own light blue: a body with a wider chest between two flanges of the pipe's port flange size, so a pipe laid
 against it makes a bolted flange pair (a flange with nothing on it shows its open bore). On the body sits the electric actuator, in the blue of the mod's other valve
@@ -100,7 +101,7 @@ boss with a cable gland, and a clear dome. Under the dome a drum turns with the 
 stroke: it reads **SHUT** (white on green) when the valve is shut and **OPEN** (white on red) when it is wide open, and stands part turned on a throttled valve, where a
 window shows some of each word. The dome has two windows, towards the two sides of the pipe (its other two quarters are blacked out, so a window never shows the wrong
 word), and the drum's top carries the same colours, so the state reads from either side and from above. There is no percentage scale or pointer on the valve; panels,
-signals, computers and the right-click text give the number.
+signals, computers and the valve's screen give the number.
 
 **Control (the latest command wins).**
 
