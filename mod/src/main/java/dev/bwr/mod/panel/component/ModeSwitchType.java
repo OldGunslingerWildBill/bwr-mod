@@ -137,12 +137,27 @@ public final class ModeSwitchType extends PanelInputType {
         return key.isEmpty() ? List.of() : List.of(key);
     }
 
-    /** A wrench edit that forgot the lock while a key of the old lock was in the switch gives that key back. */
+    /**
+     * A wrench edit that forgot the lock while a key of the old lock was in the switch gives that key back; so does one that turned
+     * "Requires key" off (a switch without key mode is an ordinary selector and holds no key).
+     */
     @Override
     public void configured(OperateContext context, double[] outputsBefore) {
         ModeSwitchData data = (ModeSwitchData) context.component().data();
-        if (data.keyIn && data.keyBitting != data.lockCode) {
+        if (data.keyIn && (data.keyBitting != data.lockCode || !data.requireKey)) {
             give(context.player(), context, data.take());
+            markSaved(context);
+            context.syncFull();
+        }
+    }
+
+    /**
+     * A switch with key mode off that still holds a key (saved by an earlier version, before {@link #configured} gave it back) gives it back once, on its next operation; the slot is cleared and saved, so it cannot come back twice.
+     */
+    private static void recoverStrayKey(OperateContext context, ModeSwitchData data) {
+        if (!data.requireKey && data.keyIn) {
+            give(context.player(), context, data.take());
+            markSaved(context);
             context.syncFull();
         }
     }
@@ -154,6 +169,7 @@ public final class ModeSwitchType extends PanelInputType {
             return false;
         }
         ServerPlayer player = context.player();
+        recoverStrayKey(context, data);
         if (data.requireKey && !data.keyIn) {
             if (action == OperateAction.PRESS) {
                 KeyLockData.Keyed keyed = KeyLockData.sneakKey(player, data);
